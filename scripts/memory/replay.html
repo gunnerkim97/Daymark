@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Memory replay · Daymark</title>
+<style>
+:root{color-scheme:light dark;--bg:#f5f6fa;--paper:#fff;--plain:#e9edf4;--ink:#18283f;--sub:#56667e;--accent:#1e55aa;--sel:#e3edff;--line:#dce2ed;--soft:#f3f6fa;--good:#00674d;--mint:#d9f3e8;--warn:#90480b;--amber:#fff0d7;--focus:#3a79e1}
+@media(prefers-color-scheme:dark){:root{--bg:#15191f;--paper:#20262f;--ink:#eaf0fa;--sub:#b2c0d4;--plain:#323d4c;--accent:#9cc4ff;--sel:#263e62;--line:#374453;--soft:#28323f;--good:#8de1c1;--mint:#164737;--warn:#ffcb8f;--amber:#523820;--focus:#92baff}}
+*{box-sizing:border-box}
+html{font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;-webkit-font-smoothing:antialiased;color:var(--ink);background:var(--bg);font-size:14px;line-height:1.45;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit;border:0;border-radius:9px;background:transparent}button,select,summary{cursor:pointer}
+button{padding:0;text-align:inherit}button:hover{background:var(--plain)}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+h1,h2,p{margin:0}h1{font-size:clamp(25px,3.3vw,36px);letter-spacing:-.04em;line-height:1.18}h2{font-size:16px;letter-spacing:-.018em}
+body{margin:0}header{background:var(--paper);border-bottom:1px solid var(--line)}
+.bar,.layout{max-width:1320px;margin:0 auto;padding:0 34px}
+.bar,.brand,.actions,.caption,.meta,.controls{display:flex;align-items:center;gap:10px}
+.bar,.controls,.caption{justify-content:space-between}.bar{height:64px}
+.brand{font-size:15px;font-weight:650}.brand svg{width:29px;height:29px}
+.divider{display:inline-block;width:1px;height:18px;background:var(--line);margin:0 4px}
+.toggle{display:inline-flex;gap:3px;padding:3px;border-radius:10px;background:var(--plain);font-size:13px;font-weight:550}
+.toggle button{padding:5px 13px;text-align:center;white-space:nowrap;border-radius:7px;color:var(--sub)}
+.toggle button[aria-pressed=true]{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px #0002}
+.actions .toggle button{padding:4px 10px}
+.meta{font-size:12px;color:var(--sub)}
+.layout{display:grid;grid-template-columns:234px minmax(0,1fr);gap:32px;padding-top:27px;padding-bottom:45px}
+nav{position:sticky;top:18px;align-self:start;max-height:calc(100vh - 40px);display:flex;flex-direction:column}
+nav h2{padding-left:9px}#count{font-size:12px;color:var(--sub);padding-right:10px}
+#filter{width:100%;background:var(--paper);border:1px solid var(--line);height:37px;padding:6px 11px;margin:14px 0 11px}
+#list{overflow:auto;padding:3px 4px;scrollbar-width:thin}
+.case{display:grid;width:100%;gap:8px;align-items:center;grid-template-columns:21px minmax(0,1fr) 26px;padding:9px 9px;margin-bottom:2px}
+.case small{text-align:right;color:var(--sub);font-size:11px;font-weight:530}
+.case small:first-child{text-align:left}.case span{line-height:1.3;font-size:13px;font-weight:540}
+.case[aria-current=true]{background:var(--sel);color:var(--accent)}.case[aria-current=true] span{font-weight:680}
+#mobile{display:none}main{min-width:0}.eyebrow{color:var(--accent);font-weight:600;font-size:12px;letter-spacing:.01em;margin:0 0 7px}
+.controls{flex-wrap:wrap}.controls.top{margin-bottom:17px}.controls.top .toggle{align-self:flex-end}
+.pill,.badge{display:inline-flex;align-items:center;justify-content:center;border-radius:7px;padding:4px 8px;color:var(--sub);background:var(--plain);font-size:12px;font-weight:560}
+.good{background:var(--mint);color:var(--good)}.warning{background:var(--amber);color:var(--warn)}
+.questions{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin:13px 0}
+.question,.box,.lesson{background:var(--paper);border:1px solid var(--line);border-radius:15px}
+.question{padding:14px 17px}.question h2{font-size:13px;color:var(--sub);font-weight:540}
+.question p{font-size:17px;font-weight:590;margin:9px 0 0;letter-spacing:-.015em;line-height:1.45}
+.question p:lang(ko),.statement:lang(ko){word-break:keep-all;overflow-wrap:anywhere}
+.lesson{display:flex;align-items:baseline;gap:13px;border-color:transparent;background:var(--sel);padding:13px 17px;line-height:1.5}
+.lesson strong{color:var(--accent);font-size:13px;flex-shrink:0}.lesson p{font-size:14px;overflow-wrap:anywhere}
+.box{margin-top:15px;padding:17px 19px}.small{font-size:12px;color:var(--sub);line-height:1.45}
+.table{margin-top:11px}.line{display:grid;align-items:center;width:100%;grid-template-columns:92px minmax(0,1fr) 106px 106px;gap:9px;padding:10px;border-radius:0;border-bottom:1px solid var(--line)}
+.line.labels{color:var(--sub);font-weight:550;font-size:12px;padding-top:4px}.labels span:nth-last-child(-n+2){text-align:right}
+.line:last-child{border-bottom:0}.source{color:var(--sub);font-weight:560;font-size:12px}.line[aria-pressed=true]{background:var(--sel);border-radius:8px}
+.line[aria-pressed=true] .source{color:var(--accent)}
+.statement{font-size:13px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.rank{text-align:right;color:var(--sub);font-size:13px;display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap}
+.badge{min-width:30px;padding:3px 6px}.rank .badge{font-size:13px}
+.rank .badge:not(.good):not(.warning){background:var(--soft);color:var(--ink)}
+#sourcePanel{margin-top:14px;padding:15px 16px;border-radius:10px;background:var(--soft)}
+#sourcePanel h2{font-size:13px;color:var(--accent)}#body{font-size:16px;padding:7px 0 5px;font-weight:520}
+.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.score{background:var(--soft);border-radius:10px;padding:12px}.score b{font-size:23px;display:block;letter-spacing:-.03em}.score span{font-size:12px;color:var(--sub)}
+progress{display:block;width:100%;accent-color:var(--accent);height:9px;margin-top:6px}
+summary{font-weight:600}details p{margin:10px 0 0;max-width:79ch;font-size:13px;line-height:1.6;color:var(--sub)}
+.foot{margin:15px 1px}.caption{flex-wrap:wrap}
+@media(max-width:1080px){.bar,.layout{padding-left:20px;padding-right:20px}.layout{gap:18px;grid-template-columns:195px minmax(0,1fr)}.line{grid-template-columns:72px minmax(0,1fr) 75px 78px}.case{gap:4px}}
+@media(max-width:900px){nav{display:none}.layout{display:block;padding-top:15px}.bar{height:56px}#mobile{display:block;border:1px solid var(--line);background:var(--paper);width:100%;padding:8px;margin-bottom:13px}}
+@media(max-width:670px){.bar,.layout{padding-left:13px;padding-right:13px}.brand{font-size:14px;gap:5px}.brand svg{width:24px;height:24px}.bar .meta,.brand .word,.brand .divider{display:none}
+.question{padding:12px 13px}.questions{grid-template-columns:1fr;gap:8px}.question p{font-size:15px;margin-top:6px}
+.controls.top{margin-bottom:11px}.controls .toggle{flex-grow:1}.controls .toggle button{flex-grow:1;padding:6px 8px}
+.lesson{display:block;padding:11px 13px}.lesson p{margin-top:4px}.box{padding:13px 11px}.line{padding:9px 3px;grid-template-columns:74px 1fr 1fr;gap:6px}
+.line .statement{grid-row:2;grid-column:1/-1}.labels span:nth-child(2){display:none}.statement{font-size:13px;-webkit-line-clamp:3}.summary{gap:6px}.score{padding:9px}.score span{font-size:11px}.score b{font-size:19px}
+#body{font-size:15px}.actions .toggle button{font-size:12px;padding:4px 8px}.caption .small{font-size:11px}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+<div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#285fce"/><circle cx="21" cy="10" r="4" fill="#ffcf62"/><path d="M5 16 Q10 11 16 16 T27 16 M5 22 Q10 17 16 22 T27 22" fill="none" stroke="white" stroke-width="2.2"/></svg><span class="word">Daymark</span><span class="divider"></span><span id="app"></span></div>
+<div class="actions"><span class="meta" id="offline"></span><div class="toggle"><button id="en" lang="en">English</button><button id="ko" lang="ko">한국어</button></div></div>
+</div></header>
+<div class="layout">
+<nav><div class="caption"><h2 id="all"></h2><span id="count"></span></div><input id="filter" type="search" autocomplete="off"><div id="list"></div></nav>
+<main>
+<select id="mobile"></select>
+<div class="controls top">
+<div><div class="eyebrow" id="kind"></div><h1 id="heading"></h1></div>
+<div class="toggle"><button id="text"></button><button id="qwen">Qwen3</button></div>
+</div>
+<div class="controls"><div class="toggle"><button id="ask"></button><button id="missing"></button></div><span class="meta" id="phase"></span></div>
+<div class="questions" id="questions"></div>
+<div class="lesson" aria-live="polite"><strong id="status"></strong><p id="tip"></p></div>
+<section class="box">
+<div class="caption"><h2 id="ranks"></h2><span class="small" id="sort"></span></div>
+<div id="matrix" class="table"></div>
+<div id="sourcePanel" aria-live="polite"><h2 id="inspect"></h2><p id="body"></p><div class="small" id="note"></div></div>
+</section>
+<section class="box">
+<div class="caption"><h2 id="coverage"></h2><span class="small" id="method"></span></div>
+<div class="summary" id="stats"></div>
+<p class="small" id="noise"></p>
+</section>
+<details class="box"><summary id="how"></summary><p id="explain"></p><p id="scope"></p></details>
+<p class="small foot" id="footer"></p>
+</main>
+</div>
+<script type="application/json" id="recordings">__RANKINGS__</script>
+<script>
+"use strict";
+const data=JSON.parse(document.getElementById("recordings").textContent), cases=data.cases;
+const $=id=>document.getElementById(id);
+const make=(type,cls,text)=>{const el=document.createElement(type);el.className=cls;el.textContent=text??"";return el};
+const set=(id,s)=>{$(id).textContent=s};
+let lang=0, current=cases.find(x=>x.id==="KR04"), engine="qwen", phase="ask", selected=null;
+const tr=(en,ko)=>lang?ko:en;
+const kind={
+ reason:["Reason","이유"],quantity:["Quantity","수량"],chain:["Linked sources","연결된 자료"],denial:["Negation","부정 표현"],
+ dispute:["Conflicting accounts","엇갈리는 기록"],code:["Similar IDs","비슷한 식별자"],project:["Project scope","프로젝트 범위"],
+ private:["Private material","비공개 자료"],withdraw:["Access withdrawn","공개 철회"],transfer:["Moved to another project","프로젝트 이동"]
+};
+const ordinal=x=>String(cases.indexOf(x)+1).padStart(2,"0");
+const locale=x=>x.id.startsWith("K")?"KO":"EN";
+const hits=r=>new Set(r.positions.map(i=>r.sources[i-1]));
+const pair=(row,key)=>[row.runs[key],row.runs[key+"Translated"]];
+const unknown=()=>phase==="missing"&&current.kind!=="dispute";
+const literal=text=>/[가-힣]/.test(text)?"ko":"en";
+const press=(id,on)=>$(id).setAttribute("aria-pressed",String(on));
+function visit(item){
+  current=item;phase="ask";selected=null;
+  $("mobile").value=item.id;
+  for(const el of $("list").children)el.setAttribute("aria-current",String(el.dataset.case===item.id));
+  draw();window.scrollTo(0,0)
+}
+function casesList(){
+  const needle=$("filter").value.trim().toLocaleLowerCase().normalize("NFC");
+  const items=cases.filter(c=>[c.id, ...c.guide.title, ...kind[c.kind], c.ask.original, c.ask.translation,
+    c.missing.original,c.missing.translation].join(" ").toLocaleLowerCase().normalize("NFC").includes(needle));
+  $("list").replaceChildren();set("count",items.length+" / "+cases.length);
+  for(const c of items){
+    const row=make("button","case");row.dataset.case=c.id;
+    row.setAttribute("aria-current",String(c===current));
+    row.append(make("small","",ordinal(c)),make("span","",c.guide.title[lang]),make("small","",locale(c)));
+    row.onclick=()=>visit(c);$("list").append(row)
+  }
+  if(!items.length){
+    const clear=make("button","case",tr("Clear search","검색 지우기"));clear.style.display="block";
+    clear.onclick=()=>{$("filter").value="";casesList();$("filter").focus()};$("list").append(clear)
+  }
+}
+function language(choice){
+  lang=choice;document.documentElement.lang=lang?"ko":"en";
+  set("app",tr("Memory replay","메모리 검색 비교"));set("offline",tr("Offline study","오프라인 실험"));
+  set("all",tr("Radio stories","방송국 사례"));set("ask",tr("Question 1","질문 1"));set("missing",tr("Question 2","질문 2"));
+  set("text",tr("Text","텍스트"));set("ranks",tr("Source rankings","출처별 순위"));
+  set("sort",tr("Select a source to inspect its full note.","출처를 선택하면 메모 전문이 표시됩니다."));
+  set("how",tr("How to read this replay","비교 결과 읽는 법"));
+  set("explain",tr("The columns show positions in two separate searches. A source can produce several results. Green marks a fully visible reference quotation. Amber marks a passage from the first question that surfaced again on an unsupported follow-up. A shared source alone cannot establish an answer.",
+  "두 번 검색한 순위를 각각의 열로 표시합니다. 한 출처에서 여러 결과가 나올 수 있어요. 초록색은 기준 문장이 온전히 표시된 경우입니다. 주황색은 답할 수 없는 후속 질문에서 처음 질문의 기준 문장이 다시 나온 경우입니다. 출처가 일치해도 질문에 답할 수 있는지 확인하세요."));
+  set("scope",tr("These synthetic results came from the packaged client. Text uses text and graph search. Qwen3 adds local embeddings. Each call could return up to six rows within a 500-token estimate. Question 2 tests unavailable information in 18 stories and disputed accounts in two. A note moved or withdrawn during the experiment can still appear in the saved first question.",
+  "가상 자료로 패키지에 포함된 클라이언트를 실행한 결과입니다. 텍스트 모드는 글과 그래프를 검색하고 Qwen3 모드는 로컬 임베딩을 추가합니다. 검색마다 약 500토큰 이내에서 최대 여섯 줄을 받았습니다. 질문 2는 18개 사례에서 답이 없는 경우를, 두 사례에서는 기록이 엇갈리는 경우를 보여 줍니다. 나중에 이동하거나 공개를 철회한 예시 메모는 첫 번째 검색 기록에 남아 있을 수 있습니다."));
+  set("footer",tr("Daymark 1.0.0   /   160 recorded searches   /   No connection to your workspace or a live model.",
+    "Daymark 1.0.0   /   저장된 검색 결과 160건   /   개인 작업 공간과 모델에 연결하지 않습니다."));
+  $("filter").placeholder=tr("Search 20 stories","사례 20개 검색");$("filter").setAttribute("aria-label",$("filter").placeholder);
+  $("mobile").setAttribute("aria-label",tr("Choose a story","사례 선택"));
+  $("mobile").replaceChildren();
+  for(const c of cases){const opt=make("option","",ordinal(c)+"   "+c.guide.title[lang]+"   ("+locale(c)+")");opt.value=c.id;$("mobile").append(opt)}
+  $("mobile").value=current.id;
+  press("en",!lang);press("ko",!!lang);casesList();draw()
+}
+function question(text,run,i){
+  const result=make("article","question");
+  const header=make("div","caption");header.append(make("h2","",i?tr("Translation","번역"):tr("Original","원문")));
+  const n=hits(run).size;
+  const message=unknown()?(run.sources.length?tr(run.sources.length+" results", "결과 "+run.sources.length+"개"):tr("No results","결과 없음")):
+    tr(n+" of "+current.support.length+" quoted",current.support.length+"개 중 "+n+"개 인용");
+  header.append(make("span","pill "+(n?(unknown()?"warning":"good"):""),message));
+  const p=make("p","",text);p.lang=literal(text);
+  result.append(header,p);$("questions").append(result)
+}
+function sourceName(id){return id==="Collate reports"?tr("Task","작업"):id}
+function noteText(id){return data.notes[id]??tr("Collate reports (task record)","Collate reports (작업 기록)")}
+function rankCell(r,id){
+  const el=make("span","rank");
+  r.sources.forEach((name,i)=>{
+    if(name!==id)return;
+    const match=r.positions.includes(i+1);
+    const label=make("span","badge "+(match?(unknown()?"warning":"good"):""),String(i+1));
+    label.title=match?(unknown()?tr("Related passage only","관련 문장만 일치"):tr("Reference quoted","기준 문장 인용")):tr("Result position","결과 순위");
+    label.setAttribute("aria-label",label.title+" "+(i+1));el.append(label)
+  });
+  if(!el.childElementCount)el.textContent="–";return el
+}
+function inspect(id){
+  selected=id;
+  for(const button of $("matrix").querySelectorAll("button"))button.setAttribute("aria-pressed",String(button.dataset.source===id));
+  $("sourcePanel").hidden=!id;
+  if(!id)return;
+  set("inspect",sourceName(id)+tr("   /   Synthetic source","   /   예시 원문"));
+  set("body",noteText(id));$("body").lang=literal(noteText(id));
+  const match=pair(current[phase],engine).some(r=>hits(r).has(id));
+  set("note",match?(unknown()?tr("This passage was relevant to the first question. It does not answer this one.","첫 번째 질문과 관련된 문장이지만 이 질문의 답은 아닙니다."):
+    tr("A highlighted rank contains this reference quotation. Check the claim in the question.","강조된 순위에 이 기준 문장이 인용됐습니다. 질문의 내용과 대조하세요.")):
+    tr("This is the underlying record. A ranked result may show only part of it or a different field.","출처의 원문입니다. 검색 결과에는 일부 문장이나 다른 필드만 표시될 수 있습니다."))
+}
+function matrix(runs){
+  const rows=$("matrix");rows.replaceChildren();const labels=make("div","line labels");
+  [tr("Source","출처"),tr("Original record","원본 기록"),tr("Original","원문"),tr("Translation","번역")].forEach(t=>labels.append(make("span","",t)));
+  rows.append(labels);
+  const names=[...new Set(runs.flatMap(r=>r.sources))];
+  const best=id=>Math.min(...runs.map(r=>r.sources.includes(id)?r.sources.indexOf(id):Infinity));
+  names.sort((a,b)=>best(a)-best(b)||a.localeCompare(b));
+  for(const name of names){
+    const line=make("button","line");line.dataset.source=name;
+    const source=make("span","source",sourceName(name)), note=make("span","statement",noteText(name));note.lang=literal(noteText(name));
+    line.append(source,note,rankCell(runs[0],name),rankCell(runs[1],name));
+    line.onclick=()=>inspect(name);rows.append(line)
+  }
+  if(!names.length)rows.append(make("p","explain",tr("Neither search returned a result.","두 검색 모두 결과가 없습니다.")));
+  const wanted=names.find(n=>runs.some(r=>hits(r).has(n)));
+  inspect(names.includes(selected)?selected:(wanted||names[0]))
+}
+function statistics(){
+  const totals=[0,0,0];let required=0,noise=0,rows=0,unknowns=0;
+  for(const c of cases){
+    const [a,b]=pair(c.ask,engine), first=hits(a), second=hits(b);
+    totals[0]+=first.size;totals[1]+=second.size;totals[2]+=new Set([...first,...second]).size;
+    required+=c.support.length;rows+=a.sources.length+b.sources.length;
+    if(c.kind!=="dispute"){
+      unknowns++;if(pair(c.missing,engine).some(r=>r.sources.length))noise++;
+    }
+  }
+  set("coverage",tr("Quotations found across 20 first questions","첫 질문 20개에서 찾은 기준 문장"));
+  set("method",engine==="text"?tr("Text and graph","텍스트와 그래프"):"Qwen3");
+  $("stats").replaceChildren();
+  totals.forEach((n,i)=>{
+    const card=make("div","score");
+    const bar=make("progress","");bar.max=required;bar.value=n;
+    const label=[tr("Original","원문"),tr("Translation","번역"),tr("Both calls","두 검색 합산")][i];
+    bar.setAttribute("aria-label",label);
+    card.append(make("span","",label),make("b","",n+" / "+required),bar);$("stats").append(card)
+  });
+  set("noise",tr("The two calls returned "+rows+" rows across 20 answerable questions, counting repeats. They also returned material for "+noise+" of "+unknowns+" questions with no available answer.",
+      "답할 수 있는 질문 20개를 각각 두 번 검색해 중복 포함 "+rows+"개 결과를 받았습니다. 답할 수 없는 질문 "+unknowns+"개 중 "+noise+"개에도 결과가 나왔습니다."))
+}
+function draw(){
+  const row=current[phase], runs=pair(row,engine);
+  set("kind",tr("Story ","사례 ")+ordinal(current)+"   /   "+kind[current.kind][lang]);
+  set("heading",current.guide.title[lang]);set("phase",tr("Two separate searches","독립된 검색 두 건"));
+  for(const id of ["ask","missing","text","qwen"])press(id,id===engine||id===phase);
+  $("questions").replaceChildren();question(row.original,runs[0],0);question(row.translation,runs[1],1);
+  set("status",unknown()?tr("Unanswered","답 없음"):current.kind==="dispute"?tr("Disputed","기록 불일치"):tr("Source check","출처 확인"));
+  set("tip",current.guide[phase][lang]);matrix(runs);statistics()
+}
+$("filter").oninput=casesList;
+$("filter").onkeydown=event=>{
+ if(event.key==="Enter")$("list").querySelector("button")?.click();
+ if(event.key==="Escape"){$("filter").value="";casesList()}
+};
+$("mobile").onchange=event=>visit(cases.find(c=>c.id===event.target.value));
+for(const id of ["ask","missing"])$(id).onclick=()=>{phase=id;selected=null;draw()};
+for(const id of ["text","qwen"])$(id).onclick=()=>{engine=id;selected=null;draw()};
+$("en").onclick=()=>language(0);$("ko").onclick=()=>language(1);
+language(0)
+</script>
+</body>
+</html>

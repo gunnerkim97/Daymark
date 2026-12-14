@@ -1,5 +1,7 @@
 # Can a second language recover a missed answer?
 
+Open [Memory replay](MemoryReplay.md) to explore the rankings and compare the actual note bodies offline.
+
 Asked in Korean if a gardening show needed an audience, local Qwen ranked a cooking show’s requirement first. The translated question *Does the gardening show require a live audience?* put the correct denial first. The cooking show still came second. **Check the subject before relying on the quotation.**
 
 The [earlier retry](MemoryAbstention.md#another-project) borrowed words from the source. This time a separate agent saw only the 36 unique questions, shuffled and stripped of labels. It translated each once between English and Korean without seeing notes, answers or retrieval results. Four questions repeat after access changes. The [38 synthetic notes and questions](../scripts/memory/radio.json) and [translations](../scripts/memory/radio-translations.json) are frozen. Daymark does not automatically translate searches.

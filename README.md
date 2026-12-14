@@ -8,6 +8,8 @@ Daymark is a native Mac workspace for planning a day, collecting evidence and fo
 
 The [local transfer](docs/AccountHandoff.md) includes **Daymark-Tour.html**, a [bilingual guide](docs/OfflineGuide.md) with 92 native previews. Use the [keyboard guide](docs/Keyboard.md) for menu paths and shortcuts. [Daymark Delivery](docs/Delivery.md) can check the files after a move to another Mac.
 
+Try [Memory replay](docs/MemoryReplay.md) before adding your own records. Compare two languages and inspect the actual rankings behind 20 examples in **Daymark-Memory-Replay.html**. The recorded lessons run offline.
+
 ## Open the app
 
 Daymark supports macOS 14 and later on Apple silicon and Intel. Open the disk image and drag **Daymark** to **Applications**. The default build uses an ad hoc signature for local use. It has no Developer ID signature or Apple notarization. macOS may block a downloaded copy. You can build from the reviewed source on your own Mac using the commands below.

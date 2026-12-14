@@ -66,6 +66,7 @@ def read_outer(path, tmp):
         essentials = {"Start Here.md", recorded, sums, companion, companion + ".sha256",
                       image, image + ".sha256", changes, changes + ".sha256",
                       "Delivery/Daymark.bundle", "Delivery/Daymark-Tour.html", "Delivery/Daymark-Capacity.html",
+                      "Delivery/Daymark-Memory-Replay.html",
                       "Delivery/Daymark-source.zip", "Delivery/Daymark-skills.zip", "Delivery/Daymark-ideas.zip"}
         require(files.keys() == essentials, "Transfer contains missing or extra files")
         require(all(0 < entry.file_size < 2**30 for entry in files.values()), "Invalid member size")

@@ -25,6 +25,7 @@ SPEC.loader.exec_module(verify)
 
 PREFIX = "Daymark-Transfer/"
 CAPACITY = "Delivery/Daymark-Capacity.html"
+REPLAY = "Delivery/Daymark-Memory-Replay.html"
 MANIFEST = "Daymark manifest.json"
 SUMS = "SHA256SUMS"
 IMAGE = "Delivery/Daymark-1.0.0.dmg"
@@ -38,6 +39,7 @@ def transfer():
     files = {
         "Start Here.md": b"Start here",
         CAPACITY: b"Six jobs",
+        REPLAY: b"Twenty bilingual examples",
         "Delivery/Daymark-Tour.html": b"Guide",
         "Delivery/Daymark.bundle": b"Fixture bundle",
         "Delivery/Daymark-source.zip": b"Source",
@@ -70,15 +72,17 @@ class Envelope(unittest.TestCase):
 
     def test_valid(self):
         files = transfer()
+        self.assertEqual(len(files[SUMS].splitlines()), 15)
+        self.assertEqual(len(json.loads(files[MANIFEST])["files"]), 11)
         expected = {name: files["Delivery/" + name] for name in
                     ("Daymark.bundle", "Daymark-source.zip", "Daymark-skills.zip", "Daymark-ideas.zip")}
         self.assertEqual(self.check(files), expected)
 
     def test_required_members(self):
-        for name in (CAPACITY, "Delivery/extra.md"):
+        for name in (CAPACITY, REPLAY, "Delivery/extra.md"):
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, "missing or extra"):
                 files = transfer()
-                if name == CAPACITY:
+                if name in files:
                     del files[name]
                 else:
                     files[name] = b"Extra"

@@ -10,10 +10,11 @@ Daymark runs without a work login. Changing a model account under the same macOS
 | `Daymark.bundle` | Recover the committed project and Git history |
 | `Daymark-source.zip` and `Daymark-ideas.zip` | Read source, research and the development queue without Git |
 | `Daymark-Tour.html` | [Browse every screen](OfflineGuide.md) in English and Korean |
+| `Daymark-Memory-Replay.html` | [Compare recorded search rankings](MemoryReplay.md) for 20 English and Korean examples without running a model |
 | `Daymark-Capacity.html` | [Compare worker schedules and finish times](Capacity.md) using six example jobs |
 | `Daymark-Changes.zip` | [Compare two exported sets of relationships](Changes.md) without opening Daymark |
 | `Daymark-skills.zip` | Review [three optional coding-agent skills](AgentSkills.md) |
-| `Daymark-Delivery.zip` and `Daymark manifest.json` | Check the ten visible files in Delivery |
+| `Daymark-Delivery.zip` and `Daymark manifest.json` | Check the eleven visible files in Delivery |
 | Personal backup and Workspace JSON, if you have records | Preserve private work separately |
 
 Check `git status -sb` for edits made after the snapshot. Save those separately.
@@ -63,4 +64,4 @@ python3 -B scripts/local-handoff.py --ideas .audit
 python3 -B scripts/verify-transfer.py dist/Daymark-Transfer.zip --commit "$(git rev-parse HEAD)"
 ```
 
-The [builder](../scripts/local-handoff.py) uses committed source and the local main branch. It generates a new six-job capacity example. From the selected notes folder it takes only `Ideas.md` and the `ideation-NN.md` documents linked directly from that index. An unlinked draft stays in the original folder. Review the index and every linked document before making a transfer. The [verifier](../scripts/verify-transfer.py) checks file hashes, restores a temporary clone, runs Git integrity checks and compares the source and skills with the restored commit. It verifies file contents and executable flags. Use a trusted local build. Neither a checksum nor a Git bundle certifies the publisher or proves a binary was built from the corresponding source.
+The [builder](../scripts/local-handoff.py) uses committed source and the local main branch. It generates the offline Memory replay and a fresh six-job capacity example. From the selected notes folder it takes only `Ideas.md` and the `ideation-NN.md` documents linked directly from that index. An unlinked draft stays in the original folder. Review the index and every linked document before making a transfer. The [verifier](../scripts/verify-transfer.py) checks file hashes, restores a temporary clone, runs Git integrity checks and compares the source and skills with the restored commit. It verifies file contents and executable flags. Use a trusted local build. Neither a checksum nor a Git bundle certifies the publisher or proves a binary was built from the corresponding source.

@@ -119,7 +119,67 @@ import WebKit
         window.orderOut(nil)
     }
 
-    func run(plan: Bool) async throws {
+    func verifyReplay() async throws {
+        try await check("""
+            return current.id==='KR04' && cases.length===20 && Object.keys(data.notes).length===34 &&
+             $('list').children.length===20 && engine==='qwen' && $('body').textContent.includes('does not require') &&
+             $('matrix').querySelectorAll('.good').length===1 && $('stats').textContent.includes('23 / 24');
+            """, "Twenty cases, original quotations and model selection")
+        try await shot("replay")
+        try await check("""
+            const row=$('matrix').querySelector('[data-source="Ledger 028"]');
+            if(!row)return false;
+            row.click();
+            if(selected!=='Ledger 028'||$('body').textContent!==data.notes['Ledger 028'])return false;
+            $('missing').click();
+            if(!$('questions').textContent.includes('hosts')||!$('matrix').querySelector('.warning')||
+                $('matrix').querySelector('.good')||$('status').textContent!=='Unanswered')return false;
+            $('text').click();
+            if(!$('stats').textContent.includes('4 / 24')||!$('noise').textContent.includes('17 of 18'))return false;
+            $('ko').click();
+            return $('status').textContent==='답 없음' && document.documentElement.lang==='ko';
+            """, "Inspect a distractor, an unanswered question and text-only coverage")
+        try await shot("replay-ko")
+        try await check("""
+            $('filter').value='no-match-840';$('filter').dispatchEvent(new Event('input'));
+            $('list').firstChild.click();if($('list').children.length!==20)return false;
+            $('filter').value='TC-803C';$('filter').dispatchEvent(new Event('input'));
+            $('filter').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}));
+            if(current.id!=='ER06')return false;
+            $('filter').value='';$('filter').dispatchEvent(new Event('input'));
+            $('en').click();$('qwen').click();return true;
+            """, "Keyboard search, reset and exact code match")
+        window.setContentSize(NSSize(width: 390, height: 820))
+        try await Task.sleep(for: .milliseconds(220))
+        try await check("""
+            $('mobile').value="KR04";$('mobile').dispatchEvent(new Event('change'));
+            return current.id==='KR04' && innerWidth<400 && document.documentElement.scrollWidth<=innerWidth
+            """, "Handheld source matrix")
+        try await shot("replay-mobile")
+        try await check("""
+            for(const mode of ['en','ko']){
+                $(mode).click();let ranks=0;
+                for(const c of cases){
+                    visit(c);
+                    for(const e of ['text','qwen'])for(const q of ['ask','missing']){
+                        $(e).click();$(q).click();
+                        const runs=pair(c[q],e);
+                        const wanted=runs.reduce((n,r)=>n+r.sources.length,0);
+                        const marked=runs.reduce((n,r)=>n+r.positions.length,0);
+                        if($('matrix').querySelectorAll('.rank .badge').length!==wanted ||
+                          $('matrix').querySelectorAll('.rank .good,.rank .warning').length!==marked ||
+                          document.documentElement.scrollWidth>innerWidth || $('tip').textContent!==c.guide[q][lang])return false;
+                        ranks+=wanted;
+                    }
+                }
+                if(ranks!==423)return false;
+            }
+            return true;
+            """, "All 423 result positions in both languages at phone width")
+        window.orderOut(nil)
+    }
+
+    func run(plan: Bool, replay: Bool) async throws {
         guard file.isFileURL, file.pathExtension == "html", FileManager.default.fileExists(atPath: file.path) else {
             throw Failure(message: "Choose the local tour.")
         }
@@ -128,6 +188,7 @@ import WebKit
         if let error { throw error }
         guard loaded else { throw Failure(message: "Guide did not open.") }
         if plan { try await verifyPlan(); return }
+        if replay { try await verifyReplay(); return }
         try await check("""
             return document.querySelectorAll('#links button').length === 46 &&
                 $('walk').options.length === 8 && $('shot').naturalWidth >= 1220 &&
@@ -213,11 +274,12 @@ import WebKit
         let app = NSApplication.shared
         app.setActivationPolicy(.prohibited)
         let plan = CommandLine.arguments.count == 4 && CommandLine.arguments.last == "--capacity"
-        guard CommandLine.arguments.count == 3 || plan else { print("Supply an HTML file and screenshot directory."); exit(2) }
+        let replay = CommandLine.arguments.count == 4 && CommandLine.arguments.last == "--replay"
+        guard CommandLine.arguments.count == 3 || plan || replay else { print("Supply an HTML file and screenshot directory."); exit(2) }
         Task { @MainActor in
             let job = Check(file: URL(fileURLWithPath: CommandLine.arguments[1]).standardizedFileURL,
                             output: URL(fileURLWithPath: CommandLine.arguments[2]))
-            do { try await job.run(plan: plan); exit(0) }
+            do { try await job.run(plan: plan, replay: replay); exit(0) }
             catch { print("Guide verification failed", error); exit(1) }
         }
         app.run()
