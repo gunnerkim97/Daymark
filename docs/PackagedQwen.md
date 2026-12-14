@@ -1,0 +1,28 @@
+# Verify the packaged Qwen3 helper
+
+Run this on an Apple silicon Mac with Python 3, `sandbox-exec`, a trusted copy of Daymark built with `DAYMARK_QWEN=1`, and the [official local Q8_0 file](Embeddings.md#use-qwen3-on-this-mac). Supply the existing weight file. The test makes no download.
+
+```sh
+python3 -B scripts/embeddings/check-package.py dist/Daymark.app /absolute/path/to/Qwen3-Embedding-0.6B-Q8_0.gguf
+```
+
+The [runner](../scripts/embeddings/check-package.py) checks the helper signature and model size and SHA-256. It runs the packaged helper directly with networking denied and file writes confined to a disposable folder. It never opens the desktop app, an existing Daymark database or a model account.
+
+The smoke test sends four passages and four questions over the same binary pipe, then reverses the passage order in a third batch. It checks the `DMV1` handshake, exact frame lengths and all 12 vectors. Each vector must contain 1,024 finite floats and have a nonzero norm. It normalizes in Python and compares cosine scores.
+
+On an M1 Pro, the packaged helper from `95bb83c` returned the designated passage first for both Korean questions about English notes and both English questions about Korean notes. The smallest cosine gap over the next passage was 0.1447. All four repeated inputs scored at least 0.999 against their earlier result.
+
+These four deliberately distinct topics check wiring and order. For broader retrieval results see the [96-question bilingual study](research/local-qwen.md). This test does not measure generated answers, model download, account usage or Intel performance.
+
+## Include the desktop index and packaged client
+
+If you already have a matching native build of DaymarkCore, append `--core .build/arm64-apple-macosx/debug` or the corresponding release directory. Use object files from the same source revision as the app. This mode also requires the Swift compiler and enough space for a temporary model copy and compiler cache.
+
+1. Compile the [small fixture](../scripts/embeddings/PackageFixture.swift) against the existing Swift objects. Give it copies of the packaged framework and helper binaries.
+2. Verify the temporary home and new database paths before indexing the four synthetic notes through the desktop Memory API.
+3. Start the packaged `daymarkctl` MCP server with two read-only tools. Ask the same four questions. Verify the selected embedding model and resolve each first claim against the original note ID, quote and claim revision.
+4. Move only the temporary weight copy while the client is still open. Require an explicit text fallback on the next query.
+
+The packaged client from `95bb83c` used Qwen3 for all four queries. Each top result had the expected note ID and a matching passage. Moving the temporary copy caused the same client to report text fallback on its next query.
+
+This mode exercises MCP 2025-11-25 over standard input and output. It starts no local HTTP service. The runner removes its temporary model copy, index and test environment on exit. Allow several minutes when builds are running or memory is tight. The older checkpoint took almost six minutes for the complete run including image mounting and cleanup under concurrent build load.
