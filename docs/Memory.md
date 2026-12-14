@@ -49,6 +49,8 @@ File inspection accepts selected UTF-8 text and source-code formats. A preview c
 
 Select **Sources → Private choices → Preview** beside a saved day or finished agent run. The preview shows the proposed index title, the current project for assigned work, each source passage and the available tool scope. A long entry can span several pages. A line that also yielded an inferred relationship appears once as evidence. The preview uses the source reader in a temporary permission scope. It does not write to the catalog, compute embeddings, call a service or enable access.
 
+![Review the title, tool scope, status and quoted lines of one private run](images/memory-approval.png)
+
 An agent’s title can include the first 90 characters of a prompt. A reply or activity summary may repeat an attachment or a private instruction. Check them before selecting **Allow**. Approval covers the whole saved version. Later changes to settings or related records can affect what is eligible. The preview covers this source, before ranking, consolidation or human corrections. If a required source is unavailable or private, the preview can be empty.
 
 ### When a task changes project

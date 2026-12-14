@@ -117,8 +117,14 @@ extension InteractionChecks {
         try await capture("private-preview")
         try expect(try requested == nil && MemoryPolicy.current(privateDB).approved.isEmpty && access.sources().isEmpty,
                    "Previewing a private run writes no approval or source")
-        try await choose(502, 169)
-        try await capture("private-allow")
+        try await choose(482, 227)
+        try await capture("private-more")
+        try await choose(530, 173)
+        try expect(requested?.detail.contains("prompt") == true &&
+                   requested?.policy.approved.first?.source == .init(run),
+                   "Allow requests a second decision about this run and mentions prompt text")
+        try expect(try MemoryPolicy.current(privateDB).approved.isEmpty,
+                   "Opening the confirmation still leaves the run private")
     }
 }
 #endif
