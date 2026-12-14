@@ -116,6 +116,7 @@ struct WatchCaptureSheet: View {
                 InfoTag(preview.lines == 1 ? "1 line" : "\(preview.lines) lines", color: .tide)
                 InfoTag("\(item.body.utf8.count.formatted()) bytes", color: .mutedInk)
                 InfoTag("SHA-256  \(item.bodyHash.prefix(12))", color: .mutedInk)
+                if item.body.hasPrefix("\u{feff}") { InfoTag("UTF-8 BOM", color: .amber) }
             }
             if preview.previous != nil && !same {
                 HStack {

@@ -211,7 +211,7 @@ private struct WatchChangePanel: View {
     private var count: Int { session.changes.count }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 13) {
+        VStack(alignment: .leading, spacing: narrow ? 9 : 13) {
             navigation
             if count > 1 { progress }
             if session.position + 1 < session.entry.versions.count {

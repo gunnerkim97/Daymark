@@ -36,6 +36,10 @@ struct WatchDiffView: View {
             Text("Only the URL fingerprints were saved. Open the Library note to see its current address.")
                 .font(.callout).foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
         }
+        if !whitespace && hiddenDifference {
+            Label("Only spaces or hidden characters changed. Use ¶ to show them.", systemImage: "textformat")
+                .font(.callout).foregroundStyle(.amber)
+        }
         if change.kind == .edited, let left = change.left, let right = change.right,
            session.oldLines[left].text == session.newLines[right].text {
             Label("These lines look alike but use different Unicode bytes.", systemImage: "character.cursor.ibeam")
@@ -53,7 +57,7 @@ struct WatchDiffView: View {
         let title = earlier ? "Before" : "After"
         let value = session.text(change, earlier: earlier)
         let other = session.text(change, earlier: !earlier)
-        return VStack(alignment: .leading, spacing: 11) {
+        return VStack(alignment: .leading, spacing: narrow ? 7 : 11) {
             HStack(spacing: 7) {
                 Image(systemName: earlier ? "minus.circle" : "plus.circle").foregroundStyle(tint)
                 Text(verbatim: title).fontWeight(.semibold)
@@ -85,9 +89,17 @@ struct WatchDiffView: View {
             Spacer(minLength: 1)
             Text(revision.date.formatted(date: .abbreviated, time: .shortened))
                 .font(.caption).foregroundStyle(.mutedInk).monospacedDigit()
-        }.padding(14).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }.padding(narrow ? 11 : 14).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(tint.opacity(0.055), in: RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(tint.opacity(0.18)))
+    }
+
+    private var hiddenDifference: Bool {
+        guard change.kind == .edited, let left = change.left, let right = change.right else { return false }
+        let strip = CharacterSet.whitespacesAndNewlines.union(.controlCharacters)
+        let before = session.oldLines[left].text.unicodeScalars.filter { !strip.contains($0) }
+        let after = session.newLines[right].text.unicodeScalars.filter { !strip.contains($0) }
+        return before.elementsEqual(after)
     }
 
     private var differentEnding: Bool {
@@ -104,8 +116,20 @@ struct WatchDiffView: View {
     private func emphasis(_ text: String, beside other: String?, tint: Color) -> AttributedString {
         func visible(_ text: String) -> String {
             guard whitespace else { return text }
-            return text.replacingOccurrences(of: " ", with: "·").replacingOccurrences(of: "\t", with: "⇥")
-                .replacingOccurrences(of: "\u{00a0}", with: "⍽").replacingOccurrences(of: "\u{feff}", with: "⟨BOM⟩")
+            let special = CharacterSet.whitespaces.union(.controlCharacters)
+            var result = ""
+            for scalar in text.unicodeScalars {
+                switch scalar {
+                case " ": result += "·"
+                case "\t": result += "⇥"
+                case "\u{00a0}": result += "⍽"
+                case "\u{feff}": result += "⟨BOM⟩"
+                default:
+                    if special.contains(scalar) { result += String(format: "⟨U+%04X⟩", scalar.value) }
+                    else { result.unicodeScalars.append(scalar) }
+                }
+            }
+            return result
         }
         let parts = WatchEmphasis(text, beside: other ?? "")
         var mark = AttributedString(visible(parts.changed))

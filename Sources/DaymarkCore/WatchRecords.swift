@@ -79,7 +79,10 @@ public struct WatchCapture: Codable, Sendable, Equatable {
     }
 
     private init(fileName: String, data: Data) throws {
-        guard let text = String(data: data, encoding: .utf8), text.utf8.elementsEqual(data) else {
+        // Foundation’s data initializer strips a leading UTF-8 BOM.
+        // Validate without translation so the displayed hash matches the file.
+        let text = String(decoding: data, as: UTF8.self)
+        guard text.utf8.elementsEqual(data) else {
             throw DaymarkError("Save a copy in UTF-8 first. Daymark keeps the exact bytes you select.")
         }
         noteID = nil

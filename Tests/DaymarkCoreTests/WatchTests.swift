@@ -140,6 +140,24 @@ final class WatchTests: XCTestCase {
         XCTAssertEqual(view.after.body, "")
     }
 
+    func testWatchUTF8BOMPreservedOnDiskAndRemovalIsReviewable() throws {
+        let work = try service()
+        let url = work.database.url.deletingLastPathComponent().appendingPathComponent("bom.md")
+        let text = Data("출판 일정\r\n마감\n".utf8)
+        let original = Data([0xEF, 0xBB, 0xBF]) + text
+        try original.write(to: url)
+        let first = try work.capture(work.prepare(.file(url)))
+        let copy = try work.open(first)
+        XCTAssertEqual(Data(copy.after.body.utf8), original)
+        XCTAssertEqual(copy.after.bodyHash, WatchCapture.hash(original))
+        try text.write(to: url)
+        let next = try work.capture(work.prepare(.file(url), for: first))
+        let compared = try work.open(next)
+        XCTAssertEqual(compared.changes.map(\.kind), [.edited])
+        XCTAssertEqual(compared.changes.first?.left, 0)
+        XCTAssertEqual(Data(compared.after.body.utf8), text)
+    }
+
     func testWatchPreviewWarnsBeforeAnUnrelatedFileIsSaved() throws {
         let work = try service()
         let file = work.database.url.deletingLastPathComponent().appendingPathComponent("brief.txt")
