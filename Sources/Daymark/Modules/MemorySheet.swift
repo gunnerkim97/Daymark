@@ -9,7 +9,9 @@ struct MemorySheet: View {
 
     var body: some View {
         Group {
-            if case .settings = panel {
+            if case .practice = panel, model.enabled(.memory) {
+                MemoryPracticeSheet()
+            } else if case .settings = panel {
                 MemorySettingsForm(saved: model.memoryPolicy)
             } else if case .copies(let key) = panel, model.enabled(.memory) {
                 MemoryStorageSheet(source: key)
@@ -29,7 +31,7 @@ struct MemorySheet: View {
                 case .export: MemoryExportForm()
                 case .resolve: MemoryAliasList()
                 case .source(let key): MemorySourceView(key: key)
-                case .settings, .copies: EmptyView()
+                case .practice, .settings, .copies: EmptyView()
                 }
             }
         }

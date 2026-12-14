@@ -2,7 +2,19 @@
 
 Find a decision by what it was about, see the exact words behind it and decide what an agent may carry into the next session. Memory starts off. A new workspace has no claims or sample history.
 
-## Try it without a model
+## Try a temporary example
+
+Open **Memory → Try Memory**. You can do this before enabling the index. The example works offline in English and Korean.
+
+![A path from the Riverside exhibition through a cyanotype to UV glass](images/memory-practice.png)
+
+1. Turn off **Include the care note**. Daymark can still find the artwork. With the second link gone, it can no longer say which glass the exhibition needs.
+2. Turn the note back on. Under **Review a suggestion**, choose **Later**, **Confirm** or **Reject** for a worker’s proposed next step.
+3. Open **Next briefing**. Only a confirmed suggestion reaches the new session. Expand **Exact context** to compare the short display with the full worker input. Try changing your decision or the language.
+
+Every choice reruns the example in a temporary database using the local graph, with embeddings disabled. A scripted worker uses the same project access, proposal and briefing code as the tools. A second, private project tests that boundary. The example does not read your work, grant access, start a model or leave records in your workspace. Run `scripts/check-memory-practice.sh` to exercise the controls in two appearances.
+
+## Try it with your own data
 
 1. Open **Memory → Choose sources**. Leave **Memory entries** selected. Choose **Embeddings → Off** to try text and relationship search alone. Select **Enable memory**.
 2. Choose **Add memory**. Enter `Harbor portraits` for the subject, `has owner` for the relationship and `Mina` for the value. Add a short explanation. Select **Save memory**.

@@ -97,7 +97,7 @@ Take [a checklist on paper](docs/PaperReturn.md), then review the scanned boxes 
 
 Use [Watchlist](docs/Watchlist.md) to compare versions of a brief or Library note, follow affected citations and turn a change into a task. Only copies you select are saved.
 
-[Memory](docs/Memory.md) is an optional local index of the sources you choose. Start with your own statements or select existing projects, tasks, notes and other records. Review original quotes, resolve conflicts and follow a change through time. Diary entries and agent runs require individual approval. To extract additional claims, [review a small set of passages with a model](docs/MemoryExtraction.md). You can [manage saved copies](docs/Memory.md#remove-a-saved-copy) with indexing off.
+[Memory](docs/Memory.md) is an optional local index of the sources you choose. Try a [temporary exhibition](docs/Memory.md#try-a-temporary-example) in English or Korean to see how a source or review decision changes the next agent briefing. Start with your own statements or select existing projects, tasks, notes and other records. Review original quotes, resolve conflicts and follow a change through time. Diary entries and agent runs require individual approval. To extract additional claims, [review a small set of passages with a model](docs/MemoryExtraction.md). You can [manage saved copies](docs/Memory.md#remove-a-saved-copy) with indexing off.
 
 [Ask Memory](docs/MemoryAnswers.md) lets you question selected passages and inspect the citation for each point. Review the destination and exact message before sending.
 

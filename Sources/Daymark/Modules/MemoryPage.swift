@@ -22,12 +22,14 @@ enum MemoryDestination: String, CaseIterable, Identifiable {
 }
 
 enum MemoryPanel: Identifiable {
+    case practice
     case copies(MemorySourceKey?)
     case impact(String?)
     case intervals(String,Date)
     case fact(String), receipt(UUID), settings, entry, files, vectors, export, resolve, source(MemorySourceKey)
     var id: String {
         switch self {
+        case .practice: "practice"
         case .copies(let source): "copies-" + (source?.key ?? "all")
         case .intervals(let claim, _): "intervals-" + claim
         case .impact(let claim): "impact-" + (claim ?? "all")
@@ -223,6 +225,7 @@ struct MemoryContent: View {
                 IconButton("Refresh memory", "arrow.clockwise") { model.refreshMemory() }
             }
             Menu {
+                Button("Try Memory", systemImage: "book") { desk.panel = .practice }
                 Button("Memory settings", systemImage: "slider.horizontal.3") { desk.panel = .settings }
                 Button("Sources & exclusions", systemImage: "books.vertical") { desk.open(.access) }
                 Button("Saved copies", systemImage: "externaldrive") { desk.panel = .copies(nil) }

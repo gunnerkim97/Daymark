@@ -15,9 +15,10 @@ struct MemoryIntroduction: View {
                     Text("Find an earlier decision, check the reason behind it or give an agent a short briefing with sources.")
                         .foregroundStyle(.mutedInk).lineSpacing(3).frame(maxWidth: 420, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
-                    Button("Choose sources", systemImage: "plus") { desk.panel = .settings }
-                        .buttonStyle(.borderedProminent).controlSize(.large).keyboardShortcut(.defaultAction)
-                        .padding(.top, 4)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 9) { actions }.fixedSize()
+                        VStack(alignment: .leading, spacing: 9) { actions }
+                    }.controlSize(.large).padding(.top, 4)
                 }
                 Spacer(minLength: 0)
                 if !compact {
@@ -38,6 +39,13 @@ struct MemoryIntroduction: View {
             }.help("Review or remove copies without enabling Memory")
             MemoryFollowCleanup()
         }
+    }
+
+    @ViewBuilder private var actions: some View {
+        Button("Choose sources", systemImage: "plus") { desk.panel = .settings }
+            .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
+        Button("Try Memory", systemImage: "book") { desk.panel = .practice }
+            .help("Use a temporary gallery project without enabling Memory")
     }
 
     private func feature(_ symbol: String, _ color: Color, _ title: String, _ text: String) -> some View {

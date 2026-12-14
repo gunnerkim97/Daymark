@@ -383,6 +383,12 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 print("Memory example checks passed.")
                 exit(0)
             }
+            if env["DAYMARK_PRACTICE_CHECKS"] == "1" {
+                try await InteractionChecks(window: window, model: model).memoryPracticeChecks(in: out)
+                try FileManager.default.removeItem(at: model.db.url.deletingLastPathComponent())
+                print("Memory practice checks passed.")
+                exit(0)
+            }
             if env["DAYMARK_INTERVAL_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).memoryIntervalChecks(in: out)
                 try FileManager.default.removeItem(at: model.db.url.deletingLastPathComponent())
