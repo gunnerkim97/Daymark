@@ -26,10 +26,12 @@ struct ProjectsWidget: View {
                     }
                 }
             } else {
+                let maximum = targets.lazy.map { $0.row.count }.max() ?? 0
+                let countWidth = RoadmapCompletion.columnWidth(for: maximum)
                 VStack(spacing: 0) {
                     ForEach(targets) { target in
                         if target.id != targets.first?.id { Divider() }
-                        ProjectWidgetRow(target: target, count: targets.count)
+                        ProjectWidgetRow(target: target, count: targets.count, countWidth: countWidth)
                     }
                 }
             }
@@ -194,6 +196,7 @@ private struct ProjectWidgetRow: View {
     @EnvironmentObject private var model: Workspace
     let target: ProjectTarget
     let count: Int
+    let countWidth: CGFloat
     private var row: RoadmapSummary { target.row }
 
     var body: some View {
@@ -203,7 +206,11 @@ private struct ProjectWidgetRow: View {
                     Image(systemName: "folder.fill").font(.caption).foregroundStyle(row.color)
                     Text(row.project.name).font(.system(size: 13.5, weight: .semibold)).lineLimit(1).truncationMode(.middle)
                     Spacer(minLength: 4)
-                    Text(target.completion).font(.system(size: 11.5)).monospacedDigit().foregroundStyle(.mutedInk).fixedSize()
+                    if row.count > 0 {
+                        RoadmapCompletion(completed: row.completed, total: row.count, countWidth: countWidth)
+                    } else {
+                        Text("No tasks").font(.system(size: 11.5)).foregroundStyle(.mutedInk).fixedSize()
+                    }
                 }
                 if count < 3 && row.count > 0 { RoadmapProgress(row: row) }
                 if let entry = target.entry {
@@ -228,6 +235,31 @@ private struct ProjectWidgetRow: View {
             .frame(maxWidth: .infinity, minHeight: count == 1 ? 192 : count == 2 ? 96 : 64, alignment: .leading)
             .contentShape(Rectangle())
         }.buttonStyle(.plain).help("Open \(row.project.name)")
+    }
+}
+
+/// Give the completed and total values separate trailing edges. Use the
+/// largest project on this surface so a one-digit total can't shift a row.
+struct RoadmapCompletion: View {
+    let completed: Int
+    let total: Int
+    let countWidth: CGFloat
+
+    static func columnWidth(for maximum: Int) -> CGFloat {
+        let font = NSFont.monospacedDigitSystemFont(ofSize: 11.5, weight: .regular)
+        return min(34, ceil((String(maximum) as NSString).size(withAttributes: [.font: font]).width) + 1)
+    }
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 1) {
+            Text(String(completed)).frame(width: countWidth, alignment: .trailing)
+            Text("/")
+            Text(String(total)).frame(width: countWidth, alignment: .trailing)
+            Text("done").padding(.leading, 2)
+        }.font(.system(size: 11.5)).monospacedDigit().foregroundStyle(.mutedInk)
+            .lineLimit(1).minimumScaleFactor(0.7).fixedSize(horizontal: true, vertical: false)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(completed) of \(total) tasks completed")
     }
 }
 

@@ -18,6 +18,49 @@ extension InteractionChecks {
                    "A singular label reserves the plural unit width while extra digits can grow")
         try expect(Set([1, 12, 114].map { width($0, largest: 114) }) == [width(114)],
                    "A shared maximum holds Status in one column across run counts")
+
+        let countWidth = RoadmapCompletion.columnWidth(for: 114)
+        let fractions = [(5, 7), (8, 10), (91, 114), (114, 114)].map { pair in
+            NSHostingView(rootView: RoadmapCompletion(completed: pair.0, total: pair.1, countWidth: countWidth))
+                .fittingSize.width
+        }
+        try expect(Set(fractions).count == 1, "Project completion counts reserve both numeric columns")
+
+        // Exercise every integer viewport in both row sizes. The same number
+        // of complete rows must fit after a reveal farther down the list.
+        for compact in [false, true] {
+            let aligned = (400...1300).allSatisfy { height in
+                let rows = SidebarRows(viewport: CGFloat(height), compact: compact)
+                let tops = (0..<80).map { rows.top($0, count: 80) }
+                let slots = tops.prefix { $0 + rows.rowHeight <= rows.viewport }.count
+                guard slots > 1, slots < tops.count,
+                      rows.top(slots - 1, count: slots) + rows.rowHeight <= rows.viewport,
+                      zip(tops, tops.dropFirst()).allSatisfy({ $1 - $0 >= rows.rowHeight + 1 }) else { return false }
+                return (slots...tops.count).allSatisfy { end in
+                    let extent = tops[end - 1] + rows.rowHeight - tops[end - slots]
+                    return abs(extent - rows.viewport) <= 1
+                }
+            }
+            try expect(aligned, "Full sidebar rows after reveals from 400 to 1300 pt, compact \(compact)")
+        }
+        // Keep the fixture stable as new modules join the app. The selected
+        // Projects row should be the eighteenth row below the pinned home.
+        let visible: Set<ModuleID> = [.tasks, .planner, .focus, .review, .briefing, .forecast, .habits, .goals,
+                                     .library, .research, .rehearsal, .writing, .diary, .memory, .watchlist,
+                                     .projects, .agents, .tables]
+        local.prefs.disabled = Set(ModuleID.features).subtracting(visible)
+        local.prefs.folded = SidebarGroup.initial
+        for (height, expected, y) in [(860, ModuleID.tasks, 164), (742, .review, 164), (555, .briefing, 114)] {
+            local.go(.dashboard)
+            let test = try await stylePanel(Sidebar(compact: height < 742)
+                .frame(width: height == 860 ? 207 : 180, height: CGFloat(height)), in: local)
+            defer { test.orderOut(nil) }
+            local.go(.projects)
+            try await Task.sleep(for: .milliseconds(440))
+            try await click(test, x: 65, y: test.frame.height - CGFloat(y))
+            try expect(local.page == expected, "First visible sidebar row opens \(expected.title) at \(height) pt")
+        }
+        local.prefs = initial
         local.go(.tasks)
         let rail = try await stylePanel(Sidebar(compact: false).frame(width: 180, height: 755), in: local)
         defer { rail.orderOut(nil) }
@@ -146,6 +189,16 @@ extension InteractionChecks {
         try expect(local.prefs.disabled == [.watchlist] && !local.prefs.visibleBoard.contains(hidden),
                    "Settings can turn off the filtered module and hide its widget at 520 points")
         try await click(manage, x: 354, y: manage.frame.height - 66)
+
+        if let path = ProcessInfo.processInfo.environment["DAYMARK_PREVIEW"],
+           ProcessInfo.processInfo.environment["DAYMARK_SIDEBAR_CHECKS"] == "1",
+           manage.alphaValue == 0, manage.frame.maxX < 0, let host = manage.contentView,
+           let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
+            host.layoutSubtreeIfNeeded()
+            host.cacheDisplay(in: host.bounds, to: bitmap)
+            try bitmap.representation(using: .png, properties: [:])?.write(
+                to: URL(fileURLWithPath: path).appendingPathComponent("disabled.png"))
+        }
         try await click(manage, x: 481, y: manage.frame.height - 155)
         try expect(local.prefs.disabled.isEmpty && local.prefs.visibleBoard.contains(hidden),
                    "The Off filter lets a returning user restore a module and its previous widget")

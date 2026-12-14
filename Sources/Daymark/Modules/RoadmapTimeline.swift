@@ -29,8 +29,7 @@ struct RoadmapTimeline: View {
         let start = min(first, max(0, rows.count - 1))
         let shown = rows.dropFirst(start).prefix(pageSize)
         let maxTasks = rows.lazy.map { $0.tasks.count }.max() ?? 0
-        let font = NSFont.monospacedDigitSystemFont(ofSize: 11.5, weight: .regular)
-        let countWidth = min(34, ceil((String(maxTasks) as NSString).size(withAttributes: [.font: font]).width) + 1)
+        let countWidth = RoadmapCompletion.columnWidth(for: maxTasks)
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Button { choosing.toggle() } label: {
@@ -155,14 +154,8 @@ private struct RoadmapProjectLabel: View {
             } else {
                 HStack(spacing: 8) {
                     RoadmapProgress(row: row)
-                    HStack(alignment: .firstTextBaseline, spacing: 1) {
-                        Text(String(row.completed.count)).frame(width: countWidth, alignment: .trailing)
-                        Text("/")
-                        Text(String(row.tasks.count)).frame(width: countWidth, alignment: .trailing)
-                        Text("done").padding(.leading, 2)
-                    }.font(.system(size: 11.5)).monospacedDigit().foregroundStyle(.mutedInk)
-                        .lineLimit(1).minimumScaleFactor(0.7).fixedSize(horizontal: true, vertical: false)
-                }.accessibilityLabel("\(row.completed.count) of \(row.tasks.count) tasks completed")
+                    RoadmapCompletion(completed: row.completed.count, total: row.tasks.count, countWidth: countWidth)
+                }
             }
         }
         .padding(.trailing, 14)

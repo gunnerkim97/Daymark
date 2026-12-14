@@ -86,6 +86,8 @@ For a list of labels followed by two or more values, share the column widths acr
 
 Sidebar rows share a 19-point leading glyph, 10 points between glyph and label, and an accessory axis 18 points inside the trailing row edge. Use SidebarValue for counts. Compare single- and multi-digit counts, group chevrons, the grid, saved view options and project actions in the same window.
 
+The scrolling part of the sidebar uses `SidebarRows`. A new row or heading should honor its proposed height so revealing a lower shortcut leaves a full first row. Dashboard and Settings stay outside the scrolling list. Check both sides of the 742-point height change. To test automatic reveals, keyboard navigation and restoring a disabled widget in an isolated workspace, run `DAYMARK_SIDEBAR_CHECKS=1 DAYMARK_PAGES=projects scripts/preview.sh sidebar 1220 860`.
+
 ## Contribute source evidence
 
 An enabled module does not imply consent to indexing. Use the [Memory provider guide](MemoryProviders.md) for a typed adapter, a separate permission switch, parent checks and synthetic tests. Claims from structured fields preserve their exact origin. Named entities can connect records. Scalar values such as a shared status stay at the end of a path.

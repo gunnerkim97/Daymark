@@ -555,6 +555,10 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_WORKSHOP_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).workshopChecks()
             }
+            if env["DAYMARK_SIDEBAR_CHECKS"] == "1" {
+                try await InteractionChecks(window: window, model: model).moduleBrowserChecks()
+                print("Sidebar checks passed.")
+            }
             if env["DAYMARK_SIZE_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).widgetStyleChecks()
                 print("Widget checks passed.")

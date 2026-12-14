@@ -189,80 +189,86 @@ struct Sidebar: View {
             // Home stays reachable even when a long workspace or saved
             // project list has scrolled to reveal the active destination.
             NavigationRow(module: .dashboard, compact: compact).padding(.bottom, compact ? 1 : 3)
-            ScrollViewReader { proxy in
-                let record = model.sidebarRecordID
-                ScrollView(showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: compact ? 1 : 3) {
-                        ForEach(primary.dropFirst()) { item in
-                            NavigationRow(module: item, compact: compact).id(item)
-                                .sidebarSelection(record == nil && model.page == item)
-                        }
-                        ForEach(sections) { section in
-                            SidebarDisclosure(section: section, compact: compact)
-                            let rows = section.displayed(folded: model.prefs.folded.contains(section.group), active: model.page)
-                            ForEach(rows) { item in
-                                NavigationRow(module: item, compact: compact).id(item)
-                                    .sidebarSelection(record == nil && model.page == item)
-                            }
-                        }
-                        if model.enabled(.tasks) {
-                            let pinned = model.taskViews.filter(\.pinned)
-                            if !pinned.isEmpty {
-                                heading("Saved views", "Manage views", "rectangle.stack") { model.modal = .views }
-                                ForEach(pinned) { view in
-                                    SavedViewLink(rule: view).id(view.id).sidebarSelection(record == view.id)
-                                }
-                            }
-                        }
-                        if model.enabled(.tasks) || model.enabled(.projects) {
-                            heading("Active projects", "New project", "plus") {
-                                model.modal = .project(Project(name: ""))
-                            }
-                            ForEach(model.projects.filter { !$0.archived }) { project in
-                                ProjectLink(project: project).id(project.id).sidebarSelection(record == project.id)
-                            }
-                            if model.projects.allSatisfy(\.archived) {
-                                Button { model.modal = .project(Project(name: "")) } label: {
-                                    Label("Create project", systemImage: "folder.badge.plus").font(.system(size: 13)).foregroundStyle(.mutedInk)
-                                        .padding(.horizontal, 11).frame(height: 30)
-                                }.buttonStyle(.plain)
-                            }
-                        }
-                    }.frame(maxWidth: .infinity, alignment: .leading)
-                        .transformAnchorPreference(key: SidebarFrames.self, value: .bounds) { $0[.list] = $1 }
-                }
-                .overlayPreferenceValue(SidebarFrames.self) { bounds in
-                    GeometryReader { frame in
-                        if let list = bounds[.list] {
-                            let content = frame[list]
-                            let visible = bounds[.active].map { CGRect(origin: .zero, size: frame.size).intersects(frame[$0]) }
-                            let focus = SidebarFocus(visit: model.pageVisit, record: record, viewport: frame.size,
-                                                     height: content.height, visible: visible == true)
-                            VStack(spacing: 0) {
-                                if content.minY < -1 { edge(at: .top) }
-                                Spacer(minLength: 0)
-                                if content.maxY > frame.size.height + 1 { edge(at: .bottom) }
-                            }
-                            .onChange(of: focus, initial: true) { previous, state in
-                                guard state.shouldReveal(after: previous) else { return }
-                                let page = state.visit.location.page
-                                if page == .dashboard, let first = primary.dropFirst().first {
-                                    proxy.scrollTo(first, anchor: .top)
-                                } else if let id = state.record {
-                                    proxy.scrollTo(id)
-                                } else if page != .settings {
-                                    proxy.scrollTo(page)
-                                }
-                            }
-                        }
-                    }.allowsHitTesting(false).accessibilityHidden(true)
-                }
-            }
+            GeometryReader { viewport in scrollingRows(height: viewport.size.height) }
             NavigationRow(module: .settings, compact: compact).padding(.top, compact ? 6 : 8).padding(.bottom, compact ? 10 : 15)
         }
         .padding(.horizontal, 12)
         .background(.sidebar)
     }
+
+    private func scrollingRows(height: CGFloat) -> some View {
+        let rows = SidebarRows(viewport: height, compact: compact)
+        return ScrollViewReader { proxy in
+            let record = model.sidebarRecordID
+            ScrollView(showsIndicators: false) {
+                rows {
+                    ForEach(primary.dropFirst()) { item in
+                        NavigationRow(module: item, compact: compact).id(item)
+                            .sidebarSelection(record == nil && model.page == item)
+                    }
+                    ForEach(sections) { section in
+                        SidebarDisclosure(section: section, compact: compact)
+                        let members = section.displayed(folded: model.prefs.folded.contains(section.group), active: model.page)
+                        ForEach(members) { item in
+                            NavigationRow(module: item, compact: compact).id(item)
+                                .sidebarSelection(record == nil && model.page == item)
+                        }
+                    }
+                    if model.enabled(.tasks) {
+                        let pinned = model.taskViews.filter(\.pinned)
+                        if !pinned.isEmpty {
+                            heading("Saved views", "Manage views", "rectangle.stack") { model.modal = .views }
+                            ForEach(pinned) { view in
+                                SavedViewLink(rule: view, height: rows.rowHeight).id(view.id).sidebarSelection(record == view.id)
+                            }
+                        }
+                    }
+                    if model.enabled(.tasks) || model.enabled(.projects) {
+                        heading("Active projects", "New project", "plus") {
+                            model.modal = .project(Project(name: ""))
+                        }
+                        ForEach(model.projects.filter { !$0.archived }) { project in
+                            ProjectLink(project: project, height: rows.rowHeight).id(project.id).sidebarSelection(record == project.id)
+                        }
+                        if model.projects.allSatisfy(\.archived) {
+                            Button { model.modal = .project(Project(name: "")) } label: {
+                                Label("Create project", systemImage: "folder.badge.plus").font(.system(size: 13)).foregroundStyle(.mutedInk)
+                                    .padding(.horizontal, 11).frame(height: rows.rowHeight)
+                            }.buttonStyle(.plain)
+                        }
+                    }
+                }.frame(maxWidth: .infinity, alignment: .leading)
+                    .transformAnchorPreference(key: SidebarFrames.self, value: .bounds) { $0[.list] = $1 }
+            }
+            .overlayPreferenceValue(SidebarFrames.self) { bounds in
+                GeometryReader { frame in
+                    if let list = bounds[.list] {
+                        let content = frame[list]
+                        let visible = bounds[.active].map { CGRect(origin: .zero, size: frame.size).intersects(frame[$0]) }
+                        let focus = SidebarFocus(visit: model.pageVisit, record: record, viewport: frame.size,
+                                                 height: content.height, visible: visible == true)
+                        VStack(spacing: 0) {
+                            if content.minY < -1 { edge(at: .top) }
+                            Spacer(minLength: 0)
+                            if content.maxY > frame.size.height + 1 { edge(at: .bottom) }
+                        }
+                        .onChange(of: focus, initial: true) { previous, state in
+                            guard state.shouldReveal(after: previous) else { return }
+                            let page = state.visit.location.page
+                            if page == .dashboard, let first = primary.dropFirst().first {
+                                proxy.scrollTo(first, anchor: .top)
+                            } else if let id = state.record {
+                                proxy.scrollTo(id)
+                            } else if page != .settings {
+                                proxy.scrollTo(page)
+                            }
+                        }
+                    }
+                }.allowsHitTesting(false).accessibilityHidden(true)
+            }
+        }
+    }
+
     private struct SidebarFocus: Equatable {
         let visit: PageVisit
         let record: UUID?
@@ -279,8 +285,14 @@ struct Sidebar: View {
     }
 
     private func edge(at side: UnitPoint) -> some View {
+        // A fine edge separates fixed controls from a longer list even
+        // when the viewport ends between two fully visible labels.
         LinearGradient(colors: [Color.sidebar, Color.sidebar.opacity(0)],
-                       startPoint: side, endPoint: side == .top ? .bottom : .top).frame(height: compact ? 3 : 6)
+                       startPoint: side, endPoint: side == .top ? .bottom : .top)
+            .frame(height: compact ? 3 : 6)
+            .overlay(alignment: side == .top ? .top : .bottom) {
+                Rectangle().fill(.line).frame(height: 1).padding(.horizontal, 10)
+            }
     }
 
     private func heading(_ text: String, _ action: String, _ symbol: String,
@@ -289,7 +301,7 @@ struct Sidebar: View {
             Text(text).font(.system(size: 12, weight: .semibold)).foregroundStyle(.mutedInk)
             Spacer(minLength: 0)
             IconButton(action, symbol, action: perform)
-        }.padding(.leading, 10).padding(.trailing, 4).padding(.top, compact ? 6 : 13)
+        }.padding(.leading, 10).padding(.trailing, 4).frame(height: SidebarRows.height(compact: compact))
     }
 }
 
@@ -311,6 +323,7 @@ private extension View {
 struct ProjectLink: View {
     @EnvironmentObject var model: Workspace
     let project: Project
+    let height: CGFloat
     @State private var hovered = false
     var body: some View {
         let destination: ModuleID = model.enabled(.tasks) ? .tasks : .projects
@@ -322,7 +335,7 @@ struct ProjectLink: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 let count = model.openTaskCount(in: project.id)
                 if count > 0 { SidebarValue(String(count)) }
-            }.frame(height: 32).padding(.horizontal, 10)
+            }.frame(height: height).padding(.horizontal, 10)
                 .background(selected ? Color.brand.opacity(0.1) : hovered ? Color.mutedInk.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 8))
                 .contentShape(Rectangle())
         }.buttonStyle(.plain).onHover { hovered = $0 }
@@ -368,7 +381,7 @@ struct NavigationRow: View {
                     let count = model.openTaskCount()
                     if count > 0 { SidebarValue(String(count)) }
                 }
-            }.padding(.horizontal, 10).frame(height: compact ? 27 : 35)
+            }.padding(.horizontal, 10).frame(height: SidebarRows.height(compact: compact))
                 .foregroundStyle(selected ? Color.brand : .ink)
                 .background(selected ? Color.brand.opacity(0.115) : hovered ? Color.mutedInk.opacity(0.075) : .clear, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                 .contentShape(Rectangle())

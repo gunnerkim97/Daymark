@@ -4,6 +4,7 @@ import DaymarkCore
 struct SavedViewLink: View {
     @EnvironmentObject private var model: Workspace
     let rule: TaskViewRule
+    let height: CGFloat
     @State private var hover = false
     @State private var count: Int?
     private struct CountInput: Equatable {
@@ -26,7 +27,7 @@ struct SavedViewLink: View {
                 } else {
                     Image(systemName: "exclamationmark.triangle").foregroundStyle(.amber).frame(width: 16)
                 }
-            }.frame(height: 32).padding(.horizontal, 10)
+            }.frame(height: height).padding(.horizontal, 10)
                 .background(active ? Color.brand.opacity(0.1) : hover ? Color.mutedInk.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 8))
                 .contentShape(Rectangle())
         }.buttonStyle(.plain).onHover { hover = $0 }.help(issue ?? rule.name)
