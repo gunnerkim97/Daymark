@@ -92,7 +92,7 @@ public struct MemoryService: Sendable {
                     // byte estimate. Reproject only affected old catalogs.
                     let needsFiltering = try upgradeTotals && saved != nil &&
                         database.all(MemoryResolution.self).contains { $0.choice == .forget }
-                    let reset = needsFiltering || rebuild || scan.requiresRebuild(from: saved?.scan)
+                    let reset = try needsFiltering || rebuild || scan.requiresRebuild(from: saved?.scan, workspace: database)
                         || saved?.generation != earlier?.generation || earlier == nil
                     let updateTerms = !reset && saved?.terms != MemoryCatalog.lexicalVersion
                     let updateTags = !reset && saved?.tagScreen != MemoryCatalog.tagScreenVersion

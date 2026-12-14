@@ -62,6 +62,45 @@ final class MemoryCitationTests: XCTestCase {
         }
     }
 
+    func testDeletingTheNewestEntryKeepsEarlierPositionsAndUnrelatedSessions() async throws {
+        let service = try memory()
+        let old = try MemoryEntry(subject: "Gallery", predicate: "requires", object: "Blue paper", category: .decision)
+        let new = try MemoryEntry(subject: "Gallery", predicate: "needs", object: "Fresh ink", category: .prospective)
+        try service.add(old)
+        let earlier = try await service.retrieve(compact("Gallery"))
+        try service.add(new)
+        let both = try await service.retrieve(compact("Gallery"))
+        XCTAssertEqual(both.facts.count, 2)
+        let keep = try XCTUnwrap(both.facts.firstIndex { $0.evidence.first?.source.id == old.id })
+        let remove = 1 - keep
+        let writer = try Database(url: service.database.url)
+        try writer.delete(MemoryEntry.self, id: new.id)
+        let report = try service.synchronize()
+        XCTAssertFalse(report.rebuilt)
+        XCTAssertEqual(report.changedSources, 1)
+        XCTAssertEqual(try service.explain(earlier.receipt.id), earlier)
+        XCTAssertEqual(try service.citation(receipt: both.receipt.id, position: keep + 1).fact, both.facts[keep])
+        XCTAssertThrowsError(try service.citation(receipt: both.receipt.id, position: remove + 1))
+        XCTAssertFalse(try service.explain(both.receipt.id).context.contains("Fresh ink"))
+        try writer.delete(MemoryEntry.self, id: old.id)
+        XCTAssertTrue(try service.explain(both.receipt.id).facts.isEmpty)
+    }
+
+    func testRewoundAllocatorCannotPassForAnOrdinaryDelete() async throws {
+        let service = try memory()
+        try add(service, "Old", "Original")
+        let last = try MemoryEntry(subject: "New", predicate: "needs", object: "Blue paper", category: .decision)
+        try service.add(last)
+        let history = try await service.retrieve(compact("New"))
+        let db = service.database
+        try db.delete(MemoryEntry.self, id: last.id)
+        // Simulate an earlier database state restored in place, retaining
+        // this file's identity but rolling back its allocation counter.
+        try db.memoryQuery("UPDATE sqlite_sequence SET seq=(SELECT max(seq) FROM records) WHERE name='records'")
+        XCTAssertTrue(try service.synchronize().rebuilt)
+        XCTAssertThrowsError(try service.explain(history.receipt.id))
+    }
+
     func testNumbersRemainBoundToTheOriginalPositionsAcrossCorrectionAndDeletion() async throws {
         let s = try memory()
         for i in 1...3 { try add(s, "Gallery \(i)", "Stock \(i)") }

@@ -36,7 +36,7 @@ struct MemoryScan: Codable, Equatable, Sendable {
         sources = try db.memoryCounts(policy.sourceKinds.sorted())
     }
 
-    func requiresRebuild(from old: MemoryScan?) -> Bool {
+    func requiresRebuild(from old: MemoryScan?, workspace: Database) throws -> Bool {
         guard let old, old.scope == scope, old.fileID == fileID, old.rules[MemoryAlias.kind] == rules[MemoryAlias.kind] else { return true }
         let oldOrigins = old.rules[MemoryOriginReview.kind] ?? .empty
         let currentOrigins = rules[MemoryOriginReview.kind] ?? .empty
@@ -44,7 +44,26 @@ struct MemoryScan: Codable, Equatable, Sendable {
         let oldReview = old.rules[MemoryResolution.kind] ?? .empty
         let current = rules[MemoryResolution.kind] ?? .empty
         if current.count < oldReview.count || current.latest < oldReview.latest { return true }
-        return sources.contains { kind, current in current.latest < (old.sources[kind] ?? .empty).latest && current.count > 0 }
+        // MAX(seq) for one kind can move backwards when its newest record
+        // is deleted. AUTOINCREMENT keeps the allocator at or above every
+        // previous row even then. A smaller set with a surviving allocator
+        // can use delta's ID reconciliation without dropping other receipts.
+        // Regressing counters, nonshrinking sets or a changed file still reset.
+        var checkSequence = false
+        for (kind, value) in sources {
+            let previous = old.sources[kind] ?? .empty
+            if value.latest < previous.latest {
+                if value.count >= previous.count { return true }
+                checkSequence = true
+            }
+        }
+        guard checkSequence else { return false }
+        let prior = max(old.sources.values.map(\.latest).max() ?? 0, old.rules.values.map(\.latest).max() ?? 0)
+        var high: Int64 = 0
+        try workspace.memoryQuery("SELECT seq FROM sqlite_sequence WHERE name='records'") { row in
+            high = sqlite3_column_int64(row, 0)
+        }
+        return high < prior
     }
 
     /// Most calls with changes touch only a handful of rows. Fetch only
