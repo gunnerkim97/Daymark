@@ -28,6 +28,7 @@ struct WidgetGlance: View {
         case .days: DaysTogetherWidget(glance: true)
         case .dispatch: DispatchPlanWidget(glance: true)
         case .watchlist: WatchlistWidget(glance: true)
+        case .figures: FigureWidget(glance: true)
         case .briefReview: BriefReviewWidget(glance: true)
         case .paperReturn: PaperReturnWidget(glance: true)
         case .diary:

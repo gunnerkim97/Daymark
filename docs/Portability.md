@@ -9,6 +9,8 @@ Open **Settings → Data & tools**. For a move between Macs, follow the [backup 
 | Tasks CSV | All tasks, their notes, checklists, tags, project names and IDs. When Projects is off, the names stay hidden and the IDs travel with the tasks. Missing projects can be recreated with default settings. Use JSON to retain project details, colors and archive status. |
 | SQLite backup | **Save backup…** copies the entire database, including preferences, local links to agent runs, agent history and routines. **Recover…** can read the same categories as Workspace JSON. Use a complete backup you trust. |
 
+[Bilingual figures](BilingualFigures.md) keeps comparison text and review notes in the full SQLite backup only. Transfer that backup privately if you need to keep those passages.
+
 Daymark processes these files locally. Exports and backups are readable without a password. Store them in a private folder. Notes can contain personal text, saved responses and routine summaries. Check the contents before sharing. Keychain credentials stay on the Mac. Imports skip agent profiles, run history, executable settings, routines and unfinished timers.
 
 ## Export a workspace

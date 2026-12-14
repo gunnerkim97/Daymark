@@ -89,6 +89,7 @@ enum Modal: Identifiable {
     }
 }
 enum PageSection: Equatable {
+    case figureNew, figureRows(FigureFilter), figureAt(FigureAddress, UUID, FigureFilter)
     case briefRows(BriefFilter, UUID?), briefSelection(UUID), briefOutside, briefNew
     case workshopStep(WorkshopStage), workshopHistory, workshopNew
     case paperPending, paperConfirmed, paperBatch(UUID), newPaper
@@ -142,6 +143,7 @@ struct Notice: Identifiable {
 final class Workspace: ObservableObject {
     let db: Database
     lazy var diaryNotebook = DiaryNotebook()
+    let figureDesk = FigureDesk()
     let memoryShelf = MemoryShelf()
     let calendarConnection = CalendarIntegration()
     var presentShowPanel: (() -> Void)?
@@ -156,6 +158,7 @@ final class Workspace: ObservableObject {
     @Published var now = Date()
     @Published var prefs = Preferences() {
         didSet {
+            if !enabled(.figures), oldValue.disabled != prefs.disabled { figureDesk.clear() }
             if !enabled(.drafts), privateDraft.active { privateDraft.clear() }
             if !enabled(.agents), oldValue.disabled != prefs.disabled { privateDraft.agentsOff() }
             if prefs.disabled.contains(.transforms) && !oldValue.disabled.contains(.transforms) { transformSession.clear() }

@@ -92,6 +92,7 @@ extension DashboardStyle {
         case .trialResults: return "chart.bar"
         case .daysPins: return "pin"
         case .dispatchTrips: return "list.bullet.rectangle"
+        case .figureQueue: return "text.magnifyingglass"
         case .briefChecks: return "checkmark.seal"
         case .paperReceipts: return "checkmark.rectangle.stack"
         case .watchTasks: return "checklist"

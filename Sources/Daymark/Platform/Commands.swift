@@ -61,6 +61,13 @@ struct CommandPalette: View {
         for m in ModuleID.allCases where model.enabled(m) && matches(m.title) {
             results.append(Entry(id: m.id, label: m.title, detail: "Go to", symbol: m.symbol) { model.go(m) })
         }
+        if model.enabled(.figures), scope == nil, !request.text.isEmpty {
+            if matches("Compare bilingual figures Korean and English quantities") {
+                results.append(Entry(id: "figures.new", label: "Compare figures", detail: "Bilingual figures", symbol: ModuleID.figures.symbol) {
+                    model.go(.figures, section: .figureNew)
+                })
+            }
+        }
         if model.enabled(.briefReview), scope == nil, !request.text.isEmpty {
             if matches("New brief to check requirements") {
                 results.append(Entry(id: "briefReview.new", label: "New brief", detail: "Check the brief", symbol: ModuleID.briefReview.symbol) {

@@ -67,6 +67,8 @@ For bilingual Memory search, choose [Qwen3 on this Mac](docs/Embeddings.md#use-q
 - [Research](docs/Research.md) keeps a question, source list and verbatim highlights together. Import selected PDF pages, paste material, fetch an article or search Crossref. [Review citations](docs/Citations.md) against their saved sources. Each answer is a new Library note with a reference list.
 - [Routines](docs/Routines.md) can create a morning plan or evening review, collect feed items and GitHub stars, or run an approved model prompt. Review scheduled articles and repositories in the [Reading list](docs/ReadingQueue.md). The optional background helper only runs non-model jobs. Model schedules require the app to be open.
 
+[Compare bilingual figures](docs/BilingualFigures.md) to check Korean and English quantities, catch swapped figures and correct one occurrence without changing the rest.
+
 [Check the brief](docs/BriefReview.md) against exact passages, track changes across revisions and review extra promises before delivery.
 
 Draft [manuscripts](docs/Writing.md) beside exact Library passages in Writing room. Compare versions, review a suggested rewrite and compile Markdown with a bibliography.

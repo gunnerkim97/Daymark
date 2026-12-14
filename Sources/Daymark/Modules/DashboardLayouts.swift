@@ -66,7 +66,7 @@ struct DashboardLayout: Record {
              styles: [.habits: .habitHistory, .goals: .measures, .forecast: .openings,
                       .projects: .milestones, .focus: .sessionNotes]),
         Self(name: "Everyday", widgets: Preferences.firstBoard, wide: [.tasks]),
-        Self(name: "Check a draft", widgets: [.briefReview, .writing, .library, .research], wide: [.briefReview],
+        Self(name: "Check a draft", widgets: [.briefReview, .figures, .writing, .library, .research], wide: [.briefReview, .figures],
              sizes: [.briefReview: .large]),
         Self(name: "Away from the desk", widgets: [.paperReturn, .planner, .tasks, .briefing],
              wide: [.planner], sizes: [.paperReturn: .tall]),
