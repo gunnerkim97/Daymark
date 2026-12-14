@@ -38,6 +38,7 @@ These studies used synthetic records on an M1 Pro across different builds. Answe
 | --- | --- | --- |
 | [96 bilingual queries](research/local-qwen.md) | Local Qwen placed the target first 83 times and in the first three 94 times. All 170 quotations matched their sources. Median retrieval took 40.70 ms. | The 96 questions cover 24 topics. Quotation matches establish traceability. |
 | [50 follow-up questions](MemoryValidation.md) | Library Recall recovered 13 of 49 required passages, revised text Memory 37 and revised Qwen 45. Precision on answerable questions was 13/18, 37/126 and 45/146 respectively. | Qwen returned related material on seven of ten unsupported questions. Greater coverage here came with more irrelevant context. |
+| [When the answer is missing](MemoryAbstention.md) | English and Korean questions found 40 of 42 required passages. All four denials and four disputes remained visible. | With embeddings off, 14–16 of 32 unanswerable questions retrieved identical context to the paired answerable question. A resolved citation can still miss the detail requested. |
 | [100 sessions per client](MemoryCitations.md) | All 291 numbered updates across the CLI and two MCP versions reconstructed the paired full responses exactly. Numbered updates transferred 93.1–93.3% fewer evidence tokens than classic full briefings using the Qwen vocabulary. | Clients retained prior lines and restarted after two access changes. A provider may still receive the complete prompt. No generated answers were graded. |
 | [100,000 real vectors](MemoryEngine.md#nearest-neighbor-fidelity) | Approximate search recovered 96.09% of exact top-ten neighbors over 64 queries using Apple sentence embeddings. | This tests numerical agreement. A nearby passage can be irrelevant. |
 | [One million records](MemoryEvaluation.md#per-project-totals-and-larger-workspaces) | An earlier engine indexed 2,120,000 relationships in 7,279 s with 1,700 MiB peak resident memory. The first read took 944 ms. Warm medians ranged from 22 to 58 ms. One edit took 61.34 s. | Embeddings were off, the OS cache could be warm and this predates the compaction changes. |
@@ -47,7 +48,7 @@ The 500, 2,000 and 8,000 token budgets assume three UTF-8 bytes per token. In th
 
 ## Remaining experiments
 
-- Repeat the follow-up study on fresh questions, especially ones with no supported answer.
+- Repeat the missing-answer study with a multilingual model and a new set of questions.
 - Measure indexing and edits with real embeddings on large mixed workspaces. Match source count, model, vector coverage and hardware.
 - Verify the [packaged helper](research/local-qwen.md) with a separate weights download. Test live provider accounting only with permission and a budget.
 

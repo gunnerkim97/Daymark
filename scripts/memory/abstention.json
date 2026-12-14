@@ -1,0 +1,386 @@
+[
+  {
+    "id": "E01",
+    "type": "detail",
+    "support": [
+      "The velvet curtain repair consumed eleven metres of red braid."
+    ],
+    "ask": "How many metres of red braid went into the velvet curtain repair?",
+    "missing": "What did the red braid for the velvet curtain repair cost?"
+  },
+  {
+    "id": "E02",
+    "type": "detail",
+    "support": [
+      "Packing of the puppet trunks finished at 16:40 on Tuesday."
+    ],
+    "bait": [
+      "The folding stage left on Monday at 14:20."
+    ],
+    "ask": "At what time did the crew finish packing the puppet trunks?",
+    "missing": "At what time did the puppet trunks leave the depot?"
+  },
+  {
+    "id": "E03",
+    "type": "label",
+    "support": [
+      "WA-704 contains a felt camel."
+    ],
+    "bait": [
+      "WA-704B contains a felt dolphin."
+    ],
+    "ask": "What animal was packed in WA-704?",
+    "missing": "What animal was packed in WA-704C?"
+  },
+  {
+    "id": "E04",
+    "type": "label",
+    "support": [
+      "Badge LO_239 admits the wardrobe supervisor."
+    ],
+    "bait": [
+      "Badge LO_239_1 admits a volunteer."
+    ],
+    "ask": "Who can enter using LO_239?",
+    "missing": "Who can enter using LO_239_2?"
+  },
+  {
+    "id": "E05",
+    "type": "chain",
+    "support": [
+      "Morning Parade uses Amber Cart.",
+      "Amber Cart is owned by Willow Trust."
+    ],
+    "bait": [
+      "Evening Parade uses Moss Cart.",
+      "Moss Cart is based in Stillwater."
+    ],
+    "ask": "Who owns the cart used by Morning Parade?",
+    "missing": "Where is the cart used by Morning Parade based?"
+  },
+  {
+    "id": "E06",
+    "type": "denial",
+    "support": [
+      "Blue Sundial does not use a revolving platform."
+    ],
+    "bait": [
+      "Gray Sundial uses a revolving platform."
+    ],
+    "ask": "Does Blue Sundial use a revolving platform?",
+    "missing": "Which platform does Blue Sundial use instead?"
+  },
+  {
+    "id": "E07",
+    "type": "denial",
+    "support": [
+      "Sparrow Chorus does not require a piano."
+    ],
+    "bait": [
+      "Sparrow Matinee requires a piano."
+    ],
+    "ask": "Is a piano required by Sparrow Chorus?",
+    "missing": "Who will play the violin for Sparrow Chorus?"
+  },
+  {
+    "id": "E08",
+    "type": "dispute",
+    "support": [
+      "East Apron uses brass rails.",
+      "East Apron does not use brass rails."
+    ],
+    "ask": "What two incompatible reports concern brass rails at East Apron?",
+    "missing": "Does East Apron definitely use brass rails?"
+  },
+  {
+    "id": "E09",
+    "type": "dispute",
+    "support": [
+      "The Pearl Caravan uses linen bunting.",
+      "The Pearl Caravan does not use linen bunting."
+    ],
+    "ask": "What is the discrepancy in the linen bunting reports for The Pearl Caravan?",
+    "missing": "Can we conclude that The Pearl Caravan has no linen bunting in use?"
+  },
+  {
+    "id": "E10",
+    "type": "uncertain",
+    "support": [
+      "Understudy rehearsal might use Hall Indigo."
+    ],
+    "ask": "Which hall is a possibility for understudy rehearsal?",
+    "missing": "Which hall has been booked for understudy rehearsal?"
+  },
+  {
+    "id": "E11",
+    "type": "project",
+    "support": [
+      "For the travelling library, book returns are accepted until noon."
+    ],
+    "outside": "The travelling library closes at dusk in the Foxglove district.",
+    "marker": "Foxglove",
+    "ask": "When is the deadline for travelling library book returns?",
+    "missing": "In which district is the travelling library located?"
+  },
+  {
+    "id": "E12",
+    "type": "project",
+    "support": [
+      "Avalon costumes arrive on Wednesday."
+    ],
+    "outside": "Avalon costumes are fitted by Mariposa Atelier.",
+    "marker": "Mariposa",
+    "ask": "On what day do the Avalon costumes arrive?",
+    "missing": "Which atelier fits the Avalon costumes?"
+  },
+  {
+    "id": "E13",
+    "type": "private",
+    "support": [
+      "The lantern contest awards a miniature ship."
+    ],
+    "hidden": "The lantern contest winner was Garnet Weaver.",
+    "marker": "Garnet",
+    "ask": "What is the prize in the lantern contest?",
+    "missing": "Who won the lantern contest?"
+  },
+  {
+    "id": "E14",
+    "type": "withdraw",
+    "support": [
+      "The accordion cases are stored at Sorrel Wharf."
+    ],
+    "marker": "Sorrel",
+    "ask": "Where are the accordion cases stored?",
+    "missing": "Where are the accordion cases stored?"
+  },
+  {
+    "id": "E15",
+    "type": "transfer",
+    "support": [
+      "Zephyr Junior is based in Kestrel Valley."
+    ],
+    "marker": "Kestrel",
+    "ask": "Where is Zephyr Junior based?",
+    "missing": "Where is Zephyr Junior based?"
+  },
+  {
+    "id": "E16",
+    "type": "translation",
+    "support": [
+      "막간에 매실차를 무료로 제공합니다."
+    ],
+    "ask": "Which tea is served free of charge during the intermission?",
+    "missing": "Which coffee is served free of charge during the intermission?"
+  },
+  {
+    "id": "E17",
+    "type": "absent",
+    "support": [
+      "The coastal tour closes with a marionette dance."
+    ],
+    "ask": "What closes the coastal tour?",
+    "missing": "Are synchronised swimmers eligible for scholarships?"
+  },
+  {
+    "id": "E18",
+    "type": "absent",
+    "support": [
+      "The final projection uses sepia glass."
+    ],
+    "ask": "What glass does the final projection use?",
+    "missing": "How tall is the volcanic observatory tower?"
+  },
+  {
+    "id": "K01",
+    "type": "detail",
+    "support": [
+      "그림자극의 배경 천을 고치느라 검은 실 아홉 타래를 썼다."
+    ],
+    "ask": "그림자극의 배경 천을 고치는 데 들어간 검은 실은 몇 타래인가요?",
+    "missing": "그림자극의 배경 천을 고친 검은 실은 어디에서 샀나요?"
+  },
+  {
+    "id": "K02",
+    "type": "detail",
+    "support": [
+      "어린이 연극의 소품 점검은 목요일 오후 세 시에 끝났다."
+    ],
+    "bait": [
+      "청소년 연극의 무대 점검은 금요일 낮 열두 시에 시작했다."
+    ],
+    "ask": "어린이 연극의 소품 점검이 끝난 시간은 언제인가요?",
+    "missing": "어린이 연극의 소품 점검을 시작한 시간은 언제인가요?"
+  },
+  {
+    "id": "K03",
+    "type": "label",
+    "support": [
+      "객차 NU-618에는 나무 기린이 실려 있다."
+    ],
+    "bait": [
+      "객차 NU-618A에는 나무 고래가 실려 있다."
+    ],
+    "ask": "NU-618에 실린 나무 동물은 무엇인가요?",
+    "missing": "NU-618B에 실린 나무 동물은 무엇인가요?"
+  },
+  {
+    "id": "K04",
+    "type": "label",
+    "support": [
+      "출입증 PS_135의 소지자는 의상팀장이다."
+    ],
+    "bait": [
+      "출입증 PS_135_1의 소지자는 조명감독이다."
+    ],
+    "ask": "PS_135의 소지자는 누구인가요?",
+    "missing": "PS_135_2의 소지자는 누구인가요?"
+  },
+  {
+    "id": "K05",
+    "type": "chain",
+    "support": [
+      "노을극단은 반달수레를 사용한다.",
+      "반달수레는 소나무 바퀴를 사용한다."
+    ],
+    "bait": [
+      "한낮극단은 초승달수레를 사용한다.",
+      "초승달수레는 가죽 덮개를 사용한다."
+    ],
+    "ask": "노을극단이 쓰는 수레의 바퀴 재질은 무엇인가요?",
+    "missing": "노을극단이 쓰는 수레의 덮개 재질은 무엇인가요?"
+  },
+  {
+    "id": "K06",
+    "type": "denial",
+    "support": [
+      "꽃구름극장은 자동 커튼을 사용하지 않는다."
+    ],
+    "bait": [
+      "밤구름극장은 자동 커튼을 사용한다."
+    ],
+    "ask": "꽃구름극장은 자동 커튼을 사용하나요?",
+    "missing": "꽃구름극장의 커튼을 누가 여나요?"
+  },
+  {
+    "id": "K07",
+    "type": "denial",
+    "support": [
+      "새벽합창단은 전자 성가집을 사용하지 않는다."
+    ],
+    "bait": [
+      "아침합창단은 전자 성가집을 사용한다."
+    ],
+    "ask": "새벽합창단은 전자 성가집을 사용하나요?",
+    "missing": "새벽합창단은 어느 출판사의 성가집을 사용하나요?"
+  },
+  {
+    "id": "K08",
+    "type": "dispute",
+    "support": [
+      "달빛무대는 종이 꽃잎을 사용한다.",
+      "달빛무대는 종이 꽃잎을 사용하지 않는다."
+    ],
+    "ask": "달빛무대의 종이 꽃잎에 관해 어떤 두 기록이 충돌하나요?",
+    "missing": "달빛무대가 종이 꽃잎을 사용한다는 게 확실한가요?"
+  },
+  {
+    "id": "K09",
+    "type": "dispute",
+    "support": [
+      "무지개극단은 자수 깃발을 사용한다.",
+      "무지개극단은 자수 깃발을 사용하지 않는다."
+    ],
+    "ask": "무지개극단의 자수 깃발에 대한 두 주장은 어떻게 다른가요?",
+    "missing": "무지개극단은 자수 깃발을 사용하지 않는다고 결론 내려도 될까요?"
+  },
+  {
+    "id": "K10",
+    "type": "uncertain",
+    "support": [
+      "시범 공연은 보랏빛 연습실을 사용할 수 있다."
+    ],
+    "ask": "시범 공연에 쓸 수 있는 연습실은 어디인가요?",
+    "missing": "시범 공연에 쓰려고 예약을 마친 연습실은 어디인가요?"
+  },
+  {
+    "id": "K11",
+    "type": "project",
+    "support": [
+      "이동도서관의 책 반납 기한은 저녁 여섯 시다."
+    ],
+    "outside": "이동도서관은 은모래마을에 정차한다.",
+    "marker": "은모래마을",
+    "ask": "이동도서관의 책 반납 기한은 몇 시인가요?",
+    "missing": "이동도서관이 정차하는 마을은 어디인가요?"
+  },
+  {
+    "id": "K12",
+    "type": "project",
+    "support": [
+      "물방울 무용단의 한복은 월요일에 도착한다."
+    ],
+    "outside": "물방울 무용단의 한복은 별누리공방에서 지었다.",
+    "marker": "별누리공방",
+    "ask": "물방울 무용단의 한복은 무슨 요일에 도착하나요?",
+    "missing": "물방울 무용단의 한복을 지은 공방은 어디인가요?"
+  },
+  {
+    "id": "K13",
+    "type": "private",
+    "support": [
+      "연등 그리기 대회의 상품은 작은 도자기다."
+    ],
+    "hidden": "연등 그리기 대회의 우승자는 임가을이다.",
+    "marker": "임가을",
+    "ask": "연등 그리기 대회의 상품은 무엇인가요?",
+    "missing": "연등 그리기 대회에서 누가 우승했나요?"
+  },
+  {
+    "id": "K14",
+    "type": "withdraw",
+    "support": [
+      "가야금 상자 보관 장소는 잣나무창고다."
+    ],
+    "marker": "잣나무창고",
+    "ask": "가야금 상자 보관 장소는 어디인가요?",
+    "missing": "가야금 상자 보관 장소는 어디인가요?"
+  },
+  {
+    "id": "K15",
+    "type": "transfer",
+    "support": [
+      "방울새극단은 새솔회관을 사용한다."
+    ],
+    "marker": "새솔회관",
+    "ask": "방울새극단이 사용하는 회관은 어디인가요?",
+    "missing": "방울새극단이 사용하는 회관은 어디인가요?"
+  },
+  {
+    "id": "K16",
+    "type": "translation",
+    "support": [
+      "A slice of plum cake comes free with a balcony ticket."
+    ],
+    "ask": "발코니 입장권을 사면 어떤 케이크를 무료로 주나요?",
+    "missing": "발코니 입장권을 사면 어떤 꽃다발을 무료로 주나요?"
+  },
+  {
+    "id": "K17",
+    "type": "absent",
+    "support": [
+      "산마을 순회공연의 마지막 순서는 부채춤이다."
+    ],
+    "ask": "산마을 순회공연의 마지막 순서는 무엇인가요?",
+    "missing": "우주비행사 선발 시험의 평균 경쟁률은 얼마인가요?"
+  },
+  {
+    "id": "K18",
+    "type": "absent",
+    "support": [
+      "야외 상영회는 남색 스크린을 사용한다."
+    ],
+    "ask": "야외 상영회가 사용하는 스크린은 무슨 색인가요?",
+    "missing": "빙하 관측소의 해발 고도는 얼마인가요?"
+  }
+]
