@@ -25,6 +25,7 @@ struct InteractionChecks {
         try await lookup(pack)
         try await linkChecks()
         try await boardChecks(pack)
+        try await widgetStyleChecks()
         try await workspaceMapChecks()
         try await taskBoardChecks()
         try await workspaceSearchChecks()

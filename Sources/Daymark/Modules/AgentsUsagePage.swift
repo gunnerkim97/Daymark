@@ -34,33 +34,56 @@ struct AgentUsagePage: View {
     }
 
     var body: some View {
+        ScrollViewReader { reader in
+            activity
+                .onChange(of: model.location.section, initial: true) { _, section in
+                    guard case .agentUsageModel(let name) = section else { return }
+                    range = .week
+                    day = nil
+                    group = .model
+                    selected = name
+                }
+                .task(id: model.location.section) {
+                    guard case .agentUsageModel(let name) = model.location.section else { return }
+                    await Task.yield()
+                    guard !Task.isCancelled else { return }
+                    reader.scrollTo(name.map { "usage-row-" + $0 } ?? "usage-breakdown", anchor: .top)
+                }
+        }
+    }
+
+    private var activity: some View {
         let days = days
         let start = days.first ?? .distantPast
         let filtered = runs.filter { $0.createdAt >= start }
         let report = AgentUsageReport(runs: filtered)
         let rows = day.map { key in filtered.filter { AgentUsageReport.dayKey($0.createdAt) == key } } ?? filtered
         let snapshot = day == nil ? report : AgentUsageReport(runs: rows)
-        ScrollView {
+        return ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack {
                         Text("Activity").font(.system(size: 15, weight: .semibold))
                         Spacer()
-                        Picker("Period", selection: $range) {
+                        Picker("Period", selection: Binding(get: { range }, set: {
+                            range = $0
+                            day = nil
+                            selected = nil
+                        })) {
                             ForEach(UsageWindow.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                         }.labelsHidden().fixedSize()
                     }
                     if !days.isEmpty && !filtered.isEmpty {
                         chart(days: days, report: report)
                         if let day {
-                            Button("Clear \(day)", systemImage: "xmark.circle.fill") { self.day = nil }
+                            Button("Clear \(day)", systemImage: "xmark.circle.fill") { self.day = nil; selected = nil }
                                 .buttonStyle(.plain).foregroundStyle(.brand)
                         }
                     }
                     totals(snapshot.totals)
                 }.panel()
                 if !rows.isEmpty {
-                    breakdown(snapshot, runs: rows)
+                    breakdown(snapshot, runs: rows).id("usage-breakdown")
                 } else {
                     EmptyPanel("No runs in this period", symbol: "chart.bar",
                                message: "Choose a different period or start a new run.")
@@ -71,9 +94,6 @@ struct AgentUsagePage: View {
                     .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 3)
             }.padding(.bottom, 8)
         }
-        .onChange(of: range) { day = nil; selected = nil }
-        .onChange(of: group) { selected = nil }
-        .onChange(of: day) { selected = nil }
     }
 
     private func totals(_ value: AgentUsageTotals) -> some View {
@@ -111,7 +131,7 @@ struct AgentUsagePage: View {
                     let key = AgentUsageReport.dayKey(date)
                     let count = report.byDay[key]?.runs ?? 0
                     let description = "\(date.formatted(date: .abbreviated, time: .omitted))\n\(count) runs"
-                    Button { day = day == key ? nil : key } label: {
+                    Button { day = day == key ? nil : key; selected = nil } label: {
                         VStack(spacing: 4) {
                             if days.count == 7 {
                                 Text(count.formatted()).font(.system(size: 12, weight: .medium)).monospacedDigit()
@@ -148,14 +168,17 @@ struct AgentUsagePage: View {
             HStack {
                 Text("Breakdown").font(.system(size: 15, weight: .semibold))
                 Spacer()
-                Picker("Breakdown", selection: $group) {
+                Picker("Breakdown", selection: Binding(get: { group }, set: {
+                    group = $0
+                    selected = nil
+                })) {
                     ForEach(UsageGrouping.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }.labelsHidden().fixedSize()
             }
             ForEach(sorted, id: \.self) { key in
                 if let totals = values[key] {
                     Divider()
-                    bucket(key, value: totals, total: report.totals.totalTokens)
+                    bucket(key, value: totals, total: report.totals.totalTokens).id("usage-row-" + key)
                     if selected == key {
                         ForEach(runs.filter { group.key($0) == key }) { run in
                             Button { model.go(.agents, id: run.id) } label: {

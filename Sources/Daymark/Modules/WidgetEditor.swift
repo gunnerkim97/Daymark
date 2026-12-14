@@ -5,6 +5,8 @@ struct WidgetEditor: View {
     @EnvironmentObject private var model: Workspace
     @Environment(\.dismiss) private var dismiss
     @State private var adding = false
+    @State private var styling: BoardItem?
+    @State private var styleUndo: UUID?
     @State private var highlighted: BoardItem?
     private var canPin: Bool { BoardItem.supported.contains(where: model.enabled) }
 
@@ -23,8 +25,8 @@ struct WidgetEditor: View {
                 ScrollView {
                     LazyVStack(spacing: 6) {
                         ForEach(items) { item in
-                            EditorRow(item: item, first: item == items.first, last: item == items.last,
-                                      highlight: item == highlighted)
+                            WidgetEditorRow(item: item, first: item == items.first, last: item == items.last,
+                                            highlight: item == highlighted) { styling = item }
                             .id(item.id)
                         }
                     }.padding(1)
@@ -35,12 +37,18 @@ struct WidgetEditor: View {
             }
             HStack {
                 Button("Reset layout") { model.chooseDashboard(.standard) }
+                if let styleUndo, model.notice?.id == styleUndo {
+                    Button("Undo style") { model.undoNotice() }.keyboardShortcut("z")
+                }
                 Spacer()
                 let visible = model.prefs.visibleBoard.count
                 Text("\(visible) visible").foregroundStyle(.mutedInk).font(.callout).monospacedDigit()
                 Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
             }
         }.padding(22).frame(width: 564)
+            .sheet(item: $styling) { item in
+                WidgetStyleEditor(item, in: model.prefs) { styleUndo = $0 }
+            }
             .sheet(isPresented: $adding) {
                 PinChooser { item in
                     model.adjustPin(item, add: true)
@@ -51,25 +59,31 @@ struct WidgetEditor: View {
     }
 }
 
-private struct EditorRow: View {
+struct WidgetEditorRow: View {
     @EnvironmentObject private var model: Workspace
     let item: BoardItem
     let first: Bool
     let last: Bool
     let highlight: Bool
+    let editStyle: () -> Void
     @State private var targeted = false
 
     var body: some View {
         let title = item.title(in: model)
         let enabled = model.enabled(item.module)
         let active = model.prefs.shown(item)
+        let offersStyles = model.prefs.styles(item).count > 1
+        let fallback = enabled ? "Unavailable \(item.noun.lowercased())" : item.module.title
         HStack(spacing: 8) {
             Image(systemName: "line.3.horizontal").foregroundStyle(.mutedInk)
             Image(systemName: item.symbol).foregroundStyle(enabled ? item.color : .mutedInk).frame(width: 20)
             VStack(alignment: .leading, spacing: 3) {
-                Text(title ?? (enabled ? "Unavailable \(item.noun.lowercased())" : item.module.title))
+                Text(offersStyles ? item.module.title : title ?? fallback)
                     .fontWeight(.medium).lineLimit(1)
-                if item.isPin {
+                if offersStyles {
+                    Text(model.prefs.style(item).choice(for: item.module))
+                        .font(.system(size: 11.5)).foregroundStyle(.mutedInk).lineLimit(1)
+                } else if item.isPin {
                     Label("Pinned " + item.noun.lowercased(), systemImage: "pin.fill")
                         .font(.system(size: 11)).foregroundStyle(.mutedInk)
                 }
@@ -78,6 +92,12 @@ private struct EditorRow: View {
             if !enabled {
                 Button("Enable \(item.module.title)") { model.prefs.disabled.remove(item.module) }
             } else if title != nil {
+                if offersStyles {
+                    Button("Style…", action: editStyle)
+                        .buttonStyle(.plain).font(.system(size: 12, weight: .medium)).foregroundStyle(.brand)
+                        .fixedSize().accessibilityLabel("Change \(item.module.title) widget style")
+                        .help("Preview styles for \(item.module.title)")
+                }
                 Picker("Width of \(title ?? item.noun)", selection: Binding(get: { model.prefs.wide(item) }, set: { wide in
                     if model.enabled(item.module), model.prefs.wide(item) != wide { model.prefs.widthToggle(item) }
                 })) {

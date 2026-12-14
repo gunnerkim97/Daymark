@@ -11,6 +11,7 @@ struct DashboardLayout: Record {
     var wide: Set<ModuleID>
     var hidden: Set<ModuleID>
     var pins: [WidgetPin]?
+    var widgetStyles: [String: String]?
 
     init(name: String, from prefs: Preferences) {
         self.name = name
@@ -18,13 +19,17 @@ struct DashboardLayout: Record {
         wide = prefs.wideWidgets
         hidden = prefs.hiddenWidgets
         pins = prefs.pins
+        widgetStyles = prefs.widgetStyles
     }
 
-    init(name: String, widgets: [ModuleID], wide: Set<ModuleID>) {
+    init(name: String, widgets: [ModuleID], wide: Set<ModuleID>, styles: [ModuleID: DashboardStyle] = [:]) {
         self.name = name
         order = widgets + ModuleID.features.filter { !widgets.contains($0) }
         self.wide = wide
         hidden = Set(ModuleID.features).subtracting(widgets)
+        var preferences = Preferences()
+        for (module, style) in styles { preferences.setStyle(style, for: BoardItem(module)) }
+        widgetStyles = preferences.widgetStyles
     }
 
     func applying(to prefs: Preferences) -> Preferences {
@@ -33,6 +38,7 @@ struct DashboardLayout: Record {
         copy.order = (order + ModuleID.features).filter { $0.optional && seen.insert($0).inserted }
         copy.wideWidgets = wide.intersection(copy.order)
         copy.pins = pins
+        copy.widgetStyles = widgetStyles
         copy.hiddenWidgets = hidden.intersection(copy.order)
         return copy
     }
@@ -42,6 +48,8 @@ struct DashboardLayout: Record {
         Self(name: "Plan the day", widgets: [.planner, .tasks, .focus, .review], wide: [.planner, .tasks]),
         Self(name: "Read and write", widgets: [.research, .library, .focus, .tasks], wide: [.research, .library]),
         Self(name: "Check on work", widgets: [.agents, .tasks, .routines, .review], wide: [.agents]),
+        Self(name: "Board and calendar", widgets: [.tasks, .planner, .agents, .focus, .review],
+             wide: [.tasks], styles: [.tasks: .progress, .planner: .month, .agents: .usage]),
         standard
     ]
 }
@@ -98,7 +106,8 @@ extension Workspace {
         toast("Applied “\(layout.name)”") { [weak self] in
             guard let self else { return }
             guard self.prefs.order == next.order, self.prefs.hiddenWidgets == next.hiddenWidgets,
-                  self.prefs.wideWidgets == next.wideWidgets, self.prefs.pins == next.pins else {
+                  self.prefs.wideWidgets == next.wideWidgets, self.prefs.pins == next.pins,
+                  self.prefs.widgetStyles == next.widgetStyles else {
                 self.toast("Keep your more recent layout changes")
                 return
             }
@@ -228,7 +237,7 @@ private struct LayoutNaming: View {
             let result = draft.applying(to: model.prefs)
             HStack(spacing: 16) {
                 LayoutDiagram(preferences: result, columns: 3).frame(width: 135, height: 85)
-                Text("Saves pins, widget order, sizes and visibility. You can switch layouts without changing which modules are on.")
+                Text("Saves pins, widget styles, order, sizes and visibility. You can switch layouts without changing which modules are on.")
                     .fixedSize(horizontal: false, vertical: true).foregroundStyle(.mutedInk)
             }
             if let issue { Text(issue).foregroundStyle(.coral).fixedSize(horizontal: false, vertical: true) }

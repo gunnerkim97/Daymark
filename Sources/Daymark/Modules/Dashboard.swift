@@ -62,8 +62,10 @@ struct WidgetCard: View {
     @EnvironmentObject var model: Workspace
     let module: BoardItem
     @State private var hovering = false
+    @State private var styling = false
     var body: some View {
         let title = module.title(in: model)
+        let offersStyles = model.prefs.styles(module).count > 1
         VStack(spacing: 14) {
             Button {
                 module.open(in: model)
@@ -78,10 +80,13 @@ struct WidgetCard: View {
                     Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(hovering ? .brand : .mutedInk.opacity(0.7))
                 }.contentShape(Rectangle())
-            }.buttonStyle(.plain).help(title ?? "Unavailable")
+            }.buttonStyle(.plain).help((title ?? "Unavailable") + (offersStyles ? "\nControl-click to change style" : ""))
                 .onHover { hovering = $0 }
                 .contextMenu {
                     Button("Open " + (title ?? module.noun)) { module.open(in: model) }.disabled(title == nil)
+                    if offersStyles {
+                        Button("Change style…", systemImage: "rectangle.stack") { styling = true }
+                    }
                     Button(model.prefs.wide(module) ? "Use compact width" : "Use wide width") {
                         model.prefs.widthToggle(module)
                     }
@@ -91,6 +96,7 @@ struct WidgetCard: View {
                 }
             BoardContent(item: module).frame(maxWidth: .infinity).frame(height: 200, alignment: .top)
         }.panel()
+            .sheet(isPresented: $styling) { WidgetStyleEditor(module, in: model.prefs) }
     }
 }
 
@@ -105,8 +111,15 @@ private struct DashboardEditBar: View {
     @EnvironmentObject private var model: Workspace
     var body: some View {
         HStack(spacing: 12) {
-            Label("Drag widgets to rearrange them.", systemImage: "hand.draw")
-                .font(.system(size: 13, weight: .medium)).foregroundStyle(.mutedInk)
+            Label {
+                if model.prefs.visibleBoard.contains(where: { model.prefs.styles($0).count > 1 }) {
+                    Text("Drag to move. Choose \(Image(systemName: "rectangle.stack")) to change style.")
+                        .accessibilityLabel("Drag to move. Use Change style for a different widget.")
+                } else {
+                    Text("Drag widgets to rearrange them.")
+                }
+            } icon: { Image(systemName: "hand.draw") }
+            .font(.system(size: 13, weight: .medium)).foregroundStyle(.mutedInk)
             Spacer(minLength: 2)
             Button("Choose widgets…", systemImage: "plus") { model.modal = .board }
                 .keyboardShortcut("e", modifiers: .command)
@@ -120,6 +133,7 @@ private struct ArrangingWidget: View {
     @EnvironmentObject private var model: Workspace
     let module: BoardItem
     @State private var targeted = false
+    @State private var styling = false
 
     var body: some View {
         let wide = model.prefs.wide(module)
@@ -128,6 +142,9 @@ private struct ArrangingWidget: View {
                 Image(systemName: "line.3.horizontal").foregroundStyle(.mutedInk)
                 Text(module.title(in: model) ?? module.noun).font(.system(size: 14, weight: .semibold)).lineLimit(1)
                 Spacer(minLength: 0)
+                if model.prefs.styles(module).count > 1 {
+                    IconButton("Change \(module.module.title) style", "rectangle.stack") { styling = true }
+                }
                 IconButton(wide ? "Use compact width" : "Use wide width",
                            wide ? "arrow.left.and.right.righttriangle.left.righttriangle.right" : "arrow.left.and.right") {
                     model.prefs.widthToggle(module)
@@ -151,6 +168,7 @@ private struct ArrangingWidget: View {
             Button(wide ? "Use compact width" : "Use wide width") { model.prefs.widthToggle(module) }
             Button("Hide widget") { model.hideWidget(module) }
         }
+        .sheet(isPresented: $styling) { WidgetStyleEditor(module, in: model.prefs) }
         .accessibilityAction(named: "Move earlier") { model.moveWidget(module, by: -1) }
         .accessibilityAction(named: "Move later") { model.moveWidget(module, by: 1) }
         .draggable("daymark-widget-" + module.id) {

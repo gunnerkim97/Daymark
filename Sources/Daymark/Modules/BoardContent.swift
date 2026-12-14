@@ -29,7 +29,7 @@ struct BoardContent: View {
                 default: EmptyView()
                 }
             }
-        } else { item.module.widget }
+        } else { model.prefs.style(item).content(for: item.module) }
     }
 }
 

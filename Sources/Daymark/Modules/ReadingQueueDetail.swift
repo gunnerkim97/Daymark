@@ -145,17 +145,21 @@ struct ReadingQueueDetail: View {
         }.buttonStyle(.plain).help("Open \(kind.lowercased())\n" + title)
     }
 
-    private func mark() {
-        guard available else { return }
+    private func mark() { model.toggleRead(entry, afterMark: afterMark) }
+}
+
+extension Workspace {
+    func toggleRead(_ entry: ReadingQueue.Entry, afterMark: (UUID, Bool) -> Void = { _, _ in }) {
+        guard enabled(.library), enabled(.routines) else { return }
         do {
             let target = !entry.isRead
-            guard let receipt = try service.mark(entry, read: target) else { return }
+            guard let receipt = try ReadingQueueService(database: db).mark(entry, read: target) else { return }
             afterMark(entry.id, target)
-            model.reload()
-            model.toast(target ? "Marked read" : "Marked unread") { [weak model] in
-                model?.write { try ReadingQueueService(database: $0).undo(receipt) }
+            reload()
+            toast(target ? "Marked read" : "Marked unread") { [weak self] in
+                self?.write { try ReadingQueueService(database: $0).undo(receipt) }
             }
-        } catch { model.reload(); model.report(error) }
+        } catch { reload(); report(error) }
     }
 }
 

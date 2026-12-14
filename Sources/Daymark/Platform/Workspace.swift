@@ -19,6 +19,7 @@ struct Preferences: Record {
     var hiddenWidgets: Set<ModuleID> = []
     var wideWidgets: Set<ModuleID> = [.tasks]
     var pins: [WidgetPin]?
+    var widgetStyles: [String: String]?
     var order = ModuleID.features
     var focusMinutes = 25
     var dailyMinutes = 360
@@ -69,6 +70,8 @@ enum Modal: Identifiable {
 }
 enum PageSection: Equatable {
     case citation(UUID)
+    case agentUsageModel(String?)
+    case readingEntry(UUID)
     case mapItem(WorkReference)
     case forecastTrial, forecastConcerns
     case progressBoard, readingQueue, decisionLog, taskMap, reviewTime, reviewFocus, workerStatus, agentTeam, agentUsage

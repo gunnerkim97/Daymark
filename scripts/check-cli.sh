@@ -7,6 +7,7 @@ if [[ -z "${DAYMARKCTL:-}" ]]; then
 fi
 python3 Tests/CLI/integration.py "$DAYMARKCTL"
 python3 Tests/CLI/agent_hooks.py "$DAYMARKCTL"
+python3 -B Tests/CLI/backup_status.py "$DAYMARKCTL"
 python3 -B Tests/CLI/recall.py "$DAYMARKCTL"
 python3 -B Tests/CLI/project_plans.py "$DAYMARKCTL"
 python3 -B Tests/CLI/routine_feeds.py "$DAYMARKCTL"

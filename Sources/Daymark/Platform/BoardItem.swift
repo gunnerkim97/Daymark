@@ -44,7 +44,7 @@ struct BoardItem: Identifiable, Equatable, Hashable, Codable, Sendable {
     }
 
     @MainActor func title(in model: Workspace) -> String? {
-        guard let target else { return module.widgetTitle }
+        guard let target else { return model.prefs.style(self).title(for: module) }
         guard model.enabled(module) else { return nil }
         switch module {
         case .tasks: return singleTask ? model.dependencies.items[target]?.title : model.taskView(id: target)?.name
@@ -57,7 +57,7 @@ struct BoardItem: Identifiable, Equatable, Hashable, Codable, Sendable {
 
     @MainActor func open(in model: Workspace) {
         guard let target else {
-            model.go(module, date: [.tasks, .planner].contains(module) ? model.now : nil)
+            model.prefs.style(self).open(module, in: model)
             return
         }
         guard title(in: model) != nil else { model.toast("This \(noun.lowercased()) is unavailable"); return }

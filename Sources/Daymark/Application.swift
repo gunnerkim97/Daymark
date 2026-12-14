@@ -380,6 +380,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { ["forecastTrial", "forecastReview", "forecastWeek"].contains($0) }) {
                 try RenderFixtures.installForecast(model)
             }
+            if env["DAYMARK_STYLES"] == "1" { try RenderFixtures.widgetStyles(model) }
             #endif
             for name in pageNames {
                 #if DEBUG

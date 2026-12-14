@@ -209,7 +209,7 @@ struct AgentsPage: View {
                 statusTask = model.enabled(.tasks) ? destination.id : nil
                 return
             case .agentTeam: tab = .team
-            case .agentUsage: tab = .usage
+            case .agentUsage, .agentUsageModel: tab = .usage
             case .activeAgents: tab = .runs; filter = .active; search = ""
             case .waitingAgents: tab = .runs; filter = .blocked; search = ""
             case .connections: tab = .connections

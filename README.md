@@ -26,7 +26,7 @@ Pin [saved task views](docs/TaskViews.md) such as short errands or upcoming dead
 
 ## Arrange the workspace
 
-Use the sliders on **Dashboard** to drag, resize and hide widgets. **Choose widgets** also offers up and down controls. [Pin a task, saved view, project, note or research question](docs/Pins.md) to keep live details on the dashboard. The layout menu saves arrangements by name and offers starting points for planning, reading or checking on delegated work. Changing a layout leaves module switches alone.
+Use the sliders on **Dashboard** to drag, resize and hide widgets. **Choose widgets** also offers up and down controls. Preview [six alternate widget styles](docs/WidgetStyles.md) including a month calendar, a task board and model usage. [Pin a task, saved view, project, note or research question](docs/Pins.md) to keep live details on the dashboard. The layout menu saves arrangements by name and offers starting points for planning, reading or checking on delegated work. Changing a layout leaves module switches alone.
 
 **Settings → Modules** explains each feature and controls its navigation and dashboard visibility. Turning a module off preserves its records. Other modules and authorized tools can still use shared records. Turn off **Routines** to stop future scheduled checks. Use **Appearance** for system, light or dark colors and automatic, sidebar or horizontal navigation. [This Mac](docs/Mac.md) contains the global capture shortcut, optional Today menu, login and background options. The packaged app supports selected text from other apps and local links to records.
 

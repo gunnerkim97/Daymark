@@ -46,4 +46,10 @@ A private receipt beside the workspace stores the verification time, byte size, 
 
 The receipt records what happened at the last check. It can still be visible after you move or delete the file. Choose **Verify file…** whenever you need to confirm an actual copy.
 
+## Check for changes from an agent
+
+Run `daymarkctl workspace backup` or use the read-only `daymark_workspace_backup` MCP tool. It accepts no arguments. The `receipt` value is `absent`, `databaseOnly` or `tested`. When a receipt exists, `changedCategories` lists the categories with different saved records. Category counts describe database rows, so an importable category can include rows that are skipped in recovery.
+
+The report omits record names, IDs, paths and checksums. It always returns `fileRechecked: false`. Use **Verify file…** in the Mac app to test the actual file.
+
 See the [design and verification notes](research/backup-transfer.md) for implementation decisions and test boundaries.

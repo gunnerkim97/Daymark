@@ -14,6 +14,14 @@ struct ReadingQueuePage: View {
     @FocusState private var searching: Bool
     @FocusState private var focused: UUID?
     let create: (RoutineAction) -> Void
+    private let linkedItem: UUID?
+
+    init(linkedItem: UUID? = nil, create: @escaping (RoutineAction) -> Void) {
+        self.create = create
+        self.linkedItem = linkedItem
+        _selection = State(initialValue: linkedItem)
+        _inspecting = State(initialValue: linkedItem != nil)
+    }
 
     private var snapshot: [UUID?] {
         [model.stamp(Note.self), model.stamp(Routine.self), model.stamp(RoutineRun.self)]
@@ -30,7 +38,14 @@ struct ReadingQueuePage: View {
     var body: some View {
         let stamp = snapshot
         Group {
-            if let queue, !queue.items.isEmpty {
+            if let queue, let linkedItem, selection == linkedItem, queue.entry(linkedItem) == nil {
+                VStack(spacing: 12) {
+                    EmptyPanel("Reading item unavailable", symbol: "book.closed",
+                               message: "The original digest may have changed or been removed.")
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button("Open reading list") { model.go(.routines, section: .readingQueue) }
+                }.frame(maxWidth: .infinity, maxHeight: .infinity).panel()
+            } else if let queue, !queue.items.isEmpty {
                 let rows = queue.filtered(scope, provider: provider, routine: routine, query: query)
                 let selected = selection.flatMap { id in rows.first { $0.id == id } } ?? rows.first
                 GeometryReader { area in

@@ -9,6 +9,7 @@ extension Command {
                 Field("kind", "Only return results of this type.", options: WorkspaceSearch.Kind.allCases.map(\.rawValue)),
                 Field("limit", "Maximum results. Defaults to 25.", .integer, bounds: 1...200)
             ]),
+            Command("workspace backup", "Compare category counts and edits with the last local backup receipt. This does not recheck the file.", .read),
             Command("workspace today", "Read today’s tasks, deadlines, focus session and active agent summaries."),
             Command("review days", "Summarize task progress and finished focus sessions through a date.", .read,
                     [.day, Field("days", "Calendar days. Default 7.", .integer, bounds: 1...366)]),
@@ -45,6 +46,7 @@ extension DaymarkAPI {
             )
             let hits = search.matches(p.string("query"), only: kind, limit: p.integer("limit", 25))
             return ["items": try hits.map(Wire.object), "count": hits.count]
+        case "workspace backup": return try backupStatus()
         case "workspace today":
             let items = try db.all(WorkItem.self)
             let runs = try db.all(AgentRun.self).filter { !$0.status.isTerminal }

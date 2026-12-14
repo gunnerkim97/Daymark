@@ -82,6 +82,14 @@ extension RoutineStatus {
     }
 }
 
+extension PageSection {
+    var readingEntryID: UUID? {
+        if case .readingEntry(let id) = self { return id }
+        return nil
+    }
+    var showsReading: Bool { self == .readingQueue || readingEntryID != nil }
+}
+
 struct RoutinesPage: View {
     @EnvironmentObject private var model: Workspace
     @State private var editing: Routine?
@@ -90,7 +98,7 @@ struct RoutinesPage: View {
     @State private var pending: Set<UUID> = []
     @State private var history = false
     private enum Tab { case schedules, history, reading }
-    private var reading: Bool { model.enabled(.library) && model.location.section == .readingQueue }
+    private var reading: Bool { model.enabled(.library) && model.location.section.showsReading }
     private var chosenTab: Binding<Tab> {
         Binding(get: { reading ? .reading : history ? .history : .schedules }, set: { tab in
             if tab == .reading {
@@ -127,7 +135,8 @@ struct RoutinesPage: View {
                     .buttonStyle(.borderedProminent)
             }
             if reading {
-                ReadingQueuePage { action in editing = action.template }
+                ReadingQueuePage(linkedItem: model.location.section.readingEntryID) { action in editing = action.template }
+                    .id(model.location.section.readingEntryID)
             } else if history {
                 historyPage
             } else if jobs.isEmpty {
@@ -138,9 +147,9 @@ struct RoutinesPage: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .onChange(of: model.location, initial: true) { old, destination in
-            expanded = destination.section == .readingQueue ? nil : destination.id
-            category = destination.section == .readingQueue ? .main : destination.section
-            if old.section != .readingQueue || destination.section != .main || destination.id != nil {
+            expanded = destination.section.showsReading ? nil : destination.id
+            category = destination.section.showsReading ? .main : destination.section
+            if !old.section.showsReading || destination.section != .main || destination.id != nil {
                 history = false
             }
         }

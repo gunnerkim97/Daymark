@@ -213,6 +213,8 @@ enum RenderFixtures {
         case "guideAgents": return (AnyView(FieldGuide(initial: .agents)), .zero)
         case "guidePlanning": return (AnyView(FieldGuide(initial: .planning)), .zero)
         case "meeting": return (AnyView(MeetingEditor(draft: MeetingDraft())), .zero)
+        case "styleTasks", "stylePlanner", "styleAgents", "styleLibrary", "styleRoutines", "styleReview", "styleUsage":
+            return stylePane(name, model: model, size: pageSize)
         case "backup", "backupReport", "backupChecklist", "backupScope", "backupChanges":
             return BackupFixture.pane(name, model: model, size: pageSize)
         case "citeReview", "citeDraft", "citeEvidence": return citationPane(name, model: model)
