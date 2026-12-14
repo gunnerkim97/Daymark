@@ -89,7 +89,15 @@ struct ProjectsPage: View {
                 .frame(minWidth: 95, maxWidth: 236)
                 .accessibilityLabel("Filter by project name")
             Spacer(minLength: 0)
-            archiveMenu(compact: width < 615)
+            archiveMenu(compact: width < 700)
+            if model.enabled(.tasks) {
+                if width < 710 {
+                    IconButton("Plan from outline", "list.bullet.indent") { model.modal = .projectPlan(nil) }
+                } else {
+                    Button("Plan from outline", systemImage: "list.bullet.indent") { model.modal = .projectPlan(nil) }
+                        .fixedSize()
+                }
+            }
             if !rows.isEmpty {
                 if rows.count == 1, let row = rows.first {
                     Button("Add milestone", systemImage: "diamond") { draft = RoadmapDraft(row) }
@@ -129,6 +137,9 @@ struct ProjectsPage: View {
                        message: "Create a project to compare planned work, deadlines and milestones across days.")
             HStack(spacing: 10) {
                 archiveMenu(compact: false)
+                if model.enabled(.tasks) {
+                    Button("Plan from outline", systemImage: "list.bullet.indent") { model.modal = .projectPlan(nil) }
+                }
                 Button("Create project") { model.modal = .project(Project(name: "")) }.buttonStyle(.borderedProminent)
             }
         }.frame(maxWidth: .infinity).frame(height: 230).panel()
@@ -155,6 +166,11 @@ private struct RoadmapOverview: View {
                     .fixedSize(horizontal: false, vertical: true).help(row.project.details)
             }
             TagFlow(gap: 8) {
+                if model.enabled(.agents), let id = row.project.sourceRunID, let run = model.item(AgentRun.self, id: id) {
+                    Button { model.go(.agents, id: id) } label: {
+                        InfoTag("Source run", symbol: "arrow.up.right", color: .brand)
+                    }.buttonStyle(.plain).help(run.title)
+                }
                 Button { choose(.scheduled) } label: {
                     InfoTag("\(Display.minutes(row.remainingMinutes - row.unscheduledMinutes)) planned", symbol: "calendar", color: row.color)
                 }.buttonStyle(.plain).help("Show open tasks with a planned day")

@@ -160,7 +160,9 @@ struct TaskDivisionSheet: View {
                                 .background(.iris.opacity(0.09), in: Circle())
                             VStack(alignment: .leading, spacing: 5) {
                                 TextField("Part title", text: Binding(get: { names[index] ?? title(index) },
-                                                                     set: { names[index] = $0 }))
+                                                                     set: { names[index] = $0 }), axis: .vertical)
+                                    .lineLimit(1...2).fixedSize(horizontal: false, vertical: true)
+                                    .help(names[index] ?? title(index))
                                     .textFieldStyle(.plain).font(.system(size: 13, weight: .medium))
                                     .accessibilityLabel("Title of part \(index + 1)")
                                 if let reason {

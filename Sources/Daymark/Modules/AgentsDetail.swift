@@ -141,6 +141,10 @@ struct AgentDetail: View {
                     Menu("Save as") {
                         if model.enabled(.library) { Button("Library note") { saveNote() } }
                         if model.enabled(.tasks) { Button("New task…") { createTask() } }
+                        if model.enabled(.agents), model.enabled(.projects), model.enabled(.tasks),
+                           !run.output.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            Button("Project plan…") { model.modal = .projectPlan(run) }
+                        }
                         if task != nil && !run.suggestedSteps.isEmpty {
                             Button("Task steps…") { showSteps = true }
                         }

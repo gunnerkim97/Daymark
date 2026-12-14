@@ -24,7 +24,7 @@ public struct ReadingSpan: Sendable, Equatable {
         return url
     }
 
-    static func parse(_ input: String) -> [ReadingSpan] {
+    public static func parse(_ input: String) -> [ReadingSpan] {
         let literal = [ReadingSpan(text: input)]
         guard input.utf8.count < 16_384,
               input.utf8.lazy.filter({ [42, 58, 60, 61, 91, 95, 96, 126].contains($0) }).prefix(257).count <= 256,

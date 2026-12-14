@@ -64,11 +64,11 @@ struct AgentConnections: View {
                                     Text(profile.destination).font(.system(size: 12)).foregroundStyle(.mutedInk).lineLimit(1)
                                 }
                                 Spacer()
-                                InfoTag(profile.modelLabel, symbol: "cpu", color: category.tint).frame(maxWidth: 215, alignment: .trailing)
+                                InfoTag(profile.modelLabel, symbol: "cpu", color: category.tint).truncationMode(.middle).frame(maxWidth: 215, alignment: .trailing)
                                 if profile.hasKey { Image(systemName: "key").accessibilityLabel("Key saved") }
                                 Image(systemName: "chevron.right").foregroundStyle(.mutedInk)
                             }.contentShape(Rectangle())
-                        }.buttonStyle(.plain).help("Edit connection")
+                        }.buttonStyle(.plain).help("Edit \(profile.name)\n\(profile.modelLabel)\n\(profile.destination)")
                     }
                     }.panel()
                 }

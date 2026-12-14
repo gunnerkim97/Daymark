@@ -10,6 +10,10 @@ struct RoutineEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State private var draft: Routine
     @State private var cadence: RoutineCadence
+    @State private var feedInput: RoutineFeedInput
+    @State private var feedPage: RoutineFeedPage = .sources
+    @State private var editExisting: Bool?
+    private let sample: RoutineFeedBatch?
     @State private var minute = 540
     @State private var interval = "60"
     @State private var expression = "0 9 * * 1-5"
@@ -19,8 +23,11 @@ struct RoutineEditor: View {
     private let original: Routine
     let onSave: (Routine) -> Void
 
-    init(_ routine: Routine, onSave: @escaping (Routine) -> Void) {
+    init(_ routine: Routine, page: RoutineFeedPage = .sources, sample: RoutineFeedBatch? = nil, onSave: @escaping (Routine) -> Void) {
         self.onSave = onSave
+        self.sample = sample
+        _feedPage = State(initialValue: page)
+        _feedInput = State(initialValue: RoutineFeedInput(routine.filters))
         original = routine
         _draft = State(initialValue: routine)
         switch routine.schedule {
@@ -41,6 +48,7 @@ struct RoutineEditor: View {
 
     private var candidate: Routine {
         var routine = draft
+        if routine.action.readsFeeds { routine.filters = feedInput.rule }
         switch cadence {
         case .daily: routine.schedule = .daily(minute: minute)
         case .weekdays: routine.schedule = .weekdays(minute: minute)
@@ -65,7 +73,8 @@ struct RoutineEditor: View {
         guard !draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               draft.title.count <= 120, (try? candidate.next(after: model.now)) != nil else { return false }
         switch draft.action {
-        case .feed, .githubStars: return !draft.source.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        case .feed, .githubStars:
+            return (try? draft.checkedSources()) != nil && (try? feedInput.rule.validated(for: draft.action)) != nil
         case .agent:
             return model.enabled(.agents) && draft.profileID.flatMap { model.item(AgentProfile.self, id: $0) } != nil
                 && !draft.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -74,62 +83,89 @@ struct RoutineEditor: View {
     }
 
     var body: some View {
-        let new = model.item(Routine.self, id: draft.id) == nil
+        let new = !(editExisting ?? (model.item(Routine.self, id: draft.id) != nil))
         VStack(alignment: .leading, spacing: 16) {
             HStack {
                 Text(new ? "New routine" : "Edit routine").font(.system(size: 18, weight: .semibold))
                 Spacer()
                 Toggle("Run automatically", isOn: $draft.enabled).toggleStyle(.switch).controlSize(.small)
             }
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    Grid(alignment: .leading, horizontalSpacing: 15, verticalSpacing: 11) {
-                        GridRow {
-                            Text("Action").foregroundStyle(.mutedInk)
-                            Picker("Action", selection: $draft.action) {
-                                ForEach(RoutineAction.allCases, id: \.self) { action in
-                                    Label(action.title, systemImage: action.symbol).tag(action)
-                                }
-                            }.labelsHidden().frame(maxWidth: .infinity, alignment: .leading)
+            if draft.action.readsFeeds {
+                HStack(spacing: 12) {
+                    actionPicker.frame(width: 158)
+                    TextField("Routine name", text: $draft.title)
+                }
+                RoutineFeedEditor(job: $draft, input: $feedInput, page: $feedPage, sample: sample) { scheduling }
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        Grid(alignment: .leading, horizontalSpacing: 15, verticalSpacing: 11) {
+                            GridRow {
+                                Text("Action").foregroundStyle(.mutedInk)
+                                actionPicker
+                            }
+                            GridRow {
+                                Text("Name").foregroundStyle(.mutedInk)
+                                TextField("Routine name", text: $draft.title)
+                            }
                         }
-                        GridRow {
-                            Text("Name").foregroundStyle(.mutedInk)
-                            TextField("Routine name", text: $draft.title)
-                        }
-                    }
-                    Text(draft.action.detail).font(.system(size: 13)).foregroundStyle(.mutedInk)
-                        .fixedSize(horizontal: false, vertical: true)
-                    inputs
-                    Divider()
-                    scheduling
-                    if !model.enabled(.library), draft.action != .agent {
-                        Text("The Library is hidden. Enable it in Settings to read the notes this routine saves.")
-                            .font(.system(size: 12)).foregroundStyle(.amber)
-                    }
-                }.padding(.vertical, 4).padding(.horizontal, 3)
+                        Text(draft.action.detail).font(.system(size: 13)).foregroundStyle(.mutedInk)
+                            .fixedSize(horizontal: false, vertical: true)
+                        inputs
+                        Divider()
+                        scheduling
+                    }.padding(.vertical, 4).padding(.horizontal, 3)
+                }
+            }
+            if !model.enabled(.library), draft.action != .agent {
+                Text("The Library is hidden. Enable it in Settings to read the notes this routine saves.")
+                    .font(.system(size: 12)).foregroundStyle(.amber)
             }
             if let error {
                 Text(error).font(.system(size: 13)).foregroundStyle(.coral)
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack {
+                if draft.action.readsFeeds {
+                    Button {
+                        feedPage = .schedule
+                    } label: {
+                        HStack(spacing: 8) {
+                            InfoTag(draft.enabled ? candidate.schedule.label : "Paused",
+                                    symbol: draft.enabled ? "clock" : "pause", color: .mutedInk)
+                            if draft.enabled {
+                                Text(draft.timeZoneID).lineLimit(1).truncationMode(.middle)
+                                    .font(.callout).foregroundStyle(.mutedInk)
+                            }
+                        }
+                    }.buttonStyle(.plain).help("Review the schedule")
+                }
                 Spacer()
                 Button("Cancel") {
                     if candidate != original { discard = true }
                     else { dismiss() }
                 }.keyboardShortcut(.cancelAction)
                 Button(new ? "Create routine" : "Save changes") { save() }
-                    .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction).disabled(!canSave)
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(draft.action.readsFeeds ? KeyboardShortcut("s", modifiers: .command) : .defaultAction)
+                    .disabled(!canSave)
             }
         }
-        .frame(width: 478, height: draft.action == .agent ? 536 : 460)
+        .frame(width: draft.action.readsFeeds ? 514 : 478, height: draft.action.readsFeeds ? 464 : 460)
+        .onAppear { if editExisting == nil { editExisting = !new } }
         .padding(24).foregroundStyle(.ink)
         .interactiveDismissDisabled(candidate != original)
         .onChange(of: draft.action) { old, action in
             if draft.title == old.title { draft.title = action.title }
-            draft.source = action == original.action ? original.source : ""
+            draft.sources = action == original.action ? original.sources : [""]
+            draft.feedRule = action == original.action ? original.feedRule : nil
+            feedInput = RoutineFeedInput(draft.filters)
+            feedPage = .sources
             if action == .agent { draft.enabled = false }
-            if new, old == .dayPlan, action == .wrapUp, minute == 540 { minute = 1020 }
+            if new, old == .dayPlan, cadence == .weekdays, minute == 540 {
+                if action == .wrapUp { minute = 1020 }
+                if action.readsFeeds { cadence = .daily; minute = 480 }
+            }
             error = nil
         }
         .confirmationDialog("Discard the changes to this routine?", isPresented: $discard, titleVisibility: .visible) {
@@ -138,16 +174,16 @@ struct RoutineEditor: View {
         }
     }
 
+    private var actionPicker: some View {
+        Picker("Action", selection: $draft.action) {
+            ForEach(RoutineAction.allCases, id: \.self) { action in
+                Label(action.title, systemImage: action.symbol).tag(action)
+            }
+        }.labelsHidden().frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     @ViewBuilder private var inputs: some View {
         switch draft.action {
-        case .feed:
-            TextField("https://example.org/feed.xml", text: $draft.source).accessibilityLabel("Public feed address")
-            Text("Use a public HTTPS feed without secrets. The first check saves up to 20 recent items.")
-                .font(.system(size: 12)).foregroundStyle(.mutedInk)
-        case .githubStars:
-            TextField("GitHub username", text: $draft.source)
-            Text("Public stars only. The first check saves up to 20 recent repositories.")
-                .font(.system(size: 12)).foregroundStyle(.mutedInk)
         case .agent:
             let profiles = model.items(AgentProfile.self)
             if !model.enabled(.agents) {
@@ -200,7 +236,8 @@ struct RoutineEditor: View {
             let value = candidate
             if value.enabled, original.enabled, value.schedule == original.schedule,
                value.timeZoneID == original.timeZoneID, value.action == original.action,
-               value.source == original.source, value.prompt == original.prompt, value.taskID == original.taskID,
+               value.sources == original.sources, value.feedRule == original.feedRule,
+               value.prompt == original.prompt, value.taskID == original.taskID,
                value.profileID == original.profileID, let planned = original.nextRun {
                 return planned
             }
@@ -265,7 +302,7 @@ struct RoutineEditor: View {
     private func save() {
         do {
             let service = RoutineService(database: model.db, agentsEnabled: model.enabled(.agents))
-            let value = try service.save(candidate)
+            let value = try service.save(candidate, replacing: editExisting == true ? original : nil)
             model.reload()
             dismiss()
             onSave(value)

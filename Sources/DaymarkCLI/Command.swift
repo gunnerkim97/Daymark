@@ -169,7 +169,7 @@ struct Command {
         return Parameters(values: result)
     }
 
-    static var all: [Command] { workspace + tasks + taskViews + batch + library + meetings + planner + agents + routines + research + recall + division }
+    static var all: [Command] { workspace + tasks + taskViews + batch + library + meetings + planner + agents + routines + research + recall + division + projectPlans }
 }
 
 struct Parameters {
@@ -249,6 +249,7 @@ struct DaymarkAPI {
         switch command.split(separator: " ").first {
         case "view": return try view(command, input)
         case "batch": return try batch(command, input)
+        case "outline": return try projectPlan(command, input)
         case "split": return try divide(command, input)
         case "task", "project": return try task(command, input)
         case "plan": return try plan(command, input)

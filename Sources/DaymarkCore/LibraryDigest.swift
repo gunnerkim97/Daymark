@@ -50,6 +50,8 @@ public enum NoteDigest: Codable, Equatable, Sendable {
         public let title: String
         public let detail: String
         let address: String?
+        public internal(set) var source: String?
+        public internal(set) var language: String?
 
         // Validate again after decoding an archive. Only these URLs become links.
         public var website: URL? {
@@ -78,6 +80,7 @@ public enum NoteDigest: Codable, Equatable, Sendable {
         case let .reading(articles, _, firstRun):
             return (1...(firstRun ? 20 : 100)).contains(articles.count) && articles.allSatisfy {
                 $0.title.count <= 240 && $0.detail.count <= 320 && ($0.address == nil || $0.website != nil)
+                    && ($0.source?.count ?? 0) <= 128 && ($0.language?.count ?? 0) <= 60
             }
         }
     }
@@ -138,6 +141,8 @@ public enum NoteDigest: Codable, Equatable, Sendable {
                 } else {
                     parts.append("### \(label)")
                 }
+                if let source = article.source { parts.append("*From \(Self.literal(source))*") }
+                if let language = article.language { parts.append("*Language*  " + Self.literal(language)) }
                 if !article.detail.isEmpty { parts.append(Self.literal(article.detail)) }
             }
             return parts.joined(separator: "\n\n")

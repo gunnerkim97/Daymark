@@ -40,7 +40,7 @@ struct RoutinesWidget: View {
     var body: some View {
         let jobs = model.items(Routine.self).sorted(by: Routine.scheduledOrder)
         let active = jobs.filter(\.enabled)
-        let failed = jobs.filter { $0.status == .failed }
+        let failed = jobs.filter { $0.status.needsAttention }
         VStack(alignment: .leading, spacing: 0) {
             if jobs.isEmpty {
                 Button { model.go(.routines) } label: {
@@ -55,7 +55,7 @@ struct RoutinesWidget: View {
                     Spacer()
                     if !failed.isEmpty {
                         Button { model.go(.routines, section: .latestFailures) } label: {
-                            Label("\(failed.count) failed", systemImage: "exclamationmark.circle.fill").foregroundStyle(.coral)
+                            Label("\(failed.count) to review", systemImage: "exclamationmark.circle.fill").foregroundStyle(.coral)
                         }.buttonStyle(.plain)
                     } else if jobs.count > active.count {
                         Button("\(jobs.count - active.count) paused") { model.go(.routines, section: .pausedSchedules) }

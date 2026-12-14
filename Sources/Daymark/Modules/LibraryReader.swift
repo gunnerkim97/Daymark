@@ -69,6 +69,7 @@ struct LibraryReader: View {
                 IconButton("Edit note", "square.and.pencil") { editNote() }
                 Menu {
                     CopyRecordLink(.note, note.id)
+                    PinToBoard(item: BoardItem(.library, note.id))
                     Button("Edit note…", systemImage: "square.and.pencil") { editNote() }
                     Button("New linked note…", systemImage: "link.badge.plus") { draft = LibraryDraft(linking: note.id) }
                     Button("Find passages in this note…", systemImage: "text.quote") {

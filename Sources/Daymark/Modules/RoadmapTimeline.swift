@@ -83,6 +83,7 @@ struct RoadmapTimeline: View {
                                 .contentShape(Rectangle())
                         }.buttonStyle(.plain).help("Open \(row.project.name)")
                         .contextMenu {
+                            PinToBoard(item: BoardItem(.projects, row.id))
                             Button("Add milestone…") { edit(RoadmapDraft(row)) }
                             Button("Edit project…") { model.modal = .project(row.project) }
                             if model.enabled(.tasks) {

@@ -163,12 +163,21 @@ private struct DigestArticle: View {
 
     private func card(host: String?) -> some View {
         VStack(alignment: .leading, spacing: 7) {
-            if let host {
-                HStack(spacing: 8) {
-                    InfoTag(host, symbol: "globe", color: .tide, dense: true)
+            if host != nil || article.source != nil || article.language != nil {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    TagFlow(gap: 5) {
+                        if let host { InfoTag(host, symbol: "globe", color: .tide, dense: true) }
+                        if let source = article.source, source != host {
+                            let profile = source.hasPrefix("@")
+                            InfoTag(source, symbol: profile ? "star" : "dot.radiowaves.left.and.right", color: .mutedInk, dense: true)
+                        }
+                        if let language = article.language { InfoTag(language, symbol: "chevron.left.forwardslash.chevron.right", color: .iris, dense: true) }
+                    }
                     Spacer(minLength: 0)
-                    Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(.brand).accessibilityHidden(true)
+                    if host != nil {
+                        Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(.brand).accessibilityHidden(true)
+                    }
                 }
             }
             Text(verbatim: article.title)

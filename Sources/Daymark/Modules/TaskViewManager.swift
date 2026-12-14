@@ -275,6 +275,7 @@ private struct TaskViewChoice: View {
                     IconButton(rule.pinned ? "Unpin from sidebar" : "Pin to sidebar", rule.pinned ? "pin.slash" : "pin", action: pin)
                     IconButton("Edit view", "pencil", action: edit)
                     Menu {
+                        PinToBoard(item: BoardItem(.tasks, rule.id))
                         Button("Duplicate…", systemImage: "plus.square.on.square", action: copy)
                         Divider()
                         Button("Remove view…", systemImage: "trash", role: .destructive, action: remove)

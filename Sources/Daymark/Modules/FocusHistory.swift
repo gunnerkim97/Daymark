@@ -93,7 +93,7 @@ struct FocusHistory: View {
             Spacer()
             let total = seconds > 0 && seconds < 60 ? "\(seconds)s" : Display.minutes(seconds / 60)
             if model.enabled(.review) {
-                Button { model.go(.review, date: today) } label: {
+                Button { model.go(.review, date: today, section: .reviewFocus) } label: {
                     HStack(spacing: 6) {
                         Text("\(total) today")
                         Image(systemName: "arrow.up.right").imageScale(.small)
@@ -110,7 +110,7 @@ struct FocusHistory: View {
                     VStack(alignment: .leading, spacing: 8) {
                         let dayLabel = day == today ? "Today" : day.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
                         if model.enabled(.review), day != today {
-                            Button { model.go(.review, date: day) } label: {
+                            Button { model.go(.review, date: day, section: .reviewFocus) } label: {
                                 HStack(spacing: 5) {
                                     Text(dayLabel)
                                     Image(systemName: "arrow.up.right").imageScale(.small)

@@ -58,6 +58,7 @@ extension RoutineStatus {
         case .running: return "Running"
         case .succeeded: return "Complete"
         case .failed: return "Failed"
+        case .partial: return "Partial"
         }
     }
 
@@ -67,6 +68,7 @@ extension RoutineStatus {
         case .running: return .brand
         case .succeeded: return .good
         case .failed: return .coral
+        case .partial: return .amber
         }
     }
     var symbol: String {
@@ -75,6 +77,7 @@ extension RoutineStatus {
         case .running: return "arrow.triangle.2.circlepath"
         case .succeeded: return "checkmark.circle.fill"
         case .failed: return "exclamationmark.circle.fill"
+        case .partial: return "exclamationmark.triangle.fill"
         }
     }
 }
@@ -194,7 +197,7 @@ struct RoutinesPage: View {
             switch category {
             case .enabledSchedules: return job.enabled
             case .pausedSchedules: return !job.enabled
-            case .latestFailures: return job.status == .failed
+            case .latestFailures: return job.status.needsAttention
             default: return true
             }
         }
@@ -203,7 +206,7 @@ struct RoutinesPage: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 14) {
                     if category != .main {
-                        let title = category == .latestFailures ? "Latest run failed" : category == .enabledSchedules ? "Active" : "Paused"
+                        let title = category == .latestFailures ? "Needs attention" : category == .enabledSchedules ? "Active" : "Paused"
                         Button { category = .main } label: {
                             InfoTag(title, symbol: "xmark.circle", color: category == .latestFailures ? .coral : .brand)
                         }.buttonStyle(.plain).help("Show all schedules")
@@ -284,8 +287,8 @@ struct RoutinesPage: View {
             if agentBlocked {
                 Label("Enable Agents in Settings to run this prompt.", systemImage: "exclamationmark.triangle")
                     .font(.system(size: 12)).foregroundStyle(.amber)
-            } else if job.status == .failed, !opened || records.isEmpty {
-                Label(job.summary, systemImage: "exclamationmark.circle.fill").foregroundStyle(.coral)
+            } else if job.status.needsAttention, !opened || records.isEmpty {
+                Label(job.summary, systemImage: job.status.symbol).foregroundStyle(job.status.tint)
                     .font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
             }
 
@@ -301,8 +304,8 @@ struct RoutinesPage: View {
                             Fact(label: "Last run", value: last.status.label, symbol: last.status.symbol, color: last.status.tint)
                         }
                     }.padding(.bottom, 6)
-                    if !job.source.isEmpty {
-                        Label(job.source, systemImage: "globe").foregroundStyle(.mutedInk).textSelection(.enabled)
+                    if job.action.readsFeeds {
+                        RoutineSourceSummary(job: job)
                     }
                     if job.action == .agent {
                         let profile = job.profileID.flatMap { model.item(AgentProfile.self, id: $0) }
@@ -326,6 +329,9 @@ struct RoutinesPage: View {
             } else {
                 HStack(spacing: 8) {
                     InfoTag(job.schedule.label, symbol: "repeat", color: .mutedInk)
+                    if job.action.readsFeeds && job.sources.count > 1 {
+                        InfoTag("\(job.sources.count) sources", symbol: "square.stack", color: .tide)
+                    }
                     if job.status != .ready {
                         InfoTag(job.status.label, symbol: job.status.symbol, color: job.status.tint)
                     }
@@ -348,7 +354,7 @@ struct RoutinesPage: View {
 
     private var historyPage: some View {
         let jobNames = Dictionary(uniqueKeysWithValues: jobs.map { ($0.id, $0.title) })
-        let records = timeline.filter { (filterID == nil || $0.routineID == filterID) && (!failuresOnly || $0.status == .failed) }
+        let records = timeline.filter { (filterID == nil || $0.routineID == filterID) && (!failuresOnly || $0.status.needsAttention) }
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Picker("Routine", selection: $filterID) {
@@ -356,10 +362,10 @@ struct RoutinesPage: View {
                     ForEach(jobs) { item in Text(item.title).tag(Optional(item.id)) }
                 }.labelsHidden().frame(maxWidth: 215)
                 Spacer()
-                Toggle("Failures only", isOn: $failuresOnly).toggleStyle(.checkbox)
+                Toggle("Needs attention", isOn: $failuresOnly).toggleStyle(.checkbox)
             }
             if records.isEmpty {
-                EmptyPanel(failuresOnly ? "No failures" : "No runs yet", symbol: "clock",
+                EmptyPanel(failuresOnly ? "No issues" : "No runs yet", symbol: "clock",
                            message: failuresOnly ? "Clear the filter to see other runs." : "Run a routine manually or wait for the next scheduled time.").panel()
             } else {
                 ScrollView {
@@ -404,6 +410,9 @@ private struct RoutineHistoryRow: View {
             }.font(.system(size: 12)).foregroundStyle(.mutedInk)
             if run.summary != run.status.label {
                 Text(run.summary).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+            }
+            if let reports = run.sourceReports {
+                RoutineFeedStats(reports: reports)
             }
             if let id = run.noteID {
                 if model.item(Note.self, id: id) == nil {

@@ -17,15 +17,16 @@ public enum RoutineAction: String, Codable, Sendable, CaseIterable {
         switch self {
         case .dayPlan: return "Collect today’s schedule, deadlines and overdue tasks in a Library note."
         case .wrapUp: return "Review completed work, open tasks and tomorrow’s plan in a Library note."
-        case .feed: return "Save a digest of new headlines from a public feed to your Library."
-        case .githubStars: return "Collect newly starred public repositories for a GitHub username."
+        case .feed: return "Combine public news and research feeds. Save the headlines that match your interests."
+        case .githubStars: return "Follow public stars across profiles. Choose languages and topics to keep."
         case .agent: return "Send a recurring request to a saved connection. Results and usage appear in Agents."
         }
     }
 }
 
 public enum RoutineStatus: String, Codable, Sendable {
-    case ready, running, succeeded, failed
+    case ready, running, succeeded, failed, partial
+    public var needsAttention: Bool { self == .failed || self == .partial }
 }
 
 public struct Routine: Record {
@@ -37,6 +38,8 @@ public struct Routine: Record {
     public var enabled = true
     public var timeZoneID = TimeZone.current.identifier
     public var source = ""
+    public var additionalSources: [String]?
+    public var feedRule: RoutineFeedRule?
     public var prompt = ""
     public var taskID: UUID?
     public var profileID: UUID?
@@ -45,13 +48,23 @@ public struct Routine: Record {
     public internal(set) var status = RoutineStatus.ready
     public internal(set) var summary = ""
     public internal(set) var latestRunID: UUID?
+    // Keep the primary feed's identifiers readable by earlier single-source versions.
     var knownEntries: [String] = []
+    var sourceMemory: [String: [String]]?
+    var linkMemory: [String]?
     var profileSignature: String?
 
     public init(title: String, action: RoutineAction, schedule: RoutineSchedule) {
         self.title = title
         self.action = action
         self.schedule = schedule
+    }
+
+    func sameConfiguration(as original: Routine) -> Bool {
+        id == original.id && action == original.action && title == original.title &&
+            enabled == original.enabled && schedule == original.schedule && timeZoneID == original.timeZoneID &&
+            sources == original.sources && feedRule == original.feedRule && prompt == original.prompt &&
+            taskID == original.taskID && profileID == original.profileID && profileSignature == original.profileSignature
     }
 
     public var calendar: Calendar {
@@ -78,6 +91,7 @@ public struct RoutineRun: Record {
     public internal(set) var noteID: UUID?
     public internal(set) var agentRunID: UUID?
     public internal(set) var entryCount = 0
+    public internal(set) var sourceReports: [RoutineSourceReport]?
     let ownerProcessID: Int32
 
     public init(routineID: UUID, startedAt: Date, scheduled: Bool) {

@@ -85,6 +85,11 @@ struct CommandPalette: View {
                 })
             }
         }
+        if model.enabled(.tasks), model.enabled(.projects), matches("Plan from outline") || matches("New project plan") {
+            results.append(Entry(id: "outline", label: "Plan from outline", detail: "Projects", symbol: "list.bullet.indent") {
+                model.modal = .projectPlan(nil)
+            })
+        }
         if model.enabled(.agents) && !text.isEmpty {
             if matches("Delegate to team") {
                 results.append(Entry(id: "team", label: "Delegate to team", detail: "Agents", symbol: "person.2") { model.modal = .team(nil) })
@@ -231,10 +236,10 @@ struct ShortcutSheet: View {
         ("Capture a task","⌘ N"),("Search and jump","⌘ K"),("Open Settings","⌘ ,"),
         ("New meeting note","⇧ ⌘ M"),("Add a list of tasks","⇧ ⌘ L"),("Triage tasks","⇧ ⌘ I"),("Task templates","⇧ ⌘ T"),("What fits?","⇧ ⌘ F"),
         ("Go back","⌘ ["),("Go to a page","⌘ 1 – 9"),("Show or hide the sidebar","⌃ ⌘ S"),
-        ("Daymark Guide","⇧ ⌘ /"),("Undo the last offered change","⌘ Z"),("Close a sheet","Esc")
+        ("Recall passages","⇧ ⌘ R"),("Daymark Guide","⇧ ⌘ /"),("Undo the last offered change","⌘ Z"),("Close a sheet","Esc")
     ]
     var body: some View {
-        VStack(alignment: .leading, spacing: 15) {
+        VStack(alignment: .leading, spacing: 11) {
             Text("Keyboard shortcuts").font(.title2.bold())
             ForEach(shortcuts, id: \.0) { pair in
                 HStack { Text(pair.0); Spacer(); Text(pair.1).font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary) }

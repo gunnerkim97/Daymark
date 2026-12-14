@@ -35,6 +35,23 @@ public final class RoutineService: Sendable {
         return Data(SHA256.hash(data: bytes)).base64EncodedString()
     }
 
+    /// Guard authored settings and deletion, allowing completed background
+    /// checks to advance runtime state. save(_:now:) merges the latest IDs and
+    /// due time in the same transaction. A running job still blocks edits.
+    @discardableResult
+    public func save(_ value: Routine, replacing original: Routine?, now: Date = Date()) throws -> Routine {
+        try database.transaction {
+            let stored = try database.get(Routine.self, id: value.id)
+            switch (stored, original) {
+            case (nil, nil): break
+            case let (.some(latest), .some(previous)) where latest.sameConfiguration(as: previous): break
+            default:
+                throw DaymarkError("The routine was changed or removed. Reopen it before saving your edits.")
+            }
+            return try save(value, now: now)
+        }
+    }
+
     @discardableResult
     public func save(_ value: Routine, now: Date = Date()) throws -> Routine {
         try database.transaction {
@@ -48,9 +65,7 @@ public final class RoutineService: Sendable {
                 throw DaymarkError("Give the routine a name of up to 120 characters.")
             }
             let next = try routine.next(after: now)
-            if routine.action == .feed || routine.action == .githubStars {
-                _ = try RoutineFeeds.request(for: routine)
-            } else { routine.source = "" }
+            try routine.prepareFeeds(previous: previous)
             if routine.action == .agent {
                 routine.profileSignature = try profileSignature(routine)
                 _ = try agents.message(for: .init(prompt: routine.prompt, profileID: routine.profileID, taskID: routine.taskID))
@@ -61,10 +76,10 @@ public final class RoutineService: Sendable {
                 routine.profileSignature = nil
             }
 
-            let sameSource = previous?.action == routine.action && previous?.source == routine.source
+            let sameSource = previous?.action == routine.action && previous?.sources == routine.sources
+                && previous?.feedRule == routine.feedRule
             let sameWork = sameSource && previous?.prompt == routine.prompt && previous?.taskID == routine.taskID
                 && previous?.profileSignature == routine.profileSignature
-            routine.knownEntries = sameSource ? previous?.knownEntries ?? [] : []
             routine.lastRun = sameWork ? previous?.lastRun : nil
             routine.summary = sameWork ? previous?.summary ?? "" : ""
             routine.status = sameWork ? previous?.status ?? .ready : .ready
@@ -166,6 +181,40 @@ public final class RoutineService: Sendable {
         }
     }
 
+    /// Explicit public preview. No claim, schedule, history, or stored note changes.
+    public func readFeeds(_ draft: Routine) async throws -> RoutineFeedBatch {
+        var job = draft
+        let current = try database.get(Routine.self, id: draft.id)
+        try job.prepareFeeds(previous: current)
+        job.latestRunID = current?.latestRunID
+        job.status = current?.status ?? .ready
+        return try await batch(job)
+    }
+
+    private func batch(_ job: Routine) async throws -> RoutineFeedBatch {
+        // Validate the entire request set before contacting any host.
+        let inputs = try job.checkedSources()
+        _ = try job.filters.validated(for: job.action)
+        var captures = [RoutineFeedBatch.Capture]()
+        // Sequential per routine keeps the scheduler's three-request limit.
+        for input in inputs {
+            try Task.checkCancellation()
+            var single = job
+            single.source = input
+            do {
+                let data = try await fetch(RoutineFeeds.request(for: single))
+                try Task.checkCancellation()
+                captures.append(.init(entries: try RoutineFeeds.entries(data, for: single), issue: nil))
+            } catch {
+                if Task.isCancelled || error is CancellationError { throw CancellationError() }
+                let message = String(error.localizedDescription.prefix(240))
+                captures.append(.init(entries: [], issue: message))
+            }
+        }
+        try Task.checkCancellation()
+        return RoutineFeedBatch(job: job, captures: captures)
+    }
+
     private func execute(_ id: UUID, now: Date, scheduled: Bool) async throws -> RoutineRun? {
         guard let (job, run) = try claim(id, now: now, scheduled: scheduled) else { return nil }
         let result: RoutineResult
@@ -175,9 +224,9 @@ public final class RoutineService: Sendable {
             case .dayPlan, .wrapUp:
                 result = RoutineDigest.tasks(job, items: try database.all(WorkItem.self), at: now)
             case .feed, .githubStars:
-                let data = try await fetch(RoutineFeeds.request(for: job))
+                let preview = try await batch(job).preview()
                 try Task.checkCancellation()
-                result = RoutineDigest.feed(job, entries: try RoutineFeeds.entries(data, for: job), at: now)
+                result = RoutineDigest.feed(job, preview: preview, at: now)
             case .agent:
                 let agentID = try database.transaction {
                     guard try profileSignature(job) == job.profileSignature else {
@@ -209,11 +258,14 @@ public final class RoutineService: Sendable {
                 try database.save(note)
                 run.noteID = note.id
             }
-            if let known = result.knownEntries { job.knownEntries = known }
+            if let preview = result.preview {
+                run.sourceReports = preview.reports
+                if !result.failed { preview.remember(in: &job) }
+            }
             run.entryCount = result.count
             run.summary = result.summary
             run.finishedAt = now
-            run.status = result.failed ? .failed : .succeeded
+            run.status = result.failed ? .failed : (result.preview?.errors ?? 0) > 0 ? .partial : .succeeded
             job.status = run.status
             job.summary = result.summary
             try database.save(run)

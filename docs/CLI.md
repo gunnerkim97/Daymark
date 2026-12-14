@@ -76,6 +76,7 @@ Every MCP tool is named after a CLI command. For example, `task list` becomes `d
 | `split preview`, `split apply` | [Divide one task](TaskDivision.md) into sessions, optionally placing each one into a free time slot. |
 | `plan fit`, `plan reserve` | Find an opening and [choose one task](WhatFits.md). Repeat the options, task ID and reviewed digest to reserve it. |
 | `plan capacity` | Return free intervals, protected breaks and remaining minutes by date. |
+| `outline preview`, `outline apply` | Review a [project outline](ProjectPlans.md) from text or a completed agent run. Apply the same inputs with the preview digest to create the project and linked tasks together. |
 | `project summary`, `project milestone` | Review open dates, effort and items needing attention. Link a milestone to a task in the same project. |
 | `plan day`, `plan preview`, `plan apply` | Read blocks and conflicts, then propose and commit a schedule. See [Planner](Planner.md). |
 | `note list`, `note show`, `note add`, `note update`, `note promote` | Search and edit notes or turn one into a task. Use `--task`, `--source` and `--links` to preserve context. |
@@ -89,6 +90,8 @@ Every MCP tool is named after a CLI command. For example, `task list` becomes `d
 | `agent team` | Inspect [team roles](Teams.md). Filter `agent list` and `usage report` by `--member` or `--batch`. |
 | `agent begin`, `agent report`, `usage report` | Track external workers and aggregate measured usage. |
 | `routine list`, `routine history` | Inspect scheduling status and results, including note and run UUIDs. |
+| `routine sample` | Try [feed filters](Routines.md) against supplied sample responses offline. |
+| CLI only — `routine preview --fetch true` | Request the specified public sources for a one-time preview without saving a routine. |
 | CLI only — `agent connect`, `routine add`, `routine run`, `routine enable`, `routine disable` | Configure loopback or coding CLI connections and operate [Routines](Routines.md). Automatic checks require the Mac app to be running. |
 
 Use record UUIDs from responses. For concurrent editing, pass a returned `version` back as `--ifVersion` when updating a supported record. If the edit is rejected, reload and reconcile the change. Dates accept local `YYYY-MM-DD`, `today`, `tomorrow` and `yesterday`. Clock times use `HH:mm`. ISO timestamps in the output use UTC. For tasks, use `localDay`, `localDeadline` and `time` for display. Clear a date, time, project, note source or task link with `none` where offered. Clear list fields with an empty array.

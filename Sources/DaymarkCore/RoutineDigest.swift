@@ -4,7 +4,7 @@ struct RoutineResult {
     let summary: String
     var note: Note?
     var count = 0
-    var knownEntries: [String]?
+    var preview: RoutineFeedPreview?
     var failed = false
 }
 
@@ -24,26 +24,37 @@ enum RoutineDigest {
     }
 
     static func feed(_ routine: Routine, entries: [RoutineEntry], at date: Date) -> RoutineResult {
-        let known = Set(routine.knownEntries)
-        let incoming = entries.filter { !known.contains($0.id) }
-        let remembered = entries.map(\.id) + routine.knownEntries.filter { id in !entries.contains { $0.id == id } }
-        let fresh = Array(incoming.prefix(known.isEmpty ? 20 : 100))
+        guard routine.sources.count == 1 else { return RoutineResult(summary: "Check each source.", failed: true) }
+        let batch = RoutineFeedBatch(job: routine, captures: [.init(entries: entries, issue: nil)])
+        do { return try feed(routine, preview: batch.preview(), at: date) }
+        catch { return RoutineResult(summary: error.localizedDescription, failed: true) }
+    }
+
+    static func feed(_ routine: Routine, preview: RoutineFeedPreview, at date: Date) -> RoutineResult {
         let repository = routine.action == .githubStars
-        guard !fresh.isEmpty else {
-            let empty = repository && entries.isEmpty ? "No public stars found. Private profiles may appear empty." : "No new items"
-            return RoutineResult(summary: empty)
+        let articles = preview.kept.map(\.article)
+        if preview.errors == preview.reports.count {
+            let summary = preview.reports.count == 1 ? preview.reports[0].issue ?? "Check this source." :
+                "Couldn’t read any of the \(preview.errors) sources."
+            return RoutineResult(summary: summary, preview: preview, failed: true)
         }
-        let articles = fresh.map { entry in
-            let address = entry.url.flatMap { url -> String? in
-                guard url.absoluteString.utf8.count <= 4096 else { return nil }
-                return LibraryDocuments.website(url.absoluteString)?.absoluteString
-            }
-            return NoteDigest.Article(title: entry.title, detail: entry.detail, address: address)
+        let warning = preview.errors == 0 ? "" : (preview.errors == 1 ? "One source failed." : "\(preview.errors) sources failed.")
+        guard !articles.isEmpty else {
+            let empty: String
+            if preview.items.isEmpty && repository { empty = "No public stars found. Private profiles may appear empty." }
+            else if preview.items.contains(where: { $0.decision == .known }) { empty = "No new items" }
+            else if !preview.items.isEmpty { empty = "No matches for these filters" }
+            else { empty = "No new items" }
+            let message = warning.isEmpty ? empty : empty + (empty.hasSuffix(".") ? " " : ". ") + warning
+            return RoutineResult(summary: message, preview: preview)
         }
-        let digest = NoteDigest.reading(articles: articles, repositories: repository, firstRun: known.isEmpty)
+        let digest = NoteDigest.reading(articles: articles, repositories: repository, firstRun: preview.firstCheck)
         var record = note(routine, at: date, digest: digest)
-        record.sourceURL = repository ? "https://github.com/\(routine.source)?tab=stars" : routine.source
-        return RoutineResult(summary: digest.summary, note: record, count: fresh.count, knownEntries: Array(remembered.prefix(1500)))
+        if routine.sources.count == 1 {
+            record.sourceURL = repository ? "https://github.com/\(routine.source)?tab=stars" : routine.source
+        }
+        let summary = warning.isEmpty ? digest.summary : digest.summary + ". " + warning
+        return RoutineResult(summary: summary, note: record, count: articles.count, preview: preview)
     }
 
     static func tasks(_ routine: Routine, items: [WorkItem], at date: Date) -> RoutineResult {

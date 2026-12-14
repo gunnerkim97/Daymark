@@ -65,3 +65,9 @@ scripts/benchmark.sh 10000
 ```
 
 The native tools require a logged-in Mac session. They create isolated fixtures and offscreen windows. Inspect images in `.audit/`. Verify the exact linked day, filter, selection and count after a click. Test long names, Korean input, empty data, real errors, reduced motion, keyboard-only use and disabled neighbors. The synthetic benchmark reports specific operation timings. It does not measure screen drawing or model latency. Read [the release steps](../README.md#build-from-source) before packaging.
+
+## Pinning records
+
+A standard widget uses `BoardItem(.tasks)`. A personal card uses `BoardItem(.tasks, savedViewID)`. A pin in Preferences or a saved layout stores only the item, position, width and visibility. Never cache private text in layout preferences. `Preferences.board` combines ordinary widgets with pins. Use `visibleBoard` when rendering. Use `model.adjustPin(item, add: true)` for an undoable change.
+
+For another kind of [live card](Pins.md), add it to `BoardItem.supported`, resolve its title, and supply a symbol and noun. Register the search in PinChooser and the body in BoardContent. Route the header to the precise record. Use PinToBoard in the source's contextual actions. Test a renamed record, a deleted or archived record, a hidden pin, a disabled module, and a layout round trip. Include its title click in InteractionChecks. A disabled module must never leak its pinned record names through the editor.

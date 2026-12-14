@@ -24,6 +24,8 @@ struct InteractionChecks {
         try await roadmap(pack)
         try await lookup(pack)
         try await linkChecks()
+        try await boardChecks(pack)
+        try await projectPlanChecks()
         print("All native interaction checks passed.")
     }
 
@@ -98,13 +100,13 @@ struct InteractionChecks {
         }
     }
 
-    private func expect(_ ok: Bool, _ name: String) throws {
+    func expect(_ ok: Bool, _ name: String) throws {
         guard ok else { throw DaymarkError("Interaction check failed for " + name) }
         print("Passed " + name)
         fflush(stdout)
     }
 
-    private func click(_ target: NSWindow, x: CGFloat, y: CGFloat) async throws {
+    func click(_ target: NSWindow, x: CGFloat, y: CGFloat) async throws {
         guard target is SnapshotWindow, target.frame.maxX < 0, target.frame.maxY < 0, target.alphaValue == 0 else {
             throw DaymarkError("Expected an invisible test window")
         }
@@ -121,7 +123,7 @@ struct InteractionChecks {
         try await Task.sleep(for: .milliseconds(240))
     }
 
-    private func key(_ target: NSWindow, _ text: String, code: UInt16, flags: NSEvent.ModifierFlags) async throws {
+    func key(_ target: NSWindow, _ text: String, code: UInt16, flags: NSEvent.ModifierFlags) async throws {
         guard target is SnapshotWindow, target.alphaValue == 0, let event = NSEvent.keyEvent(
             with: .keyDown, location: .zero, modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime,
             windowNumber: target.windowNumber, context: nil, characters: text, charactersIgnoringModifiers: text,
@@ -328,6 +330,50 @@ struct InteractionChecks {
         try expect(model.modal?.id == "selection" && snapshot == model.tasks, "Preview a capture link without a write")
         model.modal = nil
         model.go(.dashboard)
+    }
+
+    private func boardChecks(_ pack: ExamplePack) async throws {
+        guard let project = pack.projectIDs.first, let note = pack.notes.first,
+              let question = model.items(ResearchQuestion.self).first?.id else { throw DaymarkError("Missing pin fixtures") }
+        let baseline = model.prefs
+        let view = BoardItem(.tasks, TaskViewRule.starters[0].id)
+        let pins = [view, BoardItem(.projects, project), BoardItem(.library, note), BoardItem(.research, question)]
+        var layout = baseline
+        for pin in pins.reversed() { layout.pin(pin) }
+        layout.pin(view)
+        try expect(layout.visibleBoard.prefix(4).elementsEqual(pins) && layout.pins?.count == 4, "Pin sources once in order")
+        layout.widthToggle(view)
+        layout.reposition(pins[2], at: BoardItem(.planner))
+        let saved = DashboardLayout(name: "Today’s references", from: layout)
+        try model.db.save(saved)
+        let reopened = try model.db.get(DashboardLayout.self, id: saved.id)
+        try expect(reopened?.applying(to: baseline) == layout, "Pinned widths and positions survive reopening")
+        layout.disabled.insert(.projects)
+        try expect(!layout.visibleBoard.contains(pins[1]) && layout.board.contains(pins[1]), "Module switch preserves a hidden pin")
+        layout.disabled.remove(.projects)
+        model.prefs = layout
+        model.adjustPin(view, add: false)
+        try expect(!model.prefs.board.contains(view), "Remove only the dashboard pin")
+        model.undoNotice()
+        try expect(model.prefs == layout, "Restore a pin with its original width and position")
+        for item in pins {
+            model.go(.dashboard)
+            let host = NSHostingView(rootView: WidgetCard(module: item).frame(width: 302, height: 270)
+                .environmentObject(model).foregroundStyle(.ink).tint(.brand).background(.canvas))
+            let panel = SnapshotWindow(contentRect: NSRect(origin: .zero, size: host.fittingSize),
+                                       styleMask: [.borderless], backing: .buffered, defer: false)
+            panel.isReleasedWhenClosed = false
+            panel.alphaValue = 0
+            panel.contentView = host
+            panel.setFrameOrigin(NSPoint(x: -13100, y: -13100))
+            panel.orderBack(nil)
+            defer { panel.orderOut(nil) }
+            try await Task.sleep(for: .milliseconds(420))
+            try await click(panel, x: 65, y: 242)
+            try expect(model.page == item.module && model.selection == item.target, "Open pinned \(item.noun.lowercased()) from dashboard")
+        }
+        model.go(.dashboard)
+        model.prefs = baseline
     }
 
     private func layouts() throws {

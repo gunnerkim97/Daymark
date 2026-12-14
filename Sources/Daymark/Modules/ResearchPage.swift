@@ -179,6 +179,7 @@ struct ResearchPage: View {
                             .contentShape(Rectangle())
                     }.buttonStyle(.plain).accessibilityAddTraits(active ? .isSelected : [])
                         .contextMenu {
+                            PinToBoard(item: BoardItem(.research, question.id))
                             CopyRecordLink(.question, question.id)
                             Button("Edit question…") { seed = QuestionSeed(original: question) }
                             Button("Delete question…", role: .destructive) { deleting = question }

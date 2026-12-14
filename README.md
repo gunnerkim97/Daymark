@@ -20,11 +20,11 @@ The first launch creates an empty workspace. Press **⇧⌘/** to open the [Daym
 4. Start [Focus](docs/Focus.md) from a task. Check off steps as you go, leave a note for the next session or start a break. The running clock appears in the menu bar. At the end, open **Review** to compare the last seven days, record a reflection and choose unfinished work to carry forward.
 5. Press **⌘K** to find another task, note, research question, routine, project or agent run. Use **⌘[** to go back. Other shortcuts are under **Help → Keyboard Shortcuts**.
 
-Pin [saved task views](docs/TaskViews.md) such as short errands or upcoming deadlines to the sidebar. Each view updates with your work. In [Projects](docs/Projects.md), compare work across the week and attach milestones to tasks. A milestone can be complete while its linked task stays open.
+Pin [saved task views](docs/TaskViews.md) such as short errands or upcoming deadlines to the sidebar. Each view updates with your work. In [Projects](docs/Projects.md), compare work across the week and attach milestones to tasks. A milestone can be complete while its linked task stays open. Use [Plan from outline](docs/ProjectPlans.md) to turn a list into a project with estimates and dependencies.
 
 ## Arrange the workspace
 
-Use the sliders on **Dashboard** to drag, resize and hide widgets. **Choose widgets** also offers up and down controls. The layout menu saves arrangements by name and offers starting points for planning, reading or checking on delegated work. Changing a layout leaves module switches alone.
+Use the sliders on **Dashboard** to drag, resize and hide widgets. **Choose widgets** also offers up and down controls. [Pin a saved task view, project, note or research question](docs/Pins.md) to keep live details on the dashboard. The layout menu saves arrangements by name and offers starting points for planning, reading or checking on delegated work. Changing a layout leaves module switches alone.
 
 **Settings → Modules** explains each feature and controls its navigation and dashboard visibility. Turning a module off preserves its records. Other modules and authorized tools can still use shared records. Turn off **Routines** to stop future scheduled checks. Use **Appearance** for system, light or dark colors and automatic, sidebar or horizontal navigation. [This Mac](docs/Mac.md) contains the global capture shortcut, optional Today menu, login and background options. The packaged app supports selected text from other apps and local links to records.
 
@@ -43,7 +43,7 @@ Use [Recall](docs/Recall.md) to find and verify exact passages across notes. Fol
 
 Connect a local server such as **llama.cpp**, **oMLX**, **LM Studio** or **Ollama**. You can also use **OpenAI**, **Anthropic**, **Gemini API** or an OpenAI-compatible provider. For a signed-in coding tool, choose **Codex CLI**, **Claude Code**, **Gemini CLI** or **Antigravity CLI**. Google connections offer editable Neon, Carbon, Hydrogen and Argon model presets. Availability depends on the installed client, account and provider.
 
-Open **Agents → Connections** to get started. You can also follow [terminal sessions](docs/AgentHooks.md) with optional project hooks. Select the task and notes to include and preview the request. Each run has its own status, short summary, original request, [formatted answer](docs/Reading.md) and reported usage. A completed answer can become a Library note, a draft task or selected checklist steps. The **Usage** tab reports Daymark activity and supplied external measurements. Provider-wide quotas and billing remain with the provider.
+Open **Agents → Connections** to get started. You can also follow [terminal sessions](docs/AgentHooks.md) with optional project hooks. Select the task and notes to include and preview the request. Each run has its own status, short summary, original request, [formatted answer](docs/Reading.md) and reported usage. A completed answer can become a Library note, a draft task, selected checklist steps or an editable project plan. The **Usage** tab reports Daymark activity and supplied external measurements. Provider-wide quotas and billing remain with the provider.
 
 Read [connection setup and external reporting](docs/Agents.md) before using a real account. Models can incur charges. The local workspace stores prompts and results. API keys are stored separately in Keychain. Signed-in coding tools use their own account configuration.
 

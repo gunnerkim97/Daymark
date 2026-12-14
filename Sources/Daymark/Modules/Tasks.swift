@@ -216,6 +216,7 @@ struct TaskLine: View {
     let task: WorkItem
     var compact = false
     var showDetails = false
+    @Environment(\.narrowPage) private var narrow
     @State private var hovering = false
     private var project: Project? { model.projects.first { $0.id == task.projectID } }
     var body: some View {
@@ -263,11 +264,7 @@ struct TaskLine: View {
                             Circle().fill(Color.project(project.tint)).frame(width: 7, height: 7).help(project.name)
                         }
                     } else {
-                        if let date = task.deadline {
-                            let expired = !task.isDone && date < Calendar.current.startOfDay(for: model.now)
-                            InfoTag("Due " + date.formatted(.dateTime.month(.abbreviated).day()),
-                                    symbol: "flag.fill", color: expired ? .coral : .amber, dense: true).fixedSize()
-                        }
+                        if !narrow { deadline }
                         VStack(alignment: .trailing, spacing: 5) {
                             if let day = task.day {
                                 Text(day.formatted(.dateTime.weekday().month(.abbreviated).day()))
@@ -279,7 +276,9 @@ struct TaskLine: View {
                                 if let minute = task.minute { startTime(minute) }
                                 Text(Display.minutes(task.duration)).foregroundStyle(.mutedInk)
                             }
+                            if narrow { deadline }
                         }.font(.system(size: 12, weight: .medium)).monospacedDigit().lineLimit(1)
+                            .padding(.vertical, narrow && task.deadline != nil ? 8 : 0)
                             .frame(width: 116, alignment: .trailing)
                     }
                 }.frame(maxWidth: .infinity).contentShape(Rectangle())
@@ -290,6 +289,14 @@ struct TaskLine: View {
             }
         }.frame(minHeight: compact ? 35 : 62).contentShape(Rectangle()).onHover { hovering = $0 }.contextMenu { commands }
             .draggable(task.id.uuidString)
+    }
+    @ViewBuilder private var deadline: some View {
+        if let date = task.deadline {
+            let expired = !task.isDone && date < Calendar.current.startOfDay(for: model.now)
+            InfoTag("Due " + date.formatted(.dateTime.month(.abbreviated).day()),
+                    symbol: "flag.fill", color: expired ? .coral : .amber, dense: true)
+                .fixedSize().help(date.formatted(date: .long, time: .omitted))
+        }
     }
     private func startTime(_ minute: Int) -> some View {
         let late = !task.isDone && (task.start?.addingTimeInterval(Double(task.duration) * 60) ?? .distantFuture) < model.now

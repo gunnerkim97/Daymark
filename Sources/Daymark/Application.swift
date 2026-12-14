@@ -315,6 +315,20 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 try await InteractionChecks(window: window, model: model).run()
             }
             #endif
+            #if DEBUG
+            if env["DAYMARK_PINS"] == "1" {
+                let fav = model.items(Note.self).first
+                let project = model.projects.first
+                let question = model.items(ResearchQuestion.self).first
+                var layout = model.prefs
+                layout.hiddenWidgets = Set(ModuleID.features).subtracting([.focus, .planner])
+                if let question { layout.pin(BoardItem(.research, question.id)) }
+                if let fav { layout.pin(BoardItem(.library, fav.id)) }
+                if let project { layout.pin(BoardItem(.projects, project.id)) }
+                layout.pin(BoardItem(.tasks, TaskViewRule.starters[0].id))
+                model.prefs = layout
+            }
+            #endif
             for name in pageNames {
                 #if DEBUG
                 if let (pane, size) = RenderFixtures.pane(name, model: model, width: width, height: height) {

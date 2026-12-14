@@ -6,12 +6,17 @@ struct RoutineEntry: Equatable, Sendable {
     let title: String
     let detail: String
     let url: URL?
+    let language: String?
+    let topics: [String]
 
-    init(key: String, title: String, detail: String, url: URL?) {
+    init(key: String, title: String, detail: String, url: URL?, language: String? = nil, topics: [String] = []) {
         id = Data(SHA256.hash(data: Data(key.utf8))).base64EncodedString()
         self.title = String(title.prefix(240))
         self.detail = String(detail.prefix(320))
         self.url = url
+        let name = language?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        self.language = name.isEmpty ? nil : String(name.prefix(60))
+        self.topics = topics.prefix(30).map { String($0.prefix(100)) }
     }
 }
 
@@ -104,13 +109,16 @@ enum RoutineFeeds {
                 let full_name: String
                 let description: String?
                 let html_url: String
+                let language: String?
+                let topics: [String]?
             }
             guard let repos = try? JSONDecoder().decode([Repository].self, from: data) else {
                 throw DaymarkError("GitHub returned an unreadable repository list.")
             }
             records = repos.prefix(100).map {
                 RoutineEntry(key: "repository:\($0.id)", title: $0.full_name,
-                             detail: $0.description ?? "", url: LibraryDocuments.website($0.html_url))
+                             detail: $0.description ?? "", url: LibraryDocuments.website($0.html_url),
+                             language: $0.language, topics: $0.topics ?? [])
             }
         } else {
             let parser = RoutineXML(baseURL: try request(for: routine).url)

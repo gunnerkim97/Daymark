@@ -1,6 +1,17 @@
 import SwiftUI
 import DaymarkCore
 
+private struct NarrowPage: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var narrowPage: Bool {
+        get { self[NarrowPage.self] }
+        set { self[NarrowPage.self] = newValue }
+    }
+}
+
 struct Shell: View {
     @EnvironmentObject var model: Workspace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -13,6 +24,8 @@ struct Shell: View {
             let left: CGFloat = sidebar ? (size.width < 1010 ? 181 : 208) : 0
             let width = size.width - left
             let margin: CGFloat = width >= 940 ? 30 : width < 660 ? 17 : 24
+            let limit: CGFloat = model.page == .settings ? 960 : model.page == .focus ? 1060 : .infinity
+            let contentWidth = min(width - 2 * margin, limit)
             HStack(spacing: 0) {
                 if sidebar {
                     Sidebar().frame(width: left - 1)
@@ -24,16 +37,19 @@ struct Shell: View {
                         HStack(spacing: 8) {
                             if size.width >= 735 {
                                 IconButton("Show sidebar", "sidebar.left") { model.sidebarCollapsed = false }
-                            } else { NavigationMenu() }
+                            }
+                            NavigationMenu()
                             Spacer()
                         }.padding(.leading, 84).frame(height: 40)
                     }
                     VStack(spacing: 0) {
-                        PageTitle(width: width - margin * 2).padding(.top, sidebar ? 24 : 8).padding(.bottom, 21)
+                        PageTitle(width: contentWidth).padding(.top, sidebar ? 24 : 8).padding(.bottom, 21)
                         model.page.page
                             .id(model.page)
+                            .environment(\.narrowPage, contentWidth < 700)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    }.padding(.horizontal, margin).padding(.bottom, 14)
+                    }.frame(maxWidth: limit)
+                        .padding(.horizontal, margin).padding(.bottom, 14)
                 }.frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .background(.canvas)
@@ -70,6 +86,7 @@ struct Shell: View {
                 case .selectedNote(let note):
                     LibraryEditor(LibraryDraft(prefilled: note)) { id in model.go(.library, id: id) }
                 case .search: CommandPalette()
+                case .projectPlan(let run): ProjectPlanSheet(run: run)
                 case .project(let project): ProjectEditor(initial: project, existing: model.projects.contains { $0.id == project.id })
                 case .examples: ExampleSheet()
                 case .shortcuts: ShortcutSheet()
@@ -250,10 +267,19 @@ struct NavigationMenu: View {
     @EnvironmentObject var model: Workspace
     var body: some View {
         Menu {
-            ForEach(ModuleID.allCases.filter(model.enabled)) { m in
-                Button(m.title, systemImage: m.symbol) { model.go(m) }
-            }
-        } label: { Image(systemName: "sidebar.left") }.menuStyle(.borderlessButton).fixedSize().accessibilityLabel("Navigate")
+            Section("Plan") { pages(false) }
+            Section("Workspace") { pages(true) }
+            Divider()
+            Button("Settings", systemImage: ModuleID.settings.symbol) { model.go(.settings) }
+        } label: { Label("Go to", systemImage: "square.grid.2x2") }
+            .menuStyle(.borderlessButton).fixedSize().accessibilityLabel("Navigate")
+    }
+
+    private func pages(_ workspace: Bool) -> some View {
+        ForEach(ModuleID.allCases.filter { model.enabled($0) && $0 != .settings && $0.workspaceSection == workspace }) { m in
+            let key = ModuleID.allCases.firstIndex(of: m) ?? 9
+            Button(m.title + (key < 9 ? "    ⌘" + String(key + 1) : ""), systemImage: m.symbol) { model.go(m) }
+        }
     }
 }
 

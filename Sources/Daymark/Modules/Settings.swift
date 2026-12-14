@@ -21,9 +21,11 @@ struct SettingsPage: View {
     @State private var confirm = false
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Picker("Settings", selection: tabBinding) {
-                ForEach(sections.map { $0.0 }, id: \.self) { Text($0) }
-            }.labelsHidden().pickerStyle(.segmented).frame(maxWidth: 532, alignment: .leading)
+            ModuleToolbar {
+                Picker("Settings", selection: tabBinding) {
+                    ForEach(sections.map { $0.0 }, id: \.self) { Text($0) }
+                }.labelsHidden().pickerStyle(.segmented).frame(maxWidth: 532, alignment: .leading)
+            }
             ScrollView {
                 VStack(alignment: .leading, spacing: 17) {
                     switch tab {
@@ -60,11 +62,24 @@ struct SettingsPage: View {
                         Text(m == .focus && model.currentSession != nil ? "Finish your current session before turning off Focus." : m.explanation).foregroundStyle(.mutedInk).font(.system(size: 13))
                             .fixedSize(horizontal: false, vertical: true).frame(minHeight: 51, alignment: .topLeading)
                         ModulePreview(module: m).frame(height: 69)
+                            .saturation(model.enabled(m) ? 1 : 0)
+                            .opacity(model.enabled(m) ? 1 : 0.58)
                         HStack {
-                            Toggle("Dashboard", isOn: Binding(get: { !model.prefs.hiddenWidgets.contains(m) }, set: { visible in
-                                if visible { model.prefs.hiddenWidgets.remove(m) } else { model.prefs.hiddenWidgets.insert(m) }
-                            }))
+                            let pins = model.prefs.visibleBoard.filter { $0.module == m && $0.isPin }.count
+                            if model.enabled(m) {
+                                Toggle(pins > 0 ? "Main widget" : "Dashboard", isOn: Binding(get: { !model.prefs.hiddenWidgets.contains(m) }, set: { visible in
+                                    if visible { model.prefs.hiddenWidgets.remove(m) } else { model.prefs.hiddenWidgets.insert(m) }
+                                }))
+                            } else {
+                                Label("Hidden while off", systemImage: "eye.slash")
+                                    .foregroundStyle(.mutedInk).help("Turning this module back on restores your widget choices.")
+                            }
                             Spacer()
+                            if pins > 0 {
+                                Button { model.modal = .board } label: {
+                                    InfoTag("\(pins)", symbol: "pin.fill", color: m.color, dense: true)
+                                }.buttonStyle(.plain).help("Manage pinned widgets")
+                            }
                             Button("Open", systemImage: "arrow.up.right") { model.go(m) }.buttonStyle(.plain).foregroundStyle(.brand)
                         }.disabled(!model.enabled(m))
                     }.panel()

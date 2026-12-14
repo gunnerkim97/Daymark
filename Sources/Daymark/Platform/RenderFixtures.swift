@@ -85,6 +85,7 @@ enum RenderFixtures {
         case "hooks": return (AnyView(AgentHookSetup(previewExecutable: "/Applications/Daymark.app/Contents/MacOS/daymarkctl")), .zero)
         case "split":
             var draft = seed
+            draft.repetition = .never
             draft.duration = 135
             return (AnyView(TaskDivisionSheet(draft)), .zero)
         case "fit": return (AnyView(TaskFitSheet(day: Planner().addingDays(1, to: model.now))), .zero)
@@ -92,6 +93,9 @@ enum RenderFixtures {
         case "shortcuts": return (AnyView(ShortcutSheet()), .zero)
         case "recall": return (AnyView(RecallSheet(initial: "ferry", includeLinks: true)), .zero)
         case "guide": return (AnyView(FieldGuide()), .zero)
+        case "planOutline": return (AnyView(ProjectPlanSheet()), .zero)
+        case "planTasks": return (AnyView(ProjectPlanSheet.fixture(model, review: false)), .zero)
+        case "planReview": return (AnyView(ProjectPlanSheet.fixture(model)), .zero)
         case "guideAgents": return (AnyView(FieldGuide(initial: .agents)), .zero)
         case "guidePlanning": return (AnyView(FieldGuide(initial: .planning)), .zero)
         case "meeting": return (AnyView(MeetingEditor(draft: MeetingDraft())), .zero)
@@ -115,6 +119,7 @@ enum RenderFixtures {
             return (AnyView(TodayPopover { _ in }), .zero)
         case "views": return (AnyView(TaskViewManager()), .zero)
         case "viewEdit": return (AnyView(TaskViewManager(selected: TaskViewRule.starters[0], editing: true)), .zero)
+        case "pinChooser": return (AnyView(PinChooser { _ in }), .zero)
         case "widgets": return (AnyView(WidgetEditor()), .zero)
         case "batch", "batchReview":
             let text = "- [ ] Photos for the cover tomorrow 10:00 #journal\n  - [ ] Check exposure\n- [x] Contact the printer\n- [ ] 표지 검토 15m +Studio"

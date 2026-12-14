@@ -91,6 +91,7 @@ public struct Project: Record {
     public var details = ""
     public var archived = false
     public var milestones: [RoadmapMilestone]?
+    public var sourceRunID: UUID?
     public var createdAt = Date()
     public init(name: String) { self.name = name }
 }
