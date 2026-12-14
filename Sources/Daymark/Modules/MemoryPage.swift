@@ -251,7 +251,11 @@ private struct MemoryAtlasHost: View {
     var body: some View {
         Group {
             if let reader {
-                MemoryAtlas(service: reader, project: desk.project, revision: revision) { desk.inspect($0) }
+                MemoryAtlas(service: reader, project: desk.project, revision: revision, openSearch: { text, kind in
+                    desk.open(.find)
+                    desk.query = text
+                    desk.category = kind
+                }) { desk.inspect($0) }
             } else if let failure { MemoryNotice(failure) }
             else { ProgressView().frame(maxWidth: .infinity, minHeight: 165) }
         }.task(id: model.db.url) {

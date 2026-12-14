@@ -5,7 +5,7 @@ import DaymarkCore
 
 extension InteractionChecks {
     /// Offscreen, entirely separate from the workspace in the preview.
-    func memoryAtlasChecks() async throws {
+    func memoryAtlasChecks(in folder: URL? = nil) async throws {
         guard model.isPreview, window is SnapshotWindow, NSApp.activationPolicy() == .accessory else {
             throw DaymarkError("Expected an invisible preview workspace.")
         }
@@ -37,10 +37,11 @@ extension InteractionChecks {
         try expect(hub?.contextItem.id == primary.id && hub?.fact.id != primary.id,
                    "Atlas context actions retain the highlighted claim while a click advances")
         var inspected: MemoryFact?
+        var carried: String?
         let size = NSSize(width: 1030, height: 810)
         func root(_ revision: Int64) -> some View {
             PageScroll {
-                MemoryAtlas(service: service, project: nil, revision: revision) { inspected = $0 }
+                MemoryAtlas(service: service, project: nil, revision: revision, openSearch: { text, _ in carried = text }) { inspected = $0 }
             }
             .padding(12).environmentObject(model).foregroundStyle(.ink).tint(.brand)
             .frame(width: size.width, height: size.height).background(.canvas)
@@ -119,6 +120,38 @@ extension InteractionChecks {
         host.rootView = root(3)
         try await Task.sleep(for: .milliseconds(460))
         try await verify(0, "Atlas reloads authorized records on a new revision")
+
+        guard let folder else { return }
+        func capture(_ name: String) async throws {
+            try await Task.sleep(for: .milliseconds(550))
+            host.layoutSubtreeIfNeeded()
+            guard let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { throw DaymarkError("Unable to capture atlas search") }
+            host.cacheDisplay(in: host.bounds, to: bitmap)
+            try bitmap.representation(using: .png, properties: [:])?.write(to: folder.appendingPathComponent(name + ".png"))
+        }
+        try db.transaction {
+            for i in 0..<MemoryAtlasRequest.pageSize {
+                try db.save(MemoryEntry(subject: "Route", predicate: "includes", object: "Stop \(i)", category: .decision,
+                                        now: day.addingTimeInterval(Double(i + 1))))
+            }
+            try db.save(MemoryEntry(subject: "Zinnia", predicate: "includes", object: "Café", category: .decision,
+                                    now: day.addingTimeInterval(-1_000_000)))
+        }
+        host.rootView = root(4)
+        try await Task.sleep(for: .milliseconds(850))
+        try await press(841, 28)
+        try await sendKey("z", code: 6)
+        try await capture("empty")
+        try await press(603, 269)
+        try await capture("handoff")
+        try expect(carried == "z", "Atlas transfers the original query to Search without executing it")
+        try await press(432, 269)
+        try await capture("older")
+        inspected = nil
+        try await press(749, 482)
+        try expect(inspected?.subject.name == "Zinnia", "Find the exact evidence beyond the first 160 items")
+        try await press(26, 29)
+        try await capture("back")
     }
 }
 #endif

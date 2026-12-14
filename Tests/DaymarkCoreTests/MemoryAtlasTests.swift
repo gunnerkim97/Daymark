@@ -171,6 +171,41 @@ final class MemoryAtlasTests: XCTestCase {
         XCTAssertNil(undated.last?.date)
     }
 
+    func testOlderMatchKeepsScopeSkipsEmptySetsAndStopsAtBound() throws {
+        let (memory, db) = try setup()
+        let base = Date(timeIntervalSince1970: 1_700_000_000)
+        let project = Project(name: "Guide")
+        let other = Project(name: "Private draft")
+        let width = MemoryAtlasRequest.pageSize
+        try db.transaction {
+            try db.save(project)
+            try db.save(other)
+            for i in 0...(2 * width) {
+                let label = i == 0 ? "Final 입구 표지판" : "Stop " + String(i)
+                try db.save(MemoryEntry(subject: "Record", predicate: "includes", object: label,
+                                        category: .decision, projectID: project.id, now: base.addingTimeInterval(Double(i))))
+            }
+            try db.save(MemoryEntry(subject: "Record", predicate: "includes", object: "Draft 입구 표지판",
+                                    category: .decision, projectID: other.id, now: base.addingTimeInterval(550)))
+        }
+        var query = MemoryAtlasRequest()
+        query.search = "표지판"
+        query.category = .decision
+        let recent = try query.read(from: memory, project: project.id)
+        XCTAssertTrue(recent.more && recent.facts.isEmpty)
+        let one = try query.olderMatch(from: memory, project: project.id, pages: 1)
+        XCTAssertEqual(one.offset, width)
+        let found = try query.olderMatch(from: memory, project: project.id)
+        XCTAssertEqual(found.offset, 2 * width)
+        XCTAssertEqual(found.category, query.category)
+        XCTAssertEqual(found.search, query.search)
+        let matches = try found.read(from: memory, project: project.id)
+        XCTAssertEqual(matches.facts.map(\.object.name), ["Final 입구 표지판"])
+        XCTAssertThrowsError(try query.olderMatch(from: memory, project: nil, pages: 25))
+        query.lens = .similarity
+        XCTAssertThrowsError(try query.olderMatch(from: memory, project: nil))
+    }
+
     func testEmptyAndPagedWindowsStayWithinEntityAndCategory() throws {
         let (service, db) = try setup()
         var query = MemoryAtlasRequest()

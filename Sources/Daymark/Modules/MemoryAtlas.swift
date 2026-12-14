@@ -8,6 +8,7 @@ struct MemoryAtlas: View {
     let service: MemoryService
     let project: UUID?
     let revision: Int64
+    var openSearch: ((String, MemoryClass?) -> Void)? = nil
     let inspect: (MemoryFact) -> Void
 
     private struct Scope: Hashable {
@@ -17,7 +18,7 @@ struct MemoryAtlas: View {
     }
 
     var body: some View {
-        AtlasBrowser(service: service, project: project, inspect: inspect)
+        AtlasBrowser(service: service, project: project, openSearch: openSearch, inspect: inspect)
             .id(Scope(workspace: ObjectIdentifier(model.db), project: project, revision: revision))
     }
 }
@@ -37,6 +38,7 @@ enum AtlasAction {
 private struct AtlasBrowser: View {
     let service: MemoryService
     let project: UUID?
+    var openSearch: ((String, MemoryClass?) -> Void)? = nil
     let inspect: (MemoryFact) -> Void
 
     private struct Stop {
@@ -57,6 +59,7 @@ private struct AtlasBrowser: View {
     @State private var inspecting: MemoryFact?
     @State private var width: CGFloat = 520
     @State private var showSearch = false
+    @State private var seeking: Load?
     @FocusState private var searching: Bool
 
     private var ready: MemoryAtlasSnapshot? { snapshot?.request == query ? snapshot : nil }
@@ -95,8 +98,10 @@ private struct AtlasBrowser: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .task(id: loadKey) { await read(loadKey) }
+        .task(id: seeking) { if let seeking { await findOlder(seeking) } }
         .task(id: inspecting?.id) { if let inspecting { await open(inspecting) } }
         .onChange(of: query) { _, _ in
+            seeking = nil
             inspecting = nil
             failed = false
         }
@@ -194,7 +199,38 @@ private struct AtlasBrowser: View {
     @ViewBuilder
     private func noResults(_ data: MemoryAtlasSnapshot) -> some View {
         if query.filtered {
-            empty("No matches here", "Change the filters or search a different set of items.")
+            let range = data.inspected > 0 ? "\(query.offset + 1)–\(query.offset + data.inspected)" : "this set"
+            VStack(spacing: 13) {
+                Image(systemName: "magnifyingglass").font(.system(size: 24)).foregroundStyle(.memoryInk)
+                Text(query.canPage ? "No matches in \(range)" : "No matches nearby")
+                    .font(.headline).monospacedDigit()
+                Text(searchHint(data))
+                    .font(.callout).foregroundStyle(.mutedInk)
+                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 390)
+                if seeking != nil {
+                    HStack {
+                        ProgressView().controlSize(.small)
+                        Text("Checking older items…")
+                        Button("Stop") { seeking = nil }
+                    }
+                } else {
+                    TagFlow {
+                        if query.canPage && data.more {
+                            Button("Find older matches", systemImage: "clock.arrow.circlepath") { seeking = loadKey }
+                                .help("Look through up to 1,600 more items, keeping these filters")
+                        }
+                        if let openSearch, !query.search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            Button(project == nil ? "Open full search" : "Search this project", systemImage: "magnifyingglass") {
+                                openSearch(query.search, query.category)
+                            }.help("Carry the search words and kind into Memory Search. Review before running.")
+                        }
+                        if !query.canPage {
+                            Button("All links") { navigate(.broader) }
+                        }
+                    }.fixedSize(horizontal: false, vertical: true)
+                }
+            }.frame(maxWidth: .infinity, minHeight: 198).panel()
         } else if query.isolate != nil || query.origin != nil {
             empty("That selection is unavailable", "The relationship may have changed. Return to current links to choose another.")
         } else if query.lens == .similarity {
@@ -204,13 +240,37 @@ private struct AtlasBrowser: View {
         }
     }
 
+    private func searchHint(_ data: MemoryAtlasSnapshot) -> String {
+        if !query.canPage { return "Only the current neighborhood was checked. Change filters or look beyond it in Search." }
+        if data.more { return "Find the next matching set in up to 1,600 older items. The search stays on this Mac and keeps these filters." }
+        if query.offset > 0 { return "This is the oldest set. Use the left arrow for newer items or change the filters." }
+        return "All available items in this view have been checked. Change the filters to try again."
+    }
+
+    private func findOlder(_ key: Load) async {
+        let source = service, scope = project
+        let job = Task.detached(priority: .userInitiated) {
+            try key.query.olderMatch(from: source, project: scope)
+        }
+        do {
+            let next = try await withTaskCancellationHandler { try await job.value } onCancel: { job.cancel() }
+            guard !Task.isCancelled, seeking == key, key == loadKey else { return }
+            seeking = nil
+            move(to: next)
+        } catch {
+            if !Task.isCancelled, seeking == key {
+                seeking = nil
+                snapshot = nil
+                failed = true
+            }
+        }
+    }
+
     private func empty(_ title: String, _ explanation: String) -> some View {
         VStack(spacing: 13) {
             EmptyPanel(title, symbol: "point.3.connected.trianglepath.dotted", message: explanation)
                 .fixedSize(horizontal: false, vertical: true)
-            if !failed && query.filtered {
-                Button("Show all", systemImage: "line.3.horizontal.decrease.circle") { query = query.clearingFilters() }
-            } else if !failed && (query.isolate != nil || query.origin != nil || query.lens == .similarity) {
+            if !failed && (query.isolate != nil || query.origin != nil || query.lens == .similarity) {
                 Button("All links", systemImage: "arrow.uturn.backward") { navigate(.broader) }
             } else {
                 Button("Refresh", systemImage: "arrow.clockwise") { refresh() }
@@ -265,6 +325,7 @@ private struct AtlasBrowser: View {
     }
 
     private func refresh() {
+        seeking = nil
         failed = false
         snapshot = nil
         attempt += 1

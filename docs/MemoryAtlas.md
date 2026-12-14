@@ -36,6 +36,14 @@ The atlas reads existing embeddings. It never generates them, contacts a model o
 
 **Trace** narrows history to one entity. When a correction and its earlier claim are both in the set, follow **Replacement** or **Previous** to compare their wording. The chart can show a future start, an ended interval, a replaced claim or rejected evidence. A source update alone cannot establish when a claim became true or reconstruct deleted text.
 
+## Find an older match
+
+**Find in these items** filters the current set. If the result is empty, the map shows the range it checked. Choose **Find older matches** to check up to ten more sets locally. It stops at the first matching set and keeps your words, review filter, category and project. Choose **Back** to return to the previous set. A focused link neighborhood and a similarity comparison have their own bounds.
+
+To search the wider index, choose **Search this project** or **Open full search**. The words, project and category carry over. Restrictions specific to the drawing, such as a two-step focus, stay behind. Review the query in Search before running it. This transition does not invoke a model.
+
+The isolated check runs with `DAYMARK_ATLAS_FIND_CHECKS=1 DAYMARK_EMPTY=1 DAYMARK_PAGES=dashboard scripts/preview.sh atlas-search 1080 840`. It types a search, tests the handoff and opens evidence past the first 160 records.
+
 ## Scope and storage
 
 **Links** and **History** read sets of up to 160 relationships, newest source updates first. Use the controls beneath a set to read another. The type filter applies before paging on those timelines. Text search and review filters apply inside the current set. A focused neighborhood is bounded to 160 nearby links. Choosing a neighbor lets you explore beyond it. The drawing shows up to nine entities at a time, and the list preserves the other relationships.
