@@ -39,6 +39,7 @@ These studies used synthetic records on an M1 Pro across different builds. Answe
 | [96 bilingual queries](research/local-qwen.md) | Local Qwen placed the target first 83 times and in the first three 94 times. All 170 quotations matched their sources. Median retrieval took 40.70 ms. | The 96 questions cover 24 topics. Quotation matches establish traceability. |
 | [50 follow-up questions](MemoryValidation.md) | Library Recall recovered 13 of 49 required passages, revised text Memory 37 and revised Qwen 45. Precision on answerable questions was 13/18, 37/126 and 45/146 respectively. | Qwen returned related material on seven of ten unsupported questions. Greater coverage here came with more irrelevant context. |
 | [When the answer is missing](MemoryAbstention.md) | English and Korean questions found 40 of 42 required passages. All four denials and four disputes remained visible. | With embeddings off, 14–16 of 32 unanswerable questions retrieved identical context to the paired answerable question. A resolved citation can still miss the detail requested. |
+| [20 cross-language pairs](MemoryAbstention.md#another-project) | Both tools recovered 4/24 required quotations with text and 23/24 with local Qwen. First-place hits rose from 2/20 to 17/20. | Qwen returned rows on all 18 unanswerable questions. A cooking programme's audience requirement displaced a gardening programme's denial. |
 | [100 sessions per client](MemoryCitations.md) | All 291 numbered updates across the CLI and two MCP versions reconstructed the paired full responses exactly. Numbered updates transferred 93.1–93.3% fewer evidence tokens than classic full briefings using the Qwen vocabulary. | Clients retained prior lines and restarted after two access changes. A provider may still receive the complete prompt. No generated answers were graded. |
 | [100,000 real vectors](MemoryEngine.md#nearest-neighbor-fidelity) | Approximate search recovered 96.09% of exact top-ten neighbors over 64 queries using Apple sentence embeddings. | This tests numerical agreement. A nearby passage can be irrelevant. |
 | [One million real vectors](MemoryEngine.md#a-million-sentence-embeddings) | Recovered 593/640 exact top-ten neighbors across 64 English queries. All returned cosines matched within 0.00001. | First 95th percentile reached 5.58 s during builds. [Repeated searches](MemorySweep.md) showed much faster warm reads. This is a single synthetic field and project. |
@@ -49,8 +50,8 @@ The 500, 2,000 and 8,000 token budgets assume three UTF-8 bytes per token. In th
 
 ## Remaining experiments
 
-- Repeat the missing-answer study with a multilingual model and a new set of questions.
+- Measure whether asking for an independent translation of the subject can restore a missed denial without adding unrelated sources. Keep the original-language answer hidden when generating alternatives.
 - Measure indexing and edits with real embeddings on large mixed workspaces. Match source count, model, vector coverage and hardware.
-- Verify the [packaged helper](research/local-qwen.md) with a separate weights download. Test live provider accounting only with permission and a budget.
+- Repeat [packaged helper checks](PackagedQwen.md) with additional languages on other Macs. Test live provider accounting only with permission and a budget.
 
 For design rationale see the [architecture comparison](research/memory-architecture.md), [engine experiments](research/rust-memory.md), [session memory research](research/session-memory.md) and [visualization study](research/memory-atlas.md).

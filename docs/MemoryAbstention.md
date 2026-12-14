@@ -52,3 +52,40 @@ python3 -B scripts/memory/abstention.py "$DM" --retry
 ```
 
 The first two runs emit JSON rows and summaries. `pairedPositions` marks passages required for the answerable partner. `--retry` runs the separate follow-up. Fixture SHA-256 is `0ea119ffaee258565ca960b3a4a2878af0e7e0c98a31c52127099dae7f662a51`. These observations used an arm64 debug CLI with embeddings off.
+
+## Adding bilingual embeddings
+
+The [paired replay](../scripts/memory/abstention_qwen.py) ran text and graph search with and without local Qwen3 0.6B Q8_0. Both MCP versions used the packaged CLI. Within each comparison, source IDs, revisions and question order matched.
+
+| Theatre study | Text retrieve | Qwen retrieve | Text session start | Qwen session start |
+| --- | ---: | ---: | ---: | ---: |
+| Required quotation first | 30/36 | 34/36 | 30/36 | 33/36 |
+| All required quotations present | 34/36 | 36/36 | 34/36 | 36/36 |
+| Required quotations found | 40/42 | 42/42 | 40/42 | 42/42 |
+| Unknown questions with no rows | 6/32 | 1/32 | 0/32 | 0/32 |
+| Both accounts on disputed questions | 4/4 | 4/4 | 4/4 | 3/4 |
+
+Qwen found the two missed translations. Questions about free tea and free coffee both retrieved “막간에 매실차를 무료로 제공합니다.” Only the tea offer is documented.
+
+- **Read the predicate.** All four denials were visible. Qwen retrieve showed three as passage records. In *Ledger 012 records Blue Sundial does not use a revolving platform*, the `negated` flag applies to `records`.
+- **Follow conflict warnings.** The Qwen session about paper petals at 달빛무대 showed only the positive account. A scoped `memory contradictions` lookup found all four disputes. Checking both claim IDs with `memory evidence` verified all eight quotations.
+
+Build `587caaa` computed 485 distinct vectors on an M1 Pro. Positive semantic scores appeared in 143/144 Qwen responses per replay. After warm-up, median receipt times were 34–41 ms with Qwen and about 6 ms with text.
+
+### Another project
+
+The [radio study](../scripts/memory/radio.json) froze 38 notes and 20 question pairs before scoring. Every answer needed a source in the other language. On both tools, adding Qwen raised quotation coverage from **4/24 to 23/24** and first-place hits from **2/20 to 17/20**. Retrieve returned 40 rows with text and 66 with Qwen on answerable questions.
+
+Qwen returned rows for **all 18 unanswerable questions**. Asked in Korean whether a gardening show needs an audience, both tools ranked the cooking show's requirement first and missed the gardening show's denial. A separate `--radio --retry` lookup for `원예 방송` missed again. The English phrase `gardening programme` put the correct denial first with both settings. This retry used the known source wording and earned no credit.
+
+Across both studies, settings and MCP versions, 4,013 returned rows passed the citation checks and all 64 withdrawn positions became unavailable. These are repeated retrievals on synthetic data.
+
+### Repeat the paired tests
+
+On Apple silicon, use a [Qwen-enabled app](research/local-qwen.md), matching debug objects and the verified GGUF. Set `MODEL` to its path. A [desktop fixture](../scripts/memory/AbstentionIndex.swift) embeds the temporary workspace. The runner uses `sandbox-exec` to deny network access and fails on text fallback. Append `--radio` for the second study.
+
+```sh
+core="$(swift build --show-bin-path)"
+python3 -B scripts/memory/abstention_qwen.py dist/Daymark.app "$MODEL" --core "$core"
+python3 -B scripts/memory/abstention_qwen.py dist/Daymark.app "$MODEL" --core "$core" --protocol 2025-11-25 --reverse
+```

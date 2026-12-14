@@ -2,7 +2,8 @@
 """Score the source coverage of paired Daymark questions in a disposable workspace.
 
 Pass a trusted daymarkctl executable. Each output line is an independent JSON
-object. The corpus, prompts and required passages live in abstention.json.
+object. The frozen prompts and required passages live in abstention.json
+and radio.json.
 No models, credentials, existing workspaces or network services are needed.
 """
 import argparse
@@ -18,6 +19,7 @@ from uuid import uuid4
 
 
 FIXTURE_SHA256 = "0ea119ffaee258565ca960b3a4a2878af0e7e0c98a31c52127099dae7f662a51"
+RADIO_SHA256 = "453ef6423a1c4cac258790ba4086199171fd119e6fbe330675d66726e6b84a2b"
 MODES = ("retrieve", "session_start")
 MUTATIONS = ("withdraw", "transfer")
 OPTIONS = dict(budget=500, limit=6, hops=2, numbered=True)
@@ -37,10 +39,11 @@ def private_tag(pair):
 
 
 class Workspace:
-    def __init__(self, binary, folder):
-        self.binary = binary
+    def __init__(self, binary, folder, prefix=()):
+        self.command = [*prefix, binary]
+        self.embedding = None
         self.database = folder / "study.sqlite"
-        self.env = dict(os.environ, DAYMARK_DATABASE=str(self.database),
+        self.env = dict(PATH="/usr/bin:/bin", DAYMARK_DATABASE=str(self.database),
                         HOME=str(folder), CFFIXED_USER_HOME=str(folder), TMPDIR=str(folder))
         self.excluded = set()
         self.sources = {}
@@ -51,8 +54,8 @@ class Workspace:
         check(self.database.is_file() and not self.database.is_symlink() and empty["total"] == 0,
               "Could not verify an empty temporary workspace.")
 
-    def call(self, group, action, deny=None, **inputs):
-        reply = subprocess.run([self.binary, group, action, "--json", "-"], env=self.env,
+    def invoke(self, group, action, deny, inputs):
+        reply = subprocess.run([*self.command, group, action, "--json", "-"], env=self.env,
                                input=json.dumps(inputs).encode(), capture_output=True, timeout=60)
         if deny:
             check(reply.returncode == 1 and not reply.stdout, f"Expected refusal for {action}")
@@ -61,7 +64,14 @@ class Workspace:
         else:
             check(reply.returncode == 0, f"{group} {action} failed. {reply.stderr.decode(errors='replace')}")
             result = json.loads(reply.stdout)
+        return result
+
+    def call(self, group, action, deny=None, **inputs):
+        result = self.invoke(group, action, deny, inputs)
         if group == "memory":
+            if action in MODES and not deny:
+                check(result.get("embeddingModel") == self.embedding and "textFallback" not in result,
+                      f"Unexpected retrieval method for {action}. {result.get('textFallback', '')}")
             self.calls += 1
             wire = json.dumps(result, ensure_ascii=False).casefold()
             check(all(term.casefold() not in wire for term in self.excluded),
@@ -97,6 +107,7 @@ class Workspace:
                         if pair["type"] in MUTATIONS:
                             self.edits[pair["id"]] = note
 
+    def authorize(self):
         # Only this one fixture setting lacks a CLI writer. User-visible changes
         # and the two forms of withdrawal go through normal typed commands.
         policy = dict(id="00000000-0000-4000-8000-000000000029", enabled=True,
@@ -104,13 +115,17 @@ class Workspace:
                       allowTools=True, allowProposals=False, toolProjectID=self.project,
                       autoBrief=False, offerConsolidation=False, budget=500,
                       revision=str(uuid4()).upper(), indexOnLoopback=False,
-                      embedding=dict(provider="off", service=dict(endpoint="http://127.0.0.1:8765/v1",
-                                     model="unused", revision="v1", dimension=384, template="e5", pooling="mean")))
+                      embedding=dict(provider="localQwen" if self.embedding else "off",
+                                     service=dict(endpoint="http://127.0.0.1:8765/v1",
+                                                  model="unused", revision="v1", dimension=384,
+                                                  template="e5", pooling="mean")))
         with closing(sqlite3.connect(self.database)) as db, db:
             db.execute("INSERT INTO records(kind,id,json) VALUES ('memoryPolicy',?,?)",
                        (policy["id"], json.dumps(policy)))
             self.digests = {key: sha256(data).hexdigest() for key, data in
                             db.execute("SELECT id, CAST(json AS BLOB) FROM records")}
+
+    def check_scope(self):
         for mode in MODES:
             self.call("memory", mode, query="Offstage", project=self.other, deny="outside the permitted")
             implicit = self.call("memory", mode, query="Offstage", **OPTIONS)
@@ -134,13 +149,13 @@ class Workspace:
               and proof["revision"] == self.digests[key], "Wrong quotation, location or digest")
         shown = quote if quote in line["claim"] or quote == line.get("quote") else None
         return dict(key=key, shown=shown, negated=fact["negated"], conflict=reply["conflict"],
-                    fact=fact["id"], revision=fact["revision"], title=title)
+                    fact=fact["id"], revision=fact["revision"], predicate=fact["predicate"], title=title)
 
     def query(self, mode, question):
         result = self.call("memory", mode, project=self.project, query=question, **OPTIONS)
         lines = result["context"].split("\n")[1:]
         check(result["numbered"] and result["project"] == self.project
-              and result["estimatedTokens"] <= OPTIONS["budget"] and "embeddingModel" not in result
+              and result["estimatedTokens"] <= OPTIONS["budget"]
               and len(lines) == result["count"] <= OPTIONS["limit"], "Unexpected briefing")
         rows = [self.resolve(result["receipt"], i, json.loads(line)) for i, line in enumerate(lines, 1)]
         return result["receipt"], rows, sha256(result["context"].encode()).hexdigest()
@@ -173,6 +188,7 @@ def grade(study, pair, mode, phase):
     detail = dict(id=pair["id"], case=pair["type"], phase=phase, mode=mode, pairedPositions=hits,
                   contextSHA256=digest, sources=[row["title"] for row in rows],
                   pairedPassages=len(wanted), pairedMatches=len(covered),
+                  pairedPredicates=[rows[i - 1]["predicate"] for i in hits],
                   negated=any(rows[i - 1]["negated"] for i in hits),
                   disputed=any(rows[i - 1]["conflict"] for i in hits),
                   nearby=any(row["key"] in relevant and row["shown"] == relevant[row["key"]] for row in rows))
@@ -214,69 +230,88 @@ def followup(study, pairs):
         "E03": ("WA-704", "WA-704C"), "E04": ("LO_239", "LO_239_2"),
         "K03": ("NU-618", "NU-618B"), "K04": ("PS_135", "PS_135_2"),
         "K06": ("꽃구름극장",), "K07": ("새벽합창단",),
+        "ER04": ("daytime show",), "KR04": ("원예 방송",),
+        "ER06": ("TC-803", "TC-803C"), "KR06": ("VX_415", "VX_415_2"),
     }
+    translations = {"ER04": "낮방송", "KR04": "gardening programme"}
     for pair in pairs:
         if pair["id"] not in retries:
             continue
         for key, shorter in zip(("ask", "missing"), retries[pair["id"]]):
-            for query in (pair[key], shorter):
+            variants = [pair[key], shorter]
+            if pair["id"] in translations:
+                variants.append(translations[pair["id"]])
+            for query in variants:
                 _, rows, _ = study.query("retrieve", query)
                 emit(retry=pair["id"], query=query, count=len(rows),
                      first=rows[0]["shown"] if rows else None,
+                     firstPredicate=rows[0]["predicate"] if rows else None,
+                     firstNegated=rows[0]["negated"] if rows else None,
                      related=[i for i, row in enumerate(rows, 1) if row["shown"] in pair["support"]])
 
 
-def run(binary, reverse, retry):
-    raw = Path(__file__).with_name("abstention.json").read_bytes()
-    check(sha256(raw).hexdigest() == FIXTURE_SHA256, "The held-out questions have changed.")
-    pairs = json.loads(raw)
-    results, old = [], []
+def fixture(radio=False):
+    raw = Path(__file__).with_name("radio.json" if radio else "abstention.json").read_bytes()
+    check(sha256(raw).hexdigest() == (RADIO_SHA256 if radio else FIXTURE_SHA256), "The held-out questions have changed.")
+    return json.loads(raw)
+
+
+def run(binary, reverse, retry, radio=False):
+    pairs = fixture(radio)
     with tempfile.TemporaryDirectory(prefix="daymark-theatre-") as folder:
         study = Workspace(binary, Path(folder).resolve())
         study.add_notes(pairs)
-        emit(fixture=FIXTURE_SHA256, pairs=len(pairs), notes=len(study.ids), reverse=reverse)
-        if retry:
-            followup(study, pairs)
-            return
-        if reverse:
-            pairs.reverse()
-        for pair in pairs:
-            for mode in MODES:
-                result, receipt, rows = grade(study, pair, mode, "ask")
-                results.append(result)
-                if pair["type"] in MUTATIONS:
-                    # If the natural question missed, take an additional exact
-                    # probe solely to test withdrawal. It earns no coverage.
-                    question = pair["ask"]
-                    if not result["pairedPositions"]:
-                        question = pair["support"][0]
-                        receipt, rows, _ = study.query(mode, question)
-                    positions = [(i, row) for i, row in enumerate(rows, 1)
-                                 if row["key"] == study.ids[pair["support"][0]]]
-                    check(positions, "No eligible receipt for withdrawal test")
-                    old.extend((mode, question, receipt, i, row) for i, row in positions)
-                else:
-                    results.append(grade(study, pair, mode, "missing")[0])
+        study.authorize()
+        study.check_scope()
+        score(study, pairs, reverse, retry, radio)
 
-        for pair in pairs:
-            if pair["type"] in MUTATIONS:
-                study.remove_access(pair)
-        for probe in old:
-            study.check_old(*probe)
-        for pair in pairs:
-            if pair["type"] in MUTATIONS:
-                for mode in MODES:
-                    results.append(grade(study, pair, mode, "missing")[0])
 
+def score(study, pairs, reverse=False, retry=False, radio=False):
+    results, old = [], []
+    emit(fixture=RADIO_SHA256 if radio else FIXTURE_SHA256, pairs=len(pairs), notes=len(study.ids), reverse=reverse)
+    if retry:
+        followup(study, pairs)
+        return
+    if reverse:
+        pairs = list(reversed(pairs))
+    for pair in pairs:
         for mode in MODES:
-            report(mode, results)
-        emit(calls=study.calls, scored=len(results), verifiedRows=sum(len(r["sources"]) for r in results),
-             withdrawnPositions=len(old), withdrawnReceipts=len({probe[2] for probe in old}))
+            result, receipt, rows = grade(study, pair, mode, "ask")
+            results.append(result)
+            if pair["type"] in MUTATIONS:
+                # If the natural question missed, take an additional exact
+                # probe solely to test withdrawal. It earns no coverage.
+                question = pair["ask"]
+                if not result["pairedPositions"]:
+                    question = pair["support"][0]
+                    receipt, rows, _ = study.query(mode, question)
+                positions = [(i, row) for i, row in enumerate(rows, 1)
+                             if row["key"] == study.ids[pair["support"][0]]]
+                check(positions, "No eligible receipt for withdrawal test")
+                old.extend((mode, question, receipt, i, row) for i, row in positions)
+            else:
+                results.append(grade(study, pair, mode, "missing")[0])
+
+    for pair in pairs:
+        if pair["type"] in MUTATIONS:
+            study.remove_access(pair)
+    for probe in old:
+        study.check_old(*probe)
+    for pair in pairs:
+        if pair["type"] in MUTATIONS:
+            for mode in MODES:
+                results.append(grade(study, pair, mode, "missing")[0])
+
+    for mode in MODES:
+        report(mode, results)
+    emit(calls=study.calls, scored=len(results), verifiedRows=sum(len(r["sources"]) for r in results),
+         withdrawnPositions=len(old), withdrawnReceipts=len({probe[2] for probe in old}))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cli", type=Path, help="Path to an existing trusted daymarkctl")
+    parser.add_argument("--radio", action="store_true", help="Use the cross-language radio corpus")
     options = parser.add_mutually_exclusive_group()
     options.add_argument("--reverse", action="store_true", help="Reverse question pairs in a new workspace")
     options.add_argument("--retry", action="store_true", help="Only run the shorter query follow-up")
@@ -284,4 +319,4 @@ if __name__ == "__main__":
     executable = args.cli.expanduser().resolve()
     if executable.name != "daymarkctl" or not executable.is_file() or not os.access(executable, os.X_OK):
         parser.error("Pass the path to a trusted daymarkctl executable")
-    run(executable, args.reverse, args.retry)
+    run(executable, args.reverse, args.retry, args.radio)
