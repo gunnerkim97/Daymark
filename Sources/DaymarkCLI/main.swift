@@ -4,11 +4,12 @@ import DaymarkCore
 enum CLI {
     static func help(_ commands: [Command]) {
         print("""
-        Daymark · local workspace tools
+        Daymark local workspace tools
 
           daymarkctl <group> <action> [--field value …]
           daymarkctl <group> <action> --json -
           daymarkctl <group> <action> --help
+          \(PackReader.usage)
           daymarkctl mcp [--preset NAME] [--propose | --write [--allow-models]]
                          [--tools NAMES | --exclude NAMES] [--list-tools]
 
@@ -58,6 +59,16 @@ enum CLI {
         guard let group = args.first, group != "--help", group != "-h", group != "help" else { help(commands); return }
         if args.starts(with: ["agent", "hook"]) {
             AgentHookCLI.run(Array(args.dropFirst(2)))
+            return
+        }
+        if group == "pack-mcp" {
+            if args.count == 2, args.last == "--help" {
+                print(PackReader.usage)
+                print("Serve one reviewed reading pack with list, search and read tools. Opens no workspace.")
+                return
+            }
+            let reader = try PackReader(Array(args.dropFirst()))
+            await Stdio.serve(MCPServer(reader: reader))
             return
         }
         if group == "mcp" {

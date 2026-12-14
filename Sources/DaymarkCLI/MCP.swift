@@ -16,7 +16,11 @@ actor MCPServer {
     Read before editing. Confirm schedules and any paid or external action with the user.
     """
 
-    private let api: DaymarkAPI
+    private enum Backend {
+        case workspace(DaymarkAPI)
+        case pack(PackReader)
+    }
+    private let backend: Backend
     private let tools: [Command]
     private enum LegacyState { case idle, awaitingNotification, ready }
     private var legacyState = LegacyState.idle
@@ -27,7 +31,7 @@ actor MCPServer {
     private var active: [String: ActiveCall] = [:]
 
     init(api: DaymarkAPI, selection: MCPOptions) {
-        self.api = api
+        self.backend = .workspace(api)
         self.tools = selection.tools
         let names = Set(selection.tools.map(\.toolName))
         let starts = ["daymark_workspace_today", "daymark_plan_day", "daymark_note_list", "daymark_worker_list"]
@@ -39,6 +43,12 @@ actor MCPServer {
             advice += "\nA submitted draft awaits desktop review. Submission never applies a proposal."
         }
         self.instructions = advice
+    }
+
+    init(reader: PackReader) {
+        self.backend = .pack(reader)
+        self.tools = PackReader.commands
+        self.instructions = PackReader.instructions
     }
 
     private func error(_ id: Any, _ code: Int, _ message: String, data: Object? = nil) {
@@ -174,7 +184,12 @@ actor MCPServer {
 
     private func invoke(_ tool: Command, _ arguments: Object) async -> Object {
         do {
-            let value = try await api.perform(tool, tool.validate(arguments))
+            let parameters = try tool.validate(arguments)
+            let value: Object
+            switch backend {
+            case .workspace(let api): value = try await api.perform(tool, parameters)
+            case .pack(let reader): value = try reader.perform(tool, parameters)
+            }
             let text = String(decoding: try Wire.data(value), as: UTF8.self)
             return ["content": [["type": "text", "text": text]], "structuredContent": value, "isError": false]
         } catch {

@@ -18,6 +18,7 @@ struct RecallSheet: View {
     @State private var issue: String?
     @State private var selected = [RecallHit]()
     @State private var reviewing = false
+    @State private var readingPack: PackDraft?
     @State private var reading: RecallHit?
     @State private var notice: Notice?
     @State private var preparing = false
@@ -94,6 +95,11 @@ struct RecallSheet: View {
             .onAppear { focused = true; active = true }
             .onDisappear { active = false }
             .task(id: current) { await search(current) }
+            .sheet(item: $readingPack) { value in
+                PackComposer(initial: value) { saved in
+                    notice = Notice(text: "Saved to Reading packs", error: false)
+                }
+            }
             .sheet(item: $draft) { value in AgentComposer(draft: value.request) }
     }
 
@@ -243,6 +249,10 @@ struct RecallSheet: View {
             HStack(spacing: 10) {
                 Button("Clear selection") { selected = []; back() }.buttonStyle(.plain).foregroundStyle(.brand)
                 Spacer()
+                if model.enabled(.packs) {
+                    Button("Pack…") { prepare(selected, action: .pack) }
+                        .help("Create a reading pack with only these verified excerpts")
+                }
                 if model.enabled(.agents) {
                     Button("Ask an agent…", systemImage: "bubble.left") { prepare(selected, action: .draft) }
                         .help("Prepare a request with titles and selected passages for your review")
@@ -324,7 +334,7 @@ struct RecallSheet: View {
         }
     }
 
-    private enum Action { case copy, anchor, draft }
+    private enum Action { case copy, anchor, draft, pack }
     private func prepare(_ hits: [RecallHit], action: Action) {
         guard !preparing, !hits.isEmpty else { return }
         let anchors = hits.map(\.id)
@@ -345,6 +355,15 @@ struct RecallSheet: View {
                     let ok = clipboard.setString(action == .anchor ? anchors[0] : selection.citedText, forType: .string)
                     notice = Notice(text: ok ? (action == .anchor ? "Verification anchor copied" : "Copied with source references")
                                         : "The clipboard was unavailable.", error: !ok)
+                case .pack:
+                    guard model.enabled(.packs), model.enabled(.library) else { return }
+                    let clips = try selection.citations.map { citation -> PackClip in
+                        guard let note = try database.get(Note.self, id: citation.noteID) else {
+                            throw DaymarkError("This source was removed. Review the selection.")
+                        }
+                        return try PackSource(note: note, titleOnly: citation.field == .title).pick(citation.quote)
+                    }
+                    readingPack = PackDraft(clips: clips)
                 case .draft:
                     guard model.enabled(.agents) else { return }
                     draft = Draft(request: try selection.request())

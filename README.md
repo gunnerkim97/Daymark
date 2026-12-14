@@ -77,6 +77,8 @@ Connect a local server such as **llama.cpp**, **oMLX**, **LM Studio** or **Ollam
 
 Open **Agents → Connections** to get started. You can also follow [terminal sessions](docs/AgentHooks.md) with optional project hooks. Use [Playbooks](docs/Playbooks.md) to fill in reusable instructions, select the task and notes to include and preview the request. Each run has its own status, short summary, original request, [formatted answer](docs/Reading.md) and reported usage. A completed answer can become a Library note, a draft task, selected checklist steps or an editable project plan. The **Usage** tab reports Daymark activity and supplied external measurements. Use [Session files](docs/UsageImport.md) to compare token counts from selected Codex CLI, Claude Code and Gemini CLI files separately. Provider-wide quotas and billing remain with the provider.
 
+Create [Reading packs](docs/ReadingPacks.md) of reviewed excerpts for a dedicated three-tool MCP reader. Follow a returned citation and compare it with the current passage.
+
 Use [Private drafts](docs/PrivateDrafts.md) to mask selected details before a rewrite. Check the exact request, compare each change and restore the details locally. Try the offline example without a connection.
 
 Compare recorded run times, incomplete usage and failures in [Connection history](docs/ConnectionHistory.md).

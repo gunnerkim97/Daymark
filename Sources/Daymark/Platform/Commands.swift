@@ -124,6 +124,19 @@ struct CommandPalette: View {
                 })
             }
         }
+        if model.enabled(.packs), scope == nil, !request.text.isEmpty {
+            if matches("New reading pack") {
+                results.append(Entry(id: "newPack", label: "New reading pack", detail: "Choose excerpts", symbol: ModuleID.packs.symbol) {
+                    model.go(.packs, section: .packNew)
+                })
+            }
+            for pack in model.items(PackReceipt.self).lazy.filter({ matches($0.title) }).prefix(4) {
+                results.append(Entry(id: "pack-" + pack.id.uuidString, label: pack.title, detail: "Reading packs",
+                                     symbol: ModuleID.packs.symbol, tag: "Pack", hue: .iris) {
+                    model.go(.packs, id: pack.id)
+                })
+            }
+        }
         if model.enabled(.listening), scope == nil, !request.text.isEmpty {
             for audio in model.items(ListeningRecording.self) {
                 if matches(audio.title) {

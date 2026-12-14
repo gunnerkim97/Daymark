@@ -63,3 +63,7 @@ DM="/Applications/Daymark.app/Contents/MacOS/daymarkctl"
 - The [2026-07-28 tools specification](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) and [2025-11-25 revision](https://modelcontextprotocol.io/specification/2025-11-25/server/tools) define discovery and calls. Daymark lists names in a stable order and rejects an unavailable name even if a client calls it directly.
 
 The focused presets reduce the amount of tool schema text a client may send to a model. Clients handle discovery and context differently. A smaller catalog does not predict the exact token count or cost of a request.
+
+## Restrict the source material
+
+For a reader with access only to selected excerpts, open [Reading packs](ReadingPacks.md). It generates a separate MCP entry that serves a fixed local file with no connection to the workspace.

@@ -58,6 +58,7 @@ extension BackupCategory {
         case .usage: return "Usage settings and imports"
         case .preferences: return "Preferences"
         case .layouts: return "Saved layouts"
+        case .packs: return "Reading packs and answers"
         case .listeningFiles: return "Audio references and captions"
         case .proofs: return "Proofs and images"
         case .desks: return "Desks and local bookmarks"

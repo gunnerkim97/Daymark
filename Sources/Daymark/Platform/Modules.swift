@@ -2,13 +2,13 @@ import SwiftUI
 import DaymarkCore
 
 enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
-    case dashboard, tasks, planner, focus, review, library, research, agents, routines, projects, briefing, workspaceMap, forecast, habits, goals, canvas, people, proposals, proofs, tables, rehearsal, desks, show, questions, drafts, listening, transforms, writing, settings
+    case dashboard, tasks, planner, focus, review, library, research, agents, routines, projects, briefing, workspaceMap, forecast, habits, goals, canvas, people, proposals, proofs, tables, rehearsal, desks, show, questions, drafts, listening, transforms, writing, packs, settings
     var id: String { rawValue }
     static var features: [ModuleID] { allCases.filter(\.optional) }
     var optional: Bool { self != .dashboard && self != .settings }
     var workspaceSection: Bool {
         switch self {
-        case .library, .research, .agents, .routines, .projects, .workspaceMap, .canvas, .people, .proposals, .proofs, .tables, .rehearsal, .desks, .show, .questions, .drafts, .listening, .transforms, .writing: return true
+        case .library, .research, .agents, .routines, .projects, .workspaceMap, .canvas, .people, .proposals, .proofs, .tables, .rehearsal, .desks, .show, .questions, .drafts, .listening, .transforms, .writing, .packs: return true
         default: return false
         }
     }
@@ -39,6 +39,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .show: return ("Run of show", "play.rectangle.on.rectangle", .showInk, "Time a rehearsal or live event, protect fixed cues and review cuts before the next deadline.")
         case .questions: return ("Questions", "bubble.left.and.exclamationmark.bubble.right", .tide, "Answer selected local workers together and see which ones collected the reply.")
         case .drafts: return ("Private drafts", "lock.doc", .tide, "Protect details before a rewrite. Review the new wording and restore the details on this Mac.")
+        case .packs: return ("Reading packs", "books.vertical.fill", .iris, "Choose exact excerpts for an agent, preview a fixed MCP reader and check the citations in its reply.")
         case .listening: return ("Listening", "waveform", .tide, "Mark moments in local audio, follow WebVTT captions and turn quotes into research sources.")
         case .transforms: return ("Transforms", "wand.and.rays", .iris, "Edit by example. Turn pasted columns into labels, resolve ambiguous matches and reuse a rule.")
         case .writing: return ("Writing room", "text.book.closed", .writingInk, "Draft sections beside your sources, compare versions and compile Markdown with a bibliography.")
@@ -91,6 +92,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .listening: ListeningPage()
         case .transforms: TransformPage()
         case .writing: WritingPage()
+        case .packs: PacksPage()
         case .settings: SettingsPage()
         }
     }
@@ -114,6 +116,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .writing: WritingWidget()
         case .people: PeopleWidget()
         case .listening: ListeningWidget()
+        case .packs: PacksWidget()
         case .proofs: ProofsWidget()
         case .transforms: TransformWidget()
         case .tables: TablesWidget()

@@ -470,6 +470,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("transform") }) {
                 try TransformFixture.install(model, long: env["DAYMARK_LONG"] == "1")
             }
+            if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("pack") }) {
+                try PackFixtures.install(model, long: env["DAYMARK_LONG"] == "1")
+            }
             if env["DAYMARK_STYLES"] == "1" { try RenderFixtures.widgetStyles(model) }
             #endif
             for name in pageNames {
@@ -487,6 +490,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 }
                 #endif
                 let key: String = switch name {
+                case "packDetail", "packAnswer": "packs"
                 case "listeningClip": "listening"
                 case "transformIntro", "transformInput", "transformResults", "transformWarning", "transformColumns", "transformIdentical": "transforms"
                 case "taskBoard", "taskMap", "saved": "tasks"
@@ -547,6 +551,8 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                     }
                     model.go(.writing, id: book?.id, section: part)
                     #endif
+                } else if name == "packDetail" || name == "packAnswer" {
+                    model.go(.packs, id: model.items(PackReceipt.self).first?.id, section: name == "packAnswer" ? .packAnswer : .main)
                 } else if name == "questionChoices" {
                     model.go(.questions, section: .questions(.choices))
                 } else if name == "questionOutbox" {

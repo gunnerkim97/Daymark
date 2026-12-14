@@ -221,6 +221,15 @@ struct ModulePreview: View {
                             bar(0.13, y, 0.16, 0.13, 0.26)
                             bar(0.34, y, 0.53 - CGFloat(i) * 0.14, 0.13, i == 0 ? 0.92 : 0.58)
                         }
+                    case .packs:
+                        bar(0.11, 0.10, 0.34, 0.11, 0.79)
+                        dot(0.83, 0.16, min(w, h) * 0.055)
+                        for i in 0..<3 {
+                            let y = 0.33 + CGFloat(i) * 0.20
+                            bar(0.11, y, 0.20, 0.12, 0.17)
+                            bar(0.36, y + 0.02, 0.32, 0.07, 0.62)
+                            bar(0.76, y, 0.12, 0.12, 0.32)
+                        }
                     case .listening:
                         let heights: [CGFloat] = [2, 4, 7, 3, 2, 5, 8, 6, 4, 2, 7, 3, 1, 2, 4, 3]
                         for (i, peak) in heights.enumerated() {
