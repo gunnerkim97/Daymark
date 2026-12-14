@@ -80,6 +80,8 @@ Qwen returned rows for **all 18 unanswerable questions**. Asked in Korean whethe
 
 Across both studies, settings and MCP versions, 4,013 returned rows passed the citation checks and all 64 withdrawn positions became unavailable. These are repeated retrievals on synthetic data.
 
+In a [separate translation study](MemoryTranslations.md), a second agent translated only the questions without seeing the notes. Searching both languages recovered all 24 required quotations while returning material on most unsupported questions. This costs an extra search.
+
 ### Repeat the paired tests
 
 On Apple silicon, use a [Qwen-enabled app](research/local-qwen.md), matching debug objects and the verified GGUF. Set `MODEL` to its path. A [desktop fixture](../scripts/memory/AbstentionIndex.swift) embeds the temporary workspace. The runner uses `sandbox-exec` to deny network access and fails on text fallback. Append `--radio` for the second study.

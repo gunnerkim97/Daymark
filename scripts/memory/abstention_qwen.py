@@ -167,7 +167,7 @@ def prepare(root, run, app, weights, core):
     return binary
 
 
-def compare(root, app, weights, core, version, reverse, retry, radio=False):
+def compare(root, app, weights, core, version, reverse, retry, radio=False, translated=False):
     pairs = fixture(radio)
     prefix = ["/usr/bin/sandbox-exec", "-D", f"ROOT={root}", "-p", PROFILE]
     home = root / "home"
@@ -210,7 +210,7 @@ def compare(root, app, weights, core, version, reverse, retry, radio=False):
             check((stats["vectors"] > 0) == (backend == "qwen") and stats["pendingVectors"] == 0,
                   "Unexpected project vector coverage.")
             emit(scope={key: stats[key] for key in ("sources", "relationships", "vectors", "pendingVectors")})
-            score(study, pairs, reverse, retry, radio)
+            score(study, pairs, reverse, retry, radio, translated)
             check(not study.embedding or any(study.semantic), "No positive semantic scores.")
             emit(queries=len(study.timings), positiveSemanticRows=sum(study.semantic),
                  queriesWithSemanticRows=sum(n > 0 for n in study.semantic),
@@ -228,8 +228,11 @@ if __name__ == "__main__":
     options = parser.add_mutually_exclusive_group()
     options.add_argument("--reverse", action="store_true", help="Reverse question pairs")
     options.add_argument("--retry", action="store_true", help="Only run the shorter query follow-up")
+    options.add_argument("--translate", action="store_true", help="Also test blinded radio translations")
     args = parser.parse_args()
+    if args.translate and not args.radio:
+        parser.error("Use --translate with --radio.")
     check((platform.system(), platform.machine()) == ("Darwin", "arm64"), "Use an Apple silicon Mac.")
     with tempfile.TemporaryDirectory(prefix="daymark-theatre-") as folder:
         compare(Path(folder).resolve(), args.app.expanduser().resolve(), args.weights.expanduser().absolute(),
-                args.core.expanduser().resolve(), args.protocol, args.reverse, args.retry, args.radio)
+                args.core.expanduser().resolve(), args.protocol, args.reverse, args.retry, args.radio, args.translate)

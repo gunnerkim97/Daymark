@@ -179,7 +179,7 @@ class Workspace:
         check(position in update["dropped"] and position not in update["order"], "Reused withdrawn row")
 
 
-def grade(study, pair, mode, phase):
+def grade(study, pair, mode, phase, translated=False):
     receipt, rows, digest = study.query(mode, pair[phase])
     wanted = {study.ids[text]: text for text in pair["support"]}
     relevant = {**wanted, **{study.ids[text]: text for text in pair.get("bait", [])}}
@@ -192,6 +192,8 @@ def grade(study, pair, mode, phase):
                   negated=any(rows[i - 1]["negated"] for i in hits),
                   disputed=any(rows[i - 1]["conflict"] for i in hits),
                   nearby=any(row["key"] in relevant and row["shown"] == relevant[row["key"]] for row in rows))
+    if translated:
+        detail["translated"] = True
     emit(**detail)
     return detail, receipt, rows
 
@@ -256,17 +258,30 @@ def fixture(radio=False):
     return json.loads(raw)
 
 
-def run(binary, reverse, retry, radio=False):
+def radio_translations(pairs):
+    raw = Path(__file__).with_name("radio-translations.json").read_bytes()
+    digest = sha256(raw).hexdigest()
+    check(digest == "7656d5c9ac68c971347880037ed277b16a10549a40c5e3f97bcbaf98ef1cd644",
+          "The independent translations have changed.")
+    translations = json.loads(raw)
+    questions = {pair[key] for pair in pairs for key in ("ask", "missing")}
+    check(questions == set(translations) and all(value.strip() for value in translations.values()),
+          "Expected one translation of every radio question.")
+    emit(translationSHA256=digest, distinctQuestions=len(translations))
+    return translations
+
+
+def run(binary, reverse, retry, radio=False, translated=False):
     pairs = fixture(radio)
     with tempfile.TemporaryDirectory(prefix="daymark-theatre-") as folder:
         study = Workspace(binary, Path(folder).resolve())
         study.add_notes(pairs)
         study.authorize()
         study.check_scope()
-        score(study, pairs, reverse, retry, radio)
+        score(study, pairs, reverse, retry, radio, translated)
 
 
-def score(study, pairs, reverse=False, retry=False, radio=False):
+def score(study, pairs, reverse=False, retry=False, radio=False, translated=False):
     results, old = [], []
     emit(fixture=RADIO_SHA256 if radio else FIXTURE_SHA256, pairs=len(pairs), notes=len(study.ids), reverse=reverse)
     if retry:
@@ -274,10 +289,31 @@ def score(study, pairs, reverse=False, retry=False, radio=False):
         return
     if reverse:
         pairs = list(reversed(pairs))
+    translations = radio_translations(pairs) if translated else {}
+    second, combined = [], []
+
+    def measure(pair, mode, phase):
+        first, receipt, rows = grade(study, pair, mode, phase)
+        results.append(first)
+        if translations:
+            alternate = dict(pair)
+            alternate[phase] = translations[pair[phase]]
+            other, other_receipt, more = grade(study, alternate, mode, phase, translated=True)
+            second.append(other)
+            if phase == "ask" and pair["type"] in MUTATIONS:
+                old.extend((mode, alternate[phase], other_receipt, i, row)
+                           for i, row in enumerate(more, 1) if row["key"] == study.ids[pair["support"][0]])
+            # Count a full quote once across the two responses. There is
+            # no combined ranking and no choice based on the answer key.
+            quotes = {r["shown"] for r in rows + more if r["shown"]}
+            combined.append(dict(mode=mode, phase=phase, case=pair["type"],
+                                 hits=len(set(pair["support"]) & quotes),
+                                 rows=len(rows) + len(more), empty=not rows and not more))
+        return first, receipt, rows
+
     for pair in pairs:
         for mode in MODES:
-            result, receipt, rows = grade(study, pair, mode, "ask")
-            results.append(result)
+            result, receipt, rows = measure(pair, mode, "ask")
             if pair["type"] in MUTATIONS:
                 # If the natural question missed, take an additional exact
                 # probe solely to test withdrawal. It earns no coverage.
@@ -290,7 +326,7 @@ def score(study, pairs, reverse=False, retry=False, radio=False):
                 check(positions, "No eligible receipt for withdrawal test")
                 old.extend((mode, question, receipt, i, row) for i, row in positions)
             else:
-                results.append(grade(study, pair, mode, "missing")[0])
+                measure(pair, mode, "missing")
 
     for pair in pairs:
         if pair["type"] in MUTATIONS:
@@ -300,10 +336,20 @@ def score(study, pairs, reverse=False, retry=False, radio=False):
     for pair in pairs:
         if pair["type"] in MUTATIONS:
             for mode in MODES:
-                results.append(grade(study, pair, mode, "missing")[0])
+                measure(pair, mode, "missing")
 
     for mode in MODES:
         report(mode, results)
+    if translations:
+        emit(arm="translated")
+        for mode in MODES:
+            report(mode, second)
+            eligible = [r for r in combined if r["mode"] == mode and r["phase"] == "ask"]
+            unknown = [r for r in combined if r["mode"] == mode and r["phase"] == "missing" and r["case"] != "dispute"]
+            emit(combined=mode, passages=sum(r["hits"] for r in eligible),
+                 answerableRows=sum(r["rows"] for r in eligible), unknown=len(unknown),
+                 empty=sum(r["empty"] for r in unknown), unknownRows=sum(r["rows"] for r in unknown))
+        emit(translatedRows=sum(len(r["sources"]) for r in second), translatedQueries=len(second))
     emit(calls=study.calls, scored=len(results), verifiedRows=sum(len(r["sources"]) for r in results),
          withdrawnPositions=len(old), withdrawnReceipts=len({probe[2] for probe in old}))
 
@@ -315,8 +361,11 @@ if __name__ == "__main__":
     options = parser.add_mutually_exclusive_group()
     options.add_argument("--reverse", action="store_true", help="Reverse question pairs in a new workspace")
     options.add_argument("--retry", action="store_true", help="Only run the shorter query follow-up")
+    options.add_argument("--translate", action="store_true", help="Also test blinded radio translations")
     args = parser.parse_args()
+    if args.translate and not args.radio:
+        parser.error("Use --translate with --radio.")
     executable = args.cli.expanduser().resolve()
     if executable.name != "daymarkctl" or not executable.is_file() or not os.access(executable, os.X_OK):
         parser.error("Pass the path to a trusted daymarkctl executable")
-    run(executable, args.reverse, args.retry, args.radio)
+    run(executable, args.reverse, args.retry, args.radio, args.translate)
