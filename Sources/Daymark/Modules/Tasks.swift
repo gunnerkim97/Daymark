@@ -25,7 +25,9 @@ struct TasksPage: View {
     @State private var sort = "Plan"
     @State private var selected: Set<UUID> = []
     @State private var selecting = false
-    @State private var board = false
+    @Environment(\.narrowPage) private var narrow
+    private var board: Bool { model.location.section == .progressBoard }
+    @State private var restoringList = false
     @State private var quickText = ""
     private var activeView: TaskViewRule? { model.taskView(id: model.selection) }
     private var project: Project? { model.selection.flatMap { model.item(Project.self, id: $0) } }
@@ -86,8 +88,8 @@ struct TasksPage: View {
         VStack(alignment: .leading, spacing: 13) {
             ModuleToolbar {
                 Menu {
-                    Button("All projects") { model.go(.tasks) }
-                    ForEach(model.projects) { project in Button(project.name + (project.archived ? " (archived)" : "")) { model.go(.tasks, id: project.id) } }
+                    Button("All projects") { model.showTaskGroup() }
+                    ForEach(model.projects) { project in Button(project.name + (project.archived ? " (archived)" : "")) { model.showTaskGroup(project.id) } }
                     Divider()
                     if let project, !project.archived, model.enabled(.projects) {
                         Button("Show timeline", systemImage: ModuleID.projects.symbol) { model.go(.projects, id: project.id) }
@@ -120,8 +122,11 @@ struct TasksPage: View {
                         Button("#" + value) { tag = value }
                     }
                 } label: { Image(systemName: "line.3.horizontal.decrease.circle") }.menuStyle(.borderlessButton).fixedSize().help("Sort and filter by tag")
-                IconButton(board ? "List" : "Board", board ? "list.bullet" : "rectangle.split.3x1") {
-                    board.toggle(); selecting = false; selected = []; search = ""
+                if narrow {
+                    IconButton(board ? "Show list" : "Show board", board ? "list.bullet" : "rectangle.split.3x1", action: changeLayout)
+                } else {
+                    Button(board ? "List" : "Board", systemImage: board ? "list.bullet" : "rectangle.split.3x1",
+                           action: changeLayout).help(board ? "Show task list" : "Group tasks on a board")
                 }
             }
             if let activeView { TaskViewSummary(rule: activeView) }
@@ -190,14 +195,24 @@ struct TasksPage: View {
                     Text(Display.minutes(list.filter { !$0.isDone }.reduce(0) { $0 + $1.duration }) + " remaining").monospacedDigit()
                 }.font(.system(size: 12)).foregroundStyle(.mutedInk).padding(.horizontal, 4)
             }
-        }.onChange(of: model.location, initial: true) { _, location in
+        }.onChange(of: model.location, initial: true) { old, location in
+            selecting = false; selected = []
+            // Keep the same temporary filters when switching how a group is displayed.
+            if restoringList { restoringList = false; return }
+            if old.section != .progressBoard, location.section == .progressBoard, old.id == location.id { return }
             scope = location.section == .inbox ? .inbox : location.date == nil ? .all : .today
-            search = ""; tag = nil; selecting = false; selected = []; board = location.section == .progressBoard
+            search = ""; tag = nil
         }.onChange(of: scope) { selected.removeAll() }
             .onChange(of: search) { selected.removeAll() }
             .onChange(of: tag) { selected.removeAll() }
             .onChange(of: model.revision) { if selecting { selected.formIntersection(filtered.map(\.id)) } }
     }
+    private func changeLayout() {
+        guard model.page == .tasks else { return }
+        restoringList = board
+        model.location.section = board ? (scope == .inbox ? .inbox : .main) : .progressBoard
+    }
+
     func add() {
         let title = quickText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty else { return }

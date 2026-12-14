@@ -121,6 +121,7 @@ struct FocusPage: View {
 struct FocusTaskPicker: View {
     @EnvironmentObject private var model: Workspace
     let selected: UUID?
+    var includeCompleted = false
     let choose: (UUID?) -> Void
     @State private var query = ""
     @FocusState private var searching: Bool
@@ -128,11 +129,16 @@ struct FocusTaskPicker: View {
 
     private var rows: [WorkItem] {
         let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let projects = Set(model.projects.filter { $0.name.localizedCaseInsensitiveContains(text) }.map(\.id))
+        let projects = Set((model.enabled(.projects) ? model.projects : []).filter { $0.name.localizedCaseInsensitiveContains(text) }.map(\.id))
         return model.tasks.filter { task in
-            !task.isDone && (text.isEmpty || task.title.localizedCaseInsensitiveContains(text)
+            (includeCompleted || !task.isDone) && (text.isEmpty || task.title.localizedCaseInsensitiveContains(text)
                 || task.projectID.map(projects.contains) == true || task.tags.contains { $0.localizedCaseInsensitiveContains(text) })
-        }.sorted(by: WorkItem.plannedOrder)
+        }.sorted {
+            if includeCompleted, $0.completedAt != $1.completedAt {
+                return ($0.completedAt ?? .distantPast) > ($1.completedAt ?? .distantPast)
+            }
+            return WorkItem.plannedOrder($0, $1)
+        }
     }
 
     var body: some View {
@@ -140,7 +146,7 @@ struct FocusTaskPicker: View {
         let results = Array(options.prefix(80))
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                TextField("Task, project or tag", text: Binding(get: { query }, set: { query = $0; highlight = 0 }))
+                TextField(model.enabled(.projects) ? "Task, project or tag" : "Task or tag", text: Binding(get: { query }, set: { query = $0; highlight = 0 }))
                     .focused($searching)
                     .onKeyPress(.upArrow) { highlight = max(0, highlight - 1); return .handled }
                     .onKeyPress(.downArrow) { highlight = max(0, min(results.count - 1, highlight + 1)); return .handled }
@@ -150,12 +156,12 @@ struct FocusTaskPicker: View {
                         let current = rows.prefix(80)
                         if current.indices.contains(highlight) { choose(current[highlight].id) }
                     }
-                if selected != nil {
+                if selected != nil, !includeCompleted {
                     Button("Open focus") { choose(nil) }
                 }
             }
             if results.isEmpty {
-                EmptyPanel("No open tasks", symbol: "checklist",
+                EmptyPanel(includeCompleted ? "No tasks found" : "No open tasks", symbol: "checklist",
                            message: query.isEmpty ? "Start open focus or add a task first." : "Try a different search.")
                     .frame(height: 100)
             } else {
@@ -169,7 +175,10 @@ struct FocusTaskPicker: View {
                                             .foregroundStyle(task.id == selected ? Color.brand : .mutedInk)
                                         VStack(alignment: .leading, spacing: 4) {
                                             Text(verbatim: task.title).lineLimit(1).fontWeight(.medium)
-                                            FocusTaskFacts(task: task)
+                                            HStack(spacing: 5) {
+                                                if task.isDone { InfoTag("Done", symbol: "checkmark", color: .good, dense: true) }
+                                                FocusTaskFacts(task: task)
+                                            }
                                         }
                                         Spacer(minLength: 2)
                                         Text(Display.minutes(task.duration)).foregroundStyle(.mutedInk).monospacedDigit()
@@ -199,7 +208,7 @@ struct FocusTaskFacts: View {
             if model.dependencies.blocked(task) {
                 InfoTag("Waiting", symbol: "hourglass", color: .amber, dense: true)
             }
-            if let id = task.projectID, let project = model.projects.first(where: { $0.id == id }) {
+            if model.enabled(.projects), let id = task.projectID, let project = model.projects.first(where: { $0.id == id }) {
                 InfoTag(project.name, symbol: "folder.fill", color: .project(project.tint), dense: true)
             }
             if let deadline = task.deadline, Calendar.current.isDate(deadline, inSameDayAs: model.now) {

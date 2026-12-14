@@ -41,7 +41,13 @@ struct ReviewData {
     }
 
     func label(_ group: ReviewGroup) -> (name: String, symbol: String, color: Color) {
-        switch group {
+        group.label(in: projects)
+    }
+}
+
+extension ReviewGroup {
+    func label(in projects: [UUID: Project]) -> (name: String, symbol: String, color: Color) {
+        switch self {
         case .project(let id):
             guard let project = projects[id] else { return ("Missing project", "questionmark.circle", .mutedInk) }
             return (project.name, project.archived ? "archivebox" : "folder.fill", Color.project(project.tint))
@@ -73,6 +79,7 @@ struct ReviewPage: View {
     @State private var selected: Date?
     @State private var group: ReviewGroup?
     @State private var sheet: ReviewSheet?
+    @State private var showTime = false
     private let planner = Planner()
     private var today: Date { Calendar.current.startOfDay(for: model.now) }
     private var end: Date { min(through ?? today, today) }
@@ -81,11 +88,34 @@ struct ReviewPage: View {
         return model.enabled(.focus) ? [.completed, .focus, .unfinished] : [.completed, .unfinished]
     }
 
+    private var canCompare: Bool { model.enabled(.tasks) && model.enabled(.focus) }
     var body: some View {
+        Group {
+            if showTime && canCompare {
+                TimeEstimatePage(through: $through, group: $group) { day in
+                    selected = day
+                    showTime = false
+                }
+            } else {
+                standardReview
+            }
+        }
+        .onChange(of: model.location, initial: true) {
+            let target = model.selectedDate.map { min(Calendar.current.startOfDay(for: $0), today) }
+            showTime = model.location.section == .reviewTime && canCompare
+            selected = target
+            through = showTime ? target : target.flatMap { $0 < planner.addingDays(-6, to: today) ? $0 : nil }
+            metric = model.location.section == .reviewFocus ? .focus : .completed
+            group = nil
+        }
+        .onChange(of: canCompare) { if !canCompare { showTime = false } }
+    }
+
+    private var standardReview: some View {
         let data = cache.read(model: model, through: end, group: group)
         let active = metrics.contains(metric) ? metric : (metrics.first ?? .reflections)
         let day = data.week.days.first { $0.day == selected }
-        GeometryReader { geometry in
+        return GeometryReader { geometry in
             ScrollViewReader { proxy in
                 PageScroll {
                     VStack(alignment: .leading, spacing: 15) {
@@ -107,13 +137,6 @@ struct ReviewPage: View {
                     .onChange(of: group) { proxy.scrollTo("review-start", anchor: .top) }
             }
         }
-        .onChange(of: model.location, initial: true) {
-            let target = model.selectedDate.map { min(Calendar.current.startOfDay(for: $0), today) }
-            selected = target
-            through = target.flatMap { $0 < planner.addingDays(-6, to: today) ? $0 : nil }
-            metric = model.location.section == .reviewFocus ? .focus : .completed
-            group = nil
-        }
         .sheet(item: $sheet) { presented in
             Group {
                 switch presented {
@@ -129,7 +152,8 @@ struct ReviewPage: View {
     private func toolbar(data: ReviewData, daily: Bool) -> some View {
         ModuleToolbar {
             IconButton("Previous seven days", "chevron.left") { move(-7) }
-            Text(range).fontWeight(.medium).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
+            Text(range).fontWeight(.medium).monospacedDigit().lineLimit(2)
+                .multilineTextAlignment(.center).minimumScaleFactor(0.9).help(range)
             IconButton("Next seven days", "chevron.right") { move(7) }.disabled(end >= today)
             Button("Today") {
                 through = nil
@@ -150,10 +174,14 @@ struct ReviewPage: View {
                     }.help(hint)
                 }
             }
-            Picker("Review period", selection: Binding(get: { daily }, set: { selected = $0 ? end : nil })) {
-                Text("Week").tag(false)
-                Text("Day").tag(true)
-            }.labelsHidden().pickerStyle(.segmented).fixedSize()
+            ReviewPeriodPicker(selected: daily ? .day : .week, includeTime: canCompare) { choice in
+                if choice == .time {
+                    if let selected { through = selected }
+                    showTime = true
+                } else {
+                    selected = choice == .day ? end : nil
+                }
+            }
         }
     }
 

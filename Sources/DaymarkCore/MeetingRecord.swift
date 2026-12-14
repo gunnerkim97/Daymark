@@ -22,6 +22,7 @@ public struct MeetingAction: Identifiable, Codable, Equatable, Sendable {
 public struct MeetingRecord: Codable, Equatable, Sendable {
     @RequiredCivilDay public var day: Date
     public var agenda: String
+    public internal(set) var preparation: MeetingPrepLinks?
     public var discussion: String
     public var decisions: String
     public var actions: [MeetingAction]
@@ -47,6 +48,7 @@ public struct MeetingRecord: Codable, Equatable, Sendable {
                 throw DaymarkError("Use up to 1 MB of plain text in each meeting section.")
             }
         }
+        try preparation?.validate()
         let links = actions.compactMap(\.taskID)
         guard actions.count <= Self.maximumActions, Set(actions.map(\.id)).count == actions.count,
               links.count == Set(links).count else {

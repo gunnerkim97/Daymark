@@ -13,6 +13,9 @@ public struct FocusSession: Record {
     /// Optional fields preserve sessions created before the break timer and handoff notes.
     private var rest: Bool?
     public private(set) var cue: String?
+    /// Absent on timers, including records written by earlier versions.
+    private var entered: Bool?
+    public var isManual: Bool { entered == true }
     public var isBreak: Bool { rest == true }
     public static let cueLimit = 500
     public var active: Bool { endedAt == nil }
@@ -35,7 +38,28 @@ public struct FocusSession: Record {
         rest = true
     }
 
+    /// Manual records always represent a closed, continuous block. Never
+    /// promote one into a running timer or replace a timer's measured clock.
+    init(logged task: WorkItem, minutes: Int, endedAt end: Date, correcting previous: FocusSession?) {
+        taskID = task.id
+        title = previous?.title ?? task.title
+        targetSeconds = minutes * 60
+        accumulated = targetSeconds
+        startedAt = end.addingTimeInterval(-TimeInterval(targetSeconds))
+        endedAt = end
+        entered = true
+        if let previous {
+            id = previous.id
+            cue = previous.cue
+        }
+    }
+
     var validDetails: Bool {
+        if isManual {
+            guard let end = endedAt, !isBreak, resumedAt == nil, taskID != nil,
+                  accumulated == targetSeconds, targetSeconds.isMultiple(of: 60),
+                  end.timeIntervalSince(startedAt) == TimeInterval(accumulated) else { return false }
+        }
         if isBreak { return active && taskID == nil && cue == nil && targetSeconds <= 3600 }
         guard let cue else { return true }
         return cue.count <= Self.cueLimit && cue.utf8.count <= 8_192 && !cue.contains("\0")

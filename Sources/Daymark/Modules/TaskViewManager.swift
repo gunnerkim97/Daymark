@@ -66,7 +66,7 @@ struct TaskViewManager: View {
     private func open(_ rule: TaskViewRule) {
         guard model.enabled(.tasks) else { return }
         dismiss()
-        model.go(.tasks, id: rule.id)
+        model.showTaskGroup(rule.id)
     }
 
     private func duplicate(_ rule: TaskViewRule) {
@@ -89,7 +89,7 @@ struct TaskViewManager: View {
             model.reload()
             if model.page == .tasks && model.selection == rule.id {
                 dismiss()
-                model.go(.tasks)
+                model.showTaskGroup()
             }
         } catch {
             model.reload()

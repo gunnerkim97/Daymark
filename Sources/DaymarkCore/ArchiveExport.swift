@@ -38,6 +38,7 @@ struct ArchiveReferences: Sendable {
             if let parent = task.part?.originalID, parent != task.id { reference(.tasks, .tasks, parent) }
         }
         for note in draft.notes {
+            reference(.notes, .projects, note.meeting?.preparation?.projectID)
             for taskID in note.relatedTaskIDs { reference(.notes, .tasks, taskID) }
             var links = Set(note.links)
             if let decision = note.decision {

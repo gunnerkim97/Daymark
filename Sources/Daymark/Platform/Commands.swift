@@ -95,7 +95,8 @@ struct CommandPalette: View {
         if model.enabled(.tasks) {
             if matches("Task board kanban progress schedule in progress on hold") {
                 results.append(Entry(id: "taskBoard", label: "Task board", detail: "Tasks", symbol: "rectangle.split.3x1") {
-                    model.go(.tasks, id: model.activeProjectID, section: .progressBoard)
+                    let group = model.page == .tasks && model.location.section != .taskMap ? model.selection : model.activeProjectID
+                    model.go(.tasks, id: group, section: .progressBoard)
                 })
             }
             if matches("Dependency map prerequisites longest chain task links") {

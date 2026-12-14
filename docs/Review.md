@@ -18,12 +18,16 @@ The range ends today when you first open Review. The arrows move by seven days. 
 | Measure | What counts |
 | --- | --- |
 | Completed | Tasks by the local day they were checked off, including work planned for a different date. Reopening a task removes its completion. |
-| Focus time | [Work sessions](Focus.md) by the local day the timer ended. An early finish counts only recorded time. Breaks and active timers contribute nothing. |
+| Focus time | [Work sessions](Focus.md) by the local day they ended, including manual entries. An early finish counts only recorded time. Breaks and active timers contribute nothing. |
 | Still open | Unfinished tasks currently planned for those dates. Rescheduling changes the count. An estimate is the full planned duration, even when some work has already been recorded. |
 
 Choose a measure to change the chart and the list underneath. The project bars show each group’s share of that measure. Select a project name for its activity or a number for that exact measure. **All projects** clears the filter. A linked session follows its task’s current project, even after the task moves. Open focus, work without a project and sessions with a removed task stay separate.
 
 Daymark adds the seconds within each day and counts whole minutes. Each project uses the same rule on its own sessions. Two projects with 40 seconds each can therefore show zero minutes apiece while the day shows one minute. A short session still appears in the session list. A timer measures only recorded focus, so Review never subtracts it from a task estimate or treats the difference as time saved.
+
+## Compare estimates and record work
+
+Choose [**Time log**](TimeEstimates.md) to see 7, 30 or 90 days. The comparison pairs each completed task’s current estimate with its linked recordings through the last day. The entries list shows sessions that ended in those dates, including open work. Choose **No time** to find tasks missing a recording, **Log time** to add one, or expand a task to draft your next estimate from its history. Time log requires Tasks and Focus.
 
 ## Keep a weekly note
 

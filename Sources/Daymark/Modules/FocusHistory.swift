@@ -78,6 +78,7 @@ struct FocusHistory: View {
     let rows: [FocusSession]
     let edit: (FocusSession) -> Void
     @State private var limit = 30
+    @State private var correcting: FocusSession?
 
     var body: some View {
         let calendar = Calendar.current
@@ -91,6 +92,10 @@ struct FocusHistory: View {
         HStack {
             Text("Recent sessions").font(.system(size: 16, weight: .semibold))
             Spacer()
+            if model.enabled(.review), model.enabled(.tasks) {
+                Button("Time log", systemImage: "clock") { model.go(.review, section: .reviewTime) }
+                    .help("Compare recorded time against task estimates or add manual entries")
+            }
             let total = seconds > 0 && seconds < 60 ? "\(seconds)s" : Display.minutes(seconds / 60)
             if model.enabled(.review) {
                 Button { model.go(.review, date: today, section: .reviewFocus) } label: {
@@ -101,6 +106,9 @@ struct FocusHistory: View {
                 }.buttonStyle(.plain).foregroundStyle(.brand).help("Review today")
             } else { Text("\(total) today").foregroundStyle(.mutedInk) }
         }.padding(.top, 4)
+        .sheet(item: $correcting) { session in
+            TimeEstimateEditor(taskID: session.taskID, end: session.endedAt ?? model.now, original: session)
+        }
         if rows.isEmpty {
             Text("Finished sessions will appear here.").foregroundStyle(.mutedInk)
                 .frame(maxWidth: .infinity, alignment: .leading).panel()
@@ -136,7 +144,9 @@ struct FocusHistory: View {
         let finished = row.accumulated >= row.targetSeconds
         let length = row.accumulated < 60 ? "\(row.accumulated)s" : Display.minutes(row.accumulated / 60)
         HStack(spacing: 10) {
-            Image(systemName: "timer").foregroundStyle(.iris)
+            Image(systemName: row.isManual ? "pencil" : "timer").foregroundStyle(row.isManual ? Color.tide : .iris)
+                .help(row.isManual ? "Manual entry" : "Timer recording")
+                .accessibilityLabel(row.isManual ? "Manual entry" : "Timer recording")
             VStack(alignment: .leading, spacing: 4) {
                 if let linked {
                     Button { model.editTask(linked) } label: {
@@ -157,14 +167,18 @@ struct FocusHistory: View {
             Text(row.startedAt, style: .time).monospacedDigit().foregroundStyle(.mutedInk)
                 .help("Started " + row.startedAt.formatted())
                 .accessibilityLabel("Started " + row.startedAt.formatted())
-            InfoTag(length, symbol: finished ? "checkmark" : nil, color: finished ? .good : .mutedInk, dense: true)
+            InfoTag(length, symbol: finished && !row.isManual ? "checkmark" : nil,
+                    color: row.isManual ? .tide : (finished ? .good : .mutedInk), dense: true)
                 .frame(width: 76, alignment: .trailing)
-                .help("\(length) of \(Display.minutes(row.targetSeconds / 60))")
+                .help(row.isManual ? "\(length) logged by hand" : "\(length) of \(Display.minutes(row.targetSeconds / 60))")
             if let linked { TaskCheck(task: linked) }
             else if alignControls { Color.clear.frame(width: 23, height: 28) }
             Menu {
+                if row.isManual, linked != nil, model.enabled(.review) {
+                    Button("Correct time…", systemImage: "pencil") { correcting = row }
+                }
                 Button(row.cue == nil ? "Add session note" : "Edit session note", systemImage: "bookmark") { edit(row) }
-                if model.currentSession == nil, row.taskID == nil || linked?.isDone == false {
+                if !row.isManual, model.currentSession == nil, row.taskID == nil || linked?.isDone == false {
                     Button("Repeat session", systemImage: "repeat") {
                         model.startFocus(task: linked, minutes: row.targetSeconds / 60)
                     }

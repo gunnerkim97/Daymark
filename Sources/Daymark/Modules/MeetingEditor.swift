@@ -11,6 +11,8 @@ struct MeetingEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State private var draft: MeetingDraft
     @State private var tab: MeetingTab
+    @State private var preparing = false
+    @State private var prep = MeetingPrep()
     @State private var actionTitle = ""
     @State private var tag = ""
     @State private var review: MeetingPlan?
@@ -29,7 +31,13 @@ struct MeetingEditor: View {
         _draft = State(initialValue: draft)
     }
 
-    private var dirty: Bool { draft != initial || !actionTitle.isEmpty || !tag.isEmpty }
+    private var dirty: Bool { draft != initial || !actionTitle.isEmpty || !tag.isEmpty || prep != MeetingPrep() }
+    private var linkCount: Int {
+        let links = draft.meeting.preparation
+        let tasks = (draft.taskID == nil ? 0 : 1) + (links?.taskIDs.count ?? 0)
+        let project = model.enabled(.projects) && links?.projectID != nil
+        return draft.links.count + (model.enabled(.tasks) ? tasks : 0) + (project ? 1 : 0)
+    }
     private var stale: Bool {
         guard let source = initial.original else { return false }
         return source != model.item(Note.self, id: source.id)
@@ -47,7 +55,15 @@ struct MeetingEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            if let review {
+            if preparing {
+                MeetingPrepView(draft: draft, input: $prep, back: { preparing = false }) { value in
+                    draft = value
+                    preparing = false
+                    prep = MeetingPrep()
+                    tab = .notes
+                    titleFocused = cleanTitle.isEmpty
+                }
+            } else if let review {
                 MeetingReview(plan: review, issue: issue, busy: busy,
                               back: { self.review = nil; issue = nil },
                               chooseProject: { prepare(project: $0) },
@@ -74,9 +90,12 @@ struct MeetingEditor: View {
             Button("Discard", role: .destructive) { dismiss() }
             Button("Keep editing", role: .cancel) {}
         }
+        .onChange(of: draft.meeting.preparation?.projectID) { _, id in projectID = id }
         .onAppear {
             titleFocused = initial.original == nil && tab == .notes
-            if reviewing && canReview { prepare(project: nil) }
+            if model.enabled(.projects), let id = initial.meeting.preparation?.projectID,
+               model.item(Project.self, id: id)?.archived == false { projectID = id }
+            if reviewing && canReview { prepare(project: projectID) }
         }
     }
 
@@ -86,6 +105,15 @@ struct MeetingEditor: View {
                 Label(initial.original == nil ? "New meeting" : "Edit meeting", systemImage: "person.2")
                     .font(.system(size: 14, weight: .semibold)).foregroundStyle(.tide)
                 Spacer()
+                if tab == .notes && draft.meeting.preparation == nil &&
+                    draft.meeting.agenda.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Button("Prepare agenda…", systemImage: "list.clipboard") {
+                        preparing = true
+                        issue = nil
+                    }
+                    .keyboardShortcut("g", modifiers: [.command, .option])
+                    .help("Build a timed agenda from a question and optional links (⌥⌘G)")
+                }
                 DatePicker("Meeting date", selection: $draft.meeting.day, displayedComponents: .date)
                     .labelsHidden().fixedSize()
             }
@@ -94,7 +122,7 @@ struct MeetingEditor: View {
                 .focused($titleFocused).accessibilityLabel("Meeting title")
             Picker("Meeting section", selection: $tab) {
                 ForEach(MeetingTab.allCases) { section in
-                    let count = section == .links ? draft.links.count + (draft.taskID == nil ? 0 : 1)
+                    let count = section == .links ? linkCount
                         : section == .actions ? draft.meeting.actions.count : 0
                     Text(section.rawValue + (count > 0 ? "  \(count)" : "")).tag(section)
                 }
@@ -149,8 +177,11 @@ struct MeetingEditor: View {
         }
     }
 
-    private func prepare(project: UUID?) {
+    private func prepare(project selected: UUID?) {
         guard !busy, canSave, canReview else { return }
+        let project = selected.flatMap { id in
+            model.enabled(.projects) && model.item(Project.self, id: id)?.archived == false ? id : nil
+        }
         flush()
         let service = MeetingService(database: model.db)
         let copy = draft
@@ -169,12 +200,19 @@ struct MeetingEditor: View {
     private func save(copy: Bool = false) {
         guard !busy, canSave else { return }
         flush()
-        do {
-            let service = MeetingService(database: model.db)
-            let note = try copy ? service.saveCopy(draft) : service.save(draft)
-            open(note)
-            model.toast(copy ? "Meeting copy saved" : "Meeting saved")
-        } catch { failed(error) }
+        let service = MeetingService(database: model.db)
+        let edited = draft
+        busy = true
+        Task {
+            defer { busy = false }
+            do {
+                let note = try await Task.detached {
+                    try copy ? service.saveCopy(edited) : service.save(edited)
+                }.value
+                open(note)
+                model.toast(copy ? "Meeting copy saved" : "Meeting saved")
+            } catch { failed(error) }
+        }
     }
 
     private func apply(_ plan: MeetingPlan, creating new: Set<UUID>, attaching existing: Set<UUID>) {

@@ -10,6 +10,13 @@ extension Command {
         ]
         let target = [Field.id, Field("project", "Project UUID for new tasks.")]
         return [
+            Command("meeting prepare", "Draft a timed agenda using chosen local titles only. No calendar, model or save.", .read, [
+                Field("question", "One decision question, up to 500 characters.", required: true),
+                Field("minutes", "Meeting length in minutes. Defaults to 30.", .integer, bounds: MeetingPrep.duration),
+                Field("project", "Active project UUID. Selected tasks must belong to it."),
+                Field("tasks", "Up to eight open task UUIDs.", .array),
+                Field("links", "Up to eight note or current decision UUIDs.", .array)
+            ]),
             Command("meeting add", "Save meeting notes and proposed actions. No tasks are created.", .write,
                     [.title, Field("actions", "Individual action titles.", .array)] + fields),
             Command("meeting update", "Change the meeting fields supplied, preserving action links.", .write,
@@ -38,6 +45,27 @@ extension DaymarkAPI {
 
     func meeting(_ name: String, _ p: Parameters) throws -> Object {
         let service = MeetingService(database: db)
+        if name == "meeting prepare" {
+            let plan = try service.prepareAgenda(MeetingPrep(
+                question: p.string("question"), minutes: p.integer("minutes", 30), projectID: p.optionalID("project"),
+                taskIDs: p.ids("tasks"), noteIDs: p.ids("links")
+            ))
+            func reference(_ id: UUID, _ title: String) -> Object {
+                ["id": id.uuidString, "title": String(title.unicodeScalars.prefix(240))]
+            }
+            let links = plan.notes.map { note -> Object in
+                var row = reference(note.id, note.title)
+                row["kind"] = note.decision != nil ? "decision" : "note"
+                row["version"] = note.decision?.number
+                return row
+            }
+            var output: Object = [
+                "agenda": plan.agenda, "minutes": plan.input.minutes, "slots": try plan.slots.map(Wire.object),
+                "tasks": plan.tasks.map { reference($0.id, $0.title) }, "links": links
+            ]
+            if let project = plan.project { output["project"] = reference(project.id, project.name) }
+            return output
+        }
         var draft: MeetingDraft
         if name == "meeting add" {
             draft = MeetingDraft(day: try p.day())

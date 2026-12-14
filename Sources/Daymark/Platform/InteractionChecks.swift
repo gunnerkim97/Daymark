@@ -39,6 +39,8 @@ struct InteractionChecks {
         try await readingQueueChecks()
         try await playbookChecks()
         try await miniFocusChecks()
+        try await meetingPrepChecks()
+        try await timeEstimateChecks()
         try await answerComparisonChecks()
         print("All native interaction checks passed.")
     }

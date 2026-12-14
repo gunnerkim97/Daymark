@@ -37,6 +37,9 @@ struct MeetingReferences: View {
                     if draft.taskID != nil { IconButton("Remove context task", "xmark") { draft.taskID = nil } }
                 }.frame(height: 30)
             }
+            if let links = draft.meeting.preparation {
+                MeetingPrepLinkEditor(draft: $draft, links: links)
+            }
             Divider()
             HStack {
                 Text("Related notes").font(.system(size: 14, weight: .semibold))

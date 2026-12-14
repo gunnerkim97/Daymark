@@ -40,10 +40,7 @@ extension Workspace {
         }) else { reload(); return }
         toast("Session removed") { [weak self] in
             self?.write { db in
-                guard try db.get(FocusSession.self, id: row.id) == nil else {
-                    throw DaymarkError("This session has already been restored.")
-                }
-                try db.save(row)
+                try TimeEstimateLog(database: db).restoreDeleted(row)
             }
         }
     }

@@ -28,6 +28,10 @@ Choose **Window → Mini Focus** or press **⇧⌘0**. The small window button i
 
 A note can be saved even if the clock runs out while its editor is open. Find earlier notes under **Recent sessions**. The menu at the end of a row lets you add or edit its note, repeat an eligible session, or remove it. Deleting the session removes its note too.
 
+## Record work after the fact
+
+Choose [**Time log**](TimeEstimates.md) beside **Recent sessions** to compare task estimates or add a finished session by hand. Choose a task, enter the end time and minutes worked, then press **Return**. This leaves the running timer and task status unchanged. A pencil marks each manual entry. Its menu includes **Correct time** while the linked task still exists. These controls require Tasks and Review.
+
 ## Take a break
 
 Finish the current session, then choose **Take a break**. Select a preset or choose any length from one to sixty minutes. You can pause or end a break from the app, widget or menu bar. The next session starts only when you choose it.
@@ -56,7 +60,7 @@ Set `DM` as shown in the [command guide](CLI.md). Replace the sample identifiers
 
 - The app offers open tasks in its picker. The CLI also accepts a completed task ID when you need to log follow-up work. Starting that session leaves the task complete.
 - `focus status` and `workspace today` include `isBreak`, remaining seconds and a record version when a timer is present. The version stays the same while the countdown advances. Pass `--ifVersion` to pause, resume, finish or mark to detect intervening edits. Use `focus mark --id SESSION_ID --clear true` to remove a note.
-- `focus history` includes current and finished work sessions. Read-only tools do not write a completion record when a timer runs out. If the app is closed, call `focus finish` or start another timer to close an expired session.
+- `focus history` includes current and finished work sessions. `isManual` identifies entries added by hand. Read-only tools do not write a completion record when a timer runs out. If the app is closed, call `focus finish` or start another timer to close an expired session.
 - Connected clients can read session notes through history and status. Limit access to trusted clients. Changing a timer or note through MCP requires write access.
 
 ## Design references

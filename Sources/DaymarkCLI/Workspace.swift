@@ -23,7 +23,7 @@ extension Command {
             Command("focus pause", "Pause the current timer.", .write, [.version]),
             Command("focus resume", "Resume the current timer.", .write, [.version]),
             Command("focus finish", "Finish the current timer.", .write, [.version])
-        ]
+        ] + timeEstimates
     }
 }
 
@@ -31,6 +31,7 @@ extension DaymarkAPI {
     func workspace(_ name: String, _ p: Parameters) throws -> Object {
         let now = Date()
         switch name {
+        case "review estimates", "focus log", "focus correct": return try timeEstimates(name, p)
         case "workspace search":
             let kind = WorkspaceSearch.Kind(rawValue: p.string("kind"))
             let search = try WorkspaceSearch(
@@ -115,10 +116,12 @@ extension DaymarkAPI {
         }
     }
 
-    private func sessionData(_ session: FocusSession?, _ now: Date) throws -> Object {
+    func sessionData(_ session: FocusSession?, _ now: Date) throws -> Object {
         guard let session else { return ["active": false] }
         var result = try Wire.object(session)
         result["version"] = try Wire.digest(session)
+        result["isManual"] = session.isManual
+        result["entered"] = nil
         result["isBreak"] = session.isBreak
         result["rest"] = nil
         result["active"] = session.active && session.remaining(at: now) > 0

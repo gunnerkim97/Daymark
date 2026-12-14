@@ -125,9 +125,10 @@ public struct Triage: Sendable {
 
     /// Avoid orphaning new work if another client linked a generated task
     /// without changing the task itself.
-    func ensureUnlinked(_ ids: Set<UUID>, allowedRepeats: [UUID: UUID] = [:]) throws {
+    func ensureUnlinked(_ ids: Set<UUID>, allowedRepeats: [UUID: UUID] = [:], createdProject: UUID? = nil) throws {
         func linked(_ id: UUID?) -> Bool { id.map(ids.contains) ?? false }
         let hasLink = try database.all(Note.self).contains { note in
+            if let createdProject, note.meeting?.preparation?.projectID == createdProject { return true }
             if note.relatedTaskIDs.contains(where: { linked($0) }) { return true }
             if case .tasks(let groups, _) = note.digest {
                 return groups.contains { $0.rows.contains { linked($0.taskID) } }
@@ -144,6 +145,6 @@ public struct Triage: Sendable {
                 (linked(row.nextID) && allowedRepeats[row.id] != row.nextID) ||
                     (!ids.contains(row.id) && row.waitsFor.contains(where: ids.contains))
             }
-        if hasLink { throw DaymarkError("A generated task has new links. It was kept to protect your work.") }
+        if hasLink { throw DaymarkError("A generated task or project has new links. Your work was kept.") }
     }
 }

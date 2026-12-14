@@ -68,7 +68,13 @@ public struct WorkspaceGraph: Sendable {
         for item in library.notes {
             let ref = add(.note, item.id, item.title, log.contextLabel(item) ?? item.origin, item.updatedAt)
             link(ref, .attached, .task, item.taskID)
-            for follow in item.displayMeeting?.actions ?? [] { link(ref, .action, .task, follow.taskID) }
+            if let meeting = item.displayMeeting {
+                for follow in meeting.actions { link(ref, .action, .task, follow.taskID) }
+                if let prep = meeting.preparation {
+                    link(ref, .attached, .project, prep.projectID)
+                    for id in prep.taskIDs { link(ref, .attached, .task, id) }
+                }
+            }
             let evidence = Set(item.decision?.sources.map(\.id) ?? [])
             let explicit = Set(item.links)
             for destination in library.targets(of: item.id).union(evidence) {

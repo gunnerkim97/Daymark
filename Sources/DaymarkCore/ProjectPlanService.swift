@@ -83,7 +83,7 @@ public struct ProjectPlanService: Sendable {
             // Detach only this plan's own milestones. A foreign reference
             // rolls back the whole transaction, including this deletion.
             try database.delete(Project.self, id: receipt.project.id)
-            try Triage(database: database).ensureUnlinked(ids)
+            try Triage(database: database).ensureUnlinked(ids, createdProject: receipt.project.id)
             for id in ids { try database.delete(WorkItem.self, id: id) }
         }
     }

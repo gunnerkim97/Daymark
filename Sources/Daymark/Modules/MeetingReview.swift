@@ -40,12 +40,14 @@ struct MeetingReview: View {
                 InfoTag("Inbox", symbol: "tray", color: .brand, dense: true)
                 InfoTag("30 min each", symbol: "timer", color: .mutedInk, dense: true)
                 Spacer()
-                Picker("Project", selection: Binding(get: { plan.project?.id }, set: chooseProject)) {
-                    Text("No project").tag(UUID?.none)
-                    ForEach(model.projects.filter { !$0.archived }) { project in
-                        Text(project.name).tag(Optional(project.id))
-                    }
-                }.frame(maxWidth: 230, alignment: .trailing).help("Only new tasks will be filed in this project.")
+                if model.enabled(.projects) {
+                    Picker("Project", selection: Binding(get: { plan.project?.id }, set: chooseProject)) {
+                        Text("No project").tag(UUID?.none)
+                        ForEach(model.projects.filter { !$0.archived }) { project in
+                            Text(project.name).tag(Optional(project.id))
+                        }
+                    }.frame(maxWidth: 230, alignment: .trailing).help("Only new tasks will be filed in this project.")
+                }
             }
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 10) {

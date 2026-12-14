@@ -389,6 +389,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 case "decisions": "library"
                 case "answer", "workerStatus": "agents"
                 case "arrange": "dashboard"
+                case "estimates": "review"
                 case "reading": "routines"
                 default: name
                 }
@@ -402,7 +403,12 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                     destination = try TaskViewStore(database: model.db).save(rule).id
                     model.reload()
                 }
-                if name == "reading" {
+                if name == "estimates" {
+                    #if DEBUG
+                    if env["DAYMARK_EMPTY"] != "1" { try RenderFixtures.timeEstimates(model) }
+                    #endif
+                    model.go(.review, section: .reviewTime)
+                } else if name == "reading" {
                     model.go(.routines, section: .readingQueue)
                 } else if name == "taskBoard" {
                     #if DEBUG

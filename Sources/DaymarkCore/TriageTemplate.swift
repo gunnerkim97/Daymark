@@ -187,7 +187,7 @@ extension Triage {
         try database.transaction {
             let ids = Set(result.tasks.map(\.id))
             for task in result.tasks { try checked(task) }
-            try ensureUnlinked(ids)
+            try ensureUnlinked(ids, createdProject: result.newProject?.id)
             if let project = result.newProject {
                 try checked(project)
                 guard try !database.all(WorkItem.self).contains(where: { $0.projectID == project.id && !ids.contains($0.id) }) else {

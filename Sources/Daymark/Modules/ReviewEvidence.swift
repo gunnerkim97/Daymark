@@ -105,7 +105,7 @@ struct ReviewEvidence: View {
     private var explanation: String {
         switch metric {
         case .completed: return "A task appears on the day you check it off."
-        case .focus: return "Finished work sessions appear on the day the timer ends."
+        case .focus: return "Finished work sessions appear on the day they end."
         case .unfinished: return "No open tasks are planned for these dates."
         case .reflections: return "Select a day to write a reflection."
         }
@@ -226,11 +226,12 @@ private struct ReviewSessionLine: View {
         HStack(spacing: 8) {
             Button(action: edit) {
                 HStack(spacing: 9) {
-                    Image(systemName: session.cue == nil ? "timer" : "bookmark.fill").foregroundStyle(.iris).frame(width: 21)
+                    Image(systemName: session.cue == nil ? (session.isManual ? "clock" : "timer") : "bookmark.fill").foregroundStyle(.iris).frame(width: 21)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(verbatim: session.title).fontWeight(.medium).lineLimit(1)
                         if let cue = session.cue { Text(verbatim: cue).foregroundStyle(.mutedInk).lineLimit(2) }
                     }.frame(maxWidth: .infinity, alignment: .leading).multilineTextAlignment(.leading)
+                    if session.isManual { InfoTag("Manual", symbol: "pencil", color: .tide, dense: true) }
                     if !full { InfoTag("Ended early", color: .amber, dense: true) }
                     if let end = session.endedAt {
                         Text(end, style: .time).font(.system(size: 12)).foregroundStyle(.mutedInk).monospacedDigit()

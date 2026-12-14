@@ -23,7 +23,7 @@ struct PlaybookForm: View {
                 let answer = values[field.name]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 length += answer.count
                 let placeholder = answer.isEmpty
-                var segment = AttributedString(placeholder ? field.name : String(answer.prefix(4000)))
+                var segment = AttributedString(placeholder ? "[\(field.name)]" : String(answer.prefix(4000)))
                 let color: Color = placeholder ? .brand : ((try? field.checked(answer)) == nil ? .coral : .good)
                 segment.foregroundColor = color
                 segment.backgroundColor = color.opacity(0.11)
@@ -72,6 +72,11 @@ struct PlaybookForm: View {
                         Spacer()
                         if (try? template.fill(values)) != nil {
                             InfoTag("Ready", symbol: "checkmark", color: .good, dense: true)
+                        } else {
+                            let needed = template.fields.filter { (try? $0.checked(values[$0.name] ?? "")) == nil }.count
+                            if needed > 0 {
+                                InfoTag("\(needed) to fill", symbol: "square.and.pencil", color: .brand, dense: true)
+                            }
                         }
                     }.frame(height: 20)
                     Text(preview).font(.system(size: 14)).lineSpacing(4).textSelection(.enabled)

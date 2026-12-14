@@ -188,6 +188,17 @@ public struct MeetingService: Sendable {
     }
 
     private func checkLinks(_ draft: MeetingDraft) throws {
+        if let links = draft.meeting.preparation {
+            let prior = draft.original?.meeting?.preparation
+            let review = draft.prepReview?.input
+            let allowedProject = review?.projectID ?? prior?.projectID
+            let allowedTasks = Set(review?.taskIDs ?? prior?.taskIDs ?? [])
+            guard (links.projectID == nil || links.projectID == allowedProject),
+                  Set(links.taskIDs).isSubset(of: allowedTasks) else {
+                throw DaymarkError("Prepare an agenda to add new task and project links.")
+            }
+        }
+        try draft.prepReview?.check(in: draft, database: database)
         let linked = draft.original?.displayMeeting?.actions.filter { $0.taskID != nil } ?? []
         guard linked == draft.meeting.actions.filter({ $0.taskID != nil }) else {
             throw DaymarkError("Manage linked actions from the saved meeting.")

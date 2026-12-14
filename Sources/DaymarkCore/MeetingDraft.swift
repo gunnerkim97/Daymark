@@ -7,11 +7,12 @@ public extension Note {
         return meeting
     }
 
-    /// The note's context task and action tasks all link back to it.
+    /// A task can appear as context, an action and an agenda topic at once.
     var relatedTaskIDs: [UUID] {
         var ids = taskID.map { [$0] } ?? []
         if let record = displayMeeting {
             ids += record.actions.compactMap(\.taskID).filter { $0 != taskID }
+            for id in record.preparation?.taskIDs ?? [] where !ids.contains(id) { ids.append(id) }
         }
         return ids
     }
@@ -25,6 +26,14 @@ public struct MeetingDraft: Identifiable, Equatable, Sendable {
     public var links: [UUID]
     public var taskID: UUID?
     public var tags: [String]
+    // Ephemeral snapshots apply only until the first save after preparation.
+    var prepReview: MeetingPrepPlan?
+
+    public mutating func removeAgendaProject() { meeting.preparation?.projectID = nil }
+    public mutating func removeAgendaTask(_ id: UUID) { meeting.preparation?.taskIDs.removeAll { $0 == id } }
+    public mutating func clearAgendaLinks() {
+        meeting.preparation = nil
+    }
 
     public init(day: Date = Date()) {
         id = UUID()

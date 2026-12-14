@@ -11,7 +11,7 @@ Press **⌘F** to search. While the search field has focus, use **↑** and **�
 | Capture | Change `tomorrow 10:30 45m #print` to `today 14:00 1h #draft`. Check the day and duration. | [Bring in a list](Batch.md) |
 | Planner | Compare 30, 45 and 90 minutes. A call splits the morning into two openings. | [Find an opening](Planner.md) |
 | Projects | Move the edit to Wednesday. Tuesday’s proof stays put. | [Track milestones](Projects.md) |
-| Focus | Move the elapsed time slider to preview the last five minutes of a session. | [Mac controls](Mac.md) |
+| Focus | Move the elapsed time slider to preview the last five minutes of a session. | [Mac controls](Mac.md) and [Time log](TimeEstimates.md) |
 | Library | Link the two notes. The dashed suggestion becomes a solid link. | [Follow connections](MemoryPaths.md) |
 | Research | Cite the passage and check the reference beside the answer. | [Collect evidence](Research.md) |
 | Agents | Search for `Gemini CLI`, `Gemini API` and `oMLX` to compare their setup. | [Configure a provider](Agents.md) |

@@ -8,7 +8,11 @@ struct MeetingReader: View {
     let meeting: MeetingRecord
     var index: LibraryIndex? = nil
     var select: ((UUID) -> Void)? = nil
-    @State private var review = false
+    private enum Editor: String, Identifiable {
+        case add, review
+        var id: String { rawValue }
+    }
+    @State private var editor: Editor?
     @State private var unlink: MeetingAction?
     @State private var issue: String?
     private var showTasks: Bool { model.enabled(.tasks) }
@@ -41,7 +45,7 @@ struct MeetingReader: View {
                         Text("Actions").font(.system(size: 15, weight: .semibold))
                         Spacer()
                         if showTasks && linked.count < meeting.actions.count {
-                            Button("Review tasks…", systemImage: "checklist") { review = true }
+                            Button("Review tasks…", systemImage: "checklist") { editor = .review }
                                 .buttonStyle(.plain).foregroundStyle(.brand)
                         }
                     }
@@ -52,14 +56,18 @@ struct MeetingReader: View {
                     }
                 }
             }
-            if !meeting.agenda.isEmpty { part("Agenda", symbol: "list.bullet", text: meeting.agenda) }
+            if let links = meeting.preparation {
+                MeetingPrepContext(note: note, links: links, select: select, addAction: { editor = .add })
+            }
+            if let agenda = MeetingPrepAgenda(meeting) { agenda }
+            else if !meeting.agenda.isEmpty { part("Agenda", symbol: "list.bullet", text: meeting.agenda) }
             if !meeting.discussion.isEmpty { part("Discussion", symbol: "text.alignleft", text: meeting.discussion) }
             if meeting.agenda.isEmpty && meeting.discussion.isEmpty && meeting.decisions.isEmpty && meeting.actions.isEmpty {
                 Text("Edit this meeting to add an agenda, decisions or follow-up tasks.").foregroundStyle(.mutedInk)
             }
         }
-        .sheet(isPresented: $review) {
-            MeetingEditor(draft: MeetingDraft(note: note), tab: .actions, reviewing: true)
+        .sheet(item: $editor) { mode in
+            MeetingEditor(draft: MeetingDraft(note: note), tab: .actions, reviewing: mode == .review)
         }
         .confirmationDialog("Remove this action’s task link?",
                             isPresented: Binding(get: { unlink != nil }, set: { if !$0 { unlink = nil } }),

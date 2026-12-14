@@ -42,33 +42,38 @@ struct TaskBoard: View {
                 Picker("Arrange board by", selection: $grouping) {
                     Text("Progress").tag(Grouping.progress)
                     Text("Schedule").tag(Grouping.schedule)
-                }.pickerStyle(.segmented).labelsHidden().frame(width: 183)
+                }.pickerStyle(.segmented).labelsHidden().fixedSize()
                 TextField("Filter cards", text: $search).frame(maxWidth: 220)
+                if !search.isEmpty {
+                    IconButton("Clear filter", "xmark.circle.fill") { search = "" }
+                }
                 Spacer(minLength: 0)
-                Toggle("Done (\(completed))", isOn: $showDone).toggleStyle(.checkbox)
+                Toggle("Show Done", isOn: $showDone).toggleStyle(.checkbox)
+                    .accessibilityLabel("Show the completed column, \(completed) tasks")
                     .fixedSize().help("Show the completed column")
             }
             GeometryReader { size in
                 let narrow = size.size.width < 760
-                let visible = max(1, min(lanes.count, Int((size.size.width + 12) / 245)))
+                let visible = max(1, min(lanes.count, Int((size.size.width + 12) / 241)))
                 let width = floor((size.size.width - CGFloat(visible - 1) * 12) / CGFloat(visible))
                 ScrollViewReader { proxy in
                     VStack(spacing: 10) {
                         if visible < lanes.count {
                             HStack(spacing: 6) {
+                                Text("Jump to").font(.callout).foregroundStyle(.mutedInk).fixedSize()
                                 ForEach(lanes) { lane in
                                     Button {
                                         proxy.scrollTo(lane.id, anchor: .trailing)
                                     } label: {
                                         HStack(spacing: 5) {
-                                            Image(systemName: lane.symbol)
-                                            Text(lane.rawValue)
+                                            Text(lane.rawValue).lineLimit(1)
                                             Text("\(groups[lane]?.count ?? 0)").monospacedDigit().foregroundStyle(.mutedInk)
                                         }.font(.system(size: narrow ? 11.5 : 12, weight: .medium))
                                             .padding(.horizontal, 8).padding(.vertical, 6)
                                             .background(lane.tint.opacity(0.09), in: RoundedRectangle(cornerRadius: 7))
                                             .contentShape(Rectangle())
                                     }.buttonStyle(.plain).foregroundStyle(lane.tint).help("Scroll to \(lane.rawValue)")
+                                        .accessibilityLabel("Jump to \(lane.rawValue), \(groups[lane]?.count ?? 0) tasks")
                                 }
                                 Spacer(minLength: 0)
                             }
@@ -115,9 +120,14 @@ private struct TaskColumn: View {
             }.frame(height: 29).help(lane.hint)
             if items.isEmpty {
                 VStack(spacing: 8) {
-                    Image(systemName: lane.symbol).font(.system(size: 20)).foregroundStyle(lane.tint)
-                    Text(lane.hint).font(.callout).lineSpacing(2).foregroundStyle(.mutedInk)
-                        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                    if all.isEmpty, lane == .todo || lane == .inbox {
+                        Text("No tasks in this view").font(.callout).foregroundStyle(.mutedInk)
+                        Button("Add a task", systemImage: "plus", action: add)
+                    } else {
+                        Image(systemName: lane.symbol).font(.system(size: 20)).foregroundStyle(lane.tint)
+                        Text(lane.hint).font(.callout).lineSpacing(2).foregroundStyle(.mutedInk)
+                            .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                    }
                 }.padding(14).frame(maxWidth: .infinity, minHeight: 109)
                     .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(lane.tint.opacity(0.35),
                                                                            style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
@@ -219,6 +229,11 @@ private struct TaskBoardCard: View {
                 }
                 ForEach(Array(item.tags.prefix(2).enumerated()), id: \.offset) { _, value in
                     InfoTag(value, symbol: "number", color: .tide, dense: true)
+                }
+                if item.tags.count > 2 {
+                    InfoTag("+\(item.tags.count - 2)", color: .mutedInk, dense: true)
+                        .help(item.tags.dropFirst(2).joined(separator: ", "))
+                        .accessibilityLabel("\(item.tags.count - 2) more tags")
                 }
             }
             HStack(spacing: 7) {

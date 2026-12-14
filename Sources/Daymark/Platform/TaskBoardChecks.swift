@@ -17,8 +17,11 @@ extension InteractionChecks {
         task.progress = .doing
         try db.storeTask(task)
         local.reload()
-        func panel(width: CGFloat) async throws -> SnapshotWindow {
-            let board = TaskBoard(items: [task], sort: "Plan", search: .constant(""))
+        func panel(width: CGFloat, page: Bool = false) async throws -> SnapshotWindow {
+            let board = Group {
+                if page { TasksPage() }
+                else { TaskBoard(items: [task], sort: "Plan", search: .constant("")) }
+            }
                 .environmentObject(local).foregroundStyle(.ink).tint(.brand).frame(width: width, height: 460)
             let host = NSHostingView(rootView: board)
             let panel = SnapshotWindow(contentRect: NSRect(origin: .zero, size: host.fittingSize),
@@ -59,6 +62,31 @@ extension InteractionChecks {
         try expect(checkDraft(.hold, isNew: true), "Narrow board jumps to On hold and prepares the correct draft")
         local.modal = nil
         try expect(try read.all(WorkItem.self).count == 1, "Opening a stage draft never saves it")
+        small.orderOut(nil)
+        local.go(.tasks, section: .progressBoard)
+        let page = try await panel(width: 885, page: true)
+        defer { page.orderOut(nil) }
+        try await click(page, x: 865, y: 442)
+        try expect(local.location.section == .main, "Switching to List clears the board route")
+        local.go(.tasks, section: .progressBoard)
+        let saved = TaskViewRule.starters[0]
+        local.showTaskGroup(saved.id)
+        try await Task.sleep(for: .milliseconds(400))
+        try expect(local.location.section == .progressBoard && local.selection == saved.id,
+                   "The board opens the selected saved view")
+        try await click(page, x: 866, y: 392)
+        try expect(local.location.section == .progressBoard && local.selection == nil, "Clear view keeps the board")
+        let project = Project(name: "Proofs")
+        try db.save(project)
+        local.reload()
+        local.showTaskGroup(project.id)
+        try await Task.sleep(for: .milliseconds(280))
+        try expect(local.location.section == .progressBoard && local.selection == project.id,
+                   "Project filter retains its ID")
+        try await click(page, x: 861, y: 442)
+        try expect(local.location.section == .main && local.selection == project.id, "List keeps the same project")
+        local.showTaskGroup(saved.id)
+        try expect(local.location.section == .main && local.selection == saved.id, "Saved views opened on a list stay in list mode")
     }
 }
 #endif

@@ -2,6 +2,12 @@ import SwiftUI
 import DaymarkCore
 
 extension Workspace {
+    /// Changing a project or saved view from inside Tasks keeps its layout.
+    func showTaskGroup(_ id: UUID? = nil) {
+        let board = page == .tasks && location.section == .progressBoard
+        go(.tasks, id: id, section: board ? .progressBoard : .main)
+    }
+
     var taskViews: [TaskViewRule] {
         items(TaskViewRule.self).filter { !$0.isStarter }.sorted {
             if $0.pinned != $1.pinned { return $0.pinned }
@@ -57,7 +63,7 @@ struct TaskViewPicker: View {
             Button("Manage views…", systemImage: "rectangle.stack") { destination = .manage }
             if let selected {
                 Button(selected.isStarter ? "Customize view…" : "Edit view…", systemImage: "pencil") { destination = .edit }
-                Button("Clear view", systemImage: "xmark") { model.go(.tasks) }
+                Button("Clear view", systemImage: "xmark") { model.showTaskGroup() }
             }
             if !saved.isEmpty {
                 Section("Saved") {
@@ -83,7 +89,7 @@ struct TaskViewPicker: View {
     private func choice(_ rule: TaskViewRule) -> some View {
         let warning = rule.issue(projects: model.projects) != nil
         return Button {
-            model.go(.tasks, id: rule.id)
+            model.showTaskGroup(rule.id)
         } label: {
             Label(rule.name, systemImage: warning ? "exclamationmark.triangle" : selected?.id == rule.id ? "checkmark" : rule.taskViewSymbol)
         }
@@ -114,7 +120,7 @@ struct TaskViewSummary: View {
             }
             Spacer(minLength: 0)
             Button(rule.isStarter ? "Customize" : "Edit") { editing = true }.buttonStyle(.plain).foregroundStyle(.brand)
-            IconButton("Clear view", "xmark") { model.go(.tasks) }
+            IconButton("Clear view", "xmark") { model.showTaskGroup() }
         }
         .padding(.leading, 11).padding(.trailing, 5).padding(.vertical, 5)
         .background(.paper, in: RoundedRectangle(cornerRadius: 11, style: .continuous))

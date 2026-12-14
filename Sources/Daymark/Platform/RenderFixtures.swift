@@ -147,6 +147,8 @@ enum RenderFixtures {
                 model.reload()
             }
             return (AnyView(MiniFocus(taskID: item?.id, compact: name == "miniSmall", resize: {}, open: { _ in })), .zero)
+        case "meeting-prep": return (AnyView(MeetingPrepFixture()), .zero)
+        case "logTime": return (AnyView(TimeEstimateEditor(taskID: seed.id, end: model.now)), .zero)
         case "saveReading":
             guard let item = try? ReadingQueue(database: model.db).items.first else { return nil }
             return (AnyView(ReadingQueueSave(item: item)), .zero)

@@ -4,6 +4,8 @@ Choose **File → New Meeting Note** or press **⇧⌘M**. You can also use **Ne
 
 If you use [Apple Calendar availability](Calendar.md), open an event in Planner and choose **Start meeting note**. The draft starts on the displayed day. Daymark leaves the event title, time, identifier, participants and calendar details out of the draft. Starting a note does not change the event.
 
+To [prepare a timed agenda](MeetingPrep.md), choose **Prepare agenda** or press **⌥⌘G** while the agenda is empty. Enter a decision question and optionally link a project, open tasks, previous notes and decisions. Review the plan, then choose **Use agenda** to keep editing before you save.
+
 ## During the meeting
 
 | Section | What to capture |
