@@ -55,8 +55,8 @@ struct ReadingQueueDetail: View {
                 Spacer(minLength: 4)
                 Button(entry.isRead ? "Mark unread" : "Mark read",
                        systemImage: entry.isRead ? "envelope" : "checkmark", action: mark)
-                    .fixedSize().help("Change this item’s read status (⇧⌘U)")
-                    .keyboardShortcut("u", modifiers: [.command, .shift])
+                    .fixedSize().help("Change this item’s read status (⌥⌘U)")
+                    .keyboardShortcut("u", modifiers: [.command, .option])
             }
         }.frame(maxWidth: .infinity, alignment: .leading).panel()
     }

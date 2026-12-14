@@ -58,10 +58,10 @@ extension InteractionChecks {
 
         let list = try await host(RoutinesPage().frame(width: 952, height: 760))
         defer { list.orderOut(nil) }
-        try await key(list, "u", code: 32, flags: [.command, .shift])
+        try await key(list, "u", code: 32, flags: [.command, .option])
         try expect(try ReadingQueue(database: other).entry(first.id)?.isRead == true,
                    "Reading shortcut marks the first headline and survives reopen")
-        try await key(list, "u", code: 32, flags: [.command, .shift])
+        try await key(list, "u", code: 32, flags: [.command, .option])
         try expect(try ReadingQueue(database: other).entry(first.id)?.isRead == false,
                    "Repeating the shortcut uses the new read state")
         try await click(list, x: 574, y: list.frame.height - 395)
@@ -75,7 +75,7 @@ extension InteractionChecks {
         let narrow = try await host(RoutinesPage().frame(width: 520, height: 610))
         defer { narrow.orderOut(nil) }
         try await click(narrow, x: 118, y: narrow.frame.height - 173)
-        try await key(narrow, "u", code: 32, flags: [.command, .shift])
+        try await key(narrow, "u", code: 32, flags: [.command, .option])
         try expect(try ReadingQueue(database: other).entry(first.id)?.isRead == true,
                    "Narrow reading list opens the chosen article before the shortcut")
         try await key(narrow, "z", code: 6, flags: .command)

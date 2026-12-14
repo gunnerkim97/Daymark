@@ -19,7 +19,7 @@ Press **⌘/** for **Help → Keyboard Shortcuts**. To practice with examples, p
 
 In Search or Browse Modules, type a few letters, move with **↑** and **↓**, then press **Return** to open the highlighted result. In Search, **⌘J** opens **Actions** when offered for the selected record. In the empty two-column module grid, **←** and **→** move between cards.
 
-**Reading shortcut overlap.** In [Routines → Reading](ReadingQueue.md), **⇧⌘U** is also assigned to the selected item’s read status. To choose exactly what happens, click **Mark read** or **Mark unread** on the item, or choose **View → Browse Modules…** to leave the list.
+**Reading list.** In [Routines → Reading](ReadingQueue.md), the current source uses **⌥⌘U** to mark the selected item read or unread. In the original local 1.0.0 disk image the read action shared **⇧⌘U** with Browse Modules. In that build, click **Mark read** or **Mark unread** on the item.
 
 ### Jump to a page
 
@@ -70,4 +70,4 @@ On Dashboard, click a widget heading to open its destination. Choose **Edit widg
 1. **⇧⌘/**로 연습 화면을 열고 **⌘F**로 주제를 찾으세요. **Esc**를 누르면 닫힙니다.
 2. **View → Browse Modules…**에서 `Memory`를 입력하고 **Return**을 누르세요. **Try Memory → 한국어**를 선택하면 개인 기록 없이 예제로 연습할 수 있습니다.
 3. **⌘1**로 대시보드에 돌아오세요. **⌘N**으로 할 일을 추가하고 **⌘3**으로 일정을 확인하세요.
-4. **Routines → Reading**에서는 **⇧⌘U**가 두 기능에 할당되어 있습니다. 읽음 상태를 바꾸려면 **Mark read** 또는 **Mark unread**를 클릭하세요. 다른 모듈을 찾으려면 **View → Browse Modules…**를 선택하세요.
+4. **Routines → Reading**에서 읽음 상태를 바꾸려면 **Mark read** 또는 **Mark unread**를 클릭하세요. 로컬 1.0.0 설치본에서는 **⇧⌘U**가 모듈 탐색에도 쓰입니다. 최신 소스로 빌드하면 **⌥⌘U**로 읽음 상태를 바꿀 수 있어요.
