@@ -1,6 +1,6 @@
 # Portable Daymark skills
 
-A skill gives a coding agent a short workflow to follow. It grants no permissions. You can inspect the files in [Integrations](../Integrations/) before deciding whether to add one to a client. The app needs no installed skills.
+A skill gives a coding agent a short workflow to follow. It grants no permissions. You can inspect the files in [Integrations](../Integrations/) before deciding whether to add one to a client. The app needs no installed skills. Copy a complete skill folder to keep its Python helpers together. Each helper checks the existing SQLite schema in read-only mode before starting the local CLI. All record reads go through Daymark. The helper checks the workspace file identity again before each call.
 
 ## Choose an ID privately
 
@@ -32,7 +32,17 @@ Which paper stock did we agree to use for the catalogue?
 QUESTION
 ```
 
-Use the returned `receipt` as `RECEIPT`. For a line with `id` equal to `"1"`, inspect its first passage. If `more` is true, append `--source 2` for the next. The final command checks which positions have changed without printing the new or old passages.
+For bilingual projects you can supply two wordings. The helper runs two searches in the same project, stores separate receipts and checks both before returning evidence. It does no translation. Keep the entire JSON array within 4,096 UTF-8 bytes including the newline.
+
+```sh
+python3 -B "$helper" --project "$PROJECT_ID" --paired <<'QUESTIONS'
+["Which paper stock did we approve for the cover?", "표지에 쓸 종이로 무엇을 승인했나요?"]
+QUESTIONS
+```
+
+The two `briefings` follow input order. A `sharedPositions` pair such as `[1, 3]` links line 1 in the first briefing to line 3 in the second. Both point to the same claim revision. Count it once. Different claims can still share one source. [The translation study](MemoryTranslations.md) shows why alternate wording can help and how it can also increase irrelevant results. Each search gets its own context budget. Both receipts need to stay current.
+
+Use the returned `receipt` from a single search or one of the two briefings as `RECEIPT`. For a line with `id` equal to `"1"`, inspect its first passage. If `more` is true, append `--source 2` for the next. The final command checks which positions have changed without printing the new or old passages.
 
 ```sh
 python3 "$helper" --project "$PROJECT_ID" --receipt "$RECEIPT" --position 1
@@ -82,12 +92,22 @@ The first command reads active rows locally and returns counts and suggested pla
 
 For read-only [Monitor MCP](MCP.md), select `daymark_worker_list` and `daymark_usage_report` as needed. Those calls can expose metadata to the client, including worker summaries or connection names. Neither permits a reply, permission grant or model call.
 
+## Estimate capacity before assigning a batch
+
+Use the worker skill to [plan parallel work](Capacity.md) with dependencies, job times and memory estimates. Open **Daymark-Capacity.html** in the transfer to try a six-job example. The plan can use a supplied list or open tasks in one authorized project. It leaves the queue and client settings unchanged.
+
 ## Verify without your own records
 
 After a development build, run the following from the repository root. The [integration test](../Tests/CLI/skill.py) uses a temporary workspace. It checks separate projects, two passages on a single claim, editing a source, withdrawn permissions and malformed requests.
 
 ```sh
 python3 -B Tests/CLI/skill.py .build/debug/daymarkctl
+python3 -B Tests/CLI/paired_skill.py .build/debug/daymarkctl
 python3 -B Tests/CLI/day_skill.py .build/debug/daymarkctl
 python3 -B Tests/CLI/worker_skill.py .build/debug/daymarkctl
+python3 -B Tests/CLI/skill_workspace.py .build/debug/daymarkctl
+python3 -B Tests/CLI/capacity_solver.py
+python3 -B Tests/CLI/capacity_frontier.py
+python3 -B Tests/CLI/capacity_project.py .build/debug/daymarkctl
+python3 -B Tests/CLI/capacity_report.py .build/debug/daymarkctl
 ```

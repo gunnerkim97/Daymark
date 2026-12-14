@@ -69,5 +69,11 @@ python3 -B Tests/CLI/writing.py "$DAYMARKCTL"
 python3 -B Tests/CLI/reading_packs.py "$DAYMARKCTL"
 python3 -B Tests/CLI/memory.py "$DAYMARKCTL"
 python3 -B Tests/CLI/skill.py "$DAYMARKCTL"
+python3 -B Tests/CLI/paired_skill.py "$DAYMARKCTL"
 python3 -B Tests/CLI/day_skill.py "$DAYMARKCTL"
 python3 -B Tests/CLI/worker_skill.py "$DAYMARKCTL"
+python3 -B Tests/CLI/skill_workspace.py "$DAYMARKCTL"
+python3 -B Tests/CLI/capacity_solver.py
+python3 -B Tests/CLI/capacity_frontier.py
+python3 -B Tests/CLI/capacity_project.py "$DAYMARKCTL"
+python3 -B Tests/CLI/capacity_report.py "$DAYMARKCTL"

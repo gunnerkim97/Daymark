@@ -32,6 +32,16 @@ python3 scripts/brief.py --project "$PROJECT_ID" --receipt "$RECEIPT" --position
 python3 scripts/brief.py --project "$PROJECT_ID" --receipt "$RECEIPT"
 ```
 
+Use `--paired` only when the user wants the same scope checked with two wordings. Supply a JSON array of two distinct questions on standard input, up to 4,096 UTF-8 bytes in total. The helper checks the local schema, reads records only through the authorized CLI and creates two receipts. It performs no translation. For English and Korean, preserve names, codes, dates, units and negation.
+
+```sh
+python3 -B scripts/brief.py --project "$PROJECT_ID" --paired <<'QUESTIONS'
+["Which paper stock was approved for the cover?", "표지용으로 승인한 종이는 무엇인가요?"]
+QUESTIONS
+```
+
+Keep the two `briefings` in input order. Each has its own receipt, six-line limit and 1,450-byte context budget. In `sharedPositions`, `[1, 3]` identifies the same claim revision at line 1 of the first response and line 3 of the second. Count it once. Separate claims can share an underlying source. Read the actual quotations and check their subjects before answering. Never combine receipt IDs or assume a missing match means disagreement.
+
 For a disputed line, add `--dispute` to the receipt and position command, without `--source`. Check `untrustedEvidence.cited` and `untrustedEvidence.other` against their quotations. The helper returns at most one other current claim. If `truncated` is true, `quoteOmitted` appears or no pair is available, report the comparison as incomplete. Never infer a winner from the order.
 
 ## Leave a handoff only on request
