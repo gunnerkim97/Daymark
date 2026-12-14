@@ -20,22 +20,33 @@ struct AgentMemoryFixture {
         task.projectID = project.id
         try database.save(project)
         try database.save(task)
+        // Approve one run in a project outside the tool restriction.
+        let other = Project(name: "Press")
+        var proof = WorkItem(title: "Check printing")
+        proof.projectID = other.id
+        var run = AgentRun(title: "Inspect", agent: "Fixture", provider: .omlx)
+        run.taskID = proof.id
+        run.status = .completed
+        run.output = "Canaryiris uses Heliotrope."
+        try database.save(other)
+        try database.save(proof)
+        try database.save(run)
         let memory = MemoryService(database: database)
         var policy = MemoryPolicy()
         policy.enabled = true
         policy.autoBrief = true
         policy.allowTools = true
         policy.toolProjectID = project.id
-        policy.providers = [.projects, .tasks, .statements]
+        policy.providers = [.projects, .tasks, .statements, .sessions]
         policy.embedding = .init(provider: .off)
-        try memory.configure(policy)
+        try memory.configure(policy.allow(database.memoryPermission(for: .init(run))))
         try memory.add(MemoryEntry(subject: "Cover", predicate: "decided", object: "Frosted blue",
                                    category: .decision, projectID: project.id))
         guard let options = try agent.memoryOptions(profileID: profile.id, taskID: task.id) else {
             throw DaymarkError("Missing fixture options.")
         }
         try agent.approveBriefings(options)
-        let ids = ["profile": profile.id, "project": project.id, "task": task.id]
+        let ids = ["profile": profile.id, "project": project.id, "task": task.id, "other": other.id, "proof": proof.id]
         print(String(decoding: try Database.encoder().encode(ids), as: UTF8.self))
     }
 }

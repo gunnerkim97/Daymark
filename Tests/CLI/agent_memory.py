@@ -50,6 +50,28 @@ def set_tools(enabled):
         db.execute("UPDATE records SET json=? WHERE kind='memoryPolicy'", (json.dumps(settings),))
 
 
+def check_transfer(ids):
+    # Keep each restricted client open while a separate process moves the
+    # task. Moving a record cannot extend approval to the new project.
+    for modern in (False, True):
+        with mcp("--preset", "memory") as pipe:
+            assert "daymark_memory_retrieve" in initialize(pipe, modern)
+
+            def retrieve(query):
+                params = {"name": "daymark_memory_retrieve", "arguments": {"query": query}}
+                result = pipe.ask("tools/call", params, modern=modern)["result"]
+                assert not result["isError"], result
+                return result["structuredContent"]["context"]
+
+            assert "Frosted blue" in retrieve("Cover")
+            assert "Heliotrope" not in retrieve("Canaryiris")
+            moved = command("task", "update", "--id", ids["proof"], "--project", ids["project"])
+            assert moved["projectID"] == ids["project"]
+            assert "Heliotrope" not in retrieve("Canaryiris")
+            assert "Heliotrope" not in command("memory", "retrieve", "--query", "Canaryiris")["context"]
+            command("task", "update", "--id", ids["proof"], "--project", ids["other"])
+
+
 def check(folder, port):
     ids = setup(folder, port)
     args = {"profile": ids["profile"], "task": ids["task"], "prompt": "Review cover decisions"}
@@ -107,6 +129,7 @@ def check(folder, port):
     command("agent", "preview", "--json", "-", stdin=args, fails=True)
     command("agent", "run", "--allow-models", "--json", "-", stdin=send, fails=True)
     assert len(Model.requests) == 3
+    check_transfer(ids)
     print("Reviewed project briefings, scoped MCP permissions and revocation passed on both versions.")
 
 
