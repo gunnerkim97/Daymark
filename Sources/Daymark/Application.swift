@@ -377,6 +377,12 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         do {
             try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
             #if DEBUG
+            if env["DAYMARK_EXAMPLE_CHECKS"] == "1" {
+                try await InteractionChecks(window: window, model: model).memoryExampleChecks(in: out)
+                try FileManager.default.removeItem(at: model.db.url.deletingLastPathComponent())
+                print("Memory example checks passed.")
+                exit(0)
+            }
             if env["DAYMARK_INTERVAL_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).memoryIntervalChecks(in: out)
                 try FileManager.default.removeItem(at: model.db.url.deletingLastPathComponent())

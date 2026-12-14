@@ -12,6 +12,8 @@
 
 You can zoom, pinch and drag the canvas. With the canvas focused, arrow keys follow the comparisons in score order, Shift with an arrow pans, **+** and **−** zoom, **0** fits the map and **Return** opens the selected evidence. The ranked list offers another path to each match.
 
+To find passages that resemble A while reducing matches with B, use [Search by example](MemoryExamples.md). It can reach claims beyond the current page.
+
 ## Why do two distant points sometimes have a good score?
 
 The score comes from a cosine calculation on the two original vectors. Its range is −1 to 1. A value near 1 means similar directions for this model. The score is neither a probability nor a measure of truth. Negative and affirmative statements can share much of their wording.

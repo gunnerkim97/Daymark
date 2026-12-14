@@ -94,6 +94,13 @@ def check():
     assert command("memory", "triples", "--fact", hit["id"])["subject"]
     assert command("memory", "expand", "--entity", a)["items"]
     assert command("memory", "similar", "--fact", hit["id"])["items"] == []
+    candidate = ("memory", "similar", "--fact", hit["id"])
+    command(*candidate, "--field", "passage", fails=True)
+    command(*candidate, "--separate", "true", fails=True)
+    command(*candidate, "--emphasis", "nearest", fails=True)
+    command(*candidate, "--avoid", hit["id"], fails=True)
+    command(*candidate, "--avoid", path[1]["id"], "--emphasis", "invented", fails=True)
+    command(*candidate, "--avoid", path[1]["id"], "--field", "statement", fails=True)
     settings.update(allowProposals=True, revision=new())
     put("memoryPolicy", settings)
     for modern in [False, True]:
@@ -133,6 +140,8 @@ def check():
                 brief = invoke("session_start", query="Mayfair", budget=500)
                 assert brief["count"] > 0 and 0 < brief["estimatedTokens"] <= 500
                 session = brief["receipt"]
+                assert call("similar", fact=hit["id"], avoid=path[1]["id"], emphasis="balanced")["result"]["isError"]
+                assert call("similar", fact=hit["id"], separate=True)["result"]["isError"]
                 observed = invoke("intervals", fact=hit["id"], start=history[5], end=history[7], suggestions=True, snapshot=stamp)
                 assert observed["items"][0]["coverage"] == "gap"
                 assert observed["included"] >= 1

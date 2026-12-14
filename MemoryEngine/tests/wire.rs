@@ -1171,3 +1171,49 @@ fn projection_refuses_invalid_shapes_and_overlarge_requests() {
         d.rejected(json!({"op":"project","fields":fields}));
     }
 }
+
+#[test]
+fn example_search_respects_field_order_scope_and_replacements() {
+    let dir = Scratch::new();
+    let row = |name: &str, project: &str, vectors: Value| {
+        let mut item = edge(name, name, "end", project, "phrase");
+        item["vectors"] = vectors;
+        item
+    };
+    dir.send(json!({"op":"apply","upsert":[
+        row("a","p",json!([[0.,1.],[1.,0.]])), row("b","p",json!([[0.,1.]])),
+        row("hidden","private",json!([[1.,0.]])), row("c","p",json!([[0.,1.],[3.,4.],[-1.,0.]])),
+        row("d","p",json!([[0.5, -0.5]]))
+    ]}));
+    let request = json!({"op":"examples","project":"p","toward":{"id":"a","slot":1},"away":{"id":"b","slot":0}});
+    let result = dir.send(request.clone());
+    assert_eq!(result["agreement"], 0.);
+    let visible = result["candidates"].as_array().unwrap();
+    assert_eq!(visible.len(), 2);
+    let c = visible.iter().find(|x| x["id"] == "c").unwrap();
+    assert_eq!(c["scores"][0], json!([0., 1.]));
+    assert_eq!(c["scores"][2], json!([-1., 0.]));
+    assert!((c["scores"][1][0].as_f64().unwrap() - 0.6).abs() < 1e-6);
+    assert!((c["scores"][1][1].as_f64().unwrap() - 0.8).abs() < 1e-6);
+    let mut missing = request.clone();
+    missing["toward"]["slot"] = json!(3);
+    assert_eq!(dir.send(missing.clone())["candidates"], json!([]));
+    missing["toward"]["slot"] = json!(5);
+    dir.rejected(missing);
+    let mut denied = request.clone();
+    denied["toward"] = json!({"id":"hidden","slot":0});
+    assert_eq!(dir.send(denied)["candidates"], json!([]));
+    let mut duplicate = request.clone();
+    duplicate["away"]["id"] = json!("a");
+    dir.rejected(duplicate);
+    dir.send(json!({"op":"apply","remove":["c"],"upsert":[row("d","p",json!([[0.,-1.]]))]}));
+    let updated = dir.send(request.clone());
+    assert_eq!(
+        updated["candidates"],
+        json!([{"id":"d","scores":[[0.,-1.]]}])
+    );
+    dir.send(json!({"op":"compact"}));
+    assert_eq!(dir.send(request.clone()), updated);
+    dir.send(json!({"op":"apply","remove":["a"]}));
+    assert_eq!(dir.send(request)["candidates"], json!([]));
+}

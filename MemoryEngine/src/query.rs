@@ -28,6 +28,11 @@ pub(crate) fn read(view: &View<'_>, op: Operation) -> Result<Output> {
             &view.scope(&project),
             fields,
         ))),
+        Operation::Examples {
+            toward,
+            away,
+            project,
+        } => examples(&view.scope(&project), toward, away),
         Operation::Neighbors { id, limit, project } => {
             let scope = view.scope(&project);
             Ok(Output::Hits {
@@ -239,6 +244,57 @@ fn semantic_search(
         shortlist.truncate(limit);
         shortlist
     }
+}
+
+/// Discover comparable fields across the selected project. Include neighbors
+/// of A and of the normalized direction A - 0.5 B. Candidate generation can
+/// be approximate, but scores are direct comparisons against each field.
+/// The caller resolves the exact phrase slot through its authorized catalog.
+fn examples(scope: &Scope<'_>, toward: crate::Field, away: crate::Field) -> Result<Output> {
+    let fetch = |field: &crate::Field| {
+        let pos = scope.find(&field.id)?;
+        let frame = scope.parts[pos.block].frame;
+        let edge = &frame.edges[pos.ordinal as usize];
+        let index = edge.vectors.range().nth(field.slot)?;
+        Some((pos, frame.vectors.at(index as u32)))
+    };
+    let (Some((origin, a)), Some((other, b))) = (fetch(&toward), fetch(&away)) else {
+        return Ok(Output::Examples {
+            agreement: None,
+            candidates: Vec::new(),
+        });
+    };
+    if a.len() != b.len() || a.is_empty() {
+        return Err(DIMENSION);
+    }
+    let mut direction: Vec<f32> = a.iter().zip(b).map(|(x, y)| x - 0.5 * y).collect();
+    ann::normalize(&mut direction)?;
+    let mut selected = Vec::new();
+    let mut visited = HashSet::from([origin, other]);
+    for q in [a, direction.as_slice()] {
+        for (pos, _) in semantic_search(scope, &[q], Some(origin), 101) {
+            if visited.insert(pos) {
+                let frame = scope.parts[pos.block].frame;
+                let edge = &frame.edges[pos.ordinal as usize];
+                let scores = edge
+                    .vectors
+                    .range()
+                    .map(|i| {
+                        let x = frame.vectors.at(i as u32);
+                        [ann::cosine(a, x), ann::cosine(b, x)]
+                    })
+                    .collect();
+                selected.push(crate::Example {
+                    id: scope.id(pos).to_owned(),
+                    scores,
+                });
+            }
+        }
+    }
+    Ok(Output::Examples {
+        agreement: Some(ann::cosine(a, b)),
+        candidates: selected,
+    })
 }
 
 fn neighbors(scope: &Scope<'_>, id: &str, limit: usize) -> Vec<Hit> {

@@ -9,6 +9,7 @@ struct AtlasTopics: View {
     let width: CGFloat
     let action: (AtlasAction) -> Void
     @EnvironmentObject private var model: Workspace
+    @State private var example: MemoryExamplePair?
     @State private var reference: String?
     @State private var differentSources = false
     @State private var page = 0
@@ -49,6 +50,9 @@ struct AtlasTopics: View {
             reference = base?.id
             if let selected = base { selection = selected.id }
         }.onChange(of: pageSize) { page = 0 }
+        .sheet(item: $example) { pair in
+            MemoryExampleSheet(pair: pair).frame(width: 536, height: 485)
+        }
     }
 
     private var options: some View {
@@ -117,6 +121,9 @@ struct AtlasTopics: View {
                     Spacer(minLength: 2)
                     score(match.cosine)
                 }
+                Button("More like A, less like B", systemImage: "text.magnifyingglass") {
+                    example = MemoryExamplePair(base.fact, match.point.fact, field: map.field, separate: differentSources)
+                }.help("Search beyond this page in the selected project, or across permitted projects when none is selected.")
             } else {
                 Label("Choose a second point", systemImage: "cursorarrow.click")
                     .font(.headline).foregroundStyle(.tide)

@@ -84,7 +84,7 @@ For a command named `memory search`, the MCP tool name is `daymark_memory_search
 | `search` | Ranked identifiers, directed triples, revision, review status, score and conflict flag. |
 | `entity` | Exact name and alias matches. Multiple matches can represent genuinely different entities. |
 | `expand` | A neighborhood from an entity, with match signals and distance. |
-| `similar` | Vector neighbors for a fact. An empty result is expected without indexed vectors. |
+| `similar` | Vector neighbors for a fact. Supply `avoid` for [Search by example](MemoryExamples.md) using two claims. An empty result is expected without indexed vectors. |
 | `path` | A route between entity IDs. [Filter by trust, follow arrows or require a second path using different records](MemoryRoutes.md). Check the direction of every returned triple. |
 | `triples` | Current claims by default. Supply a fact ID for a single relationship. |
 | `evidence` | Original supporting passages, origins, times and source version digests. |

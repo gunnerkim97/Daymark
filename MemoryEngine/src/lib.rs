@@ -87,6 +87,12 @@ pub enum Operation {
         #[serde(default)]
         project: String,
     },
+    Examples {
+        toward: Field,
+        away: Field,
+        #[serde(default)]
+        project: String,
+    },
     Neighbors {
         id: String,
         #[serde(default)]
@@ -160,12 +166,27 @@ pub struct Hit {
 }
 
 #[derive(Debug, Serialize)]
+pub struct Example {
+    pub id: String,
+    /// One [toward, away] pair for each indexed slot, in stored order.
+    pub scores: Vec<[f32; 2]>,
+}
+
+#[derive(Debug, Serialize)]
 #[serde(untagged)]
 pub enum Output {
     Stats(Stats),
-    Hits { hits: Vec<Hit> },
-    Path { path: Vec<String> },
+    Hits {
+        hits: Vec<Hit>,
+    },
+    Path {
+        path: Vec<String>,
+    },
     Projection(Projection),
+    Examples {
+        agreement: Option<f32>,
+        candidates: Vec<Example>,
+    },
     Done {},
 }
 
@@ -268,6 +289,20 @@ impl Operation {
                 fields.sort_unstable_by(|a, b| a.id.cmp(&b.id));
                 if fields.windows(2).any(|pair| pair[0].id == pair[1].id) {
                     return Err(Error("Select just one indexed field per relationship."));
+                }
+            }
+            Self::Examples {
+                toward,
+                away,
+                project,
+            } => {
+                require_project(project)?;
+                require_id(&toward.id)?;
+                require_id(&away.id)?;
+                if toward.id == away.id || toward.slot >= 5 || away.slot >= 5 {
+                    return Err(Error(
+                        "Choose two distinct relationships and valid indexed fields.",
+                    ));
                 }
             }
             Self::Neighbors { id, limit, project } => {

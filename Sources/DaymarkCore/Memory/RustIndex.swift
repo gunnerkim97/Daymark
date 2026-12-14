@@ -107,6 +107,8 @@ struct RustIndex: Sendable {
         var start: String?
         var end: String?
         var fields: [RustMapField]?
+        var toward: RustMapField?
+        var away: RustMapField?
         var forward_only: Bool?
         var exclude: [String]?
     }
@@ -139,6 +141,10 @@ struct RustIndex: Sendable {
     }
     func project(_ fields: [RustMapField], project: String?) throws -> RustMapResult {
         try send(Request(op: "project", root: directory.path, project: project, fields: fields), RustMapResult.self)
+    }
+    func examples(toward: RustMapField, away: RustMapField, project: String?) throws -> RustExampleList {
+        try send(Request(op: "examples", root: directory.path, project: project, toward: toward, away: away),
+                 RustExampleList.self)
     }
     func neighbors(_ id: String, project: String? = nil, limit: Int = 20) throws -> [MemoryHit] {
         try send(Request(op: "neighbors", root: directory.path, project: project, limit: limit, id: id), Matches.self).hits

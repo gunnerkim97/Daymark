@@ -67,7 +67,11 @@ extension Command {
                     [Field("receipt", "Receipt UUID.", required: true), project, budget]),
             Command("memory stats", "Read counts, index coverage, measured retrieval latency and token estimates.", .read, [project]),
             Command("memory similar", "Find vector neighbors for a relationship. Similarity alone does not prove a connection.", .read,
-                    [requiredFact, project, page[0]])
+                    [requiredFact, project, page[0],
+                     Field("avoid", "Compare the chosen text with this second example. Similarity does not prove a link."),
+                     Field("field", "With avoid, compare one matching representation.", options: MemoryTopicField.allCases.map(\.rawValue)),
+                     Field("emphasis", "With avoid, rank by similarity to the first example minus 0, half or all of the second score.", options: MemoryExamples.Emphasis.allCases.map(\.rawValue)),
+                     Field("separate", "With avoid, exclude results sharing source records with either example.", .boolean)])
         ]
     }
 }
@@ -269,6 +273,23 @@ extension DaymarkAPI {
                                            project: project, limit: limit + 1, offset: offset)
             return try MemoryWire.page(rows, limit: limit, offset: offset, Wire.object)
         case "memory expand", "memory similar":
+            if name == "memory similar", p.has("avoid") {
+                let field = MemoryTopicField(rawValue: p.string("field")) ?? .passage
+                let mode = MemoryExamples.Emphasis(rawValue: p.string("emphasis")) ?? .balanced
+                let result = try memory.matchExamples(toward: p.string("fact"), away: p.string("avoid"),
+                                                      project: project, field: field)
+                let ranked = result.ranked(mode, differentSources: p.flag("separate"))
+                let rows: [Object] = ranked.prefix(limit).map { row in
+                    ["id": row.id, "revision": row.fact.revision, "trust": row.fact.trust.rawValue,
+                     "toward": row.toward, "away": row.away, "score": row.score(mode), "conflict": row.disputed,
+                     "separate": row.separate]
+                }
+                return ["items": rows, "field": field.rawValue, "emphasis": mode.rawValue,
+                        "agreement": result.agreement, "available": ranked.count, "approximate": true]
+            }
+            guard !p.has("field"), !p.has("emphasis"), !p.has("separate") else {
+                throw DaymarkError("Add a second example with avoid before setting comparison options.")
+            }
             let values = try name == "memory expand"
                 ? memory.expand(p.string("entity"), project: project, hops: p.integer("hops", 1), limit: limit)
                 : memory.similar(to: p.string("fact"), project: project, limit: limit)
