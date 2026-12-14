@@ -103,6 +103,7 @@ enum PageSection: Equatable {
     case writingSection(UUID), writingReview, writingCheck, writingRead, writingNew, writingVersions, writingSources
     case packNew, packChanges, packAnswer
     case diaryFind, diarySuggestions
+    case memoryHome, memoryReview, memoryConflicts, memorySources, memoryAtlas, memoryLog, memoryFact(String), memoryReceipt(UUID), memorySettings
     case deskNew
     case rehearsalScope(RehearsalIndex.Scope), rehearsalStart, rehearsalNew, rehearsalLog(Date?)
     case progressBoard, readingQueue, decisionLog, taskMap, reviewTime, reviewFocus, workerStatus, agentTeam, agentUsage
@@ -128,6 +129,7 @@ struct Notice: Identifiable {
 final class Workspace: ObservableObject {
     let db: Database
     lazy var diaryNotebook = DiaryNotebook()
+    let memoryShelf = MemoryShelf()
     let calendarConnection = CalendarIntegration()
     var presentShowPanel: (() -> Void)?
     #if DEBUG
@@ -150,6 +152,7 @@ final class Workspace: ObservableObject {
                 try db.save(prefs)
                 cache.removeValue(forKey: Preferences.kind)
                 validated.remove(Preferences.kind)
+                if prefs.disabled != oldValue.disabled { refreshMemory() }
                 if !enabled(page) { go(.dashboard) }
                 if prefs.alerts != oldValue.alerts { reconcileReminders(); scheduleFocusAlert() }
             } catch { report(error) }
@@ -255,6 +258,7 @@ final class Workspace: ObservableObject {
         if version != db.version || sourceTimeZone != TimeZone.current { reload() }
         let minute = Int(instant.timeIntervalSince1970 / 60)
         if minute != lastMinute {
+            if lastMinute >= 0 { refreshMemory(scheduled: true) }
             lastMinute = minute
             now = instant
             if prefs.alerts { reconcileReminders() }
@@ -274,6 +278,7 @@ final class Workspace: ObservableObject {
         }
         revision &+= 1
         reading = false
+        refreshMemory()
         if prefs.alerts {
             reconcileReminders()
             if currentSession?.predictedEnd != lastFocusEnd {

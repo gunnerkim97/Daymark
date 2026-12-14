@@ -73,6 +73,12 @@ In [Canvas](docs/Canvas.md), start from a project or an empty board. Move live c
 
 The [workspace map](docs/WorkspaceMap.md) traces the links between projects, tasks, decisions, research, agents and routines. Use [Recall](docs/Recall.md) to find and verify exact passages across notes. Follow [Note paths](docs/MemoryPaths.md) between two ideas in Library. Review each connection before including those notes in an agent request.
 
+## Pick up a project again
+
+[Memory](docs/Memory.md) is an optional local index of the sources you choose. Start with your own statements or select existing projects, tasks, notes and other records. Review original quotes, resolve conflicts and follow a change through time. Diary entries and agent runs require individual approval.
+
+Use [Atlas](docs/MemoryAtlas.md) to separate sourced links from semantic neighbors. Choose [an embedding model](docs/Embeddings.md) for meaning-based retrieval, or use text and graph search offline. A [Memory-only tool connection](docs/MemoryTools.md) can restrict workers to one project. See [bilingual and scale measurements](docs/MemoryEvaluation.md) for the tested model choices and limitations.
+
 ## Work with agents
 
 ![An example answer with a status, duration, numbered plan, quotation and comparison table](docs/images/answer.png)
@@ -95,7 +101,7 @@ Set up [a team](docs/Teams.md) to compare answers to a question or give each mem
 
 ### Connect another client
 
-The app bundles a command-line tool. Choose [MCP presets or individual tools](docs/MCP.md) in **Settings → Data & tools**. Copy a Planner, Research or Monitor configuration for a client such as Gemini CLI, or inspect the workspace in Terminal.
+The app bundles a command-line tool. Choose [MCP presets or individual tools](docs/MCP.md) in **Settings → Data & tools**. Copy a Planner, Research, Monitor or Memory configuration for a client such as Gemini CLI, or inspect the workspace in Terminal.
 
 ```sh
 DM="/Applications/Daymark.app/Contents/MacOS/daymarkctl"

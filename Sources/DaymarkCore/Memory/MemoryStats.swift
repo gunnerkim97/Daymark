@@ -117,11 +117,12 @@ extension MemoryService {
         }
     }
 
-    public func sources(search: String = "", limit: Int = 50, offset: Int = 0) throws -> [MemorySourceSummary] {
+    public func sources(project: UUID? = nil, search: String = "", limit: Int = 50, offset: Int = 0) throws -> [MemorySourceSummary] {
         try requireDesktop()
         return try withIndex { store, _, _ in
             var sql = "SELECT kind,record,title,revision,occurrences FROM catalog WHERE occurrences>0"
             var params = [String]()
+            if let project { sql += " AND project=?"; params.append(project.uuidString) }
             if !search.isEmpty { sql += " AND instr(lower(title),lower(?))>0"; params.append(search) }
             var values = [MemorySourceSummary]()
             params += [String(min(500, max(1, limit))), String(max(0, offset))]

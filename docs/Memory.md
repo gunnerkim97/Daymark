@@ -1,0 +1,67 @@
+# Memory
+
+Find a decision by what it was about, see the exact words behind it and decide what an agent may carry into the next session. Memory starts off. A new workspace has no claims or sample history.
+
+## Try it without a model
+
+1. Open **Memory → Choose sources**. Leave **Memory entries** selected. Choose **Embeddings → Off** to try text and relationship search alone. Select **Enable memory**.
+2. Choose **Add memory**. Enter `Harbor portraits` for the subject, `has owner` for the relationship and `Mina` for the value. Add a short explanation. Select **Save memory**.
+3. Create another entry for the same subject and relationship with a different owner. The **Conflicting accounts** count should increase. Open the comparison, read both explanations and choose which account to keep. The earlier value remains visible under **Timeline → Past or rejected**.
+4. Search for `Harbor portraits`. Open a result to see its source, method, review state and validity. Choose **Why this result?** to inspect the ranking. Selecting **Exact context** shows the text assembled for a briefing.
+5. Add the Memory widget in the Dashboard editor. Its smaller Glance opens conflicts first, then pending reviews, then sources. The other sizes offer separate count targets and recent relationships.
+
+You can delete the two practice entries under **Sources**. **Forget** hides a relationship from the index even after a rebuild. It preserves the source. **Delete entry** removes an authored memory record. **Delete copy** removes a file snapshot saved in Daymark. It leaves the original on disk.
+
+## Choose what is visible
+
+Open the menu next to **Add memory**, then choose **Memory settings**. Changes to indexing permissions clear cached vectors and retrieval history. Disabling the Memory module in Settings hides its pages and widgets, blocks memory tools and stops its background worker. Authored records and source choices remain in the workspace.
+
+| Source | Scope |
+| --- | --- |
+| Tasks, projects, Library, research, schedules, Focus, reviews and playbooks | Enable each type separately. Decisions and meetings have separate switches from ordinary Library notes. Turn off the related module to keep it out of memory. |
+| Diary | First enable selected diary entries. Under **Sources → Private choices**, approve a specific saved day. Drafts stay out. A later edit needs approval again. |
+| Agent runs | Choose individual completed, cancelled or failed runs under **Private choices**. Their status, output, summaries and allowed task links can enter memory. An agent's statement stays attributed to the agent. |
+| Documents and repositories | Enable **Imported files**, then select files or a directory under **Sources → Import files**. Review the previews and select the copies to keep. Replacing a copy checks the file again before saving. |
+| Memory entries | Add first-person statements, corrections and proposed claims. An agent cannot promote its own proposals to confirmed facts. |
+
+The project selector limits browsing, history, search and export. **Private choices** and **Excluded** manage workspace-wide permissions. Use **Sources → Indexed** to exclude a record. Names are suppressed in the exclusions list. Removing an exclusion does not restore a private approval.
+
+File inspection accepts selected UTF-8 text and source-code formats. A preview covers at most 120 eligible files or 6 MB, with a 2 MB individual limit. File-name filters, likely-secret checks and symlink rejection are safeguards. They cannot detect every private value. Review the files before importing. Daymark stores copies, so the source directory need not stay mounted.
+
+## Understand a result
+
+A relationship has a subject, a directed predicate and an object. Its evidence includes a record ID, source-version digest, location, date, method and quoted passage. The relationship revision covers the supporting observations. Several records can support one relationship. A shared keyword or an embedding neighbor does not establish an asserted link.
+
+| Display | Interpretation |
+| --- | --- |
+| Confirmed | A deterministic structured field or an explicit confirmation. Check the method for the difference. |
+| Source says | A source or personal entry states this. The label does not verify it independently. |
+| Inference, Proposed, Possible link | An interpretation that may need review. A model or worker can be wrong. |
+| Rejected | The reviewed version was rejected. It is visible in history, outside current results. |
+| Replaced | A later claim supersedes this one. Follow its replacement while the new source is authorized. |
+
+**Review** opens pending claims. **Correct** creates a new dated personal statement. **Names** lets you merge a same-kind name within the project or separate a name for one source. Undo those changes under **Entity rules**. A correction changes how a claim is used without editing the source passage.
+
+Use [Atlas](MemoryAtlas.md) for a neighborhood of connections, semantic neighbors or change over time. The existing **Map** and **Library** views can still navigate record links without enabling Memory. A search can rank results using words and connections while vectors are unavailable. The fallback label explains when semantic search was skipped.
+
+## Control the cost
+
+Choose a [local or compatible embedding model](Embeddings.md) in the **Embeddings** tab. Apple assets must be installed. For cross-language searches use one multilingual model for both languages. Daymark does not bundle the optional model weights. A server can receive passages and queries. Review the destination and exact text before sending. Automatic server indexing requires an explicitly approved loopback service with no saved credential. A server running on this Mac may still store or forward its input.
+
+The 500, 2,000 and 8,000 token modes limit the assembled context using a UTF-8 byte estimate. Provider tokenizers differ. The estimate excludes client instructions, prompts, tool schemas, JSON response fields outside the context and generated replies. **Agent history** compares selected context with the title and distinct excerpt locations of every indexed source in the same scope for each retrieval. It reports the difference as estimated savings, floored at zero. This comparison is useful for spotting excessive context. Consult actual provider usage for billing.
+
+History retains up to 1,000 retrieval receipts. Each stores selection IDs, versions, scores, budget, measured retrieval time and optional session information. Replay checks the current source. Changed or unavailable passages are omitted. History cannot reconstruct a revoked text. Previous exports or messages already sent to a provider are separate copies.
+
+## Give a worker limited access
+
+**Agents & tools** controls automatic briefings, handoff suggestions and the separate CLI/MCP permission. Use a saved project restriction for workers with a single assignment. A UI filter alone is not a permission. Approve the intended destination before use. Keep sensitive personal writing outside the shared scope.
+
+See [Memory tools](MemoryTools.md) for read-only setup and the two optional proposal commands. Any client with access to evidence can copy it. A general Daymark server can have additional tools that read original task or note records. Select the Memory preset and inspect the exact client configuration.
+
+## Keep a copy or recover
+
+**Export relationships** writes JSON Lines for the selected scope, including inactive and unverified claims and up to 12 independent supporting sources per relationship. This is readable text. The export is checked again before saving. **Rebuild index** rederives the index from the current authorized data, discarding cached vectors and retrieval history.
+
+Use [Backup](Backups.md) for a restorable database. A backup can include private records, imported text, approval settings, saved corrections and quoted evidence attached to authored proposals. Protect it accordingly. Do not put the live database, the adjacent `.memory` directory or private exports in a source repository. The derived files contain readable text and embeddings and are disposable. Removing the app alone does not remove its workspace. Clearing an index cannot erase data from earlier backup snapshots.
+
+For engineering details, see [the Rust engine](MemoryEngine.md), [evaluation results](MemoryEvaluation.md) and [architecture decisions](research/memory-architecture.md).

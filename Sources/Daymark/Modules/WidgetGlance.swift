@@ -19,6 +19,7 @@ struct WidgetGlance: View {
     @ViewBuilder private var moduleBody: some View {
         switch item.module {
         case .tasks: TodayGlance()
+        case .memory: MemoryWidget(glance: true)
         case .diary:
             let day = model.now
             let key = DiaryDay.key(day)

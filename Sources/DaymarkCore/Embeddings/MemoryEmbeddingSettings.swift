@@ -19,7 +19,7 @@ public enum MemoryEmbeddingUse: Sendable { case query, passage }
 public enum MemoryEmbeddingTemplate: String, CaseIterable, Codable, Sendable {
     case plain, e5, qwen3
 
-    func prepare(_ text: String, for use: MemoryEmbeddingUse) -> String {
+    public func prepare(_ text: String, for use: MemoryEmbeddingUse) -> String {
         switch self {
         case .plain: return text
         case .e5: return (use == .query ? "query: " : "passage: ") + text

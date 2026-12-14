@@ -127,6 +127,7 @@ enum RenderFixtures {
     }
 
     static func pane(_ name: String, model: Workspace, width: CGFloat, height: CGFloat) -> (AnyView, NSSize)? {
+        if name.hasPrefix("memory"), let pane = MemoryFixture.pane(name, model: model, width: width, height: height) { return pane }
         let pageSize = NSSize(width: width, height: height)
         let seed = model.tasks.first { !$0.steps.isEmpty } ?? WorkItem(title: "Review the proof")
         let notes = model.items(Note.self)

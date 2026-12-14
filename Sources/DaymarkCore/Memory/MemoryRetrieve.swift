@@ -68,7 +68,8 @@ extension MemoryCatalog {
 }
 
 extension MemoryService {
-    public func retrieve(_ request: MemoryRequest, approveServerQuery: Bool = false) async throws -> MemoryBriefing {
+    public func retrieve(_ request: MemoryRequest, approveServerQuery: Bool = false,
+                         expectedPolicy: UUID? = nil) async throws -> MemoryBriefing {
         let start = ProcessInfo.processInfo.systemUptime
         guard request.query.utf8.count <= 4_096, request.seeds.count <= 64, (1...60).contains(request.limit),
               (0...4).contains(request.hops), !request.query.contains("\0"),
@@ -79,6 +80,9 @@ extension MemoryService {
         let (scope, scan, hasVectors) = try withIndex { store, scope, scan in
             _ = try scope.selected(request.project)
             return (scope, scan, try store.index.stats().vectors > 0)
+        }
+        if let expectedPolicy, scope.policy.revision != expectedPolicy {
+            throw DaymarkError("The destination or source permissions changed. Review them before searching again.")
         }
         let settings = scope.policy.embedding
         var vector: [Float]?

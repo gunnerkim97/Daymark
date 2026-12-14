@@ -230,6 +230,16 @@ struct ModulePreview: View {
                             bar(0.36, y + 0.02, 0.32, 0.07, 0.62)
                             bar(0.76, y, 0.12, 0.12, 0.32)
                         }
+                    case .memory:
+                        for i in 0..<3 {
+                            let x = 0.10 + CGFloat(i) * 0.28
+                            bar(x, 0.12, 0.23, 0.32, i == 0 ? 0.78 : 0.26)
+                        }
+                        for y: CGFloat in [0.57, 0.77] {
+                            dot(0.16, y + 0.04, min(w, h) * 0.05)
+                            bar(0.26, y, 0.40, 0.09, 0.68)
+                            bar(0.77, y, 0.11, 0.09, 0.42)
+                        }
                     case .diary:
                         bar(0.10, 0.15, 0.48, 0.09, 0.76)
                         for i in 0..<7 {

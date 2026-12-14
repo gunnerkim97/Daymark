@@ -5,7 +5,7 @@ A client planning the day often needs a calendar view and a task list. It can do
 ## Set up a client
 
 1. Open **Settings → Data & tools → Agent access → Choose MCP tools**. The sheet reads tool descriptions from the copy of `daymarkctl` beside the app. It opens no workspace and makes no model request.
-2. Choose **Planner**, **Research**, **Monitor** or **All tools**. A new preset starts at **Read only**. Choose **All tools** with every read selected to reproduce the original configuration.
+2. Choose **Planner**, **Research**, **Monitor**, **Memory** or **All tools**. A new preset starts at **Read only**. Choose **All tools** with every read selected to reproduce the original configuration.
 3. Check the access level and each selected name. Filter by name, access or description. The count at the top covers the whole selection. Changing the filter keeps choices outside the visible results. **Clear matches** removes only the visible entries. If you deselect every editing tool, the generated arguments drop unnecessary write permissions.
 4. Choose **Preview JSON**. **Copy config** places that text on the clipboard. The app leaves your client settings unchanged.
 5. Merge the `daymark` entry into the client's `mcpServers` settings. Replace the previous Daymark entry. Check for other configured Daymark servers with broader grants. Restart the server, then inspect the tools your client discovered.
@@ -34,13 +34,14 @@ Installing a Daymark server lets Gemini CLI call the selected tools. Choosing [G
 | planner | Tasks, checklists, task notes, projects, dependencies, hours, deadlines and possible schedules. Apple Calendar events stay out. | Add, update, complete or reopen tasks. Change checklist steps and book reviewed schedules. |
 | research | Library notes, linked passages, questions, highlights and citations. A note can include meeting details or an agent reply. Links may identify tasks and projects. | Add or update notes. Add questions, attach sources, review, highlight and save answers. |
 | monitor | Team and worker status, individual updates, usage and connection history. Summaries can contain private text. Run metadata can contain task and note IDs. | Start tracking external workers and report their progress. The general agent cancellation tool stays out. |
+| memory | [Authorized memory tools](MemoryTools.md), including source quotes and session briefings. Desktop source approvals and any project restriction still apply. | The two memory proposal tools. A Memory-only server can also enable these with `--propose` and the separate permission in Memory settings. |
 | all | The full read catalog, including complete prompts and responses, proposal receipts and access to search across the workspace. | All ordinary MCP edits. CLI-only setup and automation controls remain outside MCP. |
 
-**Propose** adds draft submission for human review. Focused presets also gain draft preview at this level. **Write** includes those proposal tools and allows direct edits, bypassing proposal review. A proposal can cover projects, tasks and notes together in any preset. Only Daymark on the Mac can approve it. See [Proposals](Proposals.md) for that workflow.
+**Propose** adds draft submission for human review. Focused presets also gain draft preview at this level. **Write** includes those proposal tools and allows direct edits, bypassing proposal review. A regular proposal can cover projects, tasks and notes together. A Memory-only preset exposes its own handoff and claim suggestions instead. With the all-tools preset, `--propose` keeps the regular proposal tools alone. Memory suggestions in the all-tools catalog require `--write`. Only Daymark on the Mac can approve it. See [Proposals](Proposals.md) for that workflow.
 
 The desktop builder omits model calls. On the command line, only `--write` together with `--allow-models` can add them. Monitor adds saved destination metadata, worker summary preview and reviewed summary execution at this level. A preview may include prompt and answer excerpts. Planner and Research never add model calls. The full catalog also permits direct agent runs and model comparisons. Calls can send data outside the Mac and incur costs.
 
-A preset limits **commands**. Any matching record in the workspace may appear. Hiding a module does not revoke tool access. These grants apply to this server process alone. A client with local shell or database access could use other paths. Connect only clients you trust. Even a read-only client may pass results to its own model.
+A preset limits **commands**. Any matching record in the workspace may appear. Most module switches affect the desktop only. Memory checks its own module and source switches on each call, in addition to the preset. An unrelated task or note tool still has its own access rules. These grants apply to this server process alone. A client with local shell or database access could use other paths. Connect only clients you trust. Even a read-only client may pass results to its own model.
 
 ## Inspect the exact catalog
 

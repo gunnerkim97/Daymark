@@ -28,7 +28,7 @@ struct Shell: View {
             case .settings: 960
             case .focus: 1060
             case .review: 1380
-            case .workspaceMap, .forecast: 1370
+            case .workspaceMap, .forecast, .memory: 1370
             case .habits, .goals: 1170
             case .show, .people, .desks, .transforms: 1200
             case .canvas, .proofs, .tables, .listening: 1540
@@ -158,8 +158,7 @@ struct Sidebar: View {
                     HStack(spacing: 9) {
                         DaymarkSymbol(size: compact ? 24 : 28)
                         Text("Daymark").font(.system(size: compact ? 16 : 18, weight: .semibold)).tracking(-0.45)
-                            .lineLimit(1).minimumScaleFactor(0.9)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Spacer(minLength: 0)
                         Image(systemName: "square.grid.3x3").font(.system(size: 13)).foregroundStyle(.mutedInk)
                             .frame(width: 16).padding(.trailing, 10)
                     }.contentShape(Rectangle())

@@ -27,7 +27,7 @@ public enum MemoryProvider: String, Codable, CaseIterable, Sendable, Identifiabl
         }
     }
 
-    var requiredModule: String {
+    public var requiredModule: String {
         switch self {
         case .meetings, .decisions: "library"
         case .reflections: "review"

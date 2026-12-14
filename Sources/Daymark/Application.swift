@@ -383,6 +383,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_LISTENING_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).listeningChecks()
             }
+            if env["DAYMARK_MEMORY_CHECKS"] == "1" {
+                try await InteractionChecks(window: window, model: model).memoryChecks()
+            }
             if env["DAYMARK_SIZE_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).widgetStyleChecks()
                 print("Widget checks passed.")
@@ -482,6 +485,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             }
             if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("pack") }) {
                 try PackFixtures.install(model, long: env["DAYMARK_LONG"] == "1")
+            }
+            if env["DAYMARK_MEMORY_FIXTURE"] == "1" {
+                try await MemoryFixture.install(model, long: env["DAYMARK_LONG"] == "1")
             }
             if env["DAYMARK_STYLES"] == "1" { try RenderFixtures.widgetStyles(model) }
             if let sizes = env["DAYMARK_SIZES"] { try RenderFixtures.widgetSizes(sizes, model: model) }
