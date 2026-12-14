@@ -151,6 +151,11 @@ private struct TableAnalysis: View {
                 .disabled(value?.total == nil || pending).buttonStyle(.borderedProminent)
             Menu {
                 Button("Import table…", systemImage: "plus", action: create)
+                if model.enabled(.transforms) {
+                    Button("Transform all rows…", systemImage: ModuleID.transforms.symbol) {
+                        model.go(.transforms, section: .transformTable(book.id, version.id))
+                    }.disabled(source?.id != version.id || pending)
+                }
                 Button("Add version…", systemImage: "square.on.square") { addVersion = true }
                     .disabled(value == nil)
                 Divider()

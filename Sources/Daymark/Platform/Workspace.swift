@@ -86,6 +86,7 @@ enum Modal: Identifiable {
 }
 enum PageSection: Equatable {
     case citation(UUID)
+    case transformPaste, transformSample, transformTable(UUID, UUID)
     case tableFinding(UUID, String?)
     case proofIssue(UUID)
     case listeningClip(UUID, visit: UUID? = nil), listeningOpen(UUID)
@@ -132,6 +133,8 @@ final class Workspace: ObservableObject {
         didSet {
             if !enabled(.drafts), privateDraft.active { privateDraft.clear() }
             if !enabled(.agents), oldValue.disabled != prefs.disabled { privateDraft.agentsOff() }
+            if prefs.disabled.contains(.transforms) && !oldValue.disabled.contains(.transforms) { transformSession.clear() }
+            if prefs.disabled.contains(.tables) && !oldValue.disabled.contains(.tables) { transformSession.hideTables() }
             guard !reading, oldValue != prefs else { return }
             do {
                 try db.save(prefs)
@@ -163,6 +166,7 @@ final class Workspace: ObservableObject {
     private var sortedProjects: (version: UUID, values: [Project])?
     var questionCache: (posts: UUID, runs: UUID, value: QuestionIndex)?
     var menuAgentCache: (runs: UUID, summaries: UUID, value: AgentMenuReport)?
+    let transformSession = TransformSession()
     let mapCache = WorkspaceMapCache()
     let rehearsalCache = RehearsalCache()
     let privateDraft = PrivateDraftSession()

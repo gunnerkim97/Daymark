@@ -86,6 +86,19 @@ struct CommandPalette: View {
                 })
             }
         }
+        if model.enabled(.transforms), scope == nil, !request.text.isEmpty {
+            if matches("Edit by example paste columns") {
+                results.append(Entry(id: "newTransform", label: "Edit by example", detail: "Paste rows", symbol: ModuleID.transforms.symbol) {
+                    model.go(.transforms, section: .transformPaste)
+                })
+            }
+            for rule in model.items(TransformRule.self).lazy.filter({ matches($0.name) }).prefix(5) {
+                results.append(Entry(id: "transform-" + rule.id.uuidString, label: rule.name, detail: "Use rule",
+                                     symbol: ModuleID.transforms.symbol, tag: "Transforms", hue: .iris) {
+                    model.go(.transforms, id: rule.id)
+                })
+            }
+        }
         if model.enabled(.tables), scope == nil, !request.text.isEmpty {
             for book in model.items(TableWorkbook.self).lazy.filter({ matches($0.title) || $0.findings.contains { matches($0.title) } }).prefix(5) {
                 let result = book.findings.first { matches($0.title) }

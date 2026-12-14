@@ -44,7 +44,7 @@ extension InteractionChecks {
         try expect(!source.isEditable && source.isSelectable, "Marking preserves the original")
         source.setSelectedRange(yun)
         try await Task.sleep(for: .milliseconds(250))
-        try await key(privatePage, "m", code: 46, flags: [.shift, .command])
+        try await key(privatePage, "m", code: 46, flags: [.control, .command])
         try expect(draft.document?.ranges == [yun], "Keyboard protection uses the selected characters")
         try await key(privatePage, "\r", code: 36, flags: [.command])
         try expect(draft.stage == .preview && draft.exchange?.message.contains("Yun") == false,

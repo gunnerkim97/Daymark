@@ -459,12 +459,18 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("listening") }) {
                 try ListeningFixture.install(model, long: env["DAYMARK_LONG"] == "1")
             }
+            if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("transform") }) {
+                try TransformFixture.install(model, long: env["DAYMARK_LONG"] == "1")
+            }
             if env["DAYMARK_STYLES"] == "1" { try RenderFixtures.widgetStyles(model) }
             #endif
             for name in pageNames {
                 #if DEBUG
                 if name.hasPrefix("draft"), env["DAYMARK_EMPTY"] != "1" {
                     try PrivateDraftFixture.install(name, model: model, long: env["DAYMARK_LONG"] == "1")
+                }
+                if name.hasPrefix("transform"), env["DAYMARK_EMPTY"] != "1" {
+                    try await TransformFixture.prepare(name, model: model, long: env["DAYMARK_LONG"] == "1")
                 }
                 if let (pane, size) = RenderFixtures.pane(name, model: model, width: width, height: height) {
                     let data = try await RenderFixtures.capture(pane, model: model, size: size)
@@ -474,6 +480,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 #endif
                 let key: String = switch name {
                 case "listeningClip": "listening"
+                case "transformIntro", "transformInput", "transformResults", "transformWarning", "transformColumns", "transformIdentical": "transforms"
                 case "taskBoard", "taskMap", "saved": "tasks"
                 case "decisions": "library"
                 case "answer", "workerStatus": "agents"

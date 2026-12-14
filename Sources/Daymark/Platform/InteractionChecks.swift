@@ -65,6 +65,7 @@ struct InteractionChecks {
         try await peopleChecks()
         try await rehearsalChecks()
         try await privateDraftChecks()
+        try await transformChecks()
         try await handoffChecks()
         try await citationChecks()
         try await meetingPrepChecks()
@@ -235,6 +236,7 @@ struct InteractionChecks {
             ("Questions sidebar",65,linkY(.questions),{ model.page == .questions }),
             ("Desks sidebar",65,linkY(.desks),{ model.page == .desks }),
             ("Listening sidebar",65,linkY(.listening),{ model.page == .listening }),
+            ("Transforms sidebar",65,linkY(.transforms),{ model.page == .transforms }),
             ("Proofs sidebar",65,linkY(.proofs),{ model.page == .proofs }),
             ("Run of show sidebar",65,linkY(.show),{ model.page == .show }),
             ("People sidebar",65,linkY(.people),{ model.page == .people }),

@@ -119,6 +119,25 @@ public struct BatchCapture: Sendable {
         return BatchPlan(source, index: index, now: now)
     }
 
+    /// A table already has stable record numbers. Preserve them and treat each
+    /// title literally, including leading checkboxes, dates and project markers.
+    public func previewTitles(_ values: [Int: String], projectID: UUID? = nil, now: Date = Date()) throws -> BatchPlan {
+        guard (1...200).contains(values.count), values.keys.allSatisfy({ $0 > 0 }) else {
+            throw DaymarkError("Choose up to 200 numbered records.")
+        }
+        let source = try values.sorted { $0.key < $1.key }.map { line, raw -> BatchSource in
+            let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            try BatchSource.validate(value, line: line)
+            return BatchSource(line: line, title: value, checked: false, shortcuts: false, projectID: projectID)
+        }
+        try BatchSource.validate(source)
+        let index = try BatchIndex(database)
+        if let projectID, index.projects[projectID] == nil {
+            throw DaymarkError("Choose an active project or leave the results unassigned.")
+        }
+        return BatchPlan(source, index: index, now: now)
+    }
+
     public func refresh(_ plan: BatchPlan, now: Date = Date()) throws -> BatchPlan {
         try BatchPlan(plan.source, index: BatchIndex(database), now: now)
     }

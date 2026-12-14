@@ -209,4 +209,6 @@ See [Canvas commands](Canvas.md#cli-and-mcp) to read live boards, place cards, d
 
 [Desks](Desks.md#tools-and-storage) exposes names and counts through `desk list` and `desk show` for desks you have chosen to share.
 
+[Transforms](Transforms.md#cli-and-mcp) infers a column rule from a supplied example with `transform infer`. Use `transform list` and `transform preview` to apply saved rules with tool access.
+
 [Table Lab](TableLab.md#share-a-finding) exposes only explicitly shared snapshots through `table list` and `table show`.

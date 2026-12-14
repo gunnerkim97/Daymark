@@ -17,6 +17,7 @@ extension ArchiveSection {
         case .habits: return .habits
         case .listening: return .listening
         case .canvases: return .canvas
+        case .transforms: return .transforms
         case .rehearsal: return .rehearsal
         case .shows: return .show
         case .people: return .people
@@ -87,7 +88,7 @@ struct ArchiveExportReview: View {
         self.export = export
         self.disabled = disabled
         self.save = save
-        let defaults = ArchiveSection.allCases.filter { $0 != .people && $0 != .rehearsal && $0 != .listening && !disabled.contains($0.module) && export.counts[$0, default: 0] > 0 }
+        let defaults = ArchiveSection.allCases.filter { $0 != .people && $0 != .transforms && $0 != .rehearsal && $0 != .listening && !disabled.contains($0.module) && export.counts[$0, default: 0] > 0 }
         _selected = State(initialValue: Set(defaults))
     }
 
@@ -157,7 +158,9 @@ struct ArchiveExportReview: View {
                     .frame(width: 18).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(section.rawValue).fontWeight(.medium)
-                    if section == .rehearsal {
+                    if section == .transforms {
+                        Text(hidden ? "Off, includes headings" : "Includes column names").font(.caption).foregroundStyle(.mutedInk)
+                    } else if section == .rehearsal {
                         Text(hidden ? "Off, includes quotes" : "Includes quotes and ratings").font(.caption).foregroundStyle(.mutedInk)
                     }
                     if section == .shows {

@@ -53,6 +53,8 @@ Click the Daymark symbol or press **⇧⌘U** to [browse modules](docs/Mac.md#fi
 
 Build source-backed study cards in [Rehearsal](docs/Rehearsal.md). Practice with answers hidden and revisit the exact passage if the source changes.
 
+Use [Transforms](docs/Transforms.md) to turn a pasted table into labels. Show one example, choose between matching rules and turn the results into tasks or a reusable column.
+
 In [Table Lab](docs/TableLab.md), plot a CSV, select the rows behind a bar, compare revisions and pin a finding to the dashboard. Share individual summaries with tools when useful.
 
 Use [Listening](docs/Listening.md) to revisit a recording by time or caption. Loop a passage, attach a task or save a quote in Research with a link back to its exact interval.

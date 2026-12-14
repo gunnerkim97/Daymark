@@ -246,6 +246,9 @@ enum RenderFixtures {
         case "deskWidget", "deskWide", "deskMini", "deskReview", "deskEditor":
             return DeskFixture.pane(name, model: model)
         case "draftMini", "draftCard", "draftWide": return PrivateDraftFixture.pane(name)
+        case "transformTasks", "transformCard", "transformWide", "transformMini", "transformBuilder", "transformCorrection",
+             "transformJSON", "transformUse", "transformReview", "transformMap", "transformPaste", "transformName", "transformShare":
+            return TransformFixture.pane(name, model: model)
         case "habitCard": return (AnyView(WidgetCard(module: BoardItem(.habits))), NSSize(width: 292, height: 270))
         case "habitNew": return (AnyView(HabitEditor()), .zero)
         case "habitEdit": return (AnyView(HabitEditor(original: model.items(Habit.self).first(where: { $0.symbol == .book }))), .zero)

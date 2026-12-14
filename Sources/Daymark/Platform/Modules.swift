@@ -2,13 +2,13 @@ import SwiftUI
 import DaymarkCore
 
 enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
-    case dashboard, tasks, planner, focus, review, library, research, agents, routines, projects, briefing, workspaceMap, forecast, habits, goals, canvas, people, proposals, proofs, tables, rehearsal, desks, show, questions, drafts, listening, settings
+    case dashboard, tasks, planner, focus, review, library, research, agents, routines, projects, briefing, workspaceMap, forecast, habits, goals, canvas, people, proposals, proofs, tables, rehearsal, desks, show, questions, drafts, listening, transforms, settings
     var id: String { rawValue }
     static var features: [ModuleID] { allCases.filter(\.optional) }
     var optional: Bool { self != .dashboard && self != .settings }
     var workspaceSection: Bool {
         switch self {
-        case .library, .research, .agents, .routines, .projects, .workspaceMap, .canvas, .people, .proposals, .proofs, .tables, .rehearsal, .desks, .show, .questions, .drafts, .listening: return true
+        case .library, .research, .agents, .routines, .projects, .workspaceMap, .canvas, .people, .proposals, .proofs, .tables, .rehearsal, .desks, .show, .questions, .drafts, .listening, .transforms: return true
         default: return false
         }
     }
@@ -40,6 +40,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .questions: return ("Questions", "bubble.left.and.exclamationmark.bubble.right", .tide, "Answer selected local workers together and see which ones collected the reply.")
         case .drafts: return ("Private drafts", "lock.doc", .tide, "Protect details before a rewrite. Review the new wording and restore the details on this Mac.")
         case .listening: return ("Listening", "waveform", .tide, "Mark moments in local audio, follow WebVTT captions and turn quotes into research sources.")
+        case .transforms: return ("Transforms", "wand.and.rays", .iris, "Edit by example. Turn pasted columns into labels, resolve ambiguous matches and reuse a rule.")
         case .settings: return ("Settings", "gearshape", .mutedInk, "Make Daymark your own.")
         }
     }
@@ -54,6 +55,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .planner: return "Schedule"
         case .review: return "Last 7 days"
         case .library: return "Recent notes"
+        case .transforms: return "Edit by example"
         case .workspaceMap: return "Workspace map"
         default: return title
         }
@@ -86,6 +88,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .questions: QuestionsPage()
         case .drafts: PrivateDraftPage()
         case .listening: ListeningPage()
+        case .transforms: TransformPage()
         case .settings: SettingsPage()
         }
     }
@@ -109,6 +112,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .people: PeopleWidget()
         case .listening: ListeningWidget()
         case .proofs: ProofsWidget()
+        case .transforms: TransformWidget()
         case .tables: TablesWidget()
         case .rehearsal: RehearsalWidget()
         case .desks: DeskWidget()

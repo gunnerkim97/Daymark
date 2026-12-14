@@ -20,6 +20,8 @@ Daymark processes these files locally. Exports and backups are readable without 
 
 Workspace JSON preserves checklist steps, dependency links, custom repeats, milestones, meeting notes, decision history, source references, research highlights, task filters, template offsets, planned breaks and working-hours exceptions. A briefing includes its date, intention and ordered task IDs. Goals include manual readings, outlooks and private check-in notes. Also transfer the projects and habits you use as measures. Habits include targets by date, skips and manual check-ins. Add tasks and finished focus sessions to reproduce automatic totals. [Task bookmarks](Handoff.md) include the next action, the chosen step and references to notes or questions. An unresolved task remains marked missing until it is restored. Reviewed alerts and links to agent runs stay local. A day with only reviewed alerts has no authored briefing to export. Dashboard arrangements, connection profiles, model usage, hooks, running timers and automation jobs stay out of the portable file.
 
+Select **Transform rules** to include saved [Transforms](Transforms.md) patterns and column names. This category starts unchecked. Newly imported rules are private, including those recovered from SQLite. Temporary inputs and one-time edits stay out of the workspace.
+
 The export picker leaves [Rehearsal](Rehearsal.md) unchecked. Including it copies questions, answers, saved passages, proposals and ratings. Include Notes to keep the live sources.
 
 [Run of show](RunOfShow.md) includes running orders, drafts and previous performances with their speakers and cue notes. The active clock stays out of portable exports and selective recovery.

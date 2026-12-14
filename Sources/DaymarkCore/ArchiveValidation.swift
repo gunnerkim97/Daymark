@@ -66,6 +66,7 @@ extension ArchiveContent {
                 throw issue("goal", index)
             }
         }
+        for row in transforms { try row.validate() }
         for row in rehearsal { try row.validate() }
         for row in shows { try row.validate() }
         for row in people { try row.validate() }

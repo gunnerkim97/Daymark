@@ -32,12 +32,13 @@ A **Summary** tag appears only for a current, completed model summary. Otherwise
 
 ## Capture a selection
 
-The packaged Daymark app advertises two [macOS Services](https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/SysServices/Articles/providing.html). Use the installed copy in Applications. Select plain text in a Mac app and look under **Services** in its application or contextual menu. If needed, use **System Settings → Keyboard → Keyboard Shortcuts → Services** to enable the entries or give them shortcuts.
+The packaged Daymark app advertises three [macOS Services](https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/SysServices/Articles/providing.html). Use the installed copy in Applications. Select plain text in a Mac app and look under **Services** in its application or contextual menu. If needed, use **System Settings → Keyboard → Keyboard Shortcuts → Services** to enable the entries or give them shortcuts.
 
 - **Add Tasks in Daymark** opens Quick Capture for one line. Longer selections or multiple lines open a list for review. A project already open in Daymark can supply the default project.
 - **Save Selection in Daymark Library** opens a draft. A web address by itself becomes the source. No website is fetched.
+- **Edit by Example in Daymark** previews a table of up to 3 MB with its headings in [Transforms](Transforms.md). The original selection stays unchanged.
 
-You choose whether to save. The service receives the selected text on its own pasteboard. Input is limited to 512 KB. Existing sheets take precedence over a second incoming request. The development bundle omits service and URL registration.
+You choose whether to save. The service receives the selected text on its own pasteboard. Task and Library selections are limited to 512 KB. Existing sheets take precedence over a second incoming request. The development bundle omits service and URL registration.
 
 ## Link to work
 

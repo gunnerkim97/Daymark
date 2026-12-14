@@ -5,7 +5,7 @@ import SQLite3
 /// Full backups contain more than the import allowlist. The receipt uses a
 /// fixed vocabulary. Neither a custom record kind nor a filename can leak into it.
 public enum BackupCategory: String, CaseIterable, Codable, Sendable {
-    case tasks, projects, notes, research, reflections, focus, briefings, bookmarks, habits, people, goals, canvases, rehearsal, hours
+    case tasks, projects, notes, research, reflections, focus, briefings, bookmarks, habits, people, goals, canvases, transforms, rehearsal, hours
     case desks, tables, proofs, views, templates, playbooks, connections, runs, proposals, routines, usage, preferences, layouts, other
     case shows, liveShow, workerQuestions
     case listening, listeningFiles
@@ -25,6 +25,7 @@ public enum BackupCategory: String, CaseIterable, Codable, Sendable {
         case .listeningFiles: return nil
         case .canvases: return .canvases
         case .goals: return .goals
+        case .transforms: return .transforms
         case .rehearsal: return .rehearsal
         case .shows: return .shows
         case .liveShow, .workerQuestions: return nil
@@ -53,6 +54,7 @@ public enum BackupCategory: String, CaseIterable, Codable, Sendable {
         case ListeningMedia.kind, ListeningCaptions.kind: self = .listeningFiles
         case CanvasBoard.kind: self = .canvases
         case OutcomeGoal.kind: self = .goals
+        case TransformRule.kind: self = .transforms
         case RehearsalCard.kind: self = .rehearsal
         case WorkerQuestion.kind, WorkerChoice.kind: self = .workerQuestions
         case ShowOrder.kind: self = .shows

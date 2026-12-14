@@ -1,0 +1,13 @@
+# Why Transforms asks a question
+
+[Excel’s Flash Fill walkthrough](https://support.microsoft.com/en-gb/excel/using-flash-fill-in-excel) shows why a single demonstration is appealing. People can combine values without learning a formula. For Daymark, the first output is a proposed column. The user sees every contributing field before copying it.
+
+The [Microsoft Research paper on disambiguating examples](https://www.microsoft.com/en-us/research/publication/user-interaction-models-disambiguation-programming-example/) examines asking about the person’s own input to resolve conflicting interpretations. With two identical codes on the first ticket, there is no evidence that one is more likely to be correct. Daymark picks a record that distinguishes the candidates. A person can also skip the question and choose the exact fields, which matters when the columns agree throughout.
+
+## Design decisions
+
+- Compile a small grammar of column selectors and punctuation. Examples stop at 320 characters. The search stops with an explanation when it would exceed 64 valid patterns or 100,000 comparisons. There is no truncated list of guesses presented as exhaustive.
+- For each usable row, group rules by the value they produce. Pick the row minimizing the sum of the squared group sizes. With equal weighting, this minimizes the expected number of remaining rules. Break ties by source order. Skip rows with missing values or values too long for a question, then offer explicit pattern selection if necessary.
+- Build the complete column in memory and tell the user which records need attention. Preserve record order and leading zeros. One-off edits follow the record number during the session. Saving a pattern never captures source examples, selected records, exceptions or output values.
+- [Apple’s guide to providing a Service](https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/SysServices/Articles/providing.html) describes the application property list and the handoff to the registered provider. The Daymark service receives selected plain text on a dedicated pasteboard. It opens a preview with no synchronous replacement of the source selection. The user chooses when to copy the result.
+- [OWASP’s spreadsheet export guidance](https://community.owasp.org/attacks/CSV_Injection) explains why escaping alone cannot ensure consistent results across spreadsheet applications. Daymark flags formula-like prefixes, including full-width variants, as well as control characters and embedded line breaks. It blocks column copy and CSV until the flagged values are addressed. JSON retains the original result strings and review information. The destination application still controls how it interprets an import.

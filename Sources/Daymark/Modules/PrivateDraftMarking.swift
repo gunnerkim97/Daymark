@@ -72,8 +72,8 @@ struct DraftMarking: View {
             Divider()
             HStack(spacing: 8) {
                 Button("Protect selection", systemImage: "lock") { mark(selection) }
-                    .keyboardShortcut("m", modifiers: [.command, .shift]).disabled(matches.isEmpty)
-                    .help("Protect the current selection  ⇧⌘M")
+                    .keyboardShortcut("m", modifiers: [.command, .control]).disabled(matches.isEmpty)
+                    .help("Protect the current selection  ⌃⌘M")
                 if matches.count > 1 {
                     Button("Protect all \(matches.count)") { mark(selection, all: true) }
                         .help("Protect every unmarked match, including matches within words")

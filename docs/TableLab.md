@@ -27,6 +27,8 @@ ID,Story,Score,Edition
 
 The dashboard displays a saved finding and up to four group values. Its title and bars reopen the saved question and version. The table menu also offers new imports. Use **⌘K** to find a table or finding by title.
 
+With [Transforms](Transforms.md) enabled, choose **Transform all rows…** in the table menu. Check the version and record count. The entire saved version opens for review, including rows outside the current filter. Changes to the new result column leave Table Lab untouched.
+
 ## Reading the numbers
 
 - Import a UTF-8 CSV, tab-separated file or semicolon-separated file. Use distinct short headings. The preview accepts up to 3 MB, 10,000 data records, 64 columns, 160,000 cells and 32 KB per cell. Formulas stay as text.

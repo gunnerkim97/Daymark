@@ -101,7 +101,9 @@ final class SelectionServices: NSObject {
             guard prepare?() == true, model.modal == nil else {
                 throw DaymarkError("Finish the open Daymark sheet before capturing a selection.")
             }
-            if userData == "note" {
+            if userData == "transform" {
+                try model.transformSelection(text)
+            } else if userData == "note" {
                 guard model.enabled(.library) else { throw DaymarkError("Enable Library in Daymark Settings first.") }
                 model.modal = .selectedNote(try DaymarkLink.note(from: text))
             } else {
