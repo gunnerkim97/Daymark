@@ -5,14 +5,14 @@ import DaymarkCore
 /// from an example into a person's workspace.
 enum FieldGuideTopic: String, CaseIterable, Identifiable {
     case capture, board, planning, briefing, forecast, habits, projects, focus, before, review
-    case library, meetings, research, map
-    case agents, playbooks, compare, routines, reading, dashboard, recovery
+    case library, meetings, research, map, diary, memory, writing, figures
+    case agents, playbooks, compare, trials, routines, reading, dashboard, recovery
 
     static let sections: [(name: String, topics: [FieldGuideTopic])] = [
         ("Plan", [.capture, .board, .planning, .briefing, .forecast, .habits, .projects]),
         ("Work", [.focus, .before, .review]),
-        ("Explore", [.library, .meetings, .research, .map]),
-        ("Delegate", [.agents, .playbooks, .compare]),
+        ("Explore", [.library, .meetings, .research, .map, .diary, .memory, .writing, .figures]),
+        ("Delegate", [.agents, .playbooks, .compare, .trials]),
         ("Collect", [.routines, .reading]),
         ("Workspace", [.dashboard, .recovery])
     ]
@@ -29,6 +29,11 @@ enum FieldGuideTopic: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var module: ModuleID {
         switch self {
+        case .diary: return .diary
+        case .memory: return .memory
+        case .writing: return .writing
+        case .figures: return .figures
+        case .trials: return .trials
         case .capture, .board: return .tasks
         case .planning: return .planner
         case .briefing: return .briefing
@@ -50,6 +55,7 @@ enum FieldGuideTopic: String, CaseIterable, Identifiable {
 
     var name: String {
         switch self {
+        case .figures: return "Figures"
         case .capture: return "Capture"
         case .board: return "Task board"
         case .meetings: return "Meetings"
@@ -75,6 +81,11 @@ enum FieldGuideTopic: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
+        case .diary: return "Start a diary entry"
+        case .memory: return "Decide what a worker may recall"
+        case .writing: return "Compare a change in a draft"
+        case .figures: return "Check a translated quantity"
+        case .trials: return "Compare answers without names"
         case .capture: return "Capture a task"
         case .board: return "Move work through the board"
         case .meetings: return "Prepare a meeting"
@@ -101,6 +112,26 @@ enum FieldGuideTopic: String, CaseIterable, Identifiable {
 
     var steps: [Step] {
         switch self {
+        case .diary: return [
+            Step("Pick a moment", "In Diary, open Writing suggestions. Switch between completed work, plans and earlier events to find a starting point."),
+            Step("Keep control of the text", "Use a local prompt or review the excerpts and model before asking for a suggestion. Edit the text you keep and press ⌘S.")
+        ]
+        case .memory: return [
+            Step("Choose Try Memory", "Trace an exhibition’s glass requirement through two sources. Exclude the care note to see why the answer disappears."),
+            Step("Review a suggestion", "Choose Later, Confirm or Reject. Check the next briefing. The exercise runs locally without enabling Memory for your own sources.")
+        ]
+        case .writing: return [
+            Step("Start a section", "Choose New manuscript. Write a paragraph and mark it ready. A change returns the section to draft."),
+            Step("Check the exact change", "Open a saved version to compare it with your current draft. Check what would change before restoring a version.")
+        ]
+        case .figures: return [
+            Step("Paste both passages", "In Bilingual figures, enter the original and the translation. Check how each quantity was read in its own sentence."),
+            Step("Verify the pairing", "Matching amounts can refer to different things. Separate a wrong pair or match the intended occurrences before marking a row checked.")
+        ]
+        case .trials: return [
+            Step("Set the checks first", "Create a trial with two approaches, a question and two answers. Mark any essential checks Required before you freeze it."),
+            Step("Grade before revealing", "A missed required check can outweigh more points. Score each case or abstain, then reveal the results to see which approach won.")
+        ]
         case .capture: return [
             Step("Start with ⌘N", "Type a title, a day and a time. Add a duration like 45m or a tag like #print."),
             Step("Check the preview", "Press Return to add the task or ⌘Return to edit details. Use ⇧⌘L to paste a whole list.")
@@ -192,6 +223,11 @@ enum FieldGuideTopic: String, CaseIterable, Identifiable {
     /// Include names people might search for even when the guide uses a shorter label.
     private var keywords: String {
         switch self {
+        case .diary: return "journal reflection past today planned writing suggestions private earlier"
+        case .memory: return "knowledge graph memory session briefing context agent triples proposal embeddings private 기억"
+        case .writing: return "manuscript words section writer edit proofreading diff versions"
+        case .figures: return "Korean English translation figures quantities units conversion copies 만 번역 숫자"
+        case .trials: return "evaluation model benchmarks prompts blind testing grader score quality cases"
         case .capture: return "quick add inbox project steps checklist triage paste priority repeat tags template duration"
         case .board: return "tasks kanban progress in progress hold stage move column lane done status drag"
         case .meetings: return "agenda preparation calendar notes actions decision question project follow-up"
@@ -207,7 +243,7 @@ enum FieldGuideTopic: String, CaseIterable, Identifiable {
         case .projects: return "deadline dates target due tasks timeline slipping"
         case .before: return "personal checks lesson exact tag folded sample rules"
         case .focus: return "timer work break sessions carry forward reflection history review"
-        case .library: return "memory wiki knowledge graph backlinks tags suggestions search references map paths"
+        case .library: return "wiki note backlinks tags suggestions search references map paths"
         case .research: return "reading sources web article notes PDF paper quotes evidence citation bibliography"
         case .agents:
             let providers = AgentProviderGroup.allCases.flatMap(\.providers)

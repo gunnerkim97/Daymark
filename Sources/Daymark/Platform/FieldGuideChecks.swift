@@ -37,6 +37,48 @@ extension InteractionChecks {
                               ("map", .map), ("workspace map", .map)] {
             try expect(FieldGuideTopic.matches(term).first == topic, "The guide finds \(term)")
         }
+        let samples: [(FieldGuideTopic, String)] = [
+            (.diary, "journal"), (.memory, "knowledge graph"), (.figures, "번역"),
+            (.trials, "blind trials"), (.writing, "manuscript")
+        ]
+        for (topic, term) in samples {
+            try expect(FieldGuideTopic.matches(term).first == topic, "Guide finds \(term)")
+            let example = try await panel(topic)
+            defer { example.orderOut(nil) }
+            if ProcessInfo.processInfo.environment["DAYMARK_GUIDE_CHECKS"] == "1",
+               let out = ProcessInfo.processInfo.environment["DAYMARK_PREVIEW"] {
+                func capture(_ suffix: String) async throws {
+                    try await Task.sleep(for: .milliseconds(430))
+                    guard example.alphaValue == 0, example.frame.maxX < 0, let host = example.contentView,
+                          let image = host.bitmapImageRepForCachingDisplay(in: host.bounds) else {
+                        throw DaymarkError("Missing offscreen example.")
+                    }
+                    host.layoutSubtreeIfNeeded()
+                    host.cacheDisplay(in: host.bounds, to: image)
+                    try image.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: out)
+                        .appendingPathComponent(topic.rawValue + suffix + ".png"))
+                }
+                try await capture("-initial")
+                let point: (CGFloat, CGFloat) = switch topic {
+                case .diary: (417, 365)
+                case .memory: (302, 330)
+                case .writing: (265, 365)
+                case .figures: (207, 303)
+                default: (206, 298)
+                }
+                try await click(example, x: point.0, y: point.1)
+                try await capture("-updated")
+                let folder = URL(fileURLWithPath: out)
+                let before = try Data(contentsOf: folder.appendingPathComponent(topic.rawValue + "-initial.png"))
+                let after = try Data(contentsOf: folder.appendingPathComponent(topic.rawValue + "-updated.png"))
+                try expect(before != after, "The \(topic.name) guide responds to the selected example")
+            }
+            try await open(example)
+            try expect(local.page == topic.module, "Guide opens \(topic.module.title) without copying the example")
+        }
+        try expect(try db.all(DiaryEntry.self).isEmpty && db.all(MemoryEntry.self).isEmpty &&
+                   db.all(Manuscript.self).isEmpty && db.all(FigureReview.self).isEmpty &&
+                   db.all(BlindTrial.self).isEmpty, "Guide leaves writing, diary, memory, comparisons and trials empty")
         let first = try await panel(.capture)
         defer { first.orderOut(nil) }
         try await click(first, x: 127, y: 27)
