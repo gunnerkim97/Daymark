@@ -52,6 +52,12 @@ struct MemorySourceView: View {
             }
         } actions: {
             if let source, let policy = model.memoryPolicy {
+                if key.kind == OutcomeGoal.kind, model.enabled(.goals) {
+                    Button("Open goal", systemImage: "target") {
+                        dismiss()
+                        model.go(.goals, id: key.id)
+                    }
+                }
                 if source.file != nil || source.entry != nil {
                     Button(source.file != nil ? "Delete copy…" : "Delete entry…", role: .destructive) { removing = true }
                 }

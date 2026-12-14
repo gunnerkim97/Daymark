@@ -134,9 +134,14 @@ struct MemoryContent: View {
                 if !Task.isCancelled { scoped = value }
             } catch { if !Task.isCancelled { failure = error.localizedDescription } }
         }
+        .onChange(of: desk.project) { desk.entity = nil }
         .onChange(of: model.revision) { _, _ in
             if !enabled { desk.open(.overview) }
-            if let id = desk.project, !model.enabled(.projects) || !model.projects.contains(where: { $0.id == id }) {
+            desk.entity = nil
+            if let id = desk.project, !model.enabled(.projects)
+                || model.memoryPolicy?.providers.contains(.projects) != true
+                || model.memoryPolicy?.exclusions.contains(.init(kind: Project.kind, id: id)) == true
+                || !model.projects.contains(where: { $0.id == id }) {
                 desk.project = nil
                 desk.open(.overview)
             }

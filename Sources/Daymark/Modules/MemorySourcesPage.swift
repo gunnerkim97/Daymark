@@ -11,6 +11,7 @@ extension MemorySourceKey {
         case Note.kind: "Note"
         case Project.kind: "Project"
         case WorkItem.kind: "Task"
+        case OutcomeGoal.kind: "Goal"
         case MemoryEntry.kind: "Entry"
         case DiaryEntry.kind: "Diary"
         case MemoryFile.kind: "File"

@@ -87,7 +87,13 @@ struct MemorySettingsForm: View {
             Text("Daymark follows future edits to the categories you select. Choose private entries individually in Sources. Disabled modules stay out of the index.")
                 .font(.callout).foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
             sourceGrid([.statements, .documents, .projects, .tasks, .library, .research,
-                        .decisions, .meetings, .focus, .reflections, .plans, .routines, .playbooks])
+                        .decisions, .meetings, .focus, .reflections, .plans, .routines, .playbooks, .goals])
+            if draft.providers.contains(.goals) {
+                Text("Goal plans include the reason and target values. Check-ins, habit goals and mixed project scopes stay out.")
+                    .font(.callout).foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
+            }
+            Text("Linked records need access to their task and project. A correction that uses an original name also needs access to its source.")
+                .font(.callout).foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
             Divider()
             Label("Individual approval required", systemImage: "lock").font(.headline)
             sourceGrid([.diary, .sessions])

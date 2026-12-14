@@ -68,7 +68,7 @@ public enum MemoryTrust: String, Codable, CaseIterable, Sendable {
 public struct MemoryEntity: Codable, Equatable, Hashable, Sendable, Identifiable {
     public enum Kind: String, CaseIterable, Codable, Sendable {
         case task, project, note, question, session, routine, event, document, person
-        case concept, process, topic, value, group, place, tool, choice
+        case concept, process, topic, value, group, place, tool, choice, goal
     }
     public let id: String
     public let kind: Kind

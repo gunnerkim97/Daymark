@@ -19,6 +19,7 @@ Open the menu next to **Add memory**, then choose **Memory settings**. Changes t
 | Source | Scope |
 | --- | --- |
 | Tasks, projects, Library, research, schedules, Focus, reviews and playbooks | Enable each type separately. Decisions and meetings have separate switches from ordinary Library notes. Turn off the related module to keep it out of memory. |
+| Goal plans | Index titles, reasons, dates, status and target values. Check-ins and actual measurements stay private. Habit goals and goals combining different project scopes are skipped. A project assignment requires access to that project. |
 | Diary | First enable selected diary entries. Under **Sources → Private choices**, approve a specific saved day. Drafts stay out. A later edit needs approval again. |
 | Agent runs | Choose individual completed, cancelled or failed runs under **Private choices**. Their status, output, summaries and allowed task links can enter memory. An agent's statement stays attributed to the agent. |
 | Documents and repositories | Enable **Imported files**, then select files or a directory under **Sources → Import files**. Review the previews and select the copies to keep. Replacing a copy checks the file again before saving. |
@@ -60,6 +61,8 @@ The 500, 2,000 and 8,000 token modes limit the assembled context using a UTF-8 b
 
 History retains up to 1,000 retrieval receipts. Each stores selection IDs, versions, scores, budget, measured retrieval time and optional session information. Replay checks the current source. Changed or unavailable passages are omitted. History cannot reconstruct a revoked text. Previous exports or messages already sent to a provider are separate copies.
 
+A separate **Briefing history** widget opens each retrieval and compares the selected context with all indexed excerpts. The display keeps claim text and the original query off this card. Add it separately from the claim widget or use a Tall or Large paired view.
+
 ## Give a worker limited access
 
 **Agents & tools** controls automatic briefings, handoff suggestions and the separate CLI/MCP permission. Use a saved project restriction for workers with a single assignment. A UI filter alone is not a permission. Approve the intended destination before use. Keep sensitive personal writing outside the shared scope.
@@ -73,3 +76,6 @@ See [Memory tools](MemoryTools.md) for read-only setup and the two optional prop
 Use [Backup](Backups.md) for a restorable database. A backup can include private records, imported text, approval settings, saved corrections and quoted evidence attached to authored proposals. Protect it accordingly. Do not put the live database, the adjacent `.memory` directory or private exports in a source repository. The derived files contain readable text and embeddings and are disposable. Removing the app alone does not remove its workspace. Clearing an index cannot erase data from earlier backup snapshots.
 
 For engineering details, see [the Rust engine](MemoryEngine.md), [evaluation results](MemoryEvaluation.md) and [architecture decisions](research/memory-architecture.md).
+
+
+See [the provider guide](MemoryProviders.md) to add a new source type. [Agent briefings](AgentMemory.md) explains how to authorize a project, examine a request and keep an outcome after a run.

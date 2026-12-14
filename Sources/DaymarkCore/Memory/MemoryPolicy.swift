@@ -4,7 +4,7 @@ import Foundation
 /// opted-in kinds are considered, even for callers that can read SQLite.
 public enum MemoryProvider: String, Codable, CaseIterable, Sendable, Identifiable {
     case projects, tasks, library, research, decisions, meetings, focus, reflections
-    case plans, routines, playbooks, sessions, diary, documents, statements
+    case plans, routines, playbooks, sessions, diary, documents, statements, goals
 
     public var id: String { rawValue }
     public var label: String {
@@ -24,6 +24,7 @@ public enum MemoryProvider: String, Codable, CaseIterable, Sendable, Identifiabl
         case .diary: "Selected diary entries"
         case .documents: "Imported files"
         case .statements: "Memory entries"
+        case .goals: "Goal plans"
         }
     }
 
@@ -54,6 +55,7 @@ public enum MemoryProvider: String, Codable, CaseIterable, Sendable, Identifiabl
         case .diary: ["diaryEntry"]
         case .documents: [MemoryFile.kind]
         case .statements: [MemoryEntry.kind]
+        case .goals: [OutcomeGoal.kind]
         }
     }
 }

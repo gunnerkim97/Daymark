@@ -72,6 +72,7 @@ extension MemoryEntity.Kind {
         case .event: "calendar"
         case .document: "doc.text"
         case .person: "person"
+        case .goal: "target"
         case .concept: "lightbulb"
         case .process: "list.number"
         case .topic: "tag"
@@ -84,7 +85,7 @@ extension MemoryEntity.Kind {
     }
     var atlasColor: Color {
         switch self {
-        case .project, .task, .question: .brand
+        case .project, .task, .question, .goal: .brand
         case .note, .document, .value: .tide
         case .person, .group, .place: .coral
         case .tool, .process, .routine: .good

@@ -85,3 +85,7 @@ For another kind of [live card](Pins.md), add it to `BoardItem.supported`, resol
 For a list of labels followed by two or more values, share the column widths across the entire list. A SwiftUI Grid with first-baseline alignment and trailing numeric columns is a good fit for a bounded set. A scrolling collection can use one set of measured widths or a common row component with the same reserved widths in its header and body. Let the descriptive label wrap first. Use tabular digits and place trailing actions on a consistent axis. Test different digit counts and decimal lengths on consecutive rows. Look at the previous column when the final value changes from 8.25 to 7.5.
 
 Sidebar rows share a 19-point leading glyph, 10 points between glyph and label, and an accessory axis 18 points inside the trailing row edge. Use SidebarValue for counts. Compare single- and multi-digit counts, group chevrons, the grid, saved view options and project actions in the same window.
+
+## Contribute source evidence
+
+An enabled module does not imply consent to indexing. Use the [Memory provider guide](MemoryProviders.md) for a typed adapter, a separate permission switch, parent checks and synthetic tests. Claims from structured fields preserve their exact origin. Named entities can connect records. Scalar values such as a shared status stay at the end of a path.

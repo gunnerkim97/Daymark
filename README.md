@@ -42,7 +42,7 @@ Save a [desk](docs/Desks.md) for a project. Pair a note, task or other starting 
 
 A new dashboard has eight widgets. Open the layout menu to try **Everyday**, **At a glance**, **Weekly check-in** or **All widgets**. New modules appear in the chooser and leave saved arrangements intact.
 
-Use the sliders on **Dashboard** to drag, [resize](docs/WidgetSizes.md) and hide widgets. **Choose widgets** also offers up and down controls. Twelve modules have [two views](docs/WidgetStyles.md) you can stack or place separately. [Pin a task, saved view, project, note or research question](docs/Pins.md) to follow a live record. The layout menu saves arrangements by name. Switching layouts leaves module switches alone.
+Use the sliders on **Dashboard** to drag, [resize](docs/WidgetSizes.md) and hide widgets. **Choose widgets** also offers up and down controls. Thirteen modules have [two views](docs/WidgetStyles.md) you can stack or place separately. [Pin a task, saved view, project, note or research question](docs/Pins.md) to follow a live record. The layout menu saves arrangements by name. Switching layouts leaves module switches alone.
 
 Click the Daymark symbol or press **⇧⌘U** to [browse modules](docs/Mac.md#find-a-module). Search by purpose, star your favorites and put them in the order you use them.
 
@@ -77,7 +77,7 @@ The [workspace map](docs/WorkspaceMap.md) traces the links between projects, tas
 
 [Memory](docs/Memory.md) is an optional local index of the sources you choose. Start with your own statements or select existing projects, tasks, notes and other records. Review original quotes, resolve conflicts and follow a change through time. Diary entries and agent runs require individual approval.
 
-Use [Atlas](docs/MemoryAtlas.md) to separate sourced links from semantic neighbors. Choose [an embedding model](docs/Embeddings.md) for meaning-based retrieval, or use text and graph search offline. A [Memory-only tool connection](docs/MemoryTools.md) can restrict workers to one project. See [bilingual and scale measurements](docs/MemoryEvaluation.md) for the tested model choices and limitations.
+Use [Atlas](docs/MemoryAtlas.md) to separate sourced links from semantic neighbors. [Find a path](docs/Memory.md#follow-a-connection) traces original claims between two names. [Agent briefings](docs/AgentMemory.md) let you choose the projects, destinations and evidence that can travel into future runs. Choose [an embedding model](docs/Embeddings.md) for meaning-based retrieval, or use text and graph search offline. A [Memory-only tool connection](docs/MemoryTools.md) can restrict workers to one project. See [bilingual and scale measurements](docs/MemoryEvaluation.md) for the tested model choices and limitations.
 
 ## Work with agents
 

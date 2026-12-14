@@ -9,7 +9,7 @@ import SwiftUI
         let service = MemoryService(database: db)
         var options = MemoryPolicy()
         options.enabled = true
-        options.providers = [.projects, .tasks, .library, .statements, .documents, .decisions, .sessions, .diary]
+        options.providers = [.projects, .tasks, .library, .statements, .documents, .decisions, .sessions, .diary, .goals]
         options.embedding = .init(provider: .off)
         try service.configure(options)
         let project = Project(name: "Harbor portraits")

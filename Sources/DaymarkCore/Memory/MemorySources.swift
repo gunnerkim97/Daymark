@@ -123,14 +123,8 @@ struct MemorySourceReader {
             }
             return out
 
-        case DailyRecord.kind where allowed(raw, .reflections):
-            let value = try raw.decode(DailyRecord.self)
-            let name = "Review " + DiaryDay.key(value.day)
-            var out = SourceProjection(raw, title: name, project: nil, date: value.day)
-            let anchor = MemoryEntity.record(.event, name, value.id)
-            out.read(value.win, anchor: anchor, field: "win", category: .episodic)
-            out.read(value.next, anchor: anchor, field: "next", category: .prospective)
-            return out
+        case DailyRecord.kind: return try contribution(ReflectionMemory.self, from: raw)
+        case OutcomeGoal.kind: return try contribution(GoalMemory.self, from: raw)
 
         case BriefPlan.kind where allowed(raw, .plans):
             let value = try raw.decode(BriefPlan.self)
@@ -264,11 +258,7 @@ struct MemorySourceReader {
 extension MemorySourceReader {
     private mutating func automation(_ raw: MemorySourceRow) throws -> SourceProjection? {
         switch raw.key.kind {
-        case Playbook.kind where allowed(raw, .playbooks):
-            let item = try raw.decode(Playbook.self)
-            var out = SourceProjection(raw, title: item.title, project: nil, date: .distantPast)
-            out.read(item.body, anchor: .record(.process, item.title, item.id), field: "body", category: .procedural)
-            return out
+        case Playbook.kind: return try contribution(PlaybookMemory.self, from: raw)
         case Routine.kind where allowed(raw, .routines):
             let item = try raw.decode(Routine.self)
             let work = try task(item.taskID)
@@ -330,5 +320,20 @@ private extension SourceProjection {
         }
         append(.record(kind, title, source.id), "concerns", .record(.task, task.title, task.id),
                .semantic, "taskID", task.id.uuidString)
+    }
+}
+
+extension MemorySourceReader {
+    private mutating func contribution<A: MemoryModuleAdapter>(_ adapter: A.Type,
+                                                              from raw: MemorySourceRow) throws -> SourceProjection? {
+        guard A.Item.kind == raw.key.kind, A.provider.sources.contains(A.Item.kind),
+              allowed(raw, A.provider) else { return nil }
+        let item = try raw.decode(A.Item.self)
+        guard let description = A.describe(item) else { return nil }
+        let parent = try project(description.project?.id)
+        guard parent?.id == description.project?.id else { return nil }
+        var writer = MemoryContribution(raw, description, parent: parent)
+        A.emit(item, into: &writer)
+        return writer.projection
     }
 }
