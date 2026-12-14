@@ -24,6 +24,10 @@ A preview creates no run or receipt. During dispatch Daymark rechecks the saved 
 
 The saved prompt stays as written. Follow-ups use the selected branch and can request a fresh briefing. An agent can quote evidence in its answer, and that answer can enter normal conversation history. Review history before forwarding it to a different destination.
 
+## Return with a connected client
+
+A client that still has the exact previous briefing can request [only fresh lines](MemoryTools.md#reuse-exact-lines-while-asking-a-new-question) for its next question and verify the result. Daymark’s ordinary agent composer still prepares a complete, reviewable message. Switching providers never silently supplies a previous agent’s context to the new one.
+
 ## Keep a useful outcome
 
 In Memory settings, enable **Memory entries** under **Sources** and **Offer a handoff when a run finishes** under **Agents & tools**. Open a completed or failed ordinary run and choose **Propose outcome**. Write a short outcome or choose **Use passage** after approving this exact run as a Memory source. A selected passage can prefill an editable relationship. A citation copies its words into the saved proposal.

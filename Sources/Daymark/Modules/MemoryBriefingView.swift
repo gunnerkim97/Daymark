@@ -22,6 +22,11 @@ struct MemoryBriefingView: View {
                 }
                 if let run = receipt.run { MemoryMeasurement("Agent run", run.uuidString).textSelection(.enabled) }
                 MemoryMeasurement("Estimated tokens", "\(receipt.estimatedTokens.formatted()) of \(receipt.budget.formatted())")
+                if let metrics = receipt.reuse {
+                    MemoryMeasurement("Estimated tokens in new text", metrics.incrementalTokens.formatted())
+                    MemoryMeasurement("Reused lines", metrics.reused.formatted())
+                    MemoryMeasurement("Previous lines left out", metrics.dropped.formatted())
+                }
                 MemoryMeasurement("Retrieval time", receipt.milliseconds.formatted(.number.precision(.fractionLength(1))) + " ms")
                 if result.changed {
                     MemoryNotice("Only unchanged claims appear here. Check Changes before reusing this briefing.")

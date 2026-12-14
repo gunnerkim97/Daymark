@@ -190,6 +190,11 @@ extension MemoryCatalog {
 extension MemoryService {
     public func retrieve(_ request: MemoryRequest, approveServerQuery: Bool = false,
                          expectedPolicy: UUID? = nil) async throws -> MemoryBriefing {
+        try await retrieve(request, boundTo: nil, approveServerQuery: approveServerQuery, expectedPolicy: expectedPolicy)
+    }
+
+    func retrieve(_ request: MemoryRequest, boundTo: MemoryScan?, approveServerQuery: Bool = false,
+                  expectedPolicy: UUID? = nil) async throws -> MemoryBriefing {
         let start = ProcessInfo.processInfo.systemUptime
         guard request.query.utf8.count <= 4_096, request.seeds.count <= 64, (1...60).contains(request.limit),
               (0...4).contains(request.hops), !request.query.contains("\0"),
@@ -202,6 +207,7 @@ extension MemoryService {
             let vectors = try !request.query.isEmpty && scope.policy.embedding.enabled && store.hasVectors(in: project)
             return (scope, scan, project, vectors)
         }
+        if let boundTo, boundTo != scan { throw MemoryRetry.changed }
         if let expectedPolicy, scope.policy.revision != expectedPolicy {
             throw DaymarkError("The destination or source permissions changed. Review them before searching again.")
         }

@@ -62,6 +62,7 @@ public struct MemoryReceipt: Record {
     public let baselineTokens: Int
     public let milliseconds: Double
     public let selections: [MemorySelection]
+    public internal(set) var reuse: MemoryReuseMetrics?
     public var estimatedSavings: Int { max(0, baselineTokens - estimatedTokens) }
 }
 

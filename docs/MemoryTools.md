@@ -52,6 +52,25 @@ Positions in `changes` start at 1. A missing position is unchanged. For each lis
 
 The response's `context` contains bounded JSON lines for changed evidence only. `included` means the claim is in that update. A replacement already in an unchanged line needs no new copy. `omitted` counts distinct additional claims that did not fit. Use `memory evidence` with the returned `id` and `revision` for individual source passages or request a larger budget. Estimates cover the context field only. The check makes no embedding request and creates no receipt. The same original receipt can be checked again. If it expired, or you no longer have the original lines, start a new briefing.
 
+## Reuse exact lines while asking a new question
+
+Open **Memory → Agent history**, choose a retrieval and select **Compare**. Enter the next question. Daymark runs a fresh local preview in the same project using the original briefing type. It shows which lines could be reused and which claims would enter this briefing. The question stays on this Mac, including when your index uses a server. A preview creates no new receipt. The desktop preview uses up to 32 matches with two hops. Different clients can select other limits.
+
+For an agent holding the complete previous context, both `memory retrieve` and `memory session_start` take the optional `reuse` field. Each requires a receipt of the same kind. Keep the query and token budget explicit. A new search can select new evidence, change order or remove a still-valid item that no longer fits. Omitting the project retains the previous scope. Changing projects requires a new full request. A fresh retrieval uses the normal embedding permissions of the client.
+
+```sh
+"$DM" memory session_start --project "$PROJECT_ID" --query "Which labels still need review?" --budget 2000 --reuse "$RECEIPT_ID"
+```
+
+Use [the Python reference client](../scripts/memory/reassemble.py) with the previous full response and this call's structured response. Keep that state separate for every workspace, client and grant. Never pass your previous text into a query or send old passages back for matching. The server stores a fingerprint for each selected line. Only current, byte-identical, independently selected lines can be reused.
+
+1. Match `reply.previous` to the old receipt UUID and check the project. Split both context strings at literal LF characters. A nonempty context starts with a safety preamble. Leave the JSON text of each following line unchanged.
+2. Read `order` from left to right. A positive number takes the old JSON line in that one-based position. A zero consumes the next new JSON line from `reply.context`. Discard every other old line, including all positions in `dropped`. An empty order clears the whole working set.
+3. Prepend the new preamble when present, or the previous one when every line was reused. Join with one LF and no final newline. Use an empty string when there are no lines. Verify the lowercase SHA-256 digest of these UTF-8 bytes against `contextSHA256`. Check counts, budget and positions as in the reference client. A digest verifies reconstruction. It conveys no authority.
+4. On success retain the reassembled result with its new receipt while authorized. On any mismatch, expired receipt, permission change or missing previous context, discard the cache. A client still entitled to read can request a complete briefing without `reuse`. A denied client must stop. Avoid storing private material in shell history, public logs or shared caches.
+
+`estimatedTokens` covers just the new evidence text, including the preamble when present. `reassembledTokens` covers the complete working set. The budget applies to the complete context. A blank update can still reorder or drop lines. A new receipt appears in the inspector, where the full and additional estimates are separate. These estimates omit the tool envelope and any costs of forwarding a new prompt to a model. See [the repeated-session study](MemoryHandoffs.md).
+
 ## Command reference
 
 For a command named `memory search`, the MCP tool name is `daymark_memory_search`. Use `daymarkctl memory search --help` for its current fields. Command names with underscores retain them.

@@ -6,6 +6,15 @@ public struct MemoryFrequency: Codable, Sendable, Equatable, Identifiable {
     public let count: Int
 }
 
+/// Estimates for requests using a prior receipt, before any provider costs.
+public struct MemoryTransferStats: Codable, Sendable, Equatable {
+    public let requests: Int
+    public let reusedLines: Int
+    public let droppedLines: Int
+    public let incrementalTokens: Int
+    public let reassembledTokens: Int
+}
+
 public struct MemoryStats: Codable, Sendable, Equatable {
     public let entities: Int
     public let relationships: Int
@@ -27,6 +36,7 @@ public struct MemoryStats: Codable, Sendable, Equatable {
     public let baselineTokens: Int
     public let lastMilliseconds: Double?
     public let medianMilliseconds: Double?
+    public let transfers: MemoryTransferStats?
     public var estimatedSavings: Int { max(0, baselineTokens - estimatedTokens) }
 }
 
@@ -74,9 +84,17 @@ extension MemoryService {
                 let session: Bool
                 let estimatedTokens, baselineTokens: Int
                 let milliseconds: Double
+                let reuse: MemoryReuseMetrics?
             }
             let history = try store.read(Counts.self, "SELECT body FROM receipts WHERE 1=1" + suffix + " ORDER BY time DESC", args)
             let times = history.map(\.milliseconds).sorted()
+            let returning = history.compactMap { entry in entry.reuse.map { ($0, entry.estimatedTokens) } }
+            let transfers = returning.isEmpty ? nil : MemoryTransferStats(
+                requests: returning.count,
+                reusedLines: returning.reduce(0) { $0 + $1.0.reused },
+                droppedLines: returning.reduce(0) { $0 + $1.0.dropped },
+                incrementalTokens: returning.reduce(0) { $0 + $1.0.incrementalTokens },
+                reassembledTokens: returning.reduce(0) { $0 + $1.1 })
             var bytes = 0
             if !scoped {
                 for ending in ["", "-wal", "-shm"] {
@@ -95,7 +113,8 @@ extension MemoryService {
                 synced: scoped ? nil : state?.synced, receipts: history.count,
                 sessions: history.filter(\.session).count, estimatedTokens: history.reduce(0) { $0 + $1.estimatedTokens },
                 baselineTokens: history.reduce(0) { $0 + $1.baselineTokens }, lastMilliseconds: history.first?.milliseconds,
-                medianMilliseconds: times.isEmpty ? nil : times[times.count / 2])
+                medianMilliseconds: times.isEmpty ? nil : (times[(times.count - 1) / 2] + times[times.count / 2]) * 0.5,
+                transfers: transfers)
         }
     }
 

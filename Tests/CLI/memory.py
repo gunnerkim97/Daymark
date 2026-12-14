@@ -4,8 +4,13 @@ import json
 import os
 from pathlib import Path
 import sqlite3
+import sys
 import tempfile
 import uuid
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts" / "memory"))
+from reassemble import assemble
 
 
 def new():
@@ -73,6 +78,13 @@ def check():
                 brief = invoke("session_start", query="Mayfair", budget=500)
                 assert brief["count"] > 0 and 0 < brief["estimatedTokens"] <= 500
                 session = brief["receipt"]
+                resumed = invoke("session_start", query="Mayfair", budget=500, reuse=session)
+                assert resumed["context"] == "" and resumed["estimatedTokens"] == 0
+                assert resumed["reused"] == brief["count"] and resumed["fresh"] == 0
+                assert assemble(brief, resumed)["context"] == brief["context"]
+                assert call("retrieve", reuse=session, query="Mayfair")["result"]["isError"]
+                assert call("session_start", reuse=new(), query="Mayfair")["result"]["isError"]
+                assert call("session_start", reuse=session, project=new(), query="Mayfair")["result"]["isError"]
                 why = invoke("explain", receipt=session)
                 assert why["context"] == brief["context"] and why["signals"]
                 assert "PRIVATE DIARY" not in str(why)
@@ -85,6 +97,10 @@ def check():
                 local = invoke("retrieve", query="Alhambra", budget=500, limit=1)
                 assert local["count"] == 1 and "Marigold" in local["context"]
                 command("note", "update", "--id", marker["id"], "--body", "Hide this private replacement.")
+                cut = invoke("retrieve", query="Alhambra", budget=500, reuse=local["receipt"])
+                assert cut["dropped"] == [1] and cut["context"] == ""
+                assert assemble(local, cut)["context"] == ""
+                assert "Marigold" not in str(cut) and "private replacement" not in str(cut)
                 changed = invoke("changes", receipt=local["receipt"])
                 assert changed["changes"] == [{"position": 1, "status": "unavailable"}], changed
                 assert changed["unavailable"] == 1 and changed["context"] == ""
@@ -105,16 +121,31 @@ def check():
                     assert call("consolidate", subject="Editor", predicate="uses", object="Quartz")["error"]["code"] == -32602
                 settings.update(allowTools=False, revision=new())
                 put("memoryPolicy", settings)
+                assert call("session_start", reuse=session, query="Mayfair")["result"]["isError"]
                 assert call("stats")["result"]["isError"]
                 assert call("explain", receipt=session)["result"]["isError"]
                 assert call("changes", receipt=session)["result"]["isError"]
                 settings.update(allowTools=True, revision=new())
                 put("memoryPolicy", settings)
     unique = command("memory", "retrieve", "--query", "Mayfair", "--limit", "1")
+    base = command("memory", "retrieve", "--query", "Mayfair", "--reuse", unique["receipt"], "--limit", "1")
+    assert assemble(unique, base)["context"] == unique["context"]
+    for error in [dict(contextSHA256="bad"), dict(previous=new()), dict(order=[2]),
+                  dict(order=[True]), dict(dropped=[1]), dict(reused=0)]:
+        try:
+            assemble(unique, dict(base, **error))
+        except ValueError:
+            continue
+        raise AssertionError("Invalid continuation accepted")
+    command("memory", "retrieve", "--query", "Mayfair", "--reuse", "bad", fails=True)
+    command("memory", "search", "--query", "Mayfair", "--reuse", unique["receipt"], fails=True)
     unchanged = command("memory", "changes", "--receipt", unique["receipt"])
     assert unchanged["count"] == 1 and unchanged["unchanged"] == 1 and not unchanged["changes"]
     command("memory", "changes", "--receipt", unique["receipt"], "--budget", "250", fails=True)
     dispute = command("note", "add", "--title", "Dispute", "--body", "Mayfair does not depend on Turquoise.")
+    replacement = command("memory", "retrieve", "--query", "Mayfair", "--reuse", unique["receipt"])
+    assert replacement["dropped"] == [1] and replacement["fresh"] >= 1
+    assert assemble(unique, replacement)["context"] == command("memory", "retrieve", "--query", "Mayfair")["context"]
     issue = command("memory", "changes", "--receipt", unique["receipt"])
     assert issue["changes"][0]["status"] == "newConflict" and issue["updated"] == 1, issue
     assert issue["changes"][0]["conflict"] and issue["changes"][0]["included"]

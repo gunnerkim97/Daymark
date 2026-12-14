@@ -81,6 +81,8 @@ A separate **Briefing history** widget opens each retrieval and compares the sel
 
 Open a retrieval in **Agent history** or select a row in the **Briefing history** widget. If a cited claim has changed, **Changes** opens first. Use **Briefing** to see the original evidence that can still be reproduced. Press ⌘R to check again.
 
+Use **Compare** to ask a new question in that scope without saving it. The local preview separates current claims that were already present from lines that would need to be transmitted. The **Returning clients** panel measures new text against the full selected briefings for requests that supplied a previous receipt. These requests still count once at full selected size in **Estimated tokens**. See the [reuse protocol](MemoryTools.md#reuse-exact-lines-while-asking-a-new-question) and [100-session test](MemoryHandoffs.md).
+
 | Change | What to do |
 | --- | --- |
 | Replaced | Open the new claim and check the source for the correction. |

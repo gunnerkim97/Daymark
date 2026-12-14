@@ -25,6 +25,7 @@ struct MemoryHistory: View {
                         savings(stats)
                     }
                 }
+                if let summary = stats.transfers { transfers(summary) }
                 VStack(alignment: .leading, spacing: 13) {
                     HStack {
                         Text("Retrieval history").font(.headline)
@@ -76,13 +77,32 @@ struct MemoryHistory: View {
         value.map { $0.formatted(.number.precision(.fractionLength(1))) + " ms" } ?? "—"
     }
 
+    private func transfers(_ summary: MemoryTransferStats) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("Returning clients", systemImage: "arrow.triangle.2.circlepath").font(.headline)
+            TagFlow {
+                InfoTag(summary.requests == 1 ? "1 request" : "\(summary.requests.formatted()) requests", color: .memoryInk)
+                InfoTag(summary.reusedLines == 1 ? "1 line reused" : "\(summary.reusedLines.formatted()) lines reused", color: .tide)
+                InfoTag("\(summary.droppedLines.formatted()) left out", color: .mutedInk)
+            }
+            MemoryMeasurement("New text", "\(summary.incrementalTokens.formatted()) est. tokens")
+            MemoryMeasurement("Full briefings", "\(summary.reassembledTokens.formatted()) est. tokens")
+            Text("Only requests with a previous receipt count here. A client may still send every passage to a model.")
+                .font(.caption).foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
+        }.panel()
+    }
+
     private func savings(_ stats: MemoryStats) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Label("Estimated tokens", systemImage: "text.alignleft").font(.headline)
             MemoryMeasurement("Selected context", stats.estimatedTokens.formatted())
             MemoryMeasurement("All indexed excerpts", stats.baselineTokens.formatted())
-            MemoryMeasurement("Estimated savings", stats.estimatedSavings.formatted())
-            Text("Each retrieval is compared with including every indexed source title and distinct excerpt location in its scope. The estimate uses three UTF-8 bytes per token. It does not measure model billing.")
+            if stats.estimatedTokens > stats.baselineTokens {
+                MemoryMeasurement("Above baseline", (stats.estimatedTokens - stats.baselineTokens).formatted())
+            } else {
+                MemoryMeasurement("Estimated savings", stats.estimatedSavings.formatted())
+            }
+            Text("Compare against all indexed titles and distinct excerpts in scope. Citation details can make a small briefing longer. Estimates use three UTF-8 bytes per token.")
                 .font(.caption).foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
         }.panel()
     }
@@ -105,7 +125,13 @@ struct MemoryReceiptsTable: View {
                 Divider().gridCellUnsizedAxes(.horizontal)
                 GridRow {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(row.session ? "Session briefing" : "Search").fontWeight(.medium)
+                        HStack(spacing: 5) {
+                            Text(row.session ? "Session briefing" : "Search").fontWeight(.medium)
+                            if row.reuse != nil {
+                                Image(systemName: "arrow.triangle.2.circlepath").foregroundStyle(.tide)
+                                    .accessibilityLabel("Returning client").help("Requested using a previous receipt")
+                            }
+                        }
                         Text(row.date, format: .dateTime.month(.abbreviated).day().hour().minute())
                             .font(.caption).foregroundStyle(.mutedInk)
                     }.frame(maxWidth: .infinity, alignment: .leading)

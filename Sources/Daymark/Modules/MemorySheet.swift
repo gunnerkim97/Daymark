@@ -96,7 +96,8 @@ struct MemoryReceiptView: View {
     @State private var display: MemoryReceiptCheck?
     @State private var failure: String?
     @State private var selected: MemoryFact?
-    @State private var showChanges: Bool?
+    private enum Tab { case original, changes, compare }
+    @State private var tab: Tab?
     @State private var refresh = 0
     @State private var loaded: String?
 
@@ -107,20 +108,24 @@ struct MemoryReceiptView: View {
     var body: some View {
         MemorySheetFrame("Retrieval details", error: failure) {
             if loaded == key, let display {
-                let changes = Binding(get: { showChanges ?? display.remaining.changed }, set: { showChanges = $0 })
+                let view = Binding(get: { tab ?? (display.remaining.changed ? Tab.changes : .original) }, set: { tab = $0 })
                 HStack(spacing: 12) {
-                    Picker("View", selection: changes) {
-                        Text("Briefing").tag(false)
-                        Text("Changes (\(display.updated + display.unavailable))").tag(true)
+                    Picker("View", selection: view) {
+                        Text("Briefing").tag(Tab.original)
+                        Text("Changes (\(display.updated + display.unavailable))").tag(Tab.changes)
+                        Text("Compare").tag(Tab.compare)
                     }.pickerStyle(.segmented).labelsHidden().accessibilityLabel("Retrieval details")
                     Spacer(minLength: 0)
                     Button("Check again", systemImage: "arrow.clockwise") { refresh &+= 1 }
                         .help("Check current sources again")
                         .keyboardShortcut("r", modifiers: .command)
                 }
-                if changes.wrappedValue {
+                switch view.wrappedValue {
+                case .compare:
+                    MemoryCompareBriefing(receipt: display.remaining.receipt) { selected = $0 }.id(key)
+                case .changes:
                     MemoryReceiptChanges(check: display) { selected = $0 }
-                } else {
+                case .original:
                     MemoryBriefingView(result: display.remaining) { selected = $0 }
                 }
             } else if failure == nil {
