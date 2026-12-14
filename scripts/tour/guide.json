@@ -1,0 +1,324 @@
+{
+  "dashboard": {
+    "ko": "대시보드",
+    "summary_ko": "자주 보는 일정과 할 일을 위젯으로 모아 크기와 배치를 조절할 수 있어요.",
+    "try": "Control-click the Today widget title and choose Preview sizes… to compare Glance and Wide.",
+    "try_ko": "Control 키를 누른 채 Today 위젯 제목을 클릭하고 Preview sizes…에서 Glance와 Wide를 비교해 보세요.",
+    "next": "tasks"
+  },
+  "tasks": {
+    "ko": "할 일",
+    "summary_ko": "프로젝트별로 할 일을 모으고 큰 작업은 여러 단계로 나눠 진행 상황을 관리해요.",
+    "try": "Switch the board from Progress to Schedule to see which open tasks still need a date.",
+    "try_ko": "보드에서 Progress를 Schedule로 바꿔 날짜를 정하지 않은 할 일을 찾아보세요.",
+    "next": "planner"
+  },
+  "planner": {
+    "ko": "일정 계획",
+    "summary_ko": "직접 작업 시간을 정하거나 기존 일정 사이에 들어갈 작업을 미리 배치해 볼 수 있어요.",
+    "try": "In Daymark Guide → Planner, change 30m to 45m and watch the edit move past the call.",
+    "try_ko": "Daymark Guide → Planner에서 30m를 45m로 바꾸고 편집 작업이 통화 뒤로 옮겨지는지 확인해 보세요.",
+    "next": "forecast"
+  },
+  "focus": {
+    "ko": "집중 타이머",
+    "summary_ko": "한 가지 일에 집중한 시간을 재고 작업별로 기록을 돌아볼 수 있어요.",
+    "try": "Press ⇧⌘0 to open Mini Focus and see which timer controls stay above other windows.",
+    "try_ko": "⇧⌘0으로 Mini Focus를 열고 다른 창 위에서 쓸 수 있는 타이머 버튼을 살펴보세요.",
+    "next": "review"
+  },
+  "review": {
+    "ko": "하루 돌아보기",
+    "summary_ko": "그날 끝낸 일과 집중한 시간을 돌아보고 내일로 넘길 일을 고를 수 있어요.",
+    "try": "In Daymark Guide → Review, compare Yesterday and Today to see which day gets credit for choosing the cover.",
+    "try_ko": "Daymark Guide → Review에서 Yesterday와 Today를 눌러 표지를 고른 일이 어느 날의 실적으로 잡히는지 확인하세요.",
+    "next": "diary"
+  },
+  "library": {
+    "ko": "자료실",
+    "summary_ko": "메모에 출처와 할 일을 연결하고 관심 있는 주제를 따라 관련 기록을 찾아볼 수 있어요.",
+    "try": "In Daymark Guide → Library, turn on Link notes and watch the dotted line between Cover and Paper become solid.",
+    "try_ko": "Daymark Guide → Library에서 Link notes를 켜면 Cover와 Paper 사이의 점선이 실선으로 바뀌어요.",
+    "next": "workspaceMap"
+  },
+  "research": {
+    "ko": "자료 조사",
+    "summary_ko": "기사와 논문에서 필요한 구절을 모으고 출처를 밝혀 질문에 답하는 글을 쓸 수 있어요.",
+    "try": "In Daymark Guide → Research, choose Cite beside the ferry quote and find [1] in the answer.",
+    "try_ko": "Daymark Guide → Research에서 여객선 관련 인용문 옆의 Cite를 누르고 답변에 붙은 [1]을 찾아보세요.",
+    "next": "writing"
+  },
+  "agents": {
+    "ko": "에이전트",
+    "summary_ko": "모델에 맡길 작업과 자료를 고르고 실행별로 결과와 사용량을 확인할 수 있어요.",
+    "try": "Search Daymark Guide for Neon, then Carbon, to compare the two Gemini CLI model IDs.",
+    "try_ko": "Daymark Guide에서 Neon과 Carbon을 차례로 검색해 Gemini CLI에서 쓰는 두 모델의 ID를 비교해 보세요.",
+    "next": "questions"
+  },
+  "routines": {
+    "ko": "정기 실행",
+    "summary_ko": "하루 계획을 정리하거나 피드의 새 글과 GitHub에서 별표를 누른 저장소를 모을 시간을 정해요.",
+    "try": "In Daymark Guide → Routines, compare Daily and Weekdays to see which mornings the plan runs.",
+    "try_ko": "Daymark Guide → Routines에서 Daily와 Weekdays를 번갈아 선택해 아침 계획이 실행되는 요일을 비교해 보세요.",
+    "next": "library"
+  },
+  "projects": {
+    "ko": "프로젝트",
+    "summary_ko": "프로젝트별 주요 일정과 할 일을 나란히 놓고 기한을 넘길 위험이 있는 작업을 찾아요.",
+    "try": "In Daymark Guide → Projects, select Wed to see why the cover edit misses Tuesday’s proof.",
+    "try_ko": "Daymark Guide → Projects에서 Wed를 골라 수요일 편집과 화요일 교정 일정이 왜 맞지 않는지 확인하세요.",
+    "next": "forecast"
+  },
+  "briefing": {
+    "ko": "오늘의 우선순위",
+    "summary_ko": "오늘 집중할 세 가지를 고르고 마감이 다가온 일과 막힌 작업, 에이전트의 요청을 확인해요.",
+    "try": "In Daymark Guide → Briefing, check Reviewed and see the pending count drop while the task stays open.",
+    "try_ko": "Daymark Guide → Briefing에서 Reviewed를 선택해 알림 수와 할 일 상태를 비교해 보세요.",
+    "next": "focus"
+  },
+  "workspaceMap": {
+    "ko": "작업 연결 지도",
+    "summary_ko": "할 일과 프로젝트, 메모, 결정 사항, 에이전트 실행 기록이 서로 어떻게 이어지는지 살펴볼 수 있어요.",
+    "try": "Use Find item to locate a task, then Find route to trace its links to a related note.",
+    "try_ko": "Find item으로 할 일을 찾은 뒤 Find route로 관련 메모까지 이어지는 경로를 따라가 보세요.",
+    "next": "canvas"
+  },
+  "forecast": {
+    "ko": "여유 시간 예측",
+    "summary_ko": "앞으로 남는 시간을 계산해 새 작업을 마감 전에 끝낼 수 있을지 가늠해요.",
+    "try": "In Daymark Guide → Forecast, compare 60 min and 90 min to see how a call splits the morning.",
+    "try_ko": "Daymark Guide → Forecast에서 60 min과 90 min을 비교해 통화 앞뒤로 어떤 작업이 들어갈 수 있는지 확인하세요.",
+    "next": "planB"
+  },
+  "habits": {
+    "ko": "습관",
+    "summary_ko": "직접 기록한 실천 횟수나 완료한 일, 집중 시간을 기준으로 지난 13주의 변화를 살펴봐요.",
+    "try": "In Daymark Guide → Habits, press + twice to reach ten pages, then check Yesterday’s total.",
+    "try_ko": "Daymark Guide → Habits에서 +를 두 번 눌러 독서량을 10쪽으로 늘린 뒤 Yesterday에서 어제 기록을 확인하세요.",
+    "next": "goals"
+  },
+  "goals": {
+    "ko": "목표 관리",
+    "summary_ko": "완료한 일과 집중 시간, 직접 입력한 수치로 목표일까지 지금의 속도가 충분한지 가늠해요.",
+    "try": "Choose New goal → Try an example → Write for ten hours and check the 600-minute target.",
+    "try_ko": "New goal → Try an example → Write for ten hours를 선택해 목표 시간이 600분으로 표시되는지 확인하세요.",
+    "next": "focus"
+  },
+  "canvas": {
+    "ko": "아이디어 보드",
+    "summary_ko": "보드 위에 할 일과 메모, 질문을 자유롭게 배치하고 화살표로 관계를 표시해요.",
+    "try": "Choose From a project… to preview up to six open tasks and their linked notes or questions.",
+    "try_ko": "From a project…에서 미완료 작업을 최대 6개까지 미리 보고 연결된 메모와 질문을 확인하세요.",
+    "next": "projects"
+  },
+  "people": {
+    "ko": "연락과 약속",
+    "summary_ko": "사람별로 대화 내용과 약속을 기록하고 언제 다시 연락할지 정할 수 있어요.",
+    "try": "Select a day under Next 7 days to check whose conversations or promises need attention.",
+    "try_ko": "Next 7 days에서 하루를 골라 연락할 사람과 그날까지 지켜야 할 약속을 확인하세요.",
+    "next": "updates"
+  },
+  "proposals": {
+    "ko": "변경 제안",
+    "summary_ko": "에이전트가 제안한 변경 중 적용할 항목을 고르고 승인한 변경을 묶어서 되돌릴 수 있어요.",
+    "try": "Choose Paste proposal… → Try example → Check draft to inspect the proposed changes before saving.",
+    "try_ko": "Paste proposal… → Try example → Check draft를 선택해 저장 전에 어떤 내용이 바뀔지 확인하세요.",
+    "next": "tasks"
+  },
+  "proofs": {
+    "ko": "화면 검수",
+    "summary_ko": "스크린샷에 문제를 표시하고 수정 전후의 같은 영역을 나란히 비교해요.",
+    "try": "Choose New proof… and preview a screenshot to check its pixel dimensions and image scale.",
+    "try_ko": "New proof…에서 스크린샷을 미리 보고 가로세로 픽셀 수와 이미지 배율을 확인하세요.",
+    "next": "briefReview"
+  },
+  "tables": {
+    "ko": "표 분석",
+    "summary_ko": "CSV 데이터를 차트로 살펴보고 각 수치의 계산에 쓰인 행을 확인하거나 저장한 버전을 비교해요.",
+    "try": "Select a chart bar to inspect the rows behind a group’s average. Select it again to clear the selection.",
+    "try_ko": "차트 막대를 눌러 그룹 평균 계산에 쓰인 행을 살펴보세요. 같은 막대를 다시 누르면 선택이 풀려요.",
+    "next": "transforms"
+  },
+  "rehearsal": {
+    "ko": "복습 카드",
+    "summary_ko": "자료에서 뽑은 구절로 카드를 만들어 기억을 되짚고 원문이 바뀌면 카드 내용도 확인해요.",
+    "try": "In Library, choose Make study card… from a note, select a passage and try Hide phrase.",
+    "try_ko": "Library의 메모에서 Make study card…를 선택하고 구절을 고른 뒤 Hide phrase로 빈칸 문제를 만들어 보세요.",
+    "next": "library"
+  },
+  "desks": {
+    "ko": "프로젝트 작업 환경",
+    "summary_ko": "프로젝트에 필요한 파일과 웹사이트, Daymark 화면을 모아 두고 매번 열 항목을 고를 수 있어요.",
+    "try": "Choose Review desk, then Select ready to see which files and links are available to open.",
+    "try_ko": "Review desk에서 Select ready를 눌러 지금 열 수 있는 파일과 링크를 확인하세요.",
+    "next": "dashboard"
+  },
+  "show": {
+    "ko": "행사 진행표",
+    "summary_ko": "리허설과 본행사의 진행 시간을 재고 다음 순서가 시작될 때까지 어디서 시간을 줄일지 살펴봐요.",
+    "try": "In New running order… → Paste cues…, enter “10/5 Questions” for a ten-minute session with a five-minute minimum.",
+    "try_ko": "New running order… → Paste cues…에서 ‘10/5 Questions’를 입력해 질의응답을 기본 10분, 최소 5분으로 잡아 보세요.",
+    "next": "planB"
+  },
+  "questions": {
+    "ko": "에이전트 질문함",
+    "summary_ko": "여러 작업자의 공통 질문에 한 번에 답하고 누가 답변을 받아 갔는지 확인해요.",
+    "try": "Choose Try an example and open Review beside Finished page size to compare the three workers’ questions.",
+    "try_ko": "Try an example에서 Finished page size 옆의 Review를 눌러 작업자 세 명의 질문을 비교하세요.",
+    "next": "agents"
+  },
+  "drafts": {
+    "ko": "개인정보 가리기",
+    "summary_ko": "민감한 정보를 가린 채 문장을 다듬고 이 Mac에서 원래 값을 복원해 뜻이 달라졌는지 확인해요.",
+    "try": "Choose Try an example → Preview request → Use example reply. Turn on Show values to spot the changed deadline.",
+    "try_ko": "Try an example → Preview request → Use example reply에서 Show values를 켜고 마감 조건이 어떻게 달라졌는지 확인하세요.",
+    "next": "briefReview"
+  },
+  "listening": {
+    "ko": "녹음 듣기",
+    "summary_ko": "녹음을 들으며 자막을 따라가고 원하는 구간을 표시해 인용문을 조사 자료로 남길 수 있어요.",
+    "try": "Select a few seconds on the waveform and press ⌘L to loop that passage during playback.",
+    "try_ko": "파형에서 짧은 구간을 선택하고 ⌘L을 눌러 그 부분을 반복해서 들어 보세요.",
+    "next": "research"
+  },
+  "transforms": {
+    "ko": "예시로 열 만들기",
+    "summary_ko": "원하는 결과를 한 줄 입력하고 어떤 열의 값을 조합할지 정하면 나머지 행에도 같은 규칙을 적용해요.",
+    "try": "Choose Try example, then select 민서 / 028 to build labels using pickup numbers.",
+    "try_ko": "Try example에서 ‘민서 / 028’을 골라 수령 번호가 들어간 이름표를 만들어 보세요.",
+    "next": "tables"
+  },
+  "writing": {
+    "ko": "집필실",
+    "summary_ko": "자료를 보며 쓴 글을 이전 원고와 비교하고 각 장과 참고 문헌을 Markdown 문서 하나로 모을 수 있어요.",
+    "try": "In Daymark Guide → Writing room, compare Saved version and Current draft to find the exhibition’s new opening day.",
+    "try_ko": "Daymark Guide → Writing room에서 Saved version과 Current draft를 비교해 전시 개막일이 언제로 바뀌었는지 찾아보세요.",
+    "next": "briefReview"
+  },
+  "packs": {
+    "ko": "발췌 자료집",
+    "summary_ko": "에이전트가 읽을 구절을 직접 골라 묶고 답변에 달린 인용을 원문과 대조해요.",
+    "try": "Open Preview reader → Exact JSON to check which excerpts the MCP reader would expose to an agent.",
+    "try_ko": "Preview reader → Exact JSON에서 에이전트가 MCP를 통해 읽을 수 있는 구절을 확인하세요.",
+    "next": "agents"
+  },
+  "diary": {
+    "ko": "일기",
+    "summary_ko": "끝낸 일과 앞으로의 일정, 지난 기록에서 글감을 얻고 원하면 AI가 제안한 질문이나 문장도 살펴볼 수 있어요.",
+    "try": "Choose Writing suggestions → Try an example → Use example reply and trace each writing prompt to its source.",
+    "try_ko": "Writing suggestions → Try an example → Use example reply를 선택해 각 질문이 어떤 기록에서 나왔는지 살펴보세요.",
+    "next": "memory"
+  },
+  "memory": {
+    "ko": "기억과 지식 그래프",
+    "summary_ko": "지식 그래프에서 결정의 근거를 따라가고 서로 다른 기록을 대조해 에이전트가 참고할 내용을 정해요.",
+    "try": "In Try Memory, turn off Include the care note to see which link explains the exhibition’s glass requirement.",
+    "try_ko": "Try Memory에서 Include the care note를 꺼 보세요. 전시용 유리의 종류를 알려 주던 근거가 사라져요.",
+    "next": "packs"
+  },
+  "watchlist": {
+    "ko": "문서 변경 추적",
+    "summary_ko": "문서와 메모의 버전별 차이를 검토하고 바뀐 대목에서 필요한 후속 작업을 정리해요.",
+    "try": "Choose Compare… on a tracked document, load a revision, then switch between Changes and Full text.",
+    "try_ko": "추적 중인 문서의 Compare…에서 수정본을 불러와 Changes와 Full text를 번갈아 살펴보세요.",
+    "next": "briefReview"
+  },
+  "workshop": {
+    "ko": "후속 작업 정리",
+    "summary_ko": "체크리스트와 회의록에서 할 일을 추려 내고 자주 쓰는 분류 규칙을 저장해 다시 쓸 수 있어요.",
+    "try": "Choose Use template under Sort by urgency, then filter Library notes by Note tag.",
+    "try_ko": "Sort by urgency 아래의 Use template을 누르고 Note tag로 자료실 메모를 걸러 보세요.",
+    "next": "tasks"
+  },
+  "claims": {
+    "ko": "파일별 작업 배정",
+    "summary_ko": "에이전트마다 수정할 파일을 정하고 같은 경로를 여러 작업에서 쓰려는지 미리 확인해요.",
+    "try": "In Claim files, describe an active run’s changes, list file paths and choose Review plan to check for overlaps.",
+    "try_ko": "Claim files에서 진행 중인 작업의 수정 내용과 파일 경로를 입력하고 Review plan으로 겹치는 경로를 확인하세요.",
+    "next": "agents"
+  },
+  "dispatch": {
+    "ko": "외출 동선",
+    "summary_ko": "여러 곳에 들르는 순서에 따라 이동 시간이 어떻게 달라지는지 비교하고 일정을 잡을 수 있어요.",
+    "try": "On a saved trip, choose Try delay… to see how a 20-minute delay would affect your return.",
+    "try_ko": "저장한 일정에서 Try delay…를 눌러 한 곳에서 20분 지체되면 돌아오는 시간이 어떻게 달라질지 살펴보세요.",
+    "next": "planner"
+  },
+  "updates": {
+    "ko": "결정 사항 전달",
+    "summary_ko": "결정이 바뀌면 누구에게 어떤 내용을 알렸는지 기록하고 새로 안내할 내용을 준비해요.",
+    "try": "Under To tell, open a revised decision and select a person to compare their earlier instructions with the update.",
+    "try_ko": "To tell에서 변경된 결정을 열고 사람을 골라 이전 안내와 새 내용을 비교하세요.",
+    "next": "people"
+  },
+  "paperReturn": {
+    "ko": "종이 체크리스트",
+    "summary_ko": "인쇄한 체크리스트를 사진이나 스캔으로 불러와 손으로 표시한 항목을 확인한 뒤 완료 처리해요.",
+    "try": "Choose tasks, select Preview page and use the magnifier to check whether long titles fit.",
+    "try_ko": "할 일을 고른 뒤 Preview page를 누르고 돋보기로 긴 제목이 잘리는지 확인하세요.",
+    "next": "review"
+  },
+  "before": {
+    "ko": "시작 전 점검",
+    "summary_ko": "집중 작업을 시작하거나 에이전트에 요청을 보내기 전에 프로젝트와 태그에 맞는 점검 항목을 보여 줘요.",
+    "try": "In Daymark Guide → Before I start, switch between #print and #printer to see which tag triggers the check.",
+    "try_ko": "Daymark Guide → Before I start에서 #print와 #printer 중 어떤 태그를 골라야 점검 항목이 뜨는지 확인하세요.",
+    "next": "focus"
+  },
+  "days": {
+    "ko": "함께 쉬는 날",
+    "summary_ko": "각자의 근무일과 남은 휴가를 고려해 함께 쉴 수 있는 기간과 옮겨야 할 일을 확인해요.",
+    "try": "Choose Try six days and mark Friday Busy on your row. See why only a Saturday start works.",
+    "try_ko": "Try six days에서 내 금요일 일정을 Busy로 바꾸고 왜 토요일에만 휴가를 시작할 수 있는지 확인하세요.",
+    "next": "planner"
+  },
+  "figures": {
+    "ko": "한영 수치 대조",
+    "summary_ko": "한국어와 영어 문장의 수량과 단위를 대조해 번역에서 달라진 숫자를 찾아요.",
+    "try": "Choose Try print order → Compare and check “초판 2만 5천 부” against “First printing 2,500 copies.”",
+    "try_ko": "Try print order → Compare에서 ‘초판 2만 5천 부’와 ‘First printing 2,500 copies’를 대조해 보세요.",
+    "next": "briefReview"
+  },
+  "briefReview": {
+    "ko": "요구 사항 검토",
+    "summary_ko": "요구 사항마다 원고의 해당 구절을 연결해 빠뜨린 내용이나 새로 추가된 약속을 찾을 수 있어요.",
+    "try": "Open Outside brief → Possible promises to check for commitments in passages unlinked to any requirement.",
+    "try_ko": "Outside brief → Possible promises에서 요구 사항과 연결되지 않은 구절에 약속이 담겨 있는지 확인하세요.",
+    "next": "writing"
+  },
+  "trials": {
+    "ko": "블라인드 평가",
+    "summary_ko": "어떤 모델이나 프롬프트로 얻은 답변인지 모르는 상태에서 채점하고 사례별 결과를 비교해요.",
+    "try": "In Daymark Guide → Blind trials, turn on Require a source and see why the higher score loses.",
+    "try_ko": "Daymark Guide → Blind trials에서 Require a source를 켜고 점수가 높은 답변이 탈락한 이유를 살펴보세요.",
+    "next": "agents"
+  },
+  "planB": {
+    "ko": "일정 대안 비교",
+    "summary_ko": "일정이 확정되기 전에 가능한 시간대를 비교해 어느 경우에도 먼저 시작할 수 있는 일을 찾아요.",
+    "try": "Choose Try the call example, compare the possible start times, then open Choose tasks to inspect each deadline.",
+    "try_ko": "Try the call example에서 통화가 가능한 시간을 비교한 뒤 Choose tasks에서 작업별 마감을 확인하세요.",
+    "next": "planner"
+  },
+  "returnWindows": {
+    "ko": "다시 확인할 시간",
+    "summary_ko": "렌더링처럼 기다리는 시간이 긴 작업의 시작과 결과 확인을 한 쌍으로 묶어 일정을 잡아요.",
+    "try": "Choose Try this example → Find times to check when you could return after a 75-minute render.",
+    "try_ko": "Try this example → Find times에서 75분짜리 렌더링이 끝난 뒤 언제 결과를 확인할 수 있을지 알아보세요.",
+    "next": "planner"
+  },
+  "waits": {
+    "ko": "누구를 기다리나요",
+    "summary_ko": "작업에 필요한 자료를 누가 넘겨줘야 하는지 따라가며 서로 기다리느라 막힌 일을 찾아 대안을 시험해 봐요.",
+    "try": "On a blocked delivery, choose Try an alternative to see who could start with an approved sample.",
+    "try_ko": "막힌 작업에서 Try an alternative를 눌러 승인된 견본을 쓰면 누가 먼저 시작할 수 있을지 확인하세요.",
+    "next": "projects"
+  },
+  "settings": {
+    "ko": "설정",
+    "summary_ko": "사용할 기능과 대시보드에 표시할 위젯을 따로 고르고 화면의 모양을 조정할 수 있어요.",
+    "try": "Open Modules and search for Diary to check its widget preview and dashboard visibility.",
+    "try_ko": "Modules에서 Diary를 검색해 위젯 미리보기와 대시보드 표시 여부를 확인하세요.",
+    "next": "dashboard"
+  }
+}
