@@ -22,7 +22,7 @@ The grid fits one to four columns. A pair of Glance cards can sit beside one Sta
 
 ## Use both views separately
 
-Thirteen modules have [two views](WidgetStyles.md). For example, put a Glance timer at the top of the dashboard and keep **Session notes** beside the work you’re writing about.
+Fourteen modules have [two views](WidgetStyles.md). For example, put a Glance timer at the top of the dashboard and keep **Session notes** beside the work you’re writing about.
 
 1. In **Choose widgets**, select the plus button on the Focus row. You can also Control-click the Focus title and choose **Add Session notes widget**. On a Tall or Large card, choose **Split into two widgets**.
 2. Move either widget with the arrows or by dragging it. Set each size and visibility separately. If you want to hide the timer but keep session notes, turn off only the timer’s switch.

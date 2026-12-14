@@ -62,3 +62,11 @@ The [provider extension guide](MemoryProviders.md) and opt-in Goal plans landed 
 The combined build through `55cb6ab` passed 665 core test methods, Rust and command-line tests, the [suggested relationship review](MemoryExtraction.md) with a private fixture endpoint and the hidden native interaction suite. Read [privacy findings](audits/memory-privacy.md) before adding a new source. The new rules invalidate prior derived indexes, cached vectors and receipts. Older corrections may lack origin metadata.
 
 Saved copies (`2becf54`) keeps a separate way to delete one entry, correction, proposal or imported file while indexing is off. It lists types, dates, IDs and size without titles or excerpts. Only the desktop can access it. Four isolated core methods and 56 native Memory checks passed including a changed copy, an excluded parent and disabled Memory. The first test compared an in-memory creation date to one stored at second precision. It now checks the original workspace bytes before and after cleanup.
+
+### 01:22 search and the offline model
+
+- The [100,000-source measurements](MemoryEvaluation.md) cover batched indexing in `38fc2f5` and the change stamps in `6ea07f3`. Stamp reuse requires a pinned read on the same connection. Retain the second-writer and permission-revocation tests when changing the fast path.
+- [Question-level checks](MemoryValidation.md) cover search filtering at `555431f` and prefix collisions at `7cd30a3`. The latter improves the small catalog but still misses the parents of 640 similar codes. The next Rust change keeps standalone labels whole.
+- [Layout review 8](audits/visual-8.md) documents the alignment checks in `9b6ae85`, including the Settings shortcut and grouped score rows.
+- [Local Qwen](research/local-qwen.md) in `566aff5` passed the combined 686 core tests, 26 Rust tests, CLI and native interaction checks. Use `DAYMARK_QWEN=1 scripts/package.sh` for a release with its Apple silicon helper. The separate model import and removal were exercised using a synthetic home. The in-app network download still needs a manual check.
+- The recovery image at `81306e0` passed the SHA-256 and mounted signature checks. The CLI, Swift app and Rust library each have arm64 and x86_64 slices. This image predates the changes above.
