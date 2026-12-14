@@ -81,42 +81,48 @@ extension MemoryService {
     public func checkReceipt(_ id: UUID, project: UUID? = nil,
                              budget: MemoryBudget = .compact) throws -> MemoryReceiptCheck {
         try withIndex { store, scope, _ in
-            let project = try scope.selected(project)
-            guard let receipt = try store.read(MemoryReceipt.self, "SELECT body FROM receipts WHERE id=?", [id.uuidString]).first,
-                  receipt.id == id, project == nil || receipt.project == project,
-                  receipt.selections.count <= 60 else { throw DaymarkError("This receipt is unavailable.") }
-            let now = Date()
-            var items = [MemoryReceiptCheck.Item]()
-            var facts = [MemoryFact]()
-            var lines = [String]()
-            for (offset, choice) in receipt.selections.enumerated() {
-                let position = offset + 1
-                guard let original = try store.fact(choice.id, project: receipt.project),
-                      let fact = try store.currentClaim(original, at: now), !fact.evidence.isEmpty,
-                      !receipt.session || (fact.trust != .proposal && fact.trust != .speculative) else {
-                    items.append(.init(id: position, status: .unavailable, fact: nil, conflicting: false))
-                    continue
-                }
-                let conflicting = try store.conflicts(fact)
-                let status: MemoryReceiptCheck.Status
-                if fact.id != choice.id {
-                    status = .replaced
-                } else if conflicting != choice.conflicting {
-                    status = conflicting ? .newConflict : .clearedConflict
-                } else if choice.lineDigest != nil, let line = try MemoryContext.checkedLine(fact, choice) {
-                    status = .current
-                    facts.append(fact)
-                    lines.append(line)
-                } else {
-                    // Old receipts without line fingerprints cannot prove
-                    // that trust and rendered evidence are unchanged.
-                    status = .revised
-                }
-                items.append(.init(id: position, status: status, fact: fact, conflicting: conflicting))
-            }
-            let context = lines.isEmpty ? "" : ([MemoryContext.preamble] + lines).joined(separator: "\n")
-            let remaining = MemoryBriefing(receipt: receipt, facts: facts, context: context)
-            return try MemoryReceiptCheck(remaining: remaining, items: items, budget: budget)
+            try store.inspectReceipt(id, project: project, scope: scope, budget: budget)
         }
+    }
+}
+
+extension MemoryCatalog {
+    func inspectReceipt(_ id: UUID, project: UUID?, scope: MemoryScope, budget: MemoryBudget) throws -> MemoryReceiptCheck {
+        let project = try scope.selected(project)
+        guard let receipt = try self.read(MemoryReceipt.self, "SELECT body FROM receipts WHERE id=?", [id.uuidString]).first,
+              receipt.id == id, project == nil || receipt.project == project,
+              receipt.selections.count <= 60 else { throw DaymarkError("This receipt is unavailable.") }
+        let now = Date()
+        var items = [MemoryReceiptCheck.Item]()
+        var facts = [MemoryFact]()
+        var lines = [String]()
+        for (offset, choice) in receipt.selections.enumerated() {
+            let position = offset + 1
+            guard let original = try self.fact(choice.id, project: receipt.project),
+                  let fact = try self.currentClaim(original, at: now), !fact.evidence.isEmpty,
+                  !receipt.session || (fact.trust != .proposal && fact.trust != .speculative) else {
+                items.append(.init(id: position, status: .unavailable, fact: nil, conflicting: false))
+                continue
+            }
+            let conflicting = try self.conflicts(fact)
+            let status: MemoryReceiptCheck.Status
+            if fact.id != choice.id {
+                status = .replaced
+            } else if conflicting != choice.conflicting {
+                status = conflicting ? .newConflict : .clearedConflict
+            } else if choice.lineDigest != nil, let line = try MemoryContext.checkedLine(fact, choice) {
+                status = .current
+                facts.append(fact)
+                lines.append(line)
+            } else {
+                // Old receipts without line fingerprints cannot prove
+                // that trust and rendered evidence are unchanged.
+                status = .revised
+            }
+            items.append(.init(id: position, status: status, fact: fact, conflicting: conflicting))
+        }
+        let context = lines.isEmpty ? "" : ([MemoryContext.preamble] + lines).joined(separator: "\n")
+        let remaining = MemoryBriefing(receipt: receipt, facts: facts, context: context)
+        return try MemoryReceiptCheck(remaining: remaining, items: items, budget: budget)
     }
 }

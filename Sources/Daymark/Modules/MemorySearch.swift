@@ -5,6 +5,8 @@ struct MemorySearch: View {
     @EnvironmentObject private var model: Workspace
     @EnvironmentObject private var desk: MemoryDesk
     @FocusState private var focused: Bool
+    @State private var nextFact: MemoryFact?
+    @State private var asking: MemoryAnswerSession?
     @State private var result: MemoryBriefing?
     @State private var budget: MemoryBudget = .normal
     @State private var lookup: Task<Void, Never>?
@@ -64,6 +66,22 @@ struct MemorySearch: View {
             }.panel()
             if let failed { MemoryNotice(failed) }
             if let result {
+                if model.enabled(.agents), !result.facts.isEmpty {
+                    let choices = MemoryAnswer.sources(in: result)
+                    if !choices.isEmpty {
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Ask about these results").font(.headline)
+                                Text("Choose the passages and review exactly what a model will receive.")
+                                    .foregroundStyle(.mutedInk).font(.callout).fixedSize(horizontal: false, vertical: true)
+                            }
+                            Spacer(minLength: 4)
+                            Button("Ask Memory", systemImage: "text.bubble") {
+                                asking = MemoryAnswerSession(question: trimmed, sources: choices, project: desk.project)
+                            }.fixedSize()
+                        }.panel(padding: 14)
+                    }
+                }
                 MemoryBriefingView(result: result) { fact in desk.inspect(fact) }
             } else if failed == nil && !reviewing && lookup == nil {
                 VStack(alignment: .leading, spacing: 12) {
@@ -73,6 +91,17 @@ struct MemorySearch: View {
                     Button("Browse the timeline", systemImage: "clock") { desk.open(.timeline) }
                 }.frame(maxWidth: .infinity, alignment: .leading).panel()
             }
+        }
+        .sheet(item: $asking, onDismiss: {
+            if let nextFact {
+                self.nextFact = nil
+                desk.inspect(nextFact)
+            }
+        }) { session in
+            MemoryAnswerSheet(session: session) { fact in
+                nextFact = fact
+                asking = nil
+            }.environmentObject(model)
         }
         .onAppear { budget = policy?.budget ?? .normal; focused = true }
         .onDisappear { reset() }

@@ -45,6 +45,10 @@ A relationship has a subject, a directed predicate and an object. Its evidence i
 
 Use [Atlas](MemoryAtlas.md) for a neighborhood of connections, semantic neighbors or change over time. The existing **Map** and **Library** views can still navigate record links without enabling Memory. A search can rank results using words and connections while vectors are unavailable. The fallback label explains when semantic search was skipped.
 
+## Ask about selected results
+
+Choose **Ask Memory** to edit your question, select up to eight exact excerpts, and preview a one-time model request. Each returned point has a quote you can check against the original. A literal match cannot establish that the reasoning is sound. See [Ask Memory](MemoryAnswers.md) for what travels, what gets stored and how to test the feature.
+
 ## Ask a model for suggestions
 
 An approved note or document can contain more information than the automatic rules recognize. Open an active claim and choose **Suggest relationships…**. Select passages, inspect the destination and complete message, then approve that request. Project briefings and conversation history stay out of the extraction. Check the returned words against the quoted passage. Saving a suggestion keeps a proposal with the original citation. Confirmation is a separate decision. The [extraction guide](MemoryExtraction.md) describes the selection limit, privacy controls and failure cases.

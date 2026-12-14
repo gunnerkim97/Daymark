@@ -68,7 +68,7 @@ struct AgentDetail: View {
                             followUp(run)
                         }.buttonStyle(.borderedProminent)
                     }
-                    if run.provider != .external && run.comparison == nil && run.maskedDraft != true && run.diaryAssist != true && run.memoryExtraction != true {
+                    if run.provider != .external && run.comparison == nil && run.maskedDraft != true && run.diaryAssist != true && !run.reviewedMemoryRun {
                         Button(run.status == .completed ? "Run again" : "Retry", systemImage: "arrow.clockwise") {
                             retry(run.request)
                         }
@@ -87,6 +87,12 @@ struct AgentDetail: View {
                             }
                         }
                             .lineLimit(1).buttonStyle(.plain).foregroundStyle(.brand)
+                    }
+                    if run.memoryAnswer == true {
+                        Label("The question, quotes and answer stay out of agent history. Run a search in Memory to ask again.",
+                              systemImage: "text.bubble")
+                            .font(.callout).foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading).panel(padding: 12)
                     }
                     if run.memoryExtraction == true {
                         Label("Memory keeps the passages and reply out of agent history. Review any saved suggestions in Memory.",

@@ -56,6 +56,22 @@ final class MemoryExtractionLoopback {
         expected = Data(request.payload.utf8)
     }
 
+    private var answerID: Int?
+    func allow(_ request: MemoryAnswer.Request) throws {
+        guard let port = listener.port, case .ready = listener.state, expected == nil,
+              request.profile.provider == .llamaCpp, !request.profile.hasKey,
+              request.profile.model == "sample-reader",
+              request.destination == "http://127.0.0.1:\(port.rawValue)/v1/chat/completions",
+              request.sources.count == 1, let first = request.sources.first,
+              first.excerpt == "Min confirmed the new meeting room is the East Gallery.",
+              !["Spare signs", "Harbor Museum planning meeting", "West Wing"]
+                    .contains(where: request.message.contains) else {
+            throw DaymarkError("Unexpected destination or passages for the question check.")
+        }
+        answerID = first.id
+        expected = Data(request.payload.utf8)
+    }
+
     func stop() {
         active?.cancel()
         listener.cancel()
@@ -100,7 +116,7 @@ final class MemoryExtractionLoopback {
     }
 
     private func response() throws -> Data {
-        let reply = """
+        var reply = """
         {"relationships":[
           {"passage":1,"subject":"Harbor exhibit","object":"Mira","predicate":"has_owner",
            "category":"decision","quote":"Mira will now lead the Harbor exhibit.","negated":false},
@@ -110,6 +126,14 @@ final class MemoryExtractionLoopback {
            "category":"semantic","quote":"PRIVATE_REPLY","negated":false}
         ]}
         """
+        if let id = answerID {
+            reply = """
+            {"points":[
+              {"text":"The meeting is in the East Gallery.","citations":[{"source":\(id),"quote":"new meeting room is the East Gallery"}]},
+              {"text":"Meet at noon.","citations":[{"source":\(id),"quote":"at noon"}]}
+            ]}
+            """
+        }
         let data = try JSONSerialization.data(withJSONObject: [
             "model": "PRIVATE_METADATA",
             "choices": [["message": ["role": "assistant", "content": reply]]],

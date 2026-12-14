@@ -1,44 +1,6 @@
 import XCTest
 @testable import DaymarkCore
 
-private struct ExtractionSecrets: AgentSecrets {
-    var beforeLookup: (@Sendable () throws -> Void)?
-    func read(_ profile: AgentProfile) throws -> String? {
-        guard let beforeLookup else { throw DaymarkError("Unexpected credential lookup") }
-        try beforeLookup()
-        return "test-only-value"
-    }
-    func set(_ key: String?, for profile: AgentProfile) throws { throw DaymarkError("Unexpected credential write") }
-}
-
-private actor ExtractionTransport: AgentTransporting {
-    private(set) var messages = [String]()
-    private(set) var receivedKey = false
-    let answer: String
-    let action: (@Sendable () throws -> Void)?
-
-    init(answer: String, action: (@Sendable () throws -> Void)? = nil) {
-        self.answer = answer
-        self.action = action
-    }
-
-    func send(profile: AgentProfile, key: String?, message: String,
-              progress: @escaping @Sendable (String) -> Void) async throws -> AgentResponse {
-        messages.append(message)
-        receivedKey = key != nil
-        progress("PRIVATE_PROGRESS \(message)")
-        try action?()
-        return AgentResponse(text: answer, model: "PRIVATE_MODEL_METADATA",
-                             usage: AgentUsage(inputTokens: 102, outputTokens: 31))
-    }
-}
-
-private struct ExtractionSwitches: Record {
-    static let kind = "preferences"
-    var id = UUID()
-    let disabled: [String]
-}
-
 final class MemoryExtractionTests: XCTestCase {
     private let sentence = "At the summit, Juniper named Mira as its sole owner."
     private let secondLine = "PRIVATE_FOLLOWING_LINE"
@@ -73,8 +35,8 @@ final class MemoryExtractionTests: XCTestCase {
     func testOptInPreviewAndProposalsOnly() async throws {
         let (memory, profile, note, fact, passage) = try workspace()
         let database = memory.database
-        let transport = ExtractionTransport(answer: answer)
-        let agent = AgentService(database: database, secrets: ExtractionSecrets(), transport: transport)
+        let transport = ReviewedTestTransport(answer: answer)
+        let agent = AgentService(database: database, secrets: ReviewedTestSecrets(), transport: transport)
         let request = try memory.previewExtraction(for: fact, passages: [passage], profile: profile)
         XCTAssertEqual(request.destination, "http://127.0.0.1:8080/v1/chat/completions")
         XCTAssertTrue(request.message.contains(sentence))
@@ -132,8 +94,8 @@ final class MemoryExtractionTests: XCTestCase {
     func testHTTPAndCLIAdaptersPreviewAndDelivery() async throws {
         let (memory, _, note, fact, passage) = try workspace()
         for provider in AgentProvider.allCases where provider != .external {
-            let transport = ExtractionTransport(answer: answer)
-            let service = AgentService(database: memory.database, secrets: ExtractionSecrets(beforeLookup: {}), transport: transport)
+            let transport = ReviewedTestTransport(answer: answer)
+            let service = AgentService(database: memory.database, secrets: ReviewedTestSecrets(beforeLookup: {}), transport: transport)
             var profile = AgentProfile(provider: provider, model: provider.offersGemini ? "gemini-4-carbon" : "model",
                                        endpoint: provider == .compatible ? "https://model.invalid/v1" : nil)
             profile.hasKey = provider.requiresKey
@@ -189,8 +151,8 @@ final class MemoryExtractionTests: XCTestCase {
         }
         XCTAssertNil(MemoryExtraction.range(of: "cafe\u{301}", in: "café"))
         XCTAssertNil(MemoryExtraction.range(of: "e", in: "e\u{301}"))
-        let agent = AgentService(database: memory.database, secrets: ExtractionSecrets(),
-                                transport: ExtractionTransport(answer: "PRIVATE_MALFORMED"))
+        let agent = AgentService(database: memory.database, secrets: ReviewedTestSecrets(),
+                                transport: ReviewedTestTransport(answer: "PRIVATE_MALFORMED"))
         do { _ = try await agent.extractRelationships(request, approved: true); XCTFail("Malformed") }
         catch { XCTAssertFalse(error.localizedDescription.contains("PRIVATE")) }
         let run = try XCTUnwrap(memory.database.all(AgentRun.self).first)
@@ -239,15 +201,15 @@ final class MemoryExtractionTests: XCTestCase {
         let request = try memory.previewExtraction(for: fact, passages: [personal], profile: profile)
         diary.text = "Changed"
         try db.save(diary)
-        let transport = ExtractionTransport(answer: answer)
-        let agent = AgentService(database: db, secrets: ExtractionSecrets(), transport: transport)
+        let transport = ReviewedTestTransport(answer: answer)
+        let agent = AgentService(database: db, secrets: ReviewedTestSecrets(), transport: transport)
         do { _ = try await agent.extractRelationships(request, approved: true); XCTFail("Edited diary") } catch {}
         let received = await transport.messages
         XCTAssertTrue(received.isEmpty)
         XCTAssertThrowsError(try memory.previewExtraction(for: fact, passages: [personal], profile: profile))
-        try db.save(ExtractionSwitches(disabled: ["agents"]))
+        try db.save(ReviewedTestSwitches(disabled: ["agents"]))
         XCTAssertThrowsError(try memory.previewExtraction(for: fact, passages: [passage], profile: profile))
-        try db.save(ExtractionSwitches(disabled: ["library"]))
+        try db.save(ReviewedTestSwitches(disabled: ["library"]))
         XCTAssertThrowsError(try memory.extractionPassages(for: fact, source: .init(note)))
     }
 
@@ -257,8 +219,8 @@ final class MemoryExtractionTests: XCTestCase {
         var profile = AgentProfile(provider: .openAI, model: "model")
         profile.hasKey = true
         try db.save(profile)
-        let transport = ExtractionTransport(answer: answer)
-        let secrets = ExtractionSecrets {
+        let transport = ReviewedTestTransport(answer: answer)
+        let secrets = ReviewedTestSecrets {
             let other = try Database(url: db.url)
             try other.delete(Note.self, id: note.id)
         }
@@ -278,15 +240,15 @@ final class MemoryExtractionTests: XCTestCase {
     func testRevocationDuringFlightAndErrorRedaction() async throws {
         let (memory, profile, note, fact, passage) = try workspace()
         let db = memory.database
-        let throwing = ExtractionTransport(answer: answer) { throw DaymarkError("REPLY_ECHO \(note.body)") }
-        let service = AgentService(database: db, secrets: ExtractionSecrets(), transport: throwing)
+        let throwing = ReviewedTestTransport(answer: answer) { throw DaymarkError("REPLY_ECHO \(note.body)") }
+        let service = AgentService(database: db, secrets: ReviewedTestSecrets(), transport: throwing)
         let first = try memory.previewExtraction(for: fact, passages: [passage], profile: profile)
         do { _ = try await service.extractRelationships(first, approved: true); XCTFail("Transport failure") }
         catch { XCTAssertFalse(error.localizedDescription.contains("REPLY_ECHO")) }
-        let removing = ExtractionTransport(answer: answer) {
-            try db.save(ExtractionSwitches(disabled: ["memory"]))
+        let removing = ReviewedTestTransport(answer: answer) {
+            try db.save(ReviewedTestSwitches(disabled: ["memory"]))
         }
-        let other = AgentService(database: db, secrets: ExtractionSecrets(), transport: removing)
+        let other = AgentService(database: db, secrets: ReviewedTestSecrets(), transport: removing)
         let second = try memory.previewExtraction(for: fact, passages: [passage], profile: profile)
         do { _ = try await other.extractRelationships(second, approved: true); XCTFail("Revoked before reply") } catch {}
         let records = try db.all(AgentRun.self)
@@ -300,11 +262,11 @@ final class MemoryExtractionTests: XCTestCase {
     func testRunCancellationDoesNotSaveResponse() async throws {
         let (memory, profile, _, fact, passage) = try workspace()
         let db = memory.database
-        let cancelling = ExtractionTransport(answer: answer) {
+        let cancelling = ReviewedTestTransport(answer: answer) {
             let id = try XCTUnwrap(db.all(AgentRun.self).first?.id)
-            _ = try AgentService(database: db, secrets: ExtractionSecrets(), transport: ExtractionTransport(answer: "")).cancel(id)
+            _ = try AgentService(database: db, secrets: ReviewedTestSecrets(), transport: ReviewedTestTransport(answer: "")).cancel(id)
         }
-        let agent = AgentService(database: db, secrets: ExtractionSecrets(), transport: cancelling)
+        let agent = AgentService(database: db, secrets: ReviewedTestSecrets(), transport: cancelling)
         let request = try memory.previewExtraction(for: fact, passages: [passage], profile: profile)
         do { _ = try await agent.extractRelationships(request, approved: true); XCTFail("Cancelled") }
         catch { XCTAssertTrue(error is CancellationError) }
@@ -331,8 +293,8 @@ final class MemoryExtractionTests: XCTestCase {
           {"passage":2,"subject":"해오름","object":"현수","predicate":"has_owner","category":"semantic","quote":"\(second)","negated":false}
         ]}
         """
-        let transport = ExtractionTransport(answer: response)
-        let agent = AgentService(database: db, secrets: ExtractionSecrets(), transport: transport)
+        let transport = ReviewedTestTransport(answer: response)
+        let agent = AgentService(database: db, secrets: ReviewedTestSecrets(), transport: transport)
         let reply = try await agent.extractRelationships(request, approved: true)
         XCTAssertEqual(reply.suggestions.count, 2)
         var edits = reply.suggestions
@@ -368,8 +330,8 @@ final class MemoryExtractionTests: XCTestCase {
     func testConflictWarningsAndConcurrentChange() async throws {
         let (memory, profile, _, fact, passage) = try workspace()
         let db = memory.database
-        let transport = ExtractionTransport(answer: answer)
-        let agent = AgentService(database: db, secrets: ExtractionSecrets(), transport: transport)
+        let transport = ReviewedTestTransport(answer: answer)
+        let agent = AgentService(database: db, secrets: ReviewedTestSecrets(), transport: transport)
         let request = try memory.previewExtraction(for: fact, passages: [passage], profile: profile)
         let reply = try await agent.extractRelationships(request, approved: true)
         let first = try memory.reviewExtraction(reply)
@@ -408,8 +370,8 @@ final class MemoryExtractionTests: XCTestCase {
           {"passage":2,"subject":"Juniper","object":"Alex","predicate":"has_owner","category":"semantic","quote":"\(second.body)","negated":false}
         ]}
         """
-        let transport = ExtractionTransport(answer: content)
-        let agent = AgentService(database: memory.database, secrets: ExtractionSecrets(), transport: transport)
+        let transport = ReviewedTestTransport(answer: content)
+        let agent = AgentService(database: memory.database, secrets: ReviewedTestSecrets(), transport: transport)
         let request = try memory.previewExtraction(for: fact, passages: [passage, other], profile: profile)
         XCTAssertFalse(request.message.contains("Cedar"))
         let reply = try await agent.extractRelationships(request, approved: true)
@@ -427,8 +389,8 @@ final class MemoryExtractionTests: XCTestCase {
         for mutation in 0..<4 {
             let (memory, profile, note, fact, passage) = try workspace()
             let db = memory.database
-            let transport = ExtractionTransport(answer: answer)
-            let agent = AgentService(database: db, secrets: ExtractionSecrets(), transport: transport)
+            let transport = ReviewedTestTransport(answer: answer)
+            let agent = AgentService(database: db, secrets: ReviewedTestSecrets(), transport: transport)
             let request = try memory.previewExtraction(for: fact, passages: [passage], profile: profile)
             let reply = try await agent.extractRelationships(request, approved: true)
             let control = try memory.reviewExtraction(reply)
@@ -486,8 +448,8 @@ final class MemoryExtractionTests: XCTestCase {
     func testLaterIndependentEvidenceDoesNotAlterReviewedClaims() async throws {
         let (memory, profile, _, fact, passage) = try workspace()
         let db = memory.database
-        let transport = ExtractionTransport(answer: answer)
-        let agent = AgentService(database: db, secrets: ExtractionSecrets(), transport: transport)
+        let transport = ReviewedTestTransport(answer: answer)
+        let agent = AgentService(database: db, secrets: ReviewedTestSecrets(), transport: transport)
         func propose(_ input: MemoryExtraction.Passage) async throws -> MemoryExtraction.Review {
             let request = try memory.previewExtraction(for: fact, passages: [input], profile: profile)
             return try memory.reviewExtraction(await agent.extractRelationships(request, approved: true))
@@ -592,7 +554,7 @@ final class MemoryExtractionTests: XCTestCase {
         ]}
         """
         let request = try memory.previewExtraction(for: fact, passages: [passage], profile: profile)
-        let service = AgentService(database: memory.database, secrets: ExtractionSecrets(), transport: ExtractionTransport(answer: response))
+        let service = AgentService(database: memory.database, secrets: ReviewedTestSecrets(), transport: ReviewedTestTransport(answer: response))
         let reply = try await service.extractRelationships(request, approved: true)
         let review = try memory.reviewExtraction(reply)
         let saved = try memory.saveExtraction(review, keeping: Set(review.rows.map(\.id)))
@@ -657,8 +619,8 @@ final class MemoryExtractionTests: XCTestCase {
         try files.moveItem(at: backup, to: url)
         let restored = try Database(url: url)
         let memory = MemoryService(database: restored)
-        let transport = ExtractionTransport(answer: answer)
-        let agent = AgentService(database: restored, secrets: ExtractionSecrets(), transport: transport)
+        let transport = ReviewedTestTransport(answer: answer)
+        let agent = AgentService(database: restored, secrets: ReviewedTestSecrets(), transport: transport)
         XCTAssertThrowsError(try memory.validateExtractionPreview(request))
         do { _ = try await agent.extractRelationships(request, approved: true); XCTFail("Reused a preview after restore") } catch {}
         let messages = await transport.messages
@@ -694,7 +656,7 @@ final class MemoryExtractionTests: XCTestCase {
         let after = try XCTUnwrap(memory.entities(named: "Cedar").first)
         let alias = try memory.merge(before, into: after)
         let request = try memory.previewExtraction(for: fact, passages: [passage], profile: profile)
-        let agent = AgentService(database: memory.database, secrets: ExtractionSecrets(), transport: ExtractionTransport(answer: answer))
+        let agent = AgentService(database: memory.database, secrets: ReviewedTestSecrets(), transport: ReviewedTestTransport(answer: answer))
         let reply = try await agent.extractRelationships(request, approved: true)
         let proposed = try memory.reviewExtraction(reply)
         try memory.saveExtraction(proposed, keeping: [proposed.rows[0].id])
@@ -723,8 +685,8 @@ final class MemoryExtractionTests: XCTestCase {
         scope.autoBrief = true
         try memory.configure(scope)
         try memory.add(MemoryEntry(subject: "Juniper", predicate: "requires", object: "HIDDEN PAPER", category: .semantic, projectID: project.id))
-        let transport = ExtractionTransport(answer: answer)
-        let agent = AgentService(database: db, secrets: ExtractionSecrets(), transport: transport)
+        let transport = ReviewedTestTransport(answer: answer)
+        let agent = AgentService(database: db, secrets: ReviewedTestSecrets(), transport: transport)
         try agent.approveBriefings(XCTUnwrap(agent.memoryOptions(profileID: profile.id, taskID: task.id)))
         let fact = try XCTUnwrap(memory.timeline(project: project.id).first { $0.evidence.first?.quote == sentence })
         let passage = try XCTUnwrap(memory.extractionPassages(for: fact, source: .init(task), matching: "Juniper").passages.first)

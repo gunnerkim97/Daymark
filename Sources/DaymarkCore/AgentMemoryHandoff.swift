@@ -30,7 +30,7 @@ extension AgentService {
     private func canPropose(_ run: AgentRun, in scope: MemoryScope) -> Bool {
         scope.agentsEnabled && scope.policy.offerConsolidation && scope.providers.contains(.statements) &&
             (run.status == .completed || run.status == .failed) && run.maskedDraft != true &&
-            run.diaryAssist != true && run.memoryExtraction != true && run.comparison == nil &&
+            run.diaryAssist != true && !run.reviewedMemoryRun && run.comparison == nil &&
             run.teamBatchID == nil && run.provider != .external
     }
 

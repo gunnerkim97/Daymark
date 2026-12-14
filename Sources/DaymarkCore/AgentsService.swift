@@ -283,7 +283,7 @@ public final class AgentService: Sendable {
     @discardableResult
     public func execute(_ id: UUID) async throws -> AgentRun {
         let run = try change(id) { run in
-            guard run.provider != .external, run.status == .queued, run.diaryAssist != true, run.memoryExtraction != true else {
+            guard run.provider != .external, run.status == .queued, run.diaryAssist != true, !run.reviewedMemoryRun else {
                 throw DaymarkError("This run already started or was cancelled.")
             }
             run.status = .running
@@ -307,7 +307,7 @@ public final class AgentService: Sendable {
                 message = try self.message(for: run.request)
             }
             if let packet = run.pendingMemory {
-                guard run.maskedDraft != true, run.memoryExtraction != true, run.comparison == nil,
+                guard run.maskedDraft != true, !run.reviewedMemoryRun, run.comparison == nil,
                       run.teamBatchID == nil, packet.receipt.run == id
                 else { throw Self.staleMemory }
                 try requireGrant(packet, request: run.request)
@@ -547,22 +547,22 @@ extension AgentService {
 extension AgentService {
     /// Keep the same timeout and cancellation behavior as other runs. The
     /// wrapper rechecks access in the transport task, after credential lookup.
-    func sendExtraction(_ request: MemoryExtraction.Request, id: UUID) async throws -> AgentResponse {
+    func sendReviewedMemory(_ request: any ReviewedMemoryRequest, id: UUID) async throws -> AgentResponse {
         try Task.checkCancellation()
         let credential = try key(for: request.profile)
-        let gate = MemoryExtractionTransport(database: database, id: id, request: request, underlying: transport)
+        let gate = ReviewedMemoryTransport(database: database, id: id, request: request, underlying: transport)
         let worker = AgentService(database: database, secrets: secrets, transport: gate)
         return try await worker.perform(id: id, profile: request.profile, key: credential,
                                         message: request.message, privateProgress: true)
     }
 
-    func finishExtraction(_ id: UUID, usage: AgentUsage?, success: Bool) throws -> (AgentRun, Int64) {
+    func finishReviewedMemory(_ id: UUID, kind: ReviewedMemoryKind, usage: AgentUsage?, success: Bool) throws -> (AgentRun, Int64) {
         try database.transaction {
             let completed = try change(id) { run in
-                guard run.memoryExtraction == true, run.status == .running else { return }
+                guard kind.matches(run), run.status == .running else { return }
                 if let usage { run.usage = usage }
                 run.status = success ? .completed : .failed
-                run.summary = success ? "Relationship check finished" : "Couldn’t complete the relationship check"
+                run.summary = kind.summary(success: success)
             }
             guard let row = try database.memoryRow(.init(completed)) else { throw MemoryExtraction.changed }
             return (try row.decode(AgentRun.self), row.sequence)

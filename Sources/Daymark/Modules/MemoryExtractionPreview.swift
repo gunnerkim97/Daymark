@@ -2,7 +2,38 @@ import SwiftUI
 import DaymarkCore
 
 struct MemoryExtractionPreview: View {
-    let request: MemoryExtraction.Request
+    private struct Passage {
+        let evidence: MemoryEvidence
+        let number: Int
+        let text: String
+    }
+    private struct Preview {
+        let profile: AgentProfile
+        let destination: String
+        let credential: String
+        let message: String
+        let passages: [Passage]
+        let payload: String
+        let arguments: String?
+        let includesQuestion: Bool
+    }
+    private let request: Preview
+
+    init(request original: MemoryExtraction.Request) {
+        let sources = original.passages.enumerated().map {
+            Passage(evidence: $0.element.evidence, number: $0.offset + 1, text: $0.element.evidence.quote)
+        }
+        request = Preview(profile: original.profile, destination: original.destination, credential: original.credential,
+                          message: original.message, passages: sources, payload: original.payload,
+                          arguments: original.arguments, includesQuestion: false)
+    }
+
+    init(answer original: MemoryAnswer.Request) {
+        let sources = original.sources.map { Passage(evidence: $0.proof, number: $0.id, text: $0.excerpt) }
+        request = Preview(profile: original.profile, destination: original.destination, credential: original.credential,
+                          message: original.message, passages: sources, payload: original.payload,
+                          arguments: original.arguments, includesQuestion: true)
+    }
     private enum Detail { case message, passages, raw }
     @State private var detail = Detail.message
     private var cli: Bool { request.profile.provider.isCLI }
@@ -42,20 +73,21 @@ struct MemoryExtractionPreview: View {
                 switch detail {
                 case .message: block(request.message)
                 case .passages:
-                    Text("Source labels and locations stay on this Mac. Only the numbered text is included in the message.")
+                    Text(request.includesQuestion ? "The question, numbered text, trust and conflict labels are included. Source names and locations stay here unless they appear in that text." : "Source labels and locations stay on this Mac. Only the numbered text is included in the message.")
                         .font(.callout).foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
                     ForEach(request.passages.indices, id: \.self) { index in
-                        let proof = request.passages[index].evidence
+                        let passage = request.passages[index]
+                        let proof = passage.evidence
                         VStack(alignment: .leading, spacing: 8) {
                             HStack(spacing: 9) {
-                                InfoTag("Passage \(index + 1)", color: .tide, dense: true)
+                                InfoTag("Passage \(passage.number)", color: .tide, dense: true)
                                 Text(verbatim: proof.title).font(.headline).lineLimit(2).help(proof.title)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                 Text(verbatim: proof.location).font(.caption).foregroundStyle(.mutedInk)
                                     .monospacedDigit().multilineTextAlignment(.trailing)
                                     .frame(maxWidth: 140, alignment: .trailing)
                             }
-                            Text(verbatim: proof.quote).textSelection(.enabled)
+                            Text(verbatim: passage.text).textSelection(.enabled)
                                 .fixedSize(horizontal: false, vertical: true)
                         }.panel(padding: 12)
                     }
