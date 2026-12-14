@@ -75,6 +75,12 @@ enum RenderFixtures {
         let composed = AgentRequest(prompt: AgentRole.planner.example, profileID: model.items(AgentProfile.self).first?.id, role: .planner,
                                     taskID: seed.id, noteIDs: Array(notes.prefix(2).map(\.id)))
         switch name {
+        case "guide": return (AnyView(FieldGuide()), .zero)
+        case "guideAgents": return (AnyView(FieldGuide(initial: .agents)), .zero)
+        case "guidePlanning": return (AnyView(FieldGuide(initial: .planning)), .zero)
+        case "meeting": return (AnyView(MeetingEditor(draft: MeetingDraft())), .zero)
+        case "finder": return (AnyView(CommandPalette(initial: "interview")), .zero)
+        case "findTags": return (AnyView(CommandPalette(initial: "#journal")), .zero)
         case "capture": return (AnyView(QuickCapture(initial: "검토 Review the proof tomorrow 09:45 45m #print #writing +Studio !!")), .zero)
         case "blank": return (AnyView(QuickCapture()), .zero)
         case "editor": return (AnyView(TaskEditor(initial: seed, isNew: false)), .zero)
@@ -90,6 +96,8 @@ enum RenderFixtures {
         case "menuTimer":
             if model.currentSession == nil { model.startFocus(task: seed, minutes: 25) }
             return (AnyView(TodayPopover { _ in }), .zero)
+        case "views": return (AnyView(TaskViewManager()), .zero)
+        case "viewEdit": return (AnyView(TaskViewManager(selected: TaskViewRule.starters[0], editing: true)), .zero)
         case "widgets": return (AnyView(WidgetEditor()), .zero)
         case "batch", "batchReview":
             let text = "- [ ] Photos for the cover tomorrow 10:00 #journal\n  - [ ] Check exposure\n- [x] Contact the printer\n- [ ] 표지 검토 15m +Studio"

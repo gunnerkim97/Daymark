@@ -62,7 +62,7 @@ public struct MemoryPathIndex: Sendable {
         self.taskNames = names
         var tags = [String: [UUID]](), tasks = [UUID: [UUID]]()
         for note in library.notes {
-            if let id = note.taskID, names[id] != nil { tasks[id, default: []].append(note.id) }
+            for id in note.relatedTaskIDs where names[id] != nil { tasks[id, default: []].append(note.id) }
             var seen = Set<String>()
             for text in note.tags {
                 let tag = Self.key(text)
@@ -114,7 +114,8 @@ public struct MemoryPathIndex: Sendable {
                 result.append(LibraryConnection(id: other, title: String(peer.title.prefix(180)), kind: kind, reason: reason))
             }
         }
-        if let task = note.taskID, let title = taskNames[task] {
+        for task in note.relatedTaskIDs {
+            guard let title = taskNames[task] else { continue }
             add(tasks[task] ?? [], kind: .sharedTask, reason: "Shared task “\(title)”")
         }
         var included = Set<String>()
@@ -206,7 +207,9 @@ public struct MemoryPathIndex: Sendable {
                 return trace
             }
             if suggestions, id == start, let end, let root = library.note(start), let destination = library.note(end) {
-                if let task = root.taskID, task == destination.taskID, let name = taskNames[task] {
+                let shared = Set(destination.relatedTaskIDs)
+                for task in root.relatedTaskIDs where shared.contains(task) {
+                    guard let name = taskNames[task] else { continue }
                     _ = trace.visit(end, from: id, kind: .sharedTask, reason: "Shared task “\(name)”", taskID: task)
                     return trace
                 }
@@ -220,7 +223,8 @@ public struct MemoryPathIndex: Sendable {
                 if trace.visit(edge.id, from: id, kind: edge.kind, reason: edge.reason) { return trace }
             }
             guard suggestions, let note = library.note(id) else { continue }
-            if let task = note.taskID, let name = taskNames[task], expandedTasks.insert(task).inserted {
+            for task in note.relatedTaskIDs {
+                guard let name = taskNames[task], expandedTasks.insert(task).inserted else { continue }
                 for peer in tasks[task] ?? [] {
                     if trace.visit(peer, from: id, kind: .sharedTask, reason: "Shared task “\(name)”", taskID: task) { return trace }
                 }

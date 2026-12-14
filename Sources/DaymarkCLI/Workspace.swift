@@ -4,6 +4,11 @@ import Foundation
 extension Command {
     static var workspace: [Command] {
         [
+            Command("workspace search", "Search tasks, projects, milestones, notes, questions, run summaries, routines and saved task views.", .read, [
+                Field("query", "All terms must match. Prefix a tag with #.", required: true),
+                Field("kind", "Only return results of this type.", options: WorkspaceSearch.Kind.allCases.map(\.rawValue)),
+                Field("limit", "Maximum results. Defaults to 25.", .integer, bounds: 1...200)
+            ]),
             Command("workspace today", "Read today’s tasks, deadlines, focus session and active agent summaries."),
             Command("review days", "Summarize task progress and finished focus sessions through a date.", .read,
                     [.day, Field("days", "Calendar days. Default 7.", .integer, bounds: 1...366)]),
@@ -22,6 +27,19 @@ extension DaymarkAPI {
     func workspace(_ name: String, _ p: Parameters) throws -> Object {
         let now = Date()
         switch name {
+        case "workspace search":
+            let kind = WorkspaceSearch.Kind(rawValue: p.string("kind"))
+            let search = try WorkspaceSearch(
+                tasks: kind == nil || kind == .task ? db.all(WorkItem.self) : [],
+                notes: kind == nil || kind == .note ? db.all(Note.self) : [],
+                projects: kind == nil || kind == .task || kind == .project || kind == .milestone ? db.all(Project.self) : [],
+                questions: kind == nil || kind == .question ? db.all(ResearchQuestion.self) : [],
+                routines: kind == nil || kind == .routine ? db.all(Routine.self) : [],
+                runs: kind == nil || kind == .run ? db.all(AgentRun.self) : [],
+                views: kind == nil || kind == .view ? db.all(TaskViewRule.self) + TaskViewRule.starters : []
+            )
+            let hits = search.matches(p.string("query"), only: kind, limit: p.integer("limit", 25))
+            return ["items": try hits.map(Wire.object), "count": hits.count]
         case "workspace today":
             let items = try db.all(WorkItem.self)
             let runs = try db.all(AgentRun.self).filter { !$0.status.isTerminal }

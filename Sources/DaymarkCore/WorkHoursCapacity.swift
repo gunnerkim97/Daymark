@@ -145,3 +145,34 @@ extension PlannerRequest {
         profile?.hours(on: day, calendar: calendar) ?? WorkHoursDay(start: start, end: end)
     }
 }
+
+extension Planner {
+    /// Recheck a single proposed slot against current tasks and the calendar
+    /// overlay before saving. An earlier slot opening up does not invalidate a
+    /// later one that is still available.
+    public func checkOpening(_ change: PlannerChange, tasks: [WorkItem], request: PlannerRequest,
+                             now: Date = Date()) throws {
+        guard request.valid, let date = change.after.day, let minute = change.after.minute,
+              (0..<1440).contains(minute), (1...1440).contains(change.after.duration),
+              !isLate(change.after) else {
+            throw DaymarkError("Choose a valid time within the deadline.")
+        }
+        var fresh = request
+        fresh.now = now
+        let days = capacities(tasks: tasks.filter { $0.id != change.id }, request: fresh)
+        guard let day = days.first(where: { calendar.isDate(date, inSameDayAs: $0.date) }),
+              day.slots.contains(where: { $0.contains(minute) && minute + change.after.duration <= $0.upperBound })
+        else { throw DaymarkError("That opening changed. Find another time before saving.") }
+    }
+
+    public func moveWarnings(_ change: PlannerChange, tasks: [WorkItem], workHours: WorkHours?,
+                             now: Date = Date()) -> [String] {
+        var result = warnings(for: change.after, tasks: tasks, workHours: workHours)
+        if change.before.day != change.after.day || change.before.minute != change.after.minute,
+           let day = change.after.day, let minute = change.after.minute, let proposed = date(on: day, minute: minute),
+           proposed < now {
+            result.insert("This start time has passed.", at: 0)
+        }
+        return result
+    }
+}

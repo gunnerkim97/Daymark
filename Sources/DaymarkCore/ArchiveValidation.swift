@@ -69,6 +69,7 @@ extension ArchiveContent {
         for (index, row) in notes.enumerated() {
             guard validTitle(row.title), validSite(row.sourceURL), validTags(row.tags),
                   row.digest == nil || row.displayDigest != nil,
+                  row.meeting == nil || row.displayMeeting != nil,
                   row.origin.utf8.count <= 4096, row.body.utf8.count <= 8_388_608,
                   validDate(row.createdAt), validDate(row.updatedAt),
                   row.links.count <= 5_000, Set(row.links).count == row.links.count, !row.links.contains(row.id)

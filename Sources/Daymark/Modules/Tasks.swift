@@ -27,15 +27,55 @@ struct TasksPage: View {
     @State private var selecting = false
     @State private var board = false
     @State private var quickText = ""
-    private var project: Project? { model.projects.first { $0.id == model.selection } }
-    private var source: [WorkItem] { model.tasks.filter { task in
-        (project == nil || task.projectID == project?.id)
-            && (tag.map { task.tags.contains($0) } ?? true)
-            && (search.isEmpty || ([task.title,task.notes] + task.tags + task.steps.map(\.title)).joined(separator: " ").localizedCaseInsensitiveContains(search))
-    } }
+    private var activeView: TaskViewRule? { model.taskView(id: model.selection) }
+    private var project: Project? { model.selection.flatMap { model.item(Project.self, id: $0) } }
+
+    private var seed: TaskViewRule {
+        var rule = activeView?.copy(named: "") ?? TaskViewRule()
+        if activeView == nil {
+            rule.projectID = project?.id
+            if board { rule.state = .all }
+            else {
+                switch scope {
+                case .all: break
+                case .inbox: rule.planned = .unset
+                case .today: rule.todayList = true; rule.state = .all
+                case .upcoming: rule.planned = .future
+                case .overdue: rule.overdue = true
+                case .done: rule.state = .done
+                }
+            }
+        }
+        if !search.isEmpty { rule.text = search }
+        if let tag {
+            if rule.tagMode == .all {
+                if !rule.tags.contains(tag) { rule.tags.append(tag) }
+            } else {
+                rule.tags = [tag]
+                rule.tagMode = .any
+            }
+        }
+        return rule
+    }
+
+    private var source: [WorkItem] {
+        let id = project?.id
+        let base = activeView?.filter(model.tasks, projects: model.projects, now: model.now) ?? model.tasks
+        if id == nil && tag == nil && search.isEmpty { return base }
+        return base.filter { task in
+            (id == nil || task.projectID == id)
+                && (tag.map { task.tags.contains($0) } ?? true)
+                && (search.isEmpty || ([task.title, task.notes] + task.tags + task.steps.map(\.title)).joined(separator: " ").localizedCaseInsensitiveContains(search))
+        }
+    }
+
     private var filtered: [WorkItem] {
-        source.filter { scope.matches($0, date: model.now) }.sorted { a,b in
-            if scope == .done { return a.completedAt ?? .distantPast > b.completedAt ?? .distantPast }
+        let rule = activeView
+        let items = rule != nil ? source : source.filter { scope.matches($0, date: model.now) }
+        return items.sorted { a,b in
+            if rule?.state == .done || (rule == nil && scope == .done) {
+                return (a.completedAt ?? .distantPast) > (b.completedAt ?? .distantPast)
+            }
             if sort == "Priority", a.priority != b.priority { return a.priority > b.priority }
             if sort == "Deadline", a.deadline != b.deadline { return a.deadline ?? .distantFuture < b.deadline ?? .distantFuture }
             if sort == "Newest" { return a.createdAt > b.createdAt }
@@ -54,11 +94,12 @@ struct TasksPage: View {
                     }
                     Button("Add a list of tasks…", systemImage: "text.badge.plus") { model.modal = .batch(model.activeProjectID, "") }
                     Button("New project…") { model.modal = .project(Project(name: "")) }
-                } label: { Label(project?.name ?? "All projects", systemImage: "folder").lineLimit(1) }.frame(maxWidth: 190, alignment: .leading)
+                } label: { Label(project?.name ?? "All projects", systemImage: "folder").lineLimit(1) }.frame(minWidth: 132, maxWidth: 184, alignment: .leading)
                 if let project {
                     IconButton("Edit project", "pencil") { model.modal = .project(project) }
                 }
                 Spacer(minLength: 0)
+                TaskViewPicker(selected: activeView, seed: seed)
                 IconButton("Triage inbox and overdue tasks (⇧⌘I)", "tray.and.arrow.down") {
                     model.modal = .triage(project?.id)
                 }
@@ -75,30 +116,44 @@ struct TasksPage: View {
                     ForEach(Set(model.tasks.flatMap(\.tags)).sorted(), id: \.self) { value in
                         Button("#" + value) { tag = value }
                     }
-                } label: { Image(systemName: "line.3.horizontal.decrease.circle") }.fixedSize().help("Sort and filter by tag")
+                } label: { Image(systemName: "line.3.horizontal.decrease.circle") }.menuStyle(.borderlessButton).fixedSize().help("Sort and filter by tag")
                 IconButton(board ? "List" : "Board", board ? "list.bullet" : "rectangle.split.3x1") {
                     board.toggle(); selecting = false; selected = []; search = ""
                 }
             }
+            if let activeView { TaskViewSummary(rule: activeView) }
             if let tag {
                 Button("#\(tag)", systemImage: "xmark.circle.fill") { self.tag = nil }.buttonStyle(.plain).foregroundStyle(.brand)
             }
             if let project, !project.details.isEmpty { Text(project.details).foregroundStyle(.mutedInk).lineLimit(2) }
-            if board {
+            if model.selection != nil && project == nil && activeView == nil {
+                EmptyPanel("View unavailable", symbol: "rectangle.stack", message: "This project or saved view was removed.")
+                Button("Show open tasks") { model.go(.tasks) }
+                Spacer()
+            } else if board {
                 TaskBoard(items: source)
             } else {
                 HStack(spacing: 10) {
-                    Picker("Tasks", selection: $scope) {
-                        ForEach(TaskScope.allCases) { scope in Text(scope.rawValue).tag(scope) }
-                    }.labelsHidden().pickerStyle(.segmented).frame(maxWidth: 570, alignment: .leading)
+                    if activeView == nil {
+                        Picker("Tasks", selection: $scope) {
+                            ForEach(TaskScope.allCases) { scope in Text(scope.rawValue).tag(scope) }
+                        }.labelsHidden().pickerStyle(.segmented).frame(maxWidth: 570, alignment: .leading)
+                    } else {
+                        Text("Matching tasks").font(.system(size: 13, weight: .medium)).foregroundStyle(.mutedInk)
+                    }
                     Spacer(minLength: 2)
                     Button(selecting ? "Cancel" : "Select") { selected = []; selecting.toggle() }.buttonStyle(.plain).foregroundStyle(.brand)
                 }
-                if selecting { bulkActions }
                 let list = filtered
+                if selecting {
+                    TaskSelectionBar(visible: list, selected: $selected) {
+                        selecting = false
+                        selected.removeAll()
+                    }
+                }
                 ScrollView {
                     LazyVStack(spacing: 0) {
-                        if !selecting {
+                        if !selecting && activeView == nil {
                             HStack(spacing: 10) {
                                 Image(systemName: "plus").fontWeight(.medium).foregroundStyle(.brand).frame(width: 22)
                                 TextField("Add a task", text: $quickText).textFieldStyle(.plain).font(.system(size: 14)).onSubmit(add)
@@ -108,7 +163,8 @@ struct TasksPage: View {
                         }
                         if list.isEmpty {
                             EmptyPanel(search.isEmpty ? "Nothing here yet" : "No matches", symbol: "checkmark.circle",
-                                       message: search.isEmpty ? "Use the field above or press ⌘N to capture a task." : "Try another title, step or tag.")
+                                       message: activeView != nil ? "Try adjusting the view or clear the filter." :
+                                                   search.isEmpty ? "Press ⌘N to capture a task." : "Try another title, step or tag.")
                                 .frame(height: 205)
                         } else {
                             ForEach(list) { task in
@@ -138,37 +194,6 @@ struct TasksPage: View {
             .onChange(of: search) { selected.removeAll() }
             .onChange(of: tag) { selected.removeAll() }
             .onChange(of: model.revision) { if selecting { selected.formIntersection(filtered.map(\.id)) } }
-    }
-    var bulkActions: some View {
-        HStack(spacing: 10) {
-            Button("Select all") { selected = Set(filtered.map(\.id)) }
-            Text("\(selected.count) selected").foregroundStyle(.secondary)
-            Spacer()
-            Button("Save template…") {
-                model.modal = .templates(filtered.filter { selected.contains($0.id) }, project?.id)
-            }.disabled(selected.isEmpty)
-            Menu("Move") {
-                Button("Inbox") { bulk { $0.day = nil; $0.minute = nil } }
-                Button("Today") { bulk { $0.day = Calendar.current.startOfDay(for: Date()); $0.minute = nil } }
-                Button("Tomorrow") { bulk { $0.day = Planner().addingDays(1, to: Date()); $0.minute = nil } }
-                Divider()
-                Button("No project") { bulk { $0.projectID = nil } }
-                ForEach(model.projects) { p in Button(p.name) { bulk { $0.projectID = p.id } } }
-            }.fixedSize().disabled(selected.isEmpty)
-            Button(scope == .done ? "Reopen" : "Complete") {
-                if model.write({ db in
-                    for id in selected { try db.setCompleted(id, done: scope != .done) }
-                }) { selecting = false; selected = [] }
-            }.disabled(selected.isEmpty)
-        }
-    }
-    func bulk(_ change: (inout WorkItem) -> Void) {
-        if model.write({ db in
-            for id in selected {
-                guard var item = try db.get(WorkItem.self, id: id) else { continue }
-                change(&item); try db.storeTask(item)
-            }
-        }) { selecting = false; selected = [] }
     }
     func add() {
         let title = quickText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -398,12 +423,8 @@ struct TaskBoard: View {
                             .background(.wash, in: RoundedRectangle(cornerRadius: 14))
                             .dropDestination(for: String.self) { data, _ in
                                 guard let raw = data.first, let id = UUID(uuidString: raw), let item = items.first(where: { $0.id == id }) else { return false }
-                                return model.write { db in
-                                    var updated = try db.setCompleted(item.id, done: lane == "Done")
-                                    if lane == "Inbox" { updated.day = nil; updated.minute = nil }
-                                    if lane == "Planned" && updated.day == nil { updated.day = Calendar.current.startOfDay(for: Date()) }
-                                    try db.storeTask(updated)
-                                }
+                                guard let target = TaskMutation.BoardLane(rawValue: lane) else { return false }
+                                return model.changeTasks(.board(target), tasks: [item])
                             }
                     }
                 }.frame(height: geo.size.height)
@@ -443,7 +464,7 @@ struct TasksWidget: View {
                 HStack {
                     Button("Add for today", systemImage: "plus") { model.newTask(day: model.now) }
                     Spacer()
-                    if items.count > 4 { Button("+\(items.count - 4) more") { model.go(.tasks, date: model.now) } }
+                    if items.count > 4 { Button("View all \(items.count)") { model.go(.tasks, date: model.now) } }
                 }.font(.system(size: 12, weight: .medium)).foregroundStyle(.brand).buttonStyle(.plain)
             }
         }

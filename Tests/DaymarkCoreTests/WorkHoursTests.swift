@@ -123,6 +123,24 @@ final class WorkHoursTests: XCTestCase {
         XCTAssertEqual(planner.preview(tasks: [task("After repeat")], request: november).changes.first?.after.minute, 120)
     }
 
+    func testFindOpeningGuardsBreaksChangesAndTheClock() throws {
+        var hours = WorkHours()
+        hours.week[1].breaks = [.init(start: 600, end: 660, title: "Lunch")]
+        let request = PlannerRequest(day: monday, now: monday, gap: 15, workHours: hours)
+        let original = task("Review", day: monday, start: 540)
+        let candidate = PlannerChange(original, day: monday, minute: 555)
+        try planner.checkOpening(candidate, tasks: [original], request: request, now: monday)
+        let newItem = task("New meeting", day: monday, start: 590)
+        XCTAssertThrowsError(try planner.checkOpening(candidate, tasks: [newItem], request: request, now: monday))
+        let past = planner.date(on: monday, minute: 556)!
+        XCTAssertThrowsError(try planner.checkOpening(candidate, tasks: [], request: request, now: past))
+        XCTAssertEqual(planner.moveWarnings(candidate, tasks: [], workHours: hours, now: past),
+                       ["This start time has passed."])
+        let overBreak = PlannerChange(original, day: monday, minute: 590)
+        XCTAssertThrowsError(try planner.checkOpening(overBreak, tasks: [], request: request, now: monday))
+        XCTAssertTrue(planner.moveWarnings(overBreak, tasks: [], workHours: hours, now: monday).first?.contains("Lunch") == true)
+    }
+
     func testFreshClockAndFreshCalendarGateApplyingReviewedChanges() throws {
         let db = try database()
         let task = task("Must not move silently", day: monday)

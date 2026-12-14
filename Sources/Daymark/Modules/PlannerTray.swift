@@ -100,7 +100,7 @@ private struct PlannerTrayRow: View {
                                 Text(due, format: .dateTime.month(.abbreviated).day())
                             }.foregroundStyle(item.isOverdue(asOf: model.now) ? Color.coral : .mutedInk)
                         } else if let project {
-                            Text(project.name).lineLimit(1)
+                            InfoTag(project.name, symbol: "folder.fill", color: .project(project.tint), dense: true)
                         }
                     }
                     .font(.system(size: 11, weight: .medium)).foregroundStyle(.mutedInk)

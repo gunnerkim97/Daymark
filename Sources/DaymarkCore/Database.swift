@@ -168,6 +168,8 @@ public struct RecordSnapshot<T: Record>: Sendable {
     fileprivate let source: UUID?
     fileprivate let zone: TimeZone
     public let decodedCount: Int
+    /// Stable while contents and ordering stay the same on this connection.
+    public let identity: UUID
 }
 
 extension Database {
@@ -190,7 +192,7 @@ extension Database {
             // deletion changes the count. No old row can move in place.
             if unchanged {
                 return RecordSnapshot(items: baseline.items, sequences: baseline.sequences,
-                                      source: connectionID, zone: zone, decodedCount: 0)
+                                      source: connectionID, zone: zone, decodedCount: 0, identity: baseline.identity)
             }
         }
         let decoder = Self.decoder()
@@ -224,6 +226,6 @@ extension Database {
             sequences.append(seq)
         }
         return RecordSnapshot(items: items, sequences: sequences, source: depth == 0 ? connectionID : nil,
-                              zone: zone, decodedCount: decoded)
+                              zone: zone, decodedCount: decoded, identity: UUID())
     }
 }

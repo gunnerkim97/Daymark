@@ -96,15 +96,21 @@ struct WorkHoursDayEditor: View {
     }
 
     private func clock(_ label: String, value: Binding<Int>, end: Bool = false) -> some View {
-        // Keep the full 00:00–24:00 range, including a midnight end. The
-        // current value stays representable for schedules created externally.
-        let range = stride(from: end ? 15 : 0, through: end ? 1440 : 1425, by: 15)
-        let choices = Set(range).union([value.wrappedValue]).sorted()
-        return Picker(label, selection: value) {
-            ForEach(choices, id: \.self) { minute in
-                Text(Display.time(minute)).monospacedDigit().tag(minute)
-            }
-        }.labelsHidden().frame(width: 88).accessibilityLabel(label)
+        // A fixed reference avoids changing the civil time when editing
+        // a date whose local clock jumps forward or repeats an hour.
+        let planner = Planner()
+        let anchor = Date(timeIntervalSince1970: 0)
+        let clock = Binding<Date>(get: {
+            planner.date(on: anchor, minute: value.wrappedValue % 1440) ?? anchor
+        }, set: { date in
+            let minute = planner.minute(of: date)
+            value.wrappedValue = end && minute == 0 ? 1440 : minute
+        })
+        return DatePicker(label, selection: clock, displayedComponents: .hourAndMinute)
+            .datePickerStyle(.field).labelsHidden().fixedSize()
+            .accessibilityLabel(label)
+            .help(end ? "Midnight ends the workday." : label)
+
     }
 
     private func addBreak() {

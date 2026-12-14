@@ -304,7 +304,7 @@ struct TaskEditor: View {
     }
     @ViewBuilder var links: some View {
         if model.enabled(.library) {
-            ForEach(model.items(Note.self).filter { $0.taskID == item.id }) { note in
+            ForEach(model.items(Note.self).filter { $0.relatedTaskIDs.contains(item.id) }) { note in
                 Button(note.title, systemImage: "doc.text") { save(then: .library, destination: note.id) }.buttonStyle(.link)
             }
         }

@@ -69,12 +69,15 @@ Every MCP tool is named after a CLI command. For example, `task list` becomes `d
 | `task list`, `task show` | Filter by assigned day, status, project, tag or text. Use `--id` for notes, steps and schedule warnings. |
 | `task add`, `task update`, `task step` | Set a literal title, notes, project, checklist, tags, priority, duration, repeat rule, day, start, deadline or reminder. Use `task step --id TASK --title TEXT` to append or include `--step STEP --done true` to check one step. |
 | `task complete`, `task reopen` | Advance recurring tasks through the same service as the app. |
+| `workspace search` | Search visible text from multiple record types. Use `--query`, optionally `--kind` and `--limit`. Prefix a tag with #. |
+| `view list`, `view tasks`, `view preview`, `view add`, `view update` | Inspect, preview and save [live task views](TaskViews.md). Apply the ID of a view to `view tasks --id UUID`. |
 | `project list`, `project add`, `project update` | Group tasks, set colors and archive projects. |
 | `batch preview`, `batch apply` | Convert [a list of tasks](Batch.md) from plain text or Markdown. Reuse the reviewed digest. |
 | `plan capacity` | Return free intervals, protected breaks and remaining minutes by date. |
 | `project summary`, `project milestone` | Review open dates, effort and items needing attention. Link a milestone to a task in the same project. |
 | `plan day`, `plan preview`, `plan apply` | Read blocks and conflicts, then propose and commit a schedule. See [Planner](Planner.md). |
 | `note list`, `note show`, `note add`, `note update`, `note promote` | Search and edit notes or turn one into a task. Use `--task`, `--source` and `--links` to preserve context. |
+| `meeting add`, `meeting update`, `meeting action`, `meeting preview`, `meeting apply` | Capture [meeting decisions and follow-ups](Meetings.md). Review matches before creating or attaching any tasks. |
 | `graph path`, `graph cluster` | Follow [note paths](MemoryPaths.md) and inspect the shared tasks and tags behind optional suggestions. |
 | `graph related`, `graph context` | Inspect relationships or retrieve excerpts around a task, note or query. See [Library](Library.md). |
 | `focus status`, `focus history`, `focus start`, `focus pause`, `focus resume`, `focus finish` | Manage the shared focus timer. For example, `focus start --task TASK --minutes 25`. |

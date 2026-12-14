@@ -32,8 +32,8 @@ struct Preferences: Record {
 }
 
 enum Modal: Identifiable {
-    case task(WorkItem, isNew: Bool, projectName: String? = nil), capture, search, project(Project), examples, shortcuts, board
-    case selection(String), selectedNote(Note)
+    case task(WorkItem, isNew: Bool, projectName: String? = nil), capture, search, project(Project), examples, shortcuts, guide, board
+    case meeting(MeetingDraft), views, selection(String), selectedNote(Note)
     case batch(UUID?, String), triage(UUID?), templates([WorkItem], UUID?), team(UUID?)
     var id: String {
         switch self {
@@ -42,9 +42,12 @@ enum Modal: Identifiable {
         case .search: return "search"
         case .project(let project): return "project-\(project.id)"
         case .examples: return "examples"
+        case .guide: return "guide"
         case .shortcuts: return "shortcuts"
         case .board: return "board"
         case .selection: return "selection"
+        case .meeting(let draft): return "meeting-\(draft.id)"
+        case .views: return "views"
         case .selectedNote: return "selectedNote"
         case .batch: return "batch"
         case .triage: return "triage"
@@ -54,7 +57,7 @@ enum Modal: Identifiable {
     }
 }
 enum PageSection: Equatable {
-    case main, inbox, activeAgents, waitingAgents, connections, latestFailures, enabledSchedules, pausedSchedules, thisMac
+    case main, inbox, activeAgents, waitingAgents, connections, latestFailures, enabledSchedules, pausedSchedules, thisMac, modules, dataTools, appearance, calendars
 }
 struct Location: Equatable {
     var page: ModuleID
@@ -107,7 +110,36 @@ final class Workspace: ObservableObject {
     var selection: UUID? { location.id }
     var selectedDate: Date? { location.date }
     var tasks: [WorkItem] { items(WorkItem.self) }
-    var projects: [Project] { items(Project.self).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending } }
+    private var sortedProjects: (version: UUID, values: [Project])?
+    private var openCounts: (version: UUID, values: [UUID?: Int])?
+    var projects: [Project] {
+        let raw = items(Project.self)
+        guard let stamp = stamp(Project.self) else { return raw }
+        if let saved = sortedProjects, saved.version == stamp { return saved.values }
+        let values = raw.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        sortedProjects = (stamp, values)
+        return values
+    }
+
+    func openTaskCount(in project: UUID? = nil) -> Int {
+        let all = tasks
+        guard let stamp = stamp(WorkItem.self) else { return 0 }
+        if openCounts?.version != stamp {
+            var counts = [UUID?: Int]()
+            for task in all where !task.isDone {
+                counts[nil, default: 0] += 1
+                if let id = task.projectID { counts[id, default: 0] += 1 }
+            }
+            openCounts = (stamp, counts)
+        }
+        return openCounts?.values[project] ?? 0
+    }
+
+    /// The underlying snapshot identity also changes on deletion and travel.
+    func stamp<T: Record>(_ type: T.Type) -> UUID? {
+        if !validated.contains(T.kind) { _ = items(type) }
+        return (cache[T.kind] as? RecordSnapshot<T>)?.identity
+    }
 
     init(database: Database) {
         self.db = database
@@ -191,8 +223,9 @@ final class Workspace: ObservableObject {
         }
     }
     var activeProjectID: UUID? {
-        guard page == .tasks || page == .projects, let id = selection, projects.contains(where: { $0.id == id && !$0.archived }) else { return nil }
-        return id
+        guard page == .tasks || page == .projects, let selection else { return nil }
+        let id = page == .tasks ? taskView(id: selection)?.projectID ?? selection : selection
+        return item(Project.self, id: id)?.archived == false ? id : nil
     }
     func newTask(_ title: String = "", day: Date? = nil, minute: Int? = nil, duration: Int = 30) {
         var item = WorkItem(title: title)

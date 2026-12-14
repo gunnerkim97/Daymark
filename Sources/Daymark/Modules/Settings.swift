@@ -4,12 +4,25 @@ import UniformTypeIdentifiers
 
 struct SettingsPage: View {
     @EnvironmentObject var model: Workspace
-    @State private var tab = "Modules"
+    private let sections: [(String, PageSection)] = [
+        ("Modules", .modules), ("Appearance", .appearance), ("This Mac", .thisMac),
+        ("Calendar", .calendars), ("Data & tools", .dataTools)
+    ]
+    private var tab: String {
+        if model.selection != nil { return "Data & tools" }
+        return sections.first { $0.1 == model.location.section }?.0 ?? "Modules"
+    }
+    private var tabBinding: Binding<String> {
+        Binding(get: { tab }, set: { choice in
+            guard let section = sections.first(where: { $0.0 == choice }) else { return }
+            model.location = Location(page: .settings, section: section.1)
+        })
+    }
     @State private var confirm = false
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Picker("Settings", selection: $tab) {
-                ForEach(["Modules", "Appearance", "This Mac", "Calendar", "Data & tools"], id: \.self) { Text($0) }
+            Picker("Settings", selection: tabBinding) {
+                ForEach(sections.map { $0.0 }, id: \.self) { Text($0) }
             }.labelsHidden().pickerStyle(.segmented).frame(maxWidth: 532, alignment: .leading)
             ScrollView {
                 VStack(alignment: .leading, spacing: 17) {
@@ -22,9 +35,6 @@ struct SettingsPage: View {
                     }
                 }.padding(.bottom, 20).frame(maxWidth: 960).frame(maxWidth: .infinity, alignment: .leading)
             }
-        }.onChange(of: model.location, initial: true) { _, destination in
-            if destination.section == .thisMac { tab = "This Mac" }
-            else if destination.id != nil { tab = "Data & tools" }
         }
     }
     var modules: some View {
@@ -80,7 +90,10 @@ struct SettingsPage: View {
             Toggle("Task reminders and focus notifications", isOn: Binding(get: { model.prefs.alerts }, set: {
                 if $0 { model.requestAlerts() } else { model.prefs.alerts = false; model.scheduleFocusAlert() }
             }))
-            Button("Keyboard shortcuts") { model.modal = .shortcuts }
+            HStack {
+                Button("Daymark Guide", systemImage: "book") { model.modal = .guide }
+                Button("Keyboard shortcuts") { model.modal = .shortcuts }
+            }
         }.frame(maxWidth: .infinity, alignment: .leading).panel()
     }
     var data: some View {

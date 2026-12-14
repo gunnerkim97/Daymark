@@ -40,12 +40,17 @@ extension DaymarkAPI {
         switch name {
         case "note list":
             let task = try p.optionalID("task")
-            let index = LibraryIndex(notes: try db.all(Note.self).filter { task == nil || $0.taskID == task })
+            let index = LibraryIndex(notes: try db.all(Note.self).filter { note in task.map(note.relatedTaskIDs.contains) ?? true })
             let matches = index.search(p.string("query"), limit: index.notes.count)
             return try p.page(matches) { note in
                 var record = try noteData(note)
                 record["body"] = nil
                 record["digest"] = nil
+                record["meeting"] = nil
+                if let meeting = note.displayMeeting {
+                    record["actionCount"] = meeting.actions.count
+                    record["linkedActions"] = meeting.actions.filter { $0.taskID != nil }.count
+                }
                 record["excerpt"] = LibraryIndex.snippet(note.body, query: p.string("query"))
                 return record
             }
@@ -57,6 +62,9 @@ extension DaymarkAPI {
                 if previous == nil { note.origin = "Daymark tools" }
                 try p.checkVersion(note)
                 note.title = p.string("title", note.title)
+                if note.meeting != nil, p.string("body", note.body) != note.body {
+                    throw DaymarkError("Use meeting update or meeting action to keep task links intact.")
+                }
                 note.body = p.string("body", note.body)
                 if p.has("source") { note.sourceURL = p.string("source") == "none" ? nil : p.string("source") }
                 if p.has("task") { note.taskID = try p.optionalID("task", clearable: true) }
@@ -104,7 +112,7 @@ extension DaymarkAPI {
         }
     }
 
-    private func noteData(_ item: Note) throws -> Object {
+    func noteData(_ item: Note) throws -> Object {
         var result = try Wire.object(item)
         result["version"] = try Wire.digest(item)
         return result

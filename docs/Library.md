@@ -1,5 +1,7 @@
 # Library
 
+Press **⇧⌘M** to [take meeting notes](Meetings.md). Keep decisions with the notes, then review which follow-ups should appear in Tasks.
+
 Capture a note, follow an idea to its source and turn the result into a task. Notes and relationships work without an agent connection. [Design research](research/memory.md) explains the choices.
 
 ## A first session

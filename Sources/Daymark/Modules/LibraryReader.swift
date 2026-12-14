@@ -25,7 +25,9 @@ struct LibraryReader: View {
                     }
                 } else {
                     if !note.tags.isEmpty { tags }
-                    if let digest = note.displayDigest {
+                    if let meeting = note.displayMeeting {
+                        MeetingReader(note: note, meeting: meeting, index: index, select: select)
+                    } else if let digest = note.displayDigest {
                         LibraryDigest(digest: digest)
                     } else if !note.body.isEmpty {
                         ReadingView(text: note.body, resolve: { title in
@@ -64,10 +66,10 @@ struct LibraryReader: View {
                 Text(note.updatedAt.formatted(date: .abbreviated, time: .shortened))
                     .font(.system(size: 12)).foregroundStyle(.mutedInk).lineLimit(1)
                 Spacer(minLength: 0)
-                IconButton("Edit note", "square.and.pencil") { draft = LibraryDraft(note) }
+                IconButton("Edit note", "square.and.pencil") { editNote() }
                 Menu {
                     CopyRecordLink(.note, note.id)
-                    Button("Edit note…", systemImage: "square.and.pencil") { draft = LibraryDraft(note) }
+                    Button("Edit note…", systemImage: "square.and.pencil") { editNote() }
                     Button("New linked note…", systemImage: "link.badge.plus") { draft = LibraryDraft(linking: note.id) }
                     Button("Export Markdown…", systemImage: "square.and.arrow.up", action: export)
                     Divider()
@@ -96,6 +98,11 @@ struct LibraryReader: View {
         }
     }
 
+    private func editNote() {
+        if note.displayMeeting != nil { model.modal = .meeting(MeetingDraft(note: note)) }
+        else { draft = LibraryDraft(note) }
+    }
+
     @ViewBuilder private var actions: some View {
         if model.enabled(.agents) || model.enabled(.tasks) {
             HStack(spacing: 14) {
@@ -105,7 +112,7 @@ struct LibraryReader: View {
                             Label(item.title, systemImage: item.isDone ? "checkmark.circle.fill" : "checkmark.circle")
                                 .lineLimit(1).foregroundStyle(item.isDone ? Color.good : .brand)
                         }.help("Open task “\(item.title)”")
-                    } else {
+                    } else if note.displayMeeting == nil {
                         Button("Make a task", systemImage: "plus.circle") { pendingTask = note }
                     }
                 }

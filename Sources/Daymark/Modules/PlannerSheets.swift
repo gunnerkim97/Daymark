@@ -1,6 +1,11 @@
 import SwiftUI
 import DaymarkCore
 
+struct PlannerSlotReview {
+    let warnings: [String]
+    let suggestion: PlannerRequest?
+}
+
 struct PlannerSlotSheet: View {
     @EnvironmentObject private var model: Workspace
     @Environment(\.dismiss) private var dismiss
@@ -8,7 +13,9 @@ struct PlannerSlotSheet: View {
     @AppStorage(PlannerPreference.gap) private var gap = 0
     let task: WorkItem
     let hours: Range<Int>
-    let save: (PlannerChange, Bool) -> Void
+    let save: (PlannerChange, PlannerSlotReview) -> Bool
+    @State private var suggestion: (PlannerChange, PlannerRequest)?
+    @State private var issue: String?
     @State private var selected: Date
     @State private var clock: Date
     @State private var duration: String
@@ -17,7 +24,7 @@ struct PlannerSlotSheet: View {
     @State private var initialSuggestion = true
     private let planner = Planner()
 
-    init(task: WorkItem, date: Date, hours: Range<Int>, save: @escaping (PlannerChange, Bool) -> Void) {
+    init(task: WorkItem, date: Date, hours: Range<Int>, save: @escaping (PlannerChange, PlannerSlotReview) -> Bool) {
         self.task = task
         self.hours = hours
         self.save = save
@@ -35,7 +42,7 @@ struct PlannerSlotSheet: View {
         let invalidTime = minute.map { planner.date(on: selected, minute: $0) == nil } ?? false
         let valid = (1...1440).contains(estimate) && !invalidTime
         let available = assignment != .timed || model.calendarConnection.ready(for: selected)
-        let warnings = planner.warnings(for: change.after, tasks: model.planningTasks, workHours: model.weeklyHours)
+        let warnings = planner.moveWarnings(change, tasks: model.planningTasks, workHours: model.weeklyHours)
         VStack(alignment: .leading, spacing: 16) {
             Text("Schedule task").font(.system(size: 19, weight: .semibold))
             Text(task.title).font(.system(size: 14, weight: .medium)).lineLimit(3).textSelection(.enabled)
@@ -84,11 +91,19 @@ struct PlannerSlotSheet: View {
                 }
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button(warnings.isEmpty ? "Save" : "Save Anyway") { save(change, !warnings.isEmpty) }
-                    .keyboardShortcut(.defaultAction).disabled(!valid || !available || change.before == change.after)
+                Button(warnings.isEmpty ? "Save" : "Save Anyway") {
+                    let request = warnings.isEmpty && suggestion?.0 == change ? suggestion?.1 : nil
+                    if !save(change, PlannerSlotReview(warnings: warnings, suggestion: request)) {
+                        issue = model.errorText ?? "Review the selected time and try again."
+                        model.errorText = nil
+                    }
+                }.keyboardShortcut(.defaultAction).disabled(!valid || !available || change.before == change.after)
             }
         }
         .padding(24).frame(width: 440)
+        .alert("Review this time", isPresented: Binding(get: { issue != nil }, set: { if !$0 { issue = nil } })) {
+            Button("OK") { issue = nil }
+        } message: { Text(issue ?? "") }
         .onChange(of: selected, initial: true) {
             model.calendarConnection.load(around: selected)
             hint = nil
@@ -113,9 +128,11 @@ struct PlannerSlotSheet: View {
         let request = PlannerRequest(day: date, start: hours.lowerBound, end: hours.upperBound, gap: gap,
                                      includeBacklog: false, workHours: model.weeklyHours)
         let preview = planner.preview(tasks: occupied + [item], request: request)
+        suggestion = nil
         if let start = preview.changes.first?.after.minute,
            let value = planner.date(on: Date(timeIntervalSince1970: 0), minute: start) {
             hint = nil
+            suggestion = (PlannerChange(task, day: item.day, minute: start, duration: item.duration), request)
             clock = value
         } else if !quietly {
             hint = preview.deferred.first?.reason ?? "No opening during working hours."
@@ -204,7 +221,7 @@ struct PlannerPreviewSheet: View {
                 if !excluded.isEmpty { Button("Include all") { excluded.removeAll() }.buttonStyle(.link) }
             }
             if available && request.valid {
-                WorkHoursCapacityLine(days: capacity)
+                WorkHoursCapacityLine(days: capacity, next: nextWorkday(capacity)) { anchor = $0 }
             } else {
                 Divider()
             }
@@ -256,6 +273,17 @@ struct PlannerPreviewSheet: View {
         } message: { Text(alert ?? "") }
     }
 
+    private func nextWorkday(_ capacity: [WorkHoursCapacity]) -> Date? {
+        guard capacity.count == 1, capacity.first?.openMinutes == 0 else { return nil }
+        let first = max(planner.addingDays(1, to: anchor), planner.calendar.startOfDay(for: model.now))
+        guard let profile = model.weeklyHours else { return first }
+        for offset in 0..<31 {
+            let date = planner.addingDays(offset, to: first)
+            if profile.hours(on: date).minutes > 0 { return date }
+        }
+        return nil
+    }
+
     private func timePicker(_ label: String, value: Binding<Int>, from minute: Int) -> some View {
         Picker(label, selection: value) {
             ForEach(Array(stride(from: minute, through: 1410 + minute, by: 30)), id: \.self) { number in
@@ -282,14 +310,29 @@ struct PlannerPreviewSheet: View {
                     }.help(item.title)
                 }
                 if !preview.deferred.isEmpty {
-                    Text("Couldn’t fit").font(.system(size: 13, weight: .semibold)).padding(.top, 3)
-                    ForEach(preview.deferred) { result in
-                        HStack {
-                            Text(result.item.title).lineLimit(1)
-                            Spacer()
-                            Text(result.reason).font(.system(size: 12)).foregroundStyle(.mutedInk)
-                                .lineLimit(2).multilineTextAlignment(.trailing).layoutPriority(1)
-                        }.help(result.item.title)
+                    let groups = Dictionary(grouping: preview.deferred, by: \.reason)
+                    let reasons = groups.keys.sorted()
+                    ForEach(reasons, id: \.self) { reason in
+                        let items = groups[reason] ?? []
+                        HStack(spacing: 8) {
+                            InfoTag("\(items.count) unplaced", symbol: "clock", color: .amber)
+                            if days > 1 || (reason != "Working hours have ended." && reason != "This date is a day off.") {
+                                Text(reason).font(.system(size: 12, weight: .medium)).foregroundStyle(.mutedInk)
+                                    .lineLimit(2)
+                            }
+                        }.padding(.top, 3)
+                        ForEach(items) { result in
+                            HStack(spacing: 10) {
+                                Text(result.item.title).lineLimit(1)
+                                Spacer(minLength: 1)
+                                if let day = result.item.day {
+                                    Text(day, format: .dateTime.weekday(.abbreviated).day())
+                                        .foregroundStyle(.mutedInk).font(.system(size: 12))
+                                } else { InfoTag("Inbox", color: .mutedInk, dense: true) }
+                                Text(Display.minutes(result.item.duration)).font(.system(size: 12, weight: .medium))
+                                    .foregroundStyle(.mutedInk).monospacedDigit()
+                            }.help(result.item.title + "\n" + reason)
+                        }
                     }
                 }
                 if !excluded.isEmpty {

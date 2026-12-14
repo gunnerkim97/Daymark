@@ -159,7 +159,7 @@ public struct ArchivePreview: Sendable, Identifiable {
             reference(.tasks, .tasks, task.nextID)
         }
         for note in draft.notes {
-            reference(.notes, .tasks, note.taskID)
+            for taskID in note.relatedTaskIDs { reference(.notes, .tasks, taskID) }
             for id in note.links { reference(.notes, .notes, id) }
         }
         for session in draft.focusHistory {

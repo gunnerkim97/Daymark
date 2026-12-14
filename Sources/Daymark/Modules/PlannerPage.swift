@@ -47,6 +47,7 @@ struct PlannerScrollTarget: Equatable {
 }
 
 struct PlannerPage: View {
+    @State private var pendingMeeting: MeetingDraft?
     @EnvironmentObject private var model: Workspace
     @AppStorage("planner.scope") private var scope: PlannerScope = .day
     @AppStorage("planner.tray") private var showTray = true
@@ -134,10 +135,15 @@ struct PlannerPage: View {
                 date = planner.calendar.startOfDay(for: model.now)
             }
         }
-        .sheet(item: $dialog) { sheet in
+        .sheet(item: $dialog, onDismiss: {
+            if let draft = pendingMeeting {
+                pendingMeeting = nil
+                if model.enabled(.library), model.modal == nil { model.modal = .meeting(draft) }
+            }
+        }) { sheet in
             switch sheet {
             case .event(let id):
-                CalendarEventDetails(id: id)
+                CalendarEventDetails(startMeeting: { pendingMeeting = MeetingDraft(day: $0) }, id: id)
             case .calendars:
                 CalendarConnectionSheet()
             case .hours:
@@ -149,9 +155,10 @@ struct PlannerPage: View {
                     return true
                 })
             case .slot(let task):
-                PlannerSlotSheet(task: task, date: date, hours: hours) { change, override in
+                PlannerSlotSheet(task: task, date: date, hours: hours) { change, review in
+                    guard apply([change], allowConflicts: !review.warnings.isEmpty, review: review) else { return false }
                     dialog = nil
-                    apply([change], allowConflicts: override)
+                    return true
                 }
             }
         }
@@ -160,7 +167,7 @@ struct PlannerPage: View {
             Button("Cancel", role: .cancel) {}
             Button("Move Anyway") { apply([change], allowConflicts: true) }
         } message: { change in
-            let warnings = planner.warnings(for: change.after, tasks: model.planningTasks, workHours: model.weeklyHours)
+            let warnings = planner.moveWarnings(change, tasks: model.planningTasks, workHours: model.weeklyHours)
             Text(([change.after.title] + warnings.prefix(4)).joined(separator: "\n"))
         }
     }
@@ -298,12 +305,13 @@ struct PlannerPage: View {
         guard let item = model.item(WorkItem.self, id: id) else { return }
         let change = PlannerChange(item, day: day, minute: minute)
         guard change.after != change.before else { return }
-        if planner.warnings(for: change.after, tasks: model.planningTasks, workHours: model.weeklyHours).isEmpty { apply([change]) }
+        if planner.moveWarnings(change, tasks: model.planningTasks, workHours: model.weeklyHours).isEmpty { apply([change]) }
         else { pending = change }
     }
 
     @discardableResult
-    private func apply(_ changes: [PlannerChange], allowConflicts: Bool = false, request: PlannerRequest? = nil) -> Bool {
+    private func apply(_ changes: [PlannerChange], allowConflicts: Bool = false,
+                       request: PlannerRequest? = nil, review: PlannerSlotReview? = nil) -> Bool {
         guard !changes.isEmpty else { return true }
         let planner = planner
         guard model.write({ db in
@@ -316,6 +324,18 @@ struct PlannerPage: View {
             } else {
                 guard try WorkHours.active(in: db) == model.weeklyHours else {
                     throw DaymarkError("Working hours changed. Review the schedule again.")
+                }
+                if let review, let change = changes.first {
+                    let updates = try db.all(WorkItem.self) + model.calendarConnection.blocks
+                    guard planner.moveWarnings(change, tasks: updates, workHours: model.weeklyHours) == review.warnings else {
+                        throw DaymarkError("The schedule changed. Review the warnings before saving.")
+                    }
+                    if let suggestion = review.suggestion {
+                        guard suggestion.workHours == model.weeklyHours else {
+                            throw DaymarkError("Working hours changed. Find a fresh opening before saving.")
+                        }
+                        try planner.checkOpening(change, tasks: updates, request: suggestion)
+                    }
                 }
                 try planner.apply(changes, to: db, allowConflicts: allowConflicts)
             }

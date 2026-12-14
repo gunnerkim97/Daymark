@@ -4,7 +4,7 @@ import Foundation
 /// cannot save, send, schedule a run, call an agent or open a local file.
 public enum DaymarkLink: Equatable, Sendable {
     public enum Kind: String, CaseIterable, Sendable {
-        case task, note, project, question, run, routine
+        case task, note, project, question, run, routine, view
     }
     case record(Kind, UUID)
     case today

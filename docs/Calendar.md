@@ -9,6 +9,8 @@ Daymark works with no calendar account. The app can reserve time from selected A
 3. By default, blocks show **Busy**. Enable **Show event titles in Planner** to see names. **Reserve busy all-day events** is optional. Free, canceled and declined invitations are skipped. A calendar that supplies no availability information is treated as busy.
 4. In Planner, use **Plan** or **Find opening**. Busy intervals reduce open time alongside existing task blocks. Daymark marks overlaps and lets you inspect an event. Edit the original in Calendar.
 
+Choose **Start meeting note** in event details to open [a new meeting](Meetings.md) with the selected date. Add the title, participants and decisions yourself.
+
 Daymark never writes to the event store. Selected calendar IDs and display options stay in the app’s preferences on this Mac. Calendar labels, titles and event times stay in memory. They are excluded from Daymark’s database, backup, search, model prompts, CLI, MCP and task export. The CLI and agent tools plan against Daymark tasks alone. Use the desktop preview when Apple availability matters.
 
 **Disconnect** clears the selection, cached values and display settings. To revoke the system permission itself, open **System Settings → Privacy & Security → Calendars**. If a calendar disappears, review the selection and choose **Forget unavailable calendars**. Planner pauses automatic scheduling while selected calendars are unavailable or refreshing.

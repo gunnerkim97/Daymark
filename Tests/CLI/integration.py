@@ -46,6 +46,58 @@ def batch_checks():
     print("Batch capture, Markdown steps, reviewed selection, duplicate detection and replay protection passed.")
 
 
+def task_view_checks():
+    starters = command("view", "list")
+    assert starters["total"] == 3 and all(x["starter"] for x in starters["items"])
+    args = ["--tags", "proof", "--maxMinutes", "45", "--planned", "tomorrow"]
+    matches = command("view", "preview", *args)
+    assert matches["total"] == 1 and matches["remainingMinutes"] == 30
+    view = command("view", "add", "--name", "Print", *args)
+    assert view["count"] == 1 and view["pinned"]
+    command("view", "add", "--name", "Print", *args, fails=True)
+    command("view", "update", "--id", starters["items"][0]["id"], "--name", "New name", fails=True)
+    linked = command("view", "tasks", "--id", view["id"])
+    assert linked == matches
+    revised = command("view", "update", "--id", view["id"], "--maxMinutes", "10", "--ifVersion", view["version"])
+    assert not revised["count"]
+    command("view", "update", "--id", view["id"], "--maxMinutes", "45", "--ifVersion", view["version"], fails=True)
+    command("task", "add", "--title", "Color proof", "--day", "tomorrow", "--tags", "proof", "--duration", "10")
+    assert command("view", "tasks", "--id", view["id"])["total"] == 1
+    result = command("workspace", "search", "--query", "color #pr", "--kind", "task")
+    assert result["count"] == 1 and result["items"][0]["tag"] == "proof"
+    assert command("workspace", "search", "--query", "Print", "--kind", "view")["items"][0]["id"] == view["id"]
+    assert command("workspace", "search", "--query", "approval", "--kind", "milestone")["count"] == 1
+    print("Live task view counts, filters, starter protection and concurrent edits passed.")
+
+
+def meeting_checks():
+    title = "Weekly type check"
+    present = command("task", "add", "--title", title)
+    note = command("meeting", "add", "--title", "Proofing meeting", "--actions", title,
+                   "--decisions", "Use the second weight", "--tags", "fonts")
+    assert note["meeting"]["actions"][0]["title"] == title
+    identity = ["--id", note["id"]]
+    command("note", "update", *identity, "--body", "Flatten by accident", fails=True)
+    note = command("meeting", "action", *identity, "--title", "수정본 발송", "--owner", "Mina", "--deadline", "tomorrow")
+    ids = [row["id"] for row in note["meeting"]["actions"]]
+    plan = command("meeting", "preview", *identity)
+    assert plan["actions"][0]["existing"]["id"] == present["id"] and plan["actions"][1]["suggested"]
+    old = ["meeting", "apply", *identity, "--attach", ids[0], "--create", ids[1], "--digest", plan["digest"]]
+    command("task", "update", "--id", present["id"], "--notes", "Changed during review")
+    command(*old, fails=True)
+    plan = command("meeting", "preview", *identity)
+    old[-1] = plan["digest"]
+    saved = command(*old)
+    assert saved["attached"] == 1 and len(saved["created"]) == 1
+    command(*old, fails=True)
+    task_id = saved["created"][0]["id"]
+    assert saved["note"]["meeting"]["actions"][1]["taskID"] == task_id
+    result = command("note", "list", "--task", task_id)["items"][0]
+    assert result["linkedActions"] == 2 and "meeting" not in result
+    assert command("graph", "context", "--task", task_id)["items"][0]["id"] == note["id"]
+    print("Meeting proposals, explicit matches, stale protection, compact note lists and graph links passed.")
+
+
 def task_checks():
     assert command("workspace", "today")["plannedCount"] == 0
     for name, value in [("duration", 0), ("duration", True), ("day", "2027-02-29"),
@@ -375,13 +427,22 @@ def local_model_checks(uid, note):
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="daymark-cli-") as directory:
         os.environ["DAYMARK_DATABASE"] = str(pathlib.Path(directory) / "workspace.sqlite")
-        task_id = task_checks()
-        plan_checks()
-        note_id = note_checks(task_id)
-        research_checks(task_id, note_id)
-        agent_checks(task_id)
-        routine_checks()
-        mcp_checks()
-        local_model_checks(task_id, note_id)
-        batch_checks()
+        remaining = {name for name, fn in globals().items() if name.endswith("_checks") and callable(fn)}
+
+        def run(suite, *params):
+            remaining.remove(suite.__name__)
+            return suite(*params)
+
+        task_id = run(task_checks)
+        run(plan_checks)
+        note_id = run(note_checks, task_id)
+        run(research_checks, task_id, note_id)
+        run(agent_checks, task_id)
+        run(routine_checks)
+        run(mcp_checks)
+        run(local_model_checks, task_id, note_id)
+        run(batch_checks)
+        run(task_view_checks)
+        run(meeting_checks)
+        assert not remaining, f"Unregistered CLI checks: {sorted(remaining)}"
     print("All CLI integration checks passed.")

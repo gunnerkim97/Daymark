@@ -99,7 +99,7 @@ public struct Triage: Sendable {
             }
             if let spawned = receipt.spawned {
                 _ = try checked(spawned)
-                try ensureUnlinked([spawned.id], except: receipt.before.id)
+                try ensureUnlinked([spawned.id], allowedRepeats: [receipt.before.id: spawned.id])
                 try database.delete(WorkItem.self, id: spawned.id)
             }
             try database.storeTask(receipt.before)
@@ -108,7 +108,9 @@ public struct Triage: Sendable {
 
     @discardableResult
     func checked<T: Record>(_ snapshot: T) throws -> T {
-        guard let actual = try database.get(T.self, id: snapshot.id),
+        let stored = try database.get(T.self, id: snapshot.id)
+        if let stored, stored == snapshot { return stored }
+        guard let actual = stored,
               try Database.encoder().encode(actual) == Database.encoder().encode(snapshot) else {
             throw DaymarkError("This item changed elsewhere. Your newer work is safe.")
         }
@@ -123,10 +125,10 @@ public struct Triage: Sendable {
 
     /// Avoid orphaning new work if another client linked a generated task
     /// without changing the task itself.
-    func ensureUnlinked(_ ids: Set<UUID>, except parent: UUID? = nil) throws {
+    func ensureUnlinked(_ ids: Set<UUID>, allowedRepeats: [UUID: UUID] = [:]) throws {
         func linked(_ id: UUID?) -> Bool { id.map(ids.contains) ?? false }
         let hasLink = try database.all(Note.self).contains { note in
-            if linked(note.taskID) { return true }
+            if note.relatedTaskIDs.contains(where: { linked($0) }) { return true }
             if case .tasks(let groups, _) = note.digest {
                 return groups.contains { $0.rows.contains { linked($0.taskID) } }
             }
@@ -137,7 +139,7 @@ public struct Triage: Sendable {
             || database.all(ResearchQuestion.self).contains { linked($0.taskID) }
             || database.all(Routine.self).contains { linked($0.taskID) }
             || database.all(AgentRun.self).contains { linked($0.taskID) }
-            || database.all(WorkItem.self).contains { $0.id != parent && linked($0.nextID) }
+            || database.all(WorkItem.self).contains { linked($0.nextID) && allowedRepeats[$0.id] != $0.nextID }
         if hasLink { throw DaymarkError("A generated task has new links. It was kept to protect your work.") }
     }
 }

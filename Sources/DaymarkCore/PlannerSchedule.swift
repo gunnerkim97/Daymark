@@ -100,6 +100,10 @@ extension Planner {
                 reason = "This task is on a weekend."
             } else if let assigned, plan.first(where: { $0.date == assigned })?.off == true {
                 reason = "This date is a day off."
+            } else if let assigned, plan.first(where: { $0.date == assigned })?.ended == true {
+                reason = "Working hours have ended."
+            } else if plan.allSatisfy({ $0.ended || $0.off }), maximum > 0 {
+                reason = "Working hours have ended."
             } else if maximum == 0 {
                 reason = "No working time in this plan."
             } else if item.duration > maximum {

@@ -22,6 +22,7 @@ struct InteractionChecks {
         try layouts()
         try incoming(pack)
         try await roadmap(pack)
+        try await lookup(pack)
         print("All native interaction checks passed.")
     }
 
@@ -173,13 +174,45 @@ struct InteractionChecks {
         try expect(model.item(WorkItem.self, id: id) == task, "Undo task with Command-Z")
     }
 
+    private func editor(in view: NSView) -> NSTextView? {
+        if let text = view as? NSTextView { return text }
+        for child in view.subviews { if let match = editor(in: child) { return match } }
+        return nil
+    }
+
+    private func lookup(_ pack: ExamplePack) async throws {
+        guard let id = pack.tasks.dropFirst().first, let note = pack.notes.last else { throw DaymarkError("Missing search records") }
+        for quick in [true, false] {
+            model.modal = nil
+            model.go(.dashboard)
+            let host = NSHostingView(rootView: CommandPalette().environmentObject(model).foregroundStyle(.ink).tint(.brand).background(.canvas))
+            let panel = SnapshotWindow(contentRect: NSRect(origin: .zero, size: host.fittingSize),
+                                       styleMask: [.borderless], backing: .buffered, defer: false)
+            panel.isReleasedWhenClosed = false
+            panel.alphaValue = 0
+            panel.contentView = host
+            panel.setFrameOrigin(NSPoint(x: -13100, y: -13100))
+            panel.orderBack(nil)
+            defer { panel.orderOut(nil) }
+            try await Task.sleep(for: .milliseconds(420))
+            guard let input = editor(in: host) else { throw DaymarkError("No workspace search field") }
+            let term = quick ? "Field journal outline" : "Edit the riverside interview"
+            input.insertText(term, replacementRange: NSRange(location: 0, length: 0))
+            try await Task.sleep(for: .milliseconds(quick ? 12 : 410))
+            input.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+            try await Task.sleep(for: .milliseconds(510))
+            if quick {
+                try expect(model.page == .library && model.selection == note, "Quick Return uses the current note query")
+            } else {
+                guard case .task(let task, let isNew, _) = model.modal else { throw DaymarkError("No search task result") }
+                try expect(task.id == id && !isNew, "Return opens an existing task from search")
+            }
+            model.modal = nil
+        }
+    }
+
     private func capture() async throws {
         let example = "검토 Review the proof tomorrow 09:45 45m #print #writing +Studio !!"
-        func editor(in view: NSView) -> NSTextView? {
-            if let text = view as? NSTextView { return text }
-            for child in view.subviews { if let match = editor(in: child) { return match } }
-            return nil
-        }
         for action in ["Command-Return", "Details click", "Return"] {
             var captured: WorkItem?
             var closed = false

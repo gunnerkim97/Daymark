@@ -3,6 +3,8 @@ import DaymarkCore
 
 struct WorkHoursCapacityLine: View {
     let days: [WorkHoursCapacity]
+    let next: Date?
+    let choose: (Date) -> Void
 
     var body: some View {
         let open = days.reduce(0) { $0 + $1.openMinutes }
@@ -23,6 +25,18 @@ struct WorkHoursCapacityLine: View {
             } else {
                 Label("No open time", systemImage: "calendar")
                 Spacer()
+            }
+            if open == 0, let next {
+                Button {
+                    choose(next)
+                } label: {
+                    HStack(spacing: 5) {
+                        Text("Try")
+                        Text(next, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())
+                        Image(systemName: "arrow.right")
+                    }
+                }.buttonStyle(.plain).foregroundStyle(.brand)
+                    .help("Preview the next working day")
             }
         }.font(.system(size: 12.5, weight: .medium))
             .padding(.horizontal, 12).frame(height: 35)

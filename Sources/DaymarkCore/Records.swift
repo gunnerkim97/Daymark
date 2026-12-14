@@ -92,8 +92,9 @@ public struct Note: Record {
     public static let kind = "note"
     public var id = UUID()
     public var title: String
-    public var body: String { didSet { if oldValue != body { digest = nil } } }
+    public var body: String { didSet { if oldValue != body { digest = nil; meeting = nil } } }
     public var digest: NoteDigest?
+    public var meeting: MeetingRecord?
     public var sourceURL: String?
     public var taskID: UUID?
     public var links: [UUID] = []

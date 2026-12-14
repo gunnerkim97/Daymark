@@ -24,6 +24,7 @@ Use **Copy Daymark link** in a task, note, project, research question or routine
 | `daymark://today` | Tasks for today |
 | `daymark://planner/2027-03-15` | A local calendar day in Planner |
 | `daymark://task/UUID` | Existing task editor |
+| `daymark://view/UUID` | Saved task view |
 | `daymark://note/UUID` | Library note |
 | `daymark://project/UUID` | Project timeline or task list |
 | `daymark://question/UUID` | Research question |

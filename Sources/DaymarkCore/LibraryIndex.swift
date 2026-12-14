@@ -42,7 +42,7 @@ public struct LibraryIndex: Sendable {
         var titles = [String: [UUID]](), tags = [String: [UUID]](), tasks = [UUID: [UUID]]()
         for note in notes {
             titles[Self.key(note.title), default: []].append(note.id)
-            if let taskID = note.taskID { tasks[taskID, default: []].append(note.id) }
+            for taskID in note.relatedTaskIDs { tasks[taskID, default: []].append(note.id) }
             for tag in note.tags where !Self.key(tag).isEmpty {
                 tags[Self.key(tag), default: []].append(note.id)
             }
@@ -102,7 +102,7 @@ public struct LibraryIndex: Sendable {
         guard includeSuggestions else { return results }
         var seen = out.union(back)
         seen.insert(id)
-        if let taskID = root.taskID {
+        for taskID in root.relatedTaskIDs {
             let peers = Set(tasks[taskID] ?? []).subtracting(seen)
             append(peers, .sharedTask, "Same task")
             seen.formUnion(peers)
@@ -136,7 +136,7 @@ public struct LibraryIndex: Sendable {
         let source: [Note]
         let reason: String
         if let noteID {
-            guard let note = byID[noteID], taskID == nil || note.taskID == taskID else { return [] }
+            guard let note = byID[noteID], taskID.map(note.relatedTaskIDs.contains) ?? true else { return [] }
             source = [note]
             reason = "Selected note"
         } else if let taskID {
@@ -186,7 +186,7 @@ public struct LibraryIndex: Sendable {
             let text = Self.snippet(note.body, terms: terms, length: allowance)
             remaining -= text.count
             result.append(.init(id: note.id, title: title, excerpt: text, sourceURL: sourceURL,
-                                taskID: note.taskID, origin: origin, updatedAt: note.updatedAt, reason: why))
+                                taskID: taskID.flatMap { note.relatedTaskIDs.contains($0) ? $0 : nil } ?? note.taskID, origin: origin, updatedAt: note.updatedAt, reason: why))
         }
         return result
     }

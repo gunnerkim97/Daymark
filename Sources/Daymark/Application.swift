@@ -190,6 +190,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         let file = menu("File")
         _ = add(file, "New Task…", "n", #selector(newTask))
         _ = add(file, "Add a List of Tasks…", "l", #selector(addList), [.command,.shift])
+        _ = add(file, "New Meeting Note…", "m", #selector(meeting), [.command,.shift])
         _ = add(file, "New Project…", "n", #selector(project), [.command,.shift])
         _ = add(file, "Triage Tasks…", "i", #selector(triage), [.command,.shift])
         _ = add(file, "Task Templates…", "t", #selector(templates), [.command,.shift])
@@ -220,6 +221,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         _ = add(win, "Daymark", "0", #selector(show))
         NSApp.windowsMenu = win
         let help = menu("Help")
+        _ = add(help, "Daymark Guide", "/", #selector(guide), [.shift, .command])
         _ = add(help, "Keyboard Shortcuts", "/", #selector(shortcuts))
         NSApp.mainMenu = bar
     }
@@ -230,6 +232,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         case #selector(show): return true
         case #selector(undo(_:)): return model.notice?.undo != nil && window.attachedSheet == nil
         case #selector(project): return (model.enabled(.tasks) || model.enabled(.projects)) && window.attachedSheet == nil
+        case #selector(meeting): return model.enabled(.library) && window.attachedSheet == nil
         case #selector(newTask), #selector(addList), #selector(triage), #selector(templates): return model.enabled(.tasks) && window.attachedSheet == nil
         case #selector(navigate(_:)):
             guard let name = item.representedObject as? String, let m = ModuleID(rawValue: name) else { return false }
@@ -247,6 +250,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
+    @objc func meeting() { if ready && model.enabled(.library) { model.modal = .meeting(MeetingDraft()) } }
     @objc func newTask() { if ready && model.enabled(.tasks) { model.modal = .capture } }
     @objc func addList() { if ready && model.enabled(.tasks) { model.modal = .batch(model.activeProjectID, "") } }
     @objc func triage() { if ready && model.enabled(.tasks) { model.modal = .triage(model.activeProjectID) } }
@@ -254,6 +258,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
     @objc func project() { if ready && (model.enabled(.tasks) || model.enabled(.projects)) { model.modal = .project(Project(name: "")) } }
     @objc func settings() { if ready { model.go(.settings) } }
     @objc func search() { if ready { model.modal = .search } }
+    @objc func guide() { if ready { model.modal = .guide } }
     @objc func shortcuts() { if ready { model.modal = .shortcuts } }
     @objc func sidebar() { if ready { model.sidebarCollapsed.toggle() } }
     @objc func back() { if ready { model.back() } }
@@ -313,10 +318,18 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                     continue
                 }
                 #endif
-                let key = name == "answer" ? "agents" : name == "arrange" ? "dashboard" : name
+                let key = name == "answer" ? "agents" : name == "arrange" ? "dashboard" : name == "saved" ? "tasks" : name
                 guard let m = ModuleID(rawValue: key) else { throw DaymarkError("Unknown preview page " + name) }
                 let runID = model.items(AgentRun.self).first { $0.role == .planner }?.id
-                model.go(m, id: m == .library ? model.items(Note.self).first?.id : name == "answer" ? runID : nil)
+                var destination = m == .library ? model.items(Note.self).first?.id : name == "answer" ? runID : nil
+                if name == "saved" {
+                    var rule = TaskViewRule.starters[0].copy(named: "Before lunch")
+                    rule.pinned = true
+                    rule.maxMinutes = 45
+                    destination = try TaskViewStore(database: model.db).save(rule).id
+                    model.reload()
+                }
+                model.go(m, id: destination)
                 model.editingDashboard = name == "arrange"
                 try await Task.sleep(for: .milliseconds(440))
                 content.layoutSubtreeIfNeeded()

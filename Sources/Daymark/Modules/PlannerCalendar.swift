@@ -343,7 +343,7 @@ private struct PlannerTrack: View {
                 line.addLine(to: CGPoint(x: size.width, y: y))
                 if tick.isMultiple(of: 2) {
                     context.stroke(line, with: .color(Color.adaptive(0xDCE0EA, 0x464E61)), lineWidth: 1)
-                } else if !week {
+                } else if !week && !(hours.working && hours.breaks.contains(where: { $0.start < tick * 30 && $0.end > tick * 30 })) {
                     context.stroke(line, with: .color(Color.adaptive(0xE0E3EB, 0x495064).opacity(0.87)), style: StrokeStyle(lineWidth: 0.6, dash: [3, 4]))
                 }
             }

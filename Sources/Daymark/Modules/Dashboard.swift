@@ -37,6 +37,8 @@ struct DashboardPage: View {
                                 .buttonStyle(.plain).foregroundStyle(.brand)
                         }
                         Spacer()
+                        Button("Guide", systemImage: "book") { model.modal = .guide }
+                            .buttonStyle(.plain).foregroundStyle(.mutedInk).padding(.trailing, 12)
                         Button("Choose widgets", systemImage: "slider.horizontal.3") { model.modal = .board }
                             .buttonStyle(.plain).foregroundStyle(.mutedInk)
                     }.font(.system(size: 12)).padding(.horizontal, 3).padding(.bottom, 14)

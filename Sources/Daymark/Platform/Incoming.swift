@@ -24,6 +24,10 @@ extension Workspace {
         case .record(let kind, let id):
             switch kind {
             case .task: editTask(try find(WorkItem.self, id, page: .tasks))
+            case .view:
+                try require(.tasks)
+                guard taskView(id: id) != nil else { throw DaymarkError("This task view no longer exists.") }
+                go(.tasks, id: id)
             case .note:
                 _ = try find(Note.self, id, page: .library)
                 go(.library, id: id)

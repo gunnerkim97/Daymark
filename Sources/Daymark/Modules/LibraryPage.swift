@@ -16,13 +16,14 @@ final class LibrarySnapshot {
 }
 
 private enum LibraryFilter: String, CaseIterable {
-    case all = "All notes", sources = "Sources", attached = "With tasks", unlinked = "Unlinked"
+    case all = "All notes", sources = "Sources", meetings = "Meetings", attached = "With tasks", unlinked = "Unlinked"
 
     func accepts(_ note: Note, index: LibraryIndex) -> Bool {
         switch self {
         case .all: return true
         case .sources: return note.sourceURL != nil
-        case .attached: return note.taskID != nil
+        case .meetings: return note.displayMeeting != nil
+        case .attached: return !note.relatedTaskIDs.isEmpty
         case .unlinked: return index.linkedCount(for: note.id) == 0
         }
     }
@@ -58,6 +59,7 @@ struct LibraryPage: View {
                             .fixedSize(horizontal: false, vertical: true)
                         HStack(spacing: 10) {
                             Button("Write a note", systemImage: "plus") { draft = LibraryDraft() }.buttonStyle(.borderedProminent)
+                            Button("Meeting note…", systemImage: "person.2") { model.modal = .meeting(MeetingDraft()) }
                             Button("Import Markdown…") { importNotes() }.disabled(transferring)
                         }
                     }.frame(maxWidth: .infinity, maxHeight: .infinity).panel()
@@ -167,6 +169,8 @@ struct LibraryPage: View {
                 ProgressView().controlSize(.small).frame(width: 28).accessibilityLabel("Transferring notes")
             } else {
                 Menu {
+                    Button("New meeting note…", systemImage: "person.2") { model.modal = .meeting(MeetingDraft()) }
+                    Divider()
                     Button("Import Markdown…", systemImage: "square.and.arrow.down") { importNotes() }
                     Button("Export all notes…", systemImage: "square.and.arrow.up") { exportAll(index.notes) }
                         .disabled(index.notes.isEmpty)
@@ -175,7 +179,7 @@ struct LibraryPage: View {
                         .frame(width: 28, height: 28)
                 }
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                .help("Import or export notes").accessibilityLabel("Import or export notes")
+                .help("New meeting note, import or export").accessibilityLabel("Library actions")
             }
             Button("New note", systemImage: "plus") { draft = LibraryDraft() }
                 .buttonStyle(.borderedProminent).fixedSize()
@@ -199,7 +203,11 @@ struct LibraryPage: View {
                             }
                             .id(note.id)
                             .contextMenu {
-                                Button("Edit note…") { draft = LibraryDraft(note) }
+                                Button("Edit note…") {
+                                    if note.displayMeeting != nil { model.modal = .meeting(MeetingDraft(note: note)) }
+                                    else { draft = LibraryDraft(note) }
+                                }
+                                CopyRecordLink(.note, note.id)
                                 Button("New linked note…") { draft = LibraryDraft(linking: note.id) }
                                 Button("Export Markdown…") { exportNote(note) }
                                 Divider()
@@ -326,7 +334,7 @@ private struct LibraryResultRow: View {
                     Text(note.updatedAt.formatted(.dateTime.month(.abbreviated).day()))
                     Spacer()
                     if note.sourceURL != nil { Image(systemName: "globe").accessibilityLabel("Source") }
-                    if note.taskID != nil { Image(systemName: "checkmark.circle").accessibilityLabel("Task") }
+                    if !note.relatedTaskIDs.isEmpty { Image(systemName: "checkmark.circle").accessibilityLabel("Task") }
                     if count > 0 {
                         HStack(spacing: 3) { Image(systemName: "link"); Text("\(count)") }
                             .accessibilityElement(children: .ignore).accessibilityLabel("\(count) linked notes")

@@ -165,6 +165,7 @@ struct CalendarConnectionSheet: View {
 }
 
 struct CalendarEventDetails: View {
+    var startMeeting: ((Date) -> Void)?
     @EnvironmentObject private var model: Workspace
     @Environment(\.dismiss) private var dismiss
     let id: UUID
@@ -180,6 +181,10 @@ struct CalendarEventDetails: View {
                     .monospacedDigit().fontWeight(.medium)
                 Text("Planner reserves this time. To change the event, edit it in Calendar.")
                     .foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
+                if let startMeeting, model.enabled(.library) {
+                    Button("Start meeting note", systemImage: "person.2") { startMeeting(day); dismiss() }
+                    Text("Only the date carries over.").font(.caption).foregroundStyle(.mutedInk)
+                }
             } else {
                 Text("This event is no longer visible.")
             }

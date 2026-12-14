@@ -60,6 +60,8 @@ struct Shell: View {
                 switch modal {
                 case .task(let item, let new, let name): TaskEditor(initial: item, isNew: new, projectName: name)
                 case .capture: QuickCapture()
+                case .meeting(let draft): MeetingEditor(draft: draft)
+                case .views: TaskViewManager()
                 case .selection(let text): QuickCapture(initial: text)
                 case .selectedNote(let note):
                     LibraryEditor(LibraryDraft(prefilled: note)) { id in model.go(.library, id: id) }
@@ -67,6 +69,7 @@ struct Shell: View {
                 case .project(let project): ProjectEditor(initial: project, existing: model.projects.contains { $0.id == project.id })
                 case .examples: ExampleSheet()
                 case .shortcuts: ShortcutSheet()
+                case .guide: FieldGuide()
                 case .board: WidgetEditor()
                 case .batch(let project, let text): BatchCaptureSheet(projectID: project, text: text)
                 case .triage(let project): TriageSheet(projectID: project)
@@ -97,30 +100,50 @@ struct Sidebar: View {
                 Text("Daymark").font(.system(size: 18, weight: .semibold)).tracking(-0.45)
                 Spacer()
             }.padding(.leading, 10).padding(.top, 7).padding(.bottom, 23)
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 3) {
-                    ForEach(primary.filter(model.enabled)) { item in NavigationRow(module: item) }
-                    if secondary.contains(where: model.enabled) {
-                        label("Workspace")
-                        ForEach(secondary.filter(model.enabled)) { item in NavigationRow(module: item) }
+            ScrollViewReader { proxy in
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        ForEach(primary.filter(model.enabled)) { item in NavigationRow(module: item).id(item) }
+                        if secondary.contains(where: model.enabled) {
+                            label("Workspace")
+                            ForEach(secondary.filter(model.enabled)) { item in NavigationRow(module: item).id(item) }
+                        }
+                        if model.enabled(.tasks) {
+                            let pinned = model.taskViews.filter(\.pinned)
+                            if !pinned.isEmpty {
+                                HStack {
+                                    label("Saved views")
+                                    Spacer()
+                                    IconButton("Manage views", "rectangle.stack") { model.modal = .views }.padding(.top, 13)
+                                }.padding(.trailing, 2)
+                                ForEach(pinned) { view in SavedViewLink(rule: view).id(view.id) }
+                            }
+                        }
+                        if model.enabled(.tasks) || model.enabled(.projects) {
+                            HStack {
+                                label("Active projects")
+                                Spacer()
+                                IconButton("New project", "plus") { model.modal = .project(Project(name: "")) }.padding(.top, 13)
+                            }
+                            ForEach(model.projects.filter { !$0.archived }) { project in
+                                ProjectLink(project: project).id(project.id)
+                            }
+                            if model.projects.allSatisfy(\.archived) {
+                                Button { model.modal = .project(Project(name: "")) } label: {
+                                    Label("Create project", systemImage: "folder.badge.plus").font(.system(size: 13)).foregroundStyle(.mutedInk)
+                                        .padding(.horizontal, 11).frame(height: 30)
+                                }.buttonStyle(.plain)
+                            }
+                        }
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .onChange(of: model.location, initial: true) { _, route in
+                    if let id = route.id, route.page == .tasks || route.page == .projects {
+                        proxy.scrollTo(id)
+                    } else if route.page != .settings {
+                        proxy.scrollTo(route.page)
                     }
-                    if model.enabled(.tasks) || model.enabled(.projects) {
-                        HStack {
-                            label("Active projects")
-                            Spacer()
-                            IconButton("New project", "plus") { model.modal = .project(Project(name: "")) }.padding(.top, 13)
-                        }
-                        ForEach(model.projects.filter { !$0.archived }) { project in
-                            ProjectLink(project: project)
-                        }
-                        if model.projects.allSatisfy(\.archived) {
-                            Button { model.modal = .project(Project(name: "")) } label: {
-                                Label("Create project", systemImage: "folder.badge.plus").font(.system(size: 13)).foregroundStyle(.mutedInk)
-                                    .padding(.horizontal, 11).frame(height: 30)
-                            }.buttonStyle(.plain)
-                        }
-                    }
-                }.frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
             NavigationRow(module: .settings).padding(.top, 8).padding(.bottom, 15)
         }
@@ -145,7 +168,7 @@ struct ProjectLink: View {
                 Circle().fill(Color.project(project.tint)).frame(width: 8, height: 8).frame(width: 19)
                 Text(project.name).lineLimit(1).help(project.name)
                 Spacer(minLength: 0)
-                let count = model.tasks.filter { $0.projectID == project.id && !$0.isDone }.count
+                let count = model.openTaskCount(in: project.id)
                 if count > 0 { Text("\(count)").font(.system(size: 12)).monospacedDigit().foregroundStyle(.mutedInk) }
             }.frame(height: 32).padding(.horizontal, 10)
                 .background(selected ? Color.brand.opacity(0.1) : hovered ? Color.mutedInk.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 8))
@@ -170,7 +193,7 @@ struct NavigationRow: View {
     let module: ModuleID
     @State private var hovered = false
     var body: some View {
-        let selected = model.page == module && !(module == .tasks && model.projects.contains { $0.id == model.selection })
+        let selected = model.page == module && !(module == .tasks && model.selection != nil)
         Button { model.go(module) } label: {
             HStack(spacing: 10) {
                 Image(systemName: module.symbol).symbolVariant(selected ? .fill : .none)
@@ -179,7 +202,7 @@ struct NavigationRow: View {
                 Text(module.title).font(.system(size: 14, weight: selected ? .semibold : .regular))
                 Spacer(minLength: 0)
                 if module == .tasks {
-                    let count = model.tasks.filter { !$0.isDone }.count
+                    let count = model.openTaskCount()
                     if count > 0 { Text("\(count)").font(.system(size: 12, weight: .medium)).monospacedDigit().foregroundStyle(.mutedInk) }
                 }
             }.padding(.horizontal, 10).frame(height: 35)
