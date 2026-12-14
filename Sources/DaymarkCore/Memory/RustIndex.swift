@@ -106,6 +106,7 @@ struct RustIndex: Sendable {
         var id: String?
         var start: String?
         var end: String?
+        var fields: [RustMapField]?
     }
 
     private func send<T: Decodable>(_ request: Request, _ type: T.Type) throws -> T {
@@ -133,6 +134,9 @@ struct RustIndex: Sendable {
                 hops: Int = 2, limit: Int = 40) throws -> [MemoryHit] {
         try send(Request(op: "search", root: directory.path, query: query, vector: embedding,
                          seeds: seeds, project: project, hops: hops, limit: limit), Matches.self).hits
+    }
+    func project(_ fields: [RustMapField], project: String?) throws -> RustMapResult {
+        try send(Request(op: "project", root: directory.path, project: project, fields: fields), RustMapResult.self)
     }
     func neighbors(_ id: String, project: String? = nil, limit: Int = 20) throws -> [MemoryHit] {
         try send(Request(op: "neighbors", root: directory.path, project: project, limit: limit, id: id), Matches.self).hits

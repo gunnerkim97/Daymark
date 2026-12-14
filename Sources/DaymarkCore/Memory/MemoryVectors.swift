@@ -25,6 +25,12 @@ public struct MemoryVectorProgress: Equatable, Codable, Sendable {
 }
 
 extension MemoryFact {
+    static func indexedExcerpt(_ text: String) -> String {
+        var excerpt = String(text.prefix(2048))
+        while excerpt.utf8.count > 2048 { excerpt.removeLast() }
+        return excerpt
+    }
+
     /// Each representation occupies the same model space. Stable order gives
     /// priority to the relationship and actual source passage over identity.
     func representations(projectName: String?, settings: MemoryEmbeddingSettings) -> [String] {
@@ -44,8 +50,7 @@ extension MemoryFact {
         var seen = Set<String>()
         var result = [String]()
         for text in candidates {
-            var excerpt = String(text.prefix(2048))
-            while excerpt.utf8.count > 2048 { excerpt.removeLast() }
+            let excerpt = Self.indexedExcerpt(text)
             guard settings.accepts(excerpt), seen.insert(excerpt).inserted else { continue }
             result.append(excerpt)
             if result.count == 5 { break }

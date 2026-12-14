@@ -84,6 +84,12 @@ private struct AtlasBrowser: View {
                             AtlasSimilar(snapshot: data, center: center, selection: $selection, width: width, action: navigate)
                                 .id(data.id)
                         }
+                    case .topics:
+                        if let map = data.map {
+                            AtlasTopics(map: map, preferred: data.facts.first { map.point($0.id) != nil }?.id,
+                                        selection: $selection, field: $query.mapField, width: width,
+                                        action: navigate).id(data.id)
+                        }
                     case .history:
                         AtlasHistory(snapshot: data, selection: $selection, width: width, action: navigate)
                             .id(data.id)
@@ -122,9 +128,10 @@ private struct AtlasBrowser: View {
                 Text("Links").tag(MemoryAtlasRequest.Lens.links)
                 Text("Similarity").tag(MemoryAtlasRequest.Lens.similarity)
                 Text("History").tag(MemoryAtlasRequest.Lens.history)
+                Text("Topics").tag(MemoryAtlasRequest.Lens.topics)
             }
             .labelsHidden().pickerStyle(.segmented)
-            .frame(maxWidth: width >= 615 ? 290 : 250)
+            .frame(maxWidth: width >= 615 ? 360 : 299)
             Spacer(minLength: 0)
             if width >= 615 {
                 searchField.frame(maxWidth: 252)

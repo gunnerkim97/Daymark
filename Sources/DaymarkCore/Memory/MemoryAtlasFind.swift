@@ -1,7 +1,7 @@
 import Foundation
 
 extension MemoryAtlasRequest {
-    public var canPage: Bool { lens == .history || (lens == .links && isolate == nil) }
+    public var canPage: Bool { lens == .history || lens == .topics || (lens == .links && isolate == nil) }
 
     /// Look ahead a bounded distance using exactly the same field matching as
     /// the current page. The caller reads the resulting page again for display.

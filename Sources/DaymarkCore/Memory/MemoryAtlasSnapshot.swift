@@ -3,7 +3,7 @@ import Foundation
 /// The maps and the keyboard lists consume the same authorized window. A
 /// window is a bounded view of the ledger, never a second source of truth.
 public struct MemoryAtlasRequest: Equatable, Sendable {
-    public enum Lens: String, CaseIterable, Sendable { case links, similarity, history }
+    public enum Lens: String, CaseIterable, Sendable { case links, similarity, history, topics }
     public enum Review: String, CaseIterable, Sendable {
         case all, confirmed, statements, unverified
         func accepts(_ value: MemoryTrust) -> Bool {
@@ -16,6 +16,7 @@ public struct MemoryAtlasRequest: Equatable, Sendable {
         }
     }
     public var lens: Lens = .links
+    public var mapField: MemoryTopicField = .passage
     public var review: Review = .all
     public var category: MemoryClass?
     public var search = ""
@@ -103,7 +104,7 @@ public struct MemoryAtlasRequest: Equatable, Sendable {
                 }
             }
             rows = matches.map(\.fact)
-        case .links, .history:
+        case .links, .history, .topics:
             let window: [MemoryFact]
             if let isolate, lens == .links {
                 let neighbors = try service.expand(isolate, project: project, hops: min(2, max(1, depth)), limit: limit + 1)
@@ -117,7 +118,9 @@ public struct MemoryAtlasRequest: Equatable, Sendable {
             rows = window.prefix(limit).filter { accepts($0, term: term) }
         }
         try Task.checkCancellation()
-        return MemoryAtlasSnapshot(request: self, facts: rows, center: center, matches: matches, inspected: count, more: more)
+        let map = lens == .topics ? try service.topicMap(rows, project: project, field: mapField) : nil
+        return MemoryAtlasSnapshot(request: self, facts: rows, center: center, matches: matches,
+                                   inspected: count, more: more, map: map)
     }
 }
 
@@ -129,12 +132,14 @@ public struct MemoryAtlasSnapshot: Identifiable, Sendable {
     public let matches: [MemoryNeighbor]
     public let inspected: Int
     public let more: Bool
+    public let map: MemoryTopicMap?
     public let groups: [MemoryAtlasGroup]
     public let days: [MemoryAtlasDay]
     public let nextChange: Date?
 
     init(request: MemoryAtlasRequest, facts: [MemoryFact], center: MemoryFact?, matches: [MemoryNeighbor],
-         inspected: Int, more: Bool) {
+         inspected: Int, more: Bool, map: MemoryTopicMap? = nil) {
+        self.map = map
         self.request = request
         self.facts = facts
         self.center = center

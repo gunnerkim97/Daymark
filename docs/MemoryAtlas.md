@@ -2,6 +2,10 @@
 
 Open **Memory** and choose **Atlas**. The project selection and Memory source permissions apply to every view. If there are no links yet, choose the sources Memory can read, let the local index finish and refresh the map. An empty workspace stays empty.
 
+## See several topics at once
+
+Choose **Topics** to compare passages or claims using the same embedding model. A and B identify the pair you are reading. Numbers correspond to the closest matches in the table. Distances in the drawing are approximate. Scores use the full vectors. The [Topics guide](MemoryTopics.md) explains the geometry, source filter and keyboard controls.
+
 ## Follow a relationship
 
 1. Start in **Links**. The arrow runs from a subject through a named relationship to its object. Select a row to bring both ends into view. Select a node repeatedly to step through its visible relationships. Its context menu acts on the highlighted relationship when the node belongs to it.

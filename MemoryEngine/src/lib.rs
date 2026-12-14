@@ -6,6 +6,8 @@
 mod ann;
 mod disk;
 mod lexical;
+mod projection;
+pub use projection::{Field, Projection};
 mod query;
 mod store;
 mod view;
@@ -75,6 +77,11 @@ pub enum Operation {
         project: String,
         #[serde(default = "path_limit")]
         hops: usize,
+    },
+    Project {
+        fields: Vec<Field>,
+        #[serde(default)]
+        project: String,
     },
     Neighbors {
         id: String,
@@ -154,6 +161,7 @@ pub enum Output {
     Stats(Stats),
     Hits { hits: Vec<Hit> },
     Path { path: Vec<String> },
+    Projection(Projection),
     Done {},
 }
 
@@ -240,6 +248,22 @@ impl Operation {
                 require_project(project)?;
                 if !vector.is_empty() {
                     ann::normalize(vector)?;
+                }
+            }
+            Self::Project { fields, project } => {
+                require_project(project)?;
+                if !(1..=160).contains(&fields.len()) {
+                    return Err(Error("Select between one and 160 relationships."));
+                }
+                for field in fields.iter() {
+                    require_id(&field.id)?;
+                    if field.slot >= 5 {
+                        return Err(Error("Use an indexed field from 0 through 4."));
+                    }
+                }
+                fields.sort_unstable_by(|a, b| a.id.cmp(&b.id));
+                if fields.windows(2).any(|pair| pair[0].id == pair[1].id) {
+                    return Err(Error("Select just one indexed field per relationship."));
                 }
             }
             Self::Neighbors { id, limit, project } => {

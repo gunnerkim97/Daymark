@@ -24,6 +24,10 @@ pub(crate) fn read(view: &View<'_>, op: Operation) -> Result<Output> {
             let hits = hybrid(&scope, &query, &vector, &seeds, hops, limit);
             Ok(Output::Hits { hits })
         }
+        Operation::Project { fields, project } => Ok(Output::Projection(crate::projection::build(
+            &view.scope(&project),
+            fields,
+        ))),
         Operation::Neighbors { id, limit, project } => {
             let scope = view.scope(&project);
             Ok(Output::Hits {

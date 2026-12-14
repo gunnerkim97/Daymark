@@ -1075,3 +1075,59 @@ fn compacted_edits_match_a_fresh_index_and_retire_every_field() {
         json!([])
     );
 }
+
+#[test]
+fn projection_follows_selected_slots_permissions_and_live_rows() {
+    let d = Scratch::new();
+    let mut alpha = edge("a", "west", "north", "p", "alpha");
+    alpha["vectors"] = json!([[1.0, 0.0], [0.0, 1.0]]);
+    let mut beta = edge("b", "east", "north", "p", "beta");
+    beta["vectors"] = json!([[0.0, -2.0]]);
+    let mut hidden = edge("h", "south", "north", "secret", "hidden");
+    hidden["vectors"] = json!([[0.7, 0.7]]);
+    let skipped = edge("u", "none", "south", "p", "no vector");
+    d.send(json!({"op":"apply","upsert":[alpha,beta,hidden,skipped]}));
+    let query = json!({"op":"project","project":"p","fields":[
+        {"id":"b","slot":0},{"id":"a","slot":1},{"id":"u","slot":0},
+        {"id":"h","slot":0},{"id":"unknown","slot":0}
+    ]});
+    let compared = d.send(query.clone());
+    assert_eq!(compared["ids"], json!(["a", "b"]));
+    assert_eq!(compared["cosines"], json!([-1.0]));
+    assert!(!compared.to_string().contains("hidden"));
+    assert_eq!(compared["points"].as_array().unwrap().len(), 2);
+    assert_eq!(compared["retained"], json!(1.0));
+    let mut alternate = query.clone();
+    alternate["fields"][1]["slot"] = json!(0);
+    assert_eq!(d.send(alternate)["cosines"], json!([0.0]));
+    d.send(json!({"op":"compact"}));
+    assert_eq!(d.send(query.clone()), compared);
+    beta["vectors"] = json!([[0., 1.]]);
+    d.send(json!({"op":"apply","upsert":[beta]}));
+    let repeated = d.send(query.clone());
+    assert_eq!(repeated["cosines"], json!([1.0]));
+    assert_eq!(repeated["retained"], json!(0.0));
+    d.send(json!({"op":"apply","remove":["a"]}));
+    assert_eq!(d.send(query.clone())["ids"], json!(["b"]));
+    d.send(json!({"op":"compact"}));
+    assert_eq!(d.send(query)["ids"], json!(["b"]));
+}
+
+#[test]
+fn projection_refuses_invalid_shapes_and_overlarge_requests() {
+    let d = Scratch::new();
+    for fields in [
+        json!([]),
+        json!([{"id":"a","slot":5}]),
+        json!([{"id":"a","slot":0},{"id":"a","slot":1}]),
+        json!([{"id":"a","slot":0,"text":"untrusted"}]),
+        json!([{"id":"","slot":0}]),
+        json!(
+            (0..161)
+                .map(|i| json!({"id":i.to_string(),"slot":0}))
+                .collect::<Vec<_>>()
+        ),
+    ] {
+        d.rejected(json!({"op":"project","fields":fields}));
+    }
+}

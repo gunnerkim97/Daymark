@@ -376,6 +376,12 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 print("File claim interaction checks passed.")
                 exit(0)
             }
+            if env["DAYMARK_TOPIC_CHECKS"] == "1" {
+                try await InteractionChecks(window: window, model: model).memoryTopicChecks(in: out)
+                try FileManager.default.removeItem(at: model.db.url.deletingLastPathComponent())
+                print("Memory topic map checks passed.")
+                exit(0)
+            }
             if env["DAYMARK_ATLAS_FIND_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).memoryAtlasChecks(in: out)
                 try FileManager.default.removeItem(at: model.db.url.deletingLastPathComponent())
