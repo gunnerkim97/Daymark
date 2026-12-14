@@ -81,23 +81,21 @@ struct MemoryCandidate {
     let tokens: Set<String>
 
     init(_ neighbor: MemoryNeighbor, exact: Set<String>, task: String?, conflict: Bool, session: Bool, now: Date,
-         query: String, strongest: Double) {
+         relevance: MemoryRelevance, onTopic: Bool) {
         let fact = neighbor.fact, signals = neighbor.match
         var value = signals.score
         var reasons = [String]()
         // RRF protects recall in the candidate pool, but a lone matching
         // word can dominate a much closer passage. Compare within this
         // query, not against an absolute cosine across unrelated models.
-        if signals.semantic > 0, strongest > 0 {
-            let distance = max(0, strongest - signals.semantic)
-            let proximity = max(0, 1.28 - 18 * distance)
-            value = proximity + 0.17 * signals.score + 0.33 * signals.graph
+        if signals.semantic > 0 {
+            value = relevance.proximity(signals) + 0.17 * signals.score + 0.33 * signals.graph
         }
         if session, signals.lexical == 0, signals.semantic == 0, signals.graph == 0 {
             reasons.append("Project history")
         }
         if signals.lexical > 0 { reasons.append("Matching words") }
-        if query.count >= 2, MemoryKey.normalize(fact.readerText).contains(query) {
+        if relevance.phrase.count >= 2, MemoryKey.normalize(fact.readerText).contains(relevance.phrase) {
             reasons.append("Exact phrase")
             value += 1.6
         }
@@ -106,6 +104,16 @@ struct MemoryCandidate {
         if exact.contains(fact.subject.id) || exact.contains(fact.object.id) {
             reasons.append("Named entity")
             value += 0.24
+            if relevance.mentions(fact.predicate) {
+                value += 0.30
+                reasons.append("Matching relationship")
+            }
+        }
+        if onTopic {
+            // Give an explicit topic and its path the weight of one
+            // strong semantic match ahead of incidental project history.
+            value += MemoryRelevance.maximumProximity
+            reasons.append("Named topic in session")
         }
         if let task, task == fact.subject.id || task == fact.object.id {
             reasons.append("Current task")
@@ -128,7 +136,7 @@ struct MemoryCandidate {
         if age <= 7 { reasons.append("Recent") }
         switch fact.category {
         case .decision, .preference, .negative, .prospective:
-            value += session ? 0.24 : 0.05
+            value += session && !onTopic ? 0.24 : 0.05
             reasons.append(fact.category.rawValue.capitalized)
         default: break
         }

@@ -125,9 +125,11 @@ extension MemoryCatalog {
     /// Direct entity matches, hybrid candidates and explicit links are merged
     /// before trust, freshness and diversity can affect order.
     func candidates(for request: MemoryRequest, project: UUID?, task: String?, vector: [Float]?) throws -> [MemoryCandidate] {
-        var exact = Set(try self.exact(request.query, project: project, phrases: true))
+        let exact = Set(try self.exact(request.query, project: project, phrases: true))
         var seeds = Set(request.seeds).union(exact)
-        if let task { seeds.insert(task); exact.insert(task) }
+        // A selected task is a traversal seed and already has its own
+        // score. Count it as a named entity only if the query names it.
+        if let task { seeds.insert(task) }
         if request.session, let project {
             seeds.insert(MemoryEntity.record(.project, "", project).id)
         }
@@ -159,15 +161,18 @@ extension MemoryCatalog {
             }
         }
         let now = Date()
-        let strongest = neighbors.map(\.match.semantic).max() ?? 0
+        neighbors.removeAll { neighbor in
+            !neighbor.fact.active(at: now) ||
+                (request.category != nil && neighbor.fact.category != request.category) ||
+                request.omits(neighbor.fact, project: project)
+        }
+        let relevance = MemoryRelevance(phrase: query, neighbors: neighbors)
+        let selected = relevance.select(neighbors, for: request, exact: exact)
         var result = [MemoryCandidate]()
-        for neighbor in neighbors {
-            guard neighbor.fact.active(at: now) else { continue }
-            if let category = request.category, neighbor.fact.category != category { continue }
-            if request.omits(neighbor.fact, project: project) { continue }
+        for neighbor in selected.hits {
             let conflict = try conflicts(neighbor.fact)
             result.append(MemoryCandidate(neighbor, exact: exact, task: task, conflict: conflict, session: request.session, now: now,
-                                          query: query, strongest: strongest))
+                                          relevance: relevance, onTopic: selected.sessionTopic.contains(neighbor.id)))
         }
         return result
     }
