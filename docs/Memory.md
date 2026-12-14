@@ -37,13 +37,17 @@ Open the menu next to **Add memory**, then choose **Memory settings**. Changes t
 | Tasks, projects, Library, research, schedules, Focus, reviews and playbooks | Enable each type separately. Decisions and meetings have separate switches from ordinary Library notes. Turn off the related module to keep it out of memory. |
 | Goal plans | Index titles, reasons, dates, status and target values. Check-ins and actual measurements stay private. Habit goals and goals combining different project scopes are skipped. A project assignment requires access to that project. |
 | Diary | First enable selected diary entries. Under **Sources → Private choices**, approve a specific saved day. Drafts stay out. A later edit needs approval again. |
-| Agent runs | Choose individual completed, cancelled or failed runs under **Private choices**. Their status, output, summaries and allowed task links can enter memory. An agent's statement stays attributed to the agent. |
+| Agent runs | Choose individual completed, cancelled or failed runs under **Private choices**. Their titles, status, output, activity summaries and permitted task links can enter Memory. A title can contain the opening words of a prompt. An agent's statement stays attributed to the agent. |
 | Documents and repositories | Enable **Imported files**. Use **Sources → Import files** for individual copies or [Sources → Folders](MemoryCollections.md) to compare a folder again later. Review and approve the files to keep. |
 | Memory entries | Add first-person statements, corrections and proposed claims. An agent cannot promote its own proposals to confirmed facts. |
 
 The project selector limits browsing, history, search and export. **Private choices** and **Excluded** manage workspace-wide permissions. Use **Sources → Indexed** to exclude a record. Names are suppressed in the exclusions list. Removing an exclusion does not restore a private approval.
 
 File inspection accepts selected UTF-8 text and source-code formats. A preview covers at most 120 eligible files or 6 MB, with a 2 MB individual limit. File-name filters, likely-secret checks and symlink rejection are safeguards. They cannot detect every private value. Review the files before importing. Daymark stores copies, so the source directory need not stay mounted.
+
+### When a task changes project
+
+An approval for an agent run tracks both the saved version and its task’s project at approval time. A move to a different project, including a move to or from unassigned work, leaves that run out of new project briefings until you approve it for the new assignment. Replies that depend on it must pass the same checks. An existing approval can become valid again if you move the unchanged task back. Revoke the old approval to prevent that. Earlier releases recorded no project on these permissions. Review and approve those runs again if you still want them in Memory. Your original tasks and replies stay in place.
 
 ## Compare effective dates
 

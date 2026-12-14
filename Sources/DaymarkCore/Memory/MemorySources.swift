@@ -340,6 +340,16 @@ struct MemorySourceReader {
 }
 
 extension MemorySourceReader {
+    /// Validate a newly approved run without requiring every separate
+    /// conversation grant to have been made in a particular order.
+    mutating func checkAssignment(_ key: MemorySourceKey) throws {
+        guard let row = try workspace.memoryRow(key), allowed(row, .sessions),
+              let run = try? row.decode(AgentRun.self), run.status.isTerminal,
+              let selected = try assignment(run.taskID), scope.permitsRun(run, project: selected.project) else {
+            throw DaymarkError("The run, task or project is unavailable. Review the source choices again.")
+        }
+    }
+
     /// A reply can repeat any attached note, earlier answer or comparison
     /// excerpt. Follow explicit inputs only, checking the same grant and
     /// project constraints even when several turns share an ancestor.
@@ -351,6 +361,9 @@ extension MemorySourceReader {
             if item.id != run.id {
                 guard let parent = try assignment(item.taskID), parent.project == project else { return false }
             }
+            // A task transfer leaves the run bytes unchanged. Check the
+            // original assignment for every reply and comparison ancestor.
+            guard scope.permitsRun(item, project: project) else { return false }
             for id in item.noteIDs {
                 guard let attached = try note(id, entireBody: true), try sameProject(attached, project) else { return false }
             }

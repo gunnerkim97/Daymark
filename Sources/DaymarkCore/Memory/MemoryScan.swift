@@ -109,9 +109,27 @@ extension Database {
     }
 
     public func memoryPermission(for key: MemorySourceKey) throws -> MemoryPermission {
-        guard [AgentRun.kind, "diaryEntry"].contains(key.kind), let row = try memoryRow(key) else {
-            throw DaymarkError("Choose a saved diary entry or a specific completed agent run.")
+        try memoryRead {
+            guard [AgentRun.kind, DiaryEntry.kind].contains(key.kind), let row = try memoryRow(key) else {
+                throw DaymarkError("Choose a saved diary entry or a specific completed agent run.")
+            }
+            let revision = MemoryKey.digest(row.data)
+            guard key.kind == AgentRun.kind else { return MemoryPermission(source: key, revision: revision) }
+            let run = try row.decode(AgentRun.self)
+            guard run.status.isTerminal else { throw DaymarkError("Select a finished run.") }
+            var project: UUID?
+            if let taskID = run.taskID {
+                // Keep a missing parent distinct from a real unassigned task.
+                // The picker can still list the run and offer to revoke it.
+                guard let task = try get(WorkItem.self, id: taskID) else {
+                    return MemoryPermission(source: key, revision: revision, projectBinding: nil)
+                }
+                project = task.projectID
+                if let project, try get(Project.self, id: project) == nil {
+                    return MemoryPermission(source: key, revision: revision, projectBinding: nil)
+                }
+            }
+            return MemoryPermission(source: key, revision: revision, projectBinding: MemoryPermission.binding(project))
         }
-        return MemoryPermission(source: key, revision: MemoryKey.digest(row.data))
     }
 }

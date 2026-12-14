@@ -273,11 +273,34 @@ public struct MemoryService: Sendable {
         }
         try database.transaction {
             var next = value
-            if let saved = try database.get(MemoryPolicy.self, id: MemoryPolicy.singleton), saved.revision != value.revision {
+            let saved = try database.get(MemoryPolicy.self, id: MemoryPolicy.singleton)
+            if let saved, saved.revision != value.revision {
                 throw DaymarkError("Memory settings changed in another window. Reopen them before saving.")
+            }
+            let old = Dictionary((saved?.approved ?? []).map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
+            let additions = next.approved.filter { old[$0.id] != $0 }
+            guard Set(next.approved.map(\.id)).count == next.approved.count else {
+                throw DaymarkError("Review each source only once.")
             }
             next.revision = UUID()
             try database.save(next)
+            // Check the prospective settings inside the same transaction.
+            // Failure rolls back the grant and preserves the previous index.
+            // Unchanged stale grants stay inert and can always be revoked.
+            if !additions.isEmpty {
+                let scope = try MemoryScope(database, access: .desktop)
+                var reader = MemorySourceReader(workspace: database, scope: scope)
+                for grant in additions {
+                    guard try database.memoryPermission(for: grant.source) == grant else {
+                        throw DaymarkError("The source or its project changed. Choose it again.")
+                    }
+                    if grant.source.kind == AgentRun.kind {
+                        try reader.checkAssignment(grant.source)
+                    } else if !scope.accepts(grant.source, provider: .diary, revision: grant.revision) {
+                        throw DaymarkError("Enable selected diary entries before approving one.")
+                    }
+                }
+            }
         }
         try clearIndex()
     }

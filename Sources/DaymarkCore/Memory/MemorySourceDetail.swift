@@ -76,7 +76,7 @@ extension MemoryService {
                     title = run.title
                     date = (run.finishedAt ?? run.updatedAt).formatted(date: .numeric, time: .omitted)
                 }
-                let permission = MemoryPermission(source: key, revision: MemoryKey.digest(data))
+                let permission = try database.memoryPermission(for: key)
                 items.append(.init(permission: permission, title: String(title.prefix(160)), date: date))
             }
             return items

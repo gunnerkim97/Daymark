@@ -65,10 +65,20 @@ public enum MemoryProvider: String, Codable, CaseIterable, Sendable, Identifiabl
 public struct MemoryPermission: Equatable, Sendable, Codable, Identifiable {
     public let source: MemorySourceKey
     public let revision: String
+    /// Task assignment lives outside the run. A grant made before this field
+    /// existed cannot establish which project was authorized at the time.
+    let projectBinding: String?
     public var id: String { source.key }
     public init(source: MemorySourceKey, revision: String) {
+        self.init(source: source, revision: revision, projectBinding: nil)
+    }
+    init(source: MemorySourceKey, revision: String, projectBinding: String?) {
         self.source = source
         self.revision = revision
+        self.projectBinding = projectBinding
+    }
+    static func binding(_ project: UUID?) -> String {
+        MemoryKey.make("g", "run-assignment", project?.uuidString ?? "unassigned")
     }
 }
 
@@ -124,7 +134,7 @@ struct MemoryScope: Sendable {
 
     let policy: MemoryPolicy
     let providers: Set<MemoryProvider>
-    let permittedVersions: [String: String]
+    private let grants: [String: MemoryPermission]
     let agentsEnabled: Bool
     let toolProjectID: UUID?
     func selected(_ project: UUID?) throws -> UUID? {
@@ -136,8 +146,16 @@ struct MemoryScope: Sendable {
     }
     let sourceKinds: Set<String>
 
-    init(_ db: Database, access: MemoryAccess) throws {
-        let value = try MemoryPolicy.current(db)
+    /// A preview is a desktop-only read of one prospective revision. It
+    /// must never be used to create a catalog or persist an authorization.
+    init(_ db: Database, access: MemoryAccess, previewing permission: MemoryPermission? = nil) throws {
+        var value = try MemoryPolicy.current(db)
+        if let permission {
+            guard access == .desktop, try db.memoryPermission(for: permission.source) == permission else {
+                throw DaymarkError("The source or its project changed. Choose it again.")
+            }
+            value = value.allow(permission)
+        }
         let disabled = Set(try db.all(Switches.self, limit: 1).first?.disabled ?? [])
         guard value.enabled, !disabled.contains("memory") else {
             throw DaymarkError("Memory is off. Enable it on this Mac and choose sources.")
@@ -153,12 +171,18 @@ struct MemoryScope: Sendable {
         agentsEnabled = !disabled.contains("agents")
         providers = Set(value.providers.filter { !disabled.contains($0.requiredModule) })
         sourceKinds = Set(providers.flatMap(\.sources))
-        permittedVersions = Dictionary(value.approved.map { ($0.source.key, $0.revision) }, uniquingKeysWith: { _, latest in latest })
+        grants = Dictionary(value.approved.map { ($0.source.key, $0) }, uniquingKeysWith: { _, latest in latest })
     }
 
     var fingerprint: String {
         let modules = providers.map(\.rawValue).sorted().joined(separator: ",")
-        let versions = permittedVersions.map { $0.key + "-" + $0.value }.sorted().joined(separator: ",")
+        // Rebuild old catalogs with session grants once. Otherwise a warm
+        // read could serve a pre-migration projection without checking it.
+        let versions = self.grants.values.map { grant in
+            let base = grant.source.key + "-" + grant.revision
+            guard grant.source.kind == AgentRun.kind else { return base }
+            return base + "-scope-" + (grant.projectBinding ?? "legacy")
+        }.sorted().joined(separator: ",")
         let exclusions = policy.exclusions.map(\.key).sorted().joined(separator: ",")
         let grants = [policy.allowTools, policy.allowProposals, policy.autoBrief, policy.indexOnLoopback, agentsEnabled]
             .map { $0 ? "1" : "0" }.joined()
@@ -167,7 +191,12 @@ struct MemoryScope: Sendable {
     }
     func accepts(_ item: MemorySourceKey, provider: MemoryProvider, revision: String) -> Bool {
         guard providers.contains(provider), !policy.exclusions.contains(item) else { return false }
-        return !provider.individual || permittedVersions[item.key] == revision
+        guard provider.individual else { return true }
+        guard let grant = grants[item.key], grant.revision == revision else { return false }
+        return provider != .sessions || grant.projectBinding != nil
+    }
+    func permitsRun(_ run: AgentRun, project: UUID?) -> Bool {
+        grants[MemorySourceKey(run).key]?.projectBinding == MemoryPermission.binding(project)
     }
 }
 
