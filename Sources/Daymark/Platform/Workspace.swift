@@ -1,0 +1,281 @@
+import SwiftUI
+import UserNotifications
+import DaymarkCore
+
+enum Appearance: String, CaseIterable, Codable {
+    case system, light, dark
+    var scheme: ColorScheme? {
+        switch self { case .light: return .light; case .dark: return .dark; case .system: return nil }
+    }
+}
+enum NavigationLayout: String, CaseIterable, Codable { case automatic, sidebar, horizontal }
+
+struct Preferences: Record {
+    static let kind = "preferences"
+    var id = UUID(uuidString: "00000000-0000-4000-8000-000000000001")!
+    var appearance = Appearance.system
+    var layout = NavigationLayout.automatic
+    var disabled: Set<ModuleID> = []
+    var hiddenWidgets: Set<ModuleID> = []
+    var wideWidgets: Set<ModuleID> = [.tasks]
+    var order = ModuleID.features
+    var focusMinutes = 25
+    var dailyMinutes = 360
+    var alerts = false
+    var showDate = true
+    var showTips = true
+    var widgets: [ModuleID] {
+        let sorted = order + ModuleID.features.filter { !order.contains($0) }
+        return sorted.filter { !hiddenWidgets.contains($0) && !disabled.contains($0) }
+    }
+}
+
+enum Modal: Identifiable {
+    case task(WorkItem, isNew: Bool, projectName: String? = nil), capture, search, project(Project), examples, shortcuts, board
+    var id: String {
+        switch self {
+        case .task(let item, _, _): return "task-\(item.id)"
+        case .capture: return "capture"
+        case .search: return "search"
+        case .project(let project): return "project-\(project.id)"
+        case .examples: return "examples"
+        case .shortcuts: return "shortcuts"
+        case .board: return "board"
+        }
+    }
+}
+struct Location: Equatable {
+    var page: ModuleID
+    var id: UUID?
+    var date: Date?
+}
+struct Notice: Identifiable {
+    let id = UUID()
+    let message: String
+    var undo: (() -> Void)?
+}
+
+@MainActor
+final class Workspace: ObservableObject {
+    let db: Database
+    let calendarConnection = CalendarIntegration()
+    @Published var location = Location(page: .dashboard)
+    @Published var modal: Modal?
+    @Published var notice: Notice?
+    @Published var errorText: String?
+    @Published var now = Date()
+    @Published var prefs = Preferences() {
+        didSet {
+            guard !reading, oldValue != prefs else { return }
+            do {
+                try db.save(prefs)
+                cache.removeValue(forKey: Preferences.kind)
+                if !enabled(page) { go(.dashboard) }
+                if prefs.alerts != oldValue.alerts { reconcileReminders(); scheduleFocusAlert() }
+            } catch { report(error) }
+        }
+    }
+    @Published private(set) var revision = 0
+    @Published private(set) var history: [Location] = []
+    @Published var editingDashboard = false
+    @Published var sidebarCollapsed = false
+    private var reading = false
+    private var version: Int64 = -1
+    private var cache: [String: Any] = [:]
+    private var lastReminderState: [Reminder]?
+    private var notificationTask: Task<Void, Never>?
+    private var lastFocusEnd: Date?
+    private var dismissNotice: Task<Void, Never>?
+    private var lastMinute = -1
+    var page: ModuleID { location.page }
+    var selection: UUID? { location.id }
+    var selectedDate: Date? { location.date }
+    var tasks: [WorkItem] { items(WorkItem.self) }
+    var projects: [Project] { items(Project.self).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending } }
+
+    init(database: Database) {
+        self.db = database
+        reload()
+    }
+
+    func tick() {
+        let instant = Date()
+        if version != db.version { reload() }
+        let minute = Int(instant.timeIntervalSince1970 / 60)
+        if minute != lastMinute {
+            lastMinute = minute
+            now = instant
+            if prefs.alerts { reconcileReminders() }
+        }
+    }
+    func reload() {
+        reading = true
+        version = db.version
+        cache.removeAll(keepingCapacity: true)
+        if var stored = items(Preferences.self).first {
+            var seen = Set<ModuleID>()
+            stored.order = (stored.order + ModuleID.features).filter { $0.optional && seen.insert($0).inserted }
+            if stored != prefs { prefs = stored }
+        }
+        revision &+= 1
+        reading = false
+        if prefs.alerts {
+            reconcileReminders()
+            if currentSession?.predictedEnd != lastFocusEnd {
+                lastFocusEnd = currentSession?.predictedEnd
+                scheduleFocusAlert()
+            }
+        }
+    }
+    func items<T: Record>(_ type: T.Type) -> [T] {
+        if let cached = cache[T.kind] as? [T] { return cached }
+        do {
+            let items = try db.all(type)
+            cache[T.kind] = items
+            return items
+        } catch {
+            cache[T.kind] = [T]()
+            Task { @MainActor in self.report(error) }
+            return []
+        }
+    }
+    func item<T: Record>(_ type: T.Type, id: UUID) -> T? {
+        items(type).first { $0.id == id }
+    }
+    @discardableResult func write(_ operation: (Database) throws -> Void) -> Bool {
+        do {
+            try db.transaction { try operation(db) }
+            reload()
+            return true
+        } catch {
+            report(error)
+            return false
+        }
+    }
+    @discardableResult func save<T: Record>(_ item: T) -> Bool { write { try $0.save(item) } }
+    @discardableResult func remove<T: Record>(_ item: T) -> Bool { write { try $0.delete(T.self, id: item.id) } }
+
+    func enabled(_ module: ModuleID) -> Bool { !module.optional || !prefs.disabled.contains(module) }
+    func go(_ module: ModuleID, id: UUID? = nil, date: Date? = nil) {
+        guard enabled(module) else { toast("Enable \(module.title) in Settings first."); return }
+        modal = nil
+        let next = Location(page: module, id: id, date: date)
+        if next != location {
+            history = Array((history + [location]).suffix(32))
+            location = next
+        }
+        editingDashboard = false
+    }
+    func back() {
+        while let dest = history.popLast() {
+            if enabled(dest.page) { location = dest; editingDashboard = false; return }
+        }
+    }
+    func newTask(_ title: String = "", day: Date? = nil, minute: Int? = nil, duration: Int = 30) {
+        var item = WorkItem(title: title)
+        item.day = day.map(Calendar.current.startOfDay(for:))
+        item.minute = minute
+        item.duration = duration
+        modal = .task(item, isNew: true)
+    }
+    func editTask(_ task: WorkItem) { modal = .task(task, isNew: false) }
+    func toggle(_ task: WorkItem) {
+        var spawned: WorkItem?
+        if write({ db in
+            let result = try db.setCompleted(task.id, done: !task.isDone)
+            if task.nextID == nil, let nextID = result.nextID { spawned = try db.get(WorkItem.self, id: nextID) }
+        }) {
+            toast(task.isDone ? "Reopened task" : spawned == nil ? "Task complete" : "Complete · Next occurrence scheduled") { [weak self] in
+                self?.write { db in
+                    guard var current = try db.get(WorkItem.self, id: task.id), current.isDone != task.isDone else { return }
+                    if let spawned, try db.get(WorkItem.self, id: spawned.id) == spawned {
+                        try db.delete(WorkItem.self, id: spawned.id)
+                        current.nextID = nil
+                    }
+                    current.completedAt = task.completedAt
+                    try db.save(current)
+                }
+            }
+        }
+    }
+    func deleteTask(_ task: WorkItem) {
+        var notes = [Note]()
+        if write({ db in
+            guard let actual = try db.get(WorkItem.self, id: task.id),
+                  try Database.encoder().encode(task) == Database.encoder().encode(actual) else {
+                throw DaymarkError("The task changed. Reopen it before deleting.")
+            }
+            notes = try db.all(Note.self).filter { $0.taskID == task.id }
+            for var note in notes { note.taskID = nil; try db.save(note) }
+            try db.delete(WorkItem.self, id: task.id)
+        }) {
+            modal = nil
+            toast("Task deleted") { [weak self] in
+                self?.write { db in
+                    guard try db.get(WorkItem.self, id: task.id) == nil else { throw DaymarkError("This task has already been restored.") }
+                    try db.save(task)
+                    for old in notes {
+                        if var note = try db.get(Note.self, id: old.id), note.taskID == nil { note.taskID = task.id; try db.save(note) }
+                    }
+                }
+            }
+        }
+    }
+    func report(_ error: Error) { errorText = error.localizedDescription }
+    func toast(_ message: String, undo: (() -> Void)? = nil) {
+        dismissNotice?.cancel()
+        notice = Notice(message: message, undo: undo)
+        dismissNotice = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(undo == nil ? 3 : 8))
+            if !Task.isCancelled { self?.notice = nil }
+        }
+    }
+    func undoNotice() {
+        let action = notice?.undo
+        notice = nil
+        action?()
+    }
+
+    func requestAlerts() {
+        guard Bundle.main.bundleIdentifier != nil else {
+            toast("Open the packaged Daymark app to use notifications.")
+            return
+        }
+        Task {
+            do {
+                let ok = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+                prefs.alerts = ok
+                if !ok { toast("Allow Daymark notifications in System Settings.") }
+            } catch { report(error) }
+        }
+    }
+    func reconcileReminders() {
+        guard Bundle.main.bundleIdentifier != nil, !isPreview else { return }
+        let pending = prefs.alerts ? Reminder.queue(tasks) : []
+        guard pending != lastReminderState else { return }
+        lastReminderState = pending
+        let center = UNUserNotificationCenter.current()
+        let previous = notificationTask
+        previous?.cancel()
+        notificationTask = Task {
+            await previous?.value
+            let existing = await center.pendingNotificationRequests()
+            guard !Task.isCancelled, lastReminderState == pending else { return }
+            center.removePendingNotificationRequests(withIdentifiers: existing.map(\.identifier).filter { $0.hasPrefix("task.") })
+            for item in pending {
+                guard !Task.isCancelled else { return }
+                let date = item.fireAt
+                if date <= Date() { continue }
+                let content = UNMutableNotificationContent()
+                content.title = item.title
+                content.body = "Planned for " + item.start.formatted(date: .omitted, time: .shortened)
+                content.sound = .default
+                content.userInfo = ["taskID": item.id.uuidString]
+                let trigger = UNCalendarNotificationTrigger(dateMatching: Calendar.current.dateComponents([.year,.month,.day,.hour,.minute], from: date), repeats: false)
+                do { try await center.add(UNNotificationRequest(identifier: "task.\(item.id)", content: content, trigger: trigger)) }
+                catch { report(error); break }
+            }
+        }
+    }
+    var isPreview: Bool { ProcessInfo.processInfo.environment["DAYMARK_PREVIEW"] != nil }
+}

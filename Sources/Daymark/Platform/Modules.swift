@@ -1,0 +1,60 @@
+import SwiftUI
+import DaymarkCore
+
+enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
+    case dashboard, tasks, planner, focus, review, library, agents, routines, settings
+    var id: String { rawValue }
+    static var features: [ModuleID] { allCases.filter(\.optional) }
+    var optional: Bool { self != .dashboard && self != .settings }
+    var spec: (String, String, Color, String) {
+        switch self {
+        case .dashboard: return ("Dashboard", "square.grid.2x2", .brand, "Your widgets at a glance.")
+        case .tasks: return ("Tasks", "checklist", .brand, "Capture ideas, group tasks by project and turn a big job into a checklist.")
+        case .planner: return ("Planner", "calendar", .coral, "Time-block work by hand or preview a schedule that fits your day.")
+        case .focus: return ("Focus", "timer", .iris, "Start a quiet work session with a task and keep a log of your time.")
+        case .review: return ("Review", "chart.bar.xaxis", .good, "See what you finished and decide what to carry into tomorrow.")
+        case .library: return ("Library", "books.vertical", .tide, "Connect notes, sources and tasks. Follow links on a map or in a list.")
+        case .agents: return ("Agents", "bubble.left.and.bubble.right", .iris, "Delegate a task to a model and follow each run and its usage.")
+        case .routines: return ("Routines", "arrow.triangle.2.circlepath", .amber, "Schedule digests, check feeds and collect new GitHub stars.")
+        case .settings: return ("Settings", "gearshape", .mutedInk, "Make Daymark your own.")
+        }
+    }
+    var title: String { spec.0 }
+    var symbol: String { spec.1 }
+    var color: Color { spec.2 }
+    var explanation: String { spec.3 }
+    var widgetTitle: String {
+        switch self {
+        case .tasks: return "Today"
+        case .planner: return "Schedule"
+        case .review: return "Last 7 days"
+        case .library: return "Recent notes"
+        default: return title
+        }
+    }
+    @MainActor @ViewBuilder var page: some View {
+        switch self {
+        case .dashboard: DashboardPage()
+        case .tasks: TasksPage()
+        case .planner: PlannerPage()
+        case .focus: FocusPage()
+        case .review: ReviewPage()
+        case .library: LibraryPage()
+        case .agents: AgentsPage()
+        case .routines: RoutinesPage()
+        case .settings: SettingsPage()
+        }
+    }
+    @MainActor @ViewBuilder var widget: some View {
+        switch self {
+        case .tasks: TasksWidget()
+        case .planner: PlannerWidget()
+        case .focus: FocusWidget()
+        case .review: ReviewWidget()
+        case .library: LibraryWidget()
+        case .agents: AgentsWidget()
+        case .routines: RoutinesWidget()
+        default: EmptyView()
+        }
+    }
+}

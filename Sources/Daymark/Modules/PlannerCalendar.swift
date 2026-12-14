@@ -1,0 +1,520 @@
+import SwiftUI
+import DaymarkCore
+
+struct PlannerTimeline: View {
+    @EnvironmentObject private var model: Workspace
+    let date: Date
+    let week: Bool
+    let hours: Range<Int>
+    let scroll: PlannerScrollTarget?
+    let tints: [UUID: Color]
+    let actions: PlannerActions
+    private let planner = Planner()
+    private let axis: CGFloat = 54
+    private let hourHeight: CGFloat = 64
+    private var scale: CGFloat { hourHeight / 60 }
+
+    var body: some View {
+        let days = planner.days(starting: planner.weekStart(containing: date), count: 7, tasks: model.planningTasks)
+        let visible = week ? days : days.filter { planner.calendar.isDate($0.date, inSameDayAs: date) }
+        VStack(spacing: 0) {
+            weekStrip(days)
+            PlannerSummary(days: visible, hours: hours, actions: actions)
+            Rectangle().fill(.line).frame(height: 1)
+            ScrollViewReader { reader in
+                ScrollView(.vertical) {
+                    HStack(alignment: .top, spacing: 0) {
+                        axisLabels
+                        ForEach(visible) { day in
+                            PlannerTrack(day: day, week: week, hours: hours, scale: scale, now: model.now,
+                                         tints: tints, actions: actions)
+                        }
+                    }
+                    .frame(height: hourHeight * 24)
+                    .padding(.top, 13).padding(.bottom, 28)
+                    .padding(.trailing, 9)
+                }
+                .defaultScrollAnchor(UnitPoint(x: 0, y: 0.44))
+                .onChange(of: date, initial: true) { _, _ in
+                    jump(reader, to: preferredMinute(visible))
+                }
+                .onChange(of: week) { _, _ in jump(reader, to: preferredMinute(visible)) }
+                .onChange(of: scroll) { _, target in if let target { jump(reader, to: target.minute) } }
+            }
+        }
+    }
+
+    private func preferredMinute(_ visible: [PlannerDay]) -> Int {
+        if let today = visible.first(where: { planner.calendar.isDate($0.date, inSameDayAs: model.now) }) {
+            let minute = planner.minute(of: model.now)
+            if let current = today.blocks.first(where: { $0.end >= minute && !$0.item.isDone }) {
+                return max(current.start, minute)
+            }
+            if hours.contains(minute) { return minute }
+        }
+        return visible.compactMap { $0.blocks.first(where: { $0.end - $0.start < 1440 })?.start }.min() ?? hours.lowerBound
+    }
+
+    private func jump(_ proxy: ScrollViewProxy, to minute: Int) {
+        let hour = max(0, min(23, minute / 60 - 1))
+        DispatchQueue.main.async { proxy.scrollTo(hour, anchor: UnitPoint(x: 0, y: 0.075)) }
+    }
+
+    private var axisLabels: some View {
+        VStack(spacing: 0) {
+            ForEach(0..<24, id: \.self) { hour in
+                Text(Display.time(hour * 60))
+                    .font(.system(size: 11, weight: .medium).monospacedDigit())
+                    .foregroundStyle(.mutedInk)
+                    .frame(width: axis - 10, height: hourHeight, alignment: .topTrailing)
+                    .offset(y: -7).padding(.trailing, 10)
+                    .id(hour)
+            }
+        }.accessibilityHidden(true)
+    }
+
+    private func weekStrip(_ dates: [PlannerDay]) -> some View {
+        HStack(spacing: 0) {
+            if week {
+                Text("W\(planner.calendar.component(.weekOfYear, from: date))")
+                    .font(.system(size: 11, weight: .medium)).foregroundStyle(.mutedInk)
+                    .frame(width: axis)
+            }
+            ForEach(dates) { day in
+                let selected = planner.calendar.isDate(day.date, inSameDayAs: date)
+                let today = planner.calendar.isDate(day.date, inSameDayAs: model.now)
+                Button { actions.openDay(day.date) } label: {
+                    VStack(spacing: 3) {
+                        Text(day.date, format: .dateTime.weekday(.abbreviated))
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(today || selected ? Color.brand : .mutedInk)
+                        Text(day.date, format: .dateTime.day())
+                            .font(.system(size: 16, weight: today || selected ? .bold : .medium).monospacedDigit())
+                            .foregroundStyle(selected || today ? Color.brand : .ink)
+                        PlannerLoadBar(minutes: day.bookedMinutes, capacity: model.prefs.dailyMinutes,
+                                       conflict: day.conflictMinutes > 0)
+                            .frame(width: 26, height: 3).padding(.top, 1)
+                    }
+                    .frame(maxWidth: .infinity).padding(.vertical, 7)
+                    .background(selected ? Color.brand.opacity(0.10) : .clear, in: RoundedRectangle(cornerRadius: 10))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(day.date.formatted(date: .complete, time: .omitted))
+                .accessibilityValue("\(Display.minutes(day.bookedMinutes)) booked" + (today ? ", today" : ""))
+                .accessibilityAddTraits(selected ? .isSelected : [])
+                .help("\(day.date.formatted(date: .complete, time: .omitted)) · \(Display.minutes(day.bookedMinutes)) booked")
+            }
+        }
+        .padding(.leading, week ? 0 : 12)
+        .padding(.trailing, week ? 9 : 12)
+        .padding(.top, 10)
+    }
+}
+
+private struct PlannerSummary: View {
+    @EnvironmentObject private var model: Workspace
+    let days: [PlannerDay]
+    let hours: Range<Int>
+    let actions: PlannerActions
+    private let planner = Planner()
+
+    var body: some View {
+        let booked = days.reduce(0) { $0 + $1.bookedMinutes }
+        let problems = days.flatMap(\.blocks).filter { $0.hasConflict || $0.isLate }
+        let due = days.flatMap(\.due)
+        HStack(spacing: 10) {
+            Label(booked == 0 ? "No blocks yet" : "\(Display.minutes(booked)) booked", systemImage: "clock")
+                .lineLimit(1).foregroundStyle(.mutedInk)
+            if !problems.isEmpty {
+                Menu {
+                    ForEach(Array(problems.enumerated()), id: \.offset) { _, block in
+                        Button("\(block.item.title) · \(block.hasConflict ? "Overlap" : "After deadline")") {
+                            actions.position(block.item)
+                        }
+                    }
+                } label: {
+                    Label("Check times", systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.amber)
+                }.menuStyle(.borderlessButton).fixedSize().menuIndicator(.hidden)
+            } else if !due.isEmpty {
+                Menu {
+                    ForEach(due) { item in Button(item.title) { actions.edit(item) } }
+                } label: {
+                    Label("\(due.count) due", systemImage: "flag")
+                }.menuStyle(.borderlessButton).fixedSize().menuIndicator(.hidden)
+            }
+            Spacer(minLength: 0)
+            if days.count == 1, let day = days.first, !model.calendarConnection.ready(for: day.date) {
+                Text(model.calendarConnection.loading ? "Checking…" : "Calendar unavailable").foregroundStyle(.mutedInk).lineLimit(1)
+            } else if days.count == 1, let day = days.first {
+                freeTimes(day)
+            } else {
+                Text("Select a day to zoom in").foregroundStyle(.mutedInk).lineLimit(1)
+            }
+        }
+        .font(.system(size: 12, weight: .medium))
+        .frame(minHeight: 34)
+        .padding(.horizontal, 16).padding(.vertical, 2)
+    }
+
+    @ViewBuilder private func freeTimes(_ day: PlannerDay) -> some View {
+        let slots = day.freeSlots(in: hours)
+        let free = slots.reduce(0) { $0 + $1.count }
+        if free == 0 {
+            Text("Workday full").foregroundStyle(.mutedInk)
+        } else {
+            Menu {
+                Text("\(Display.time(hours.lowerBound))–\(Display.time(hours.upperBound))")
+                ForEach(slots, id: \.lowerBound) { slot in
+                    Button("\(Display.time(slot.lowerBound))–\(Display.time(slot.upperBound)) · \(Display.minutes(slot.count))") {
+                        actions.add(day.date, slot.lowerBound, min(slot.count, 30))
+                    }
+                }
+            } label: {
+                Text("\(Display.minutes(free)) open").foregroundStyle(.brand)
+            }
+            .menuStyle(.borderlessButton).fixedSize()
+            .help("Add a task in an open slot during working hours")
+        }
+    }
+}
+
+private struct PlannerLoadBar: View {
+    let minutes: Int
+    let capacity: Int
+    let conflict: Bool
+    var body: some View {
+        GeometryReader { geo in
+            let fraction = min(1, CGFloat(minutes) / CGFloat(max(1, capacity)))
+            let tint: Color = conflict ? .coral : (minutes > capacity ? .amber : .brand)
+            Capsule().fill(.line)
+                .overlay(alignment: .leading) {
+                    if minutes > 0 {
+                        Capsule().fill(tint).frame(width: max(3, geo.size.width * fraction))
+                    }
+                }
+        }.accessibilityHidden(true)
+    }
+}
+
+private struct PlannerTrack: View {
+    let day: PlannerDay
+    let week: Bool
+    let hours: Range<Int>
+    let scale: CGFloat
+    let now: Date
+    let tints: [UUID: Color]
+    let actions: PlannerActions
+    @State private var target: Int?
+    private let planner = Planner()
+    private var minMinutes: Int { Int((26 / scale).rounded(.up)) }
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .topLeading) {
+                rules
+                    .contentShape(Rectangle())
+                    .onTapGesture(coordinateSpace: .local) { point in actions.add(day.date, snapped(point), 30) }
+                    .accessibilityHidden(true)
+                // Keep the time rule behind blocks so it never strikes through their labels.
+                if planner.calendar.isDate(now, inSameDayAs: day.date) {
+                    let minute = planner.minute(of: now)
+                    Rectangle().fill(.coral).frame(height: 1)
+                        .offset(y: CGFloat(minute) * scale)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+                ForEach(day.clusters(minimumMinutes: minMinutes)) { cluster in
+                    render(cluster, width: geo.size.width)
+                }
+                if planner.calendar.isDate(now, inSameDayAs: day.date) {
+                    Circle().fill(.coral).frame(width: 7, height: 7)
+                        .offset(x: -2, y: CGFloat(planner.minute(of: now)) * scale - 3)
+                        .allowsHitTesting(false).accessibilityHidden(true)
+                }
+                if let target {
+                    Rectangle().fill(.brand).frame(height: 2)
+                        .overlay(alignment: .leading) {
+                            Text(Display.time(target)).font(.system(size: 11, weight: .semibold).monospacedDigit())
+                                .foregroundStyle(.paper).padding(4).background(.brand, in: RoundedRectangle(cornerRadius: 5))
+                        }
+                        .offset(y: CGFloat(target) * scale)
+                        .allowsHitTesting(false)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .contentShape(Rectangle())
+            .plannerDrop(hover: { target = $0.map(snapped) }) { id, point in
+                actions.move(id, day.date, snapped(point))
+            }
+        }
+    }
+
+    private func snapped(_ point: CGPoint) -> Int {
+        min(1425, max(0, Int((point.y / (15 * scale)).rounded()) * 15))
+    }
+
+    private var rules: some View {
+        Canvas { context, size in
+            let before = CGFloat(hours.lowerBound) * scale
+            let after = CGFloat(hours.upperBound) * scale
+            let quiet = GraphicsContext.Shading.color(Color.wash.opacity(0.45))
+            context.fill(Path(CGRect(x: 0, y: 0, width: size.width, height: before)), with: quiet)
+            context.fill(Path(CGRect(x: 0, y: after, width: size.width, height: max(0, size.height - after))), with: quiet)
+            context.fill(Path(CGRect(x: 0, y: 0, width: 0.7, height: size.height)), with: .color(.line))
+            for tick in 0...48 {
+                let y = CGFloat(tick * 30) * scale
+                var line = Path()
+                line.move(to: CGPoint(x: 0, y: y))
+                line.addLine(to: CGPoint(x: size.width, y: y))
+                if tick.isMultiple(of: 2) {
+                    context.stroke(line, with: .color(Color.adaptive(0xDCE0EA, 0x464E61)), lineWidth: 1)
+                } else if !week {
+                    context.stroke(line, with: .color(Color.adaptive(0xE0E3EB, 0x495064).opacity(0.87)), style: StrokeStyle(lineWidth: 0.6, dash: [3, 4]))
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func render(_ cluster: PlannerCluster, width: CGFloat) -> some View {
+        let column = width / CGFloat(cluster.lanes)
+        if cluster.lanes > 1 && column < 74 {
+            PlannerStack(cluster: cluster, actions: actions)
+                .frame(width: max(1, width - 5), height: max(24, CGFloat(cluster.end - cluster.start) * scale - 3))
+                .offset(x: 2, y: CGFloat(cluster.start) * scale + 1)
+        } else {
+            ForEach(cluster.entries) { entry in
+                let block = entry.block
+                let tint = block.item.projectID.flatMap { tints[$0] } ?? .brand
+                let height = CGFloat(max(minMinutes, block.end - block.start)) * scale - 3
+                PlannerEvent(block: block, projectColor: tint, width: max(1, column - 5), height: height, actions: actions)
+                    .offset(x: column * CGFloat(entry.lane) + 2.5, y: CGFloat(block.start) * scale + 1)
+            }
+        }
+    }
+}
+
+private struct PlannerStack: View {
+    let cluster: PlannerCluster
+    let actions: PlannerActions
+    @State private var expanded = false
+
+    var body: some View {
+        let warning = cluster.entries.contains { $0.block.hasConflict || $0.block.isLate }
+        let tint: Color = warning ? .amber : .brand
+        Button { expanded.toggle() } label: {
+            HStack(spacing: 4) {
+                Image(systemName: warning ? "exclamationmark.triangle" : "square.stack")
+                Text("\(cluster.entries.count)").monospacedDigit()
+            }
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(tint)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(tint.opacity(0.13), in: RoundedRectangle(cornerRadius: 7))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Choose from \(cluster.entries.count) blocks at \(Display.time(cluster.start))")
+        .popover(isPresented: $expanded) {
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 6) {
+                    ForEach(cluster.entries) { entry in
+                        Button {
+                            expanded = false
+                            actions.position(entry.block.item)
+                        } label: {
+                            HStack(spacing: 8) {
+                                Text(Display.time(entry.block.start)).foregroundStyle(.mutedInk).monospacedDigit()
+                                if CalendarBusySpan.isBlock(entry.id) {
+                                    Image(systemName: "calendar").foregroundStyle(.tide)
+                                }
+                                Text(entry.block.item.title).lineLimit(1)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+                            .contentShape(Rectangle())
+                        }.buttonStyle(.plain)
+                    }
+                }
+            }
+            .frame(width: 260, height: CGFloat(min(8, cluster.entries.count)) * 34)
+            .padding(12)
+        }
+    }
+}
+
+private struct PlannerEvent: View {
+    let block: PlannerBlock
+    let projectColor: Color
+    let width: CGFloat
+    let height: CGFloat
+    let actions: PlannerActions
+    private var item: WorkItem { block.item }
+    private var warning: Bool { block.hasConflict || block.isLate }
+    private var readOnly: Bool { CalendarBusySpan.isBlock(block.id) }
+    private var tint: Color { warning ? .amber : (readOnly ? .tide : (item.isDone ? .mutedInk : projectColor)) }
+    private var range: String {
+        (block.continuesFromYesterday ? "↳ " : "") + Display.time(block.start) + "–" + Display.time(block.end)
+        + (block.continuesTomorrow ? " ↗" : "")
+    }
+    private var description: String {
+        "\(item.title) · \(range)" + (block.hasConflict ? " · Overlap" : "") + (block.isLate ? " · After deadline" : "")
+    }
+
+    @ViewBuilder var body: some View {
+        if readOnly {
+            control.help(description + " · Apple Calendar")
+                .accessibilityLabel("Apple Calendar · " + description)
+                .accessibilityHint("Show calendar details")
+        } else {
+            control.help(description + " · Click to schedule or drag to move")
+                .accessibilityLabel(description)
+                .accessibilityHint("Change the scheduled time or duration")
+                .accessibilityAction(named: "Edit task") { actions.edit(item) }
+                .accessibilityAction(named: item.isDone ? "Reopen" : "Complete") { actions.toggle(item) }
+                .contextMenu { PlannerTaskMenu(item: item, actions: actions) }
+                .plannerDrag(item)
+        }
+    }
+
+    private var control: some View {
+        let roomy = width >= 225
+        return Button { actions.position(item) } label: {
+            HStack(alignment: .top, spacing: width > 80 ? 7 : 3) {
+                RoundedRectangle(cornerRadius: 2).fill(tint).frame(width: 3)
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 4) {
+                        if warning || item.isDone || readOnly {
+                            Image(systemName: readOnly ? "calendar" : (warning ? "exclamationmark.triangle.fill" : "checkmark"))
+                                .font(.system(size: 10, weight: .medium)).foregroundStyle(tint)
+                        }
+                        Text(item.title).font(.system(size: width > 100 ? 13 : 11, weight: .medium))
+                            .foregroundStyle(item.isDone ? Color.mutedInk : .ink)
+                            .strikethrough(item.isDone)
+                            .lineLimit(width >= 84 && !roomy && height >= 52 ? 2 : 1)
+                        if roomy {
+                            Spacer(minLength: 2)
+                            Text(range).font(.system(size: 11, weight: .medium).monospacedDigit()).foregroundStyle(.ink)
+                        }
+                    }
+                    if height >= 49 && roomy {
+                        Text((readOnly ? "Calendar · " : "") + Display.minutes(item.duration) + (block.hasConflict ? " · Overlap" : "") + (block.isLate ? " · After deadline" : ""))
+                            .font(.system(size: 12)).foregroundStyle(warning ? Color.amber : .mutedInk).lineLimit(1)
+                    } else if !roomy && width >= 52 && height >= 57 {
+                        Text(width >= 106 ? range : Display.time(block.start))
+                            .font(.system(size: 11).monospacedDigit()).foregroundStyle(.mutedInk)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: height >= 45 ? .topLeading : .leading)
+                .padding(.vertical, height >= 45 ? 5 : 0)
+            }
+            .padding(.leading, 3).padding(.trailing, roomy ? 10 : 3).padding(.vertical, 3)
+            .frame(width: width, height: height, alignment: .leading)
+            .background(tint.opacity(item.isDone ? 0.055 : 0.105))
+            .background(.paper)
+            .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+struct PlannerMonth: View {
+    @EnvironmentObject private var model: Workspace
+    let date: Date
+    let tints: [UUID: Color]
+    let actions: PlannerActions
+    private let planner = Planner()
+
+    var body: some View {
+        let dates = planner.monthGrid(containing: date)
+        let days = planner.days(starting: dates.first ?? date, count: dates.count, tasks: model.planningTasks)
+        GeometryReader { geo in
+            let height = max(51, (geo.size.height - 36) / CGFloat(max(1, days.count / 7)))
+            VStack(spacing: 0) {
+                HStack(spacing: 0) {
+                    ForEach(dates.prefix(7), id: \.self) { date in
+                        Text(date, format: .dateTime.weekday(.abbreviated))
+                            .font(.system(size: 12, weight: .medium)).foregroundStyle(.mutedInk)
+                            .frame(maxWidth: .infinity, minHeight: 36)
+                    }
+                }
+                ScrollView {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 0), spacing: 0), count: 7), spacing: 0) {
+                        ForEach(days) { day in
+                            PlannerMonthCell(day: day, selected: date, height: height,
+                                             width: geo.size.width / 7, tints: tints, actions: actions)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct PlannerMonthCell: View {
+    @EnvironmentObject private var model: Workspace
+    let day: PlannerDay
+    let selected: Date
+    let height: CGFloat
+    let width: CGFloat
+    let tints: [UUID: Color]
+    let actions: PlannerActions
+    @State private var target = false
+
+    var body: some View {
+        let cal = Calendar.current
+        let active = cal.isDate(selected, inSameDayAs: day.date)
+        let today = cal.isDate(model.now, inSameDayAs: day.date)
+        let inMonth = cal.isDate(selected, equalTo: day.date, toGranularity: .month)
+        let count = day.blocks.count + day.flexible.count
+        let warning = day.conflictMinutes > 0 || day.blocks.contains(where: \.isLate)
+        Button { actions.openDay(day.date) } label: {
+            VStack(alignment: .leading, spacing: height < 64 ? 1 : 3) {
+                HStack(spacing: 3) {
+                    Text(day.date, format: .dateTime.day())
+                        .font(.system(size: 13, weight: active || today ? .bold : .medium).monospacedDigit())
+                        .foregroundStyle(today ? Color.paper : (active ? .brand : .ink))
+                        .frame(width: 22, height: 22).background(today ? Color.brand : .clear, in: Circle())
+                    Spacer(minLength: 0)
+                    if warning {
+                        Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 11)).foregroundStyle(.amber)
+                    } else if !day.due.isEmpty {
+                        Image(systemName: "flag.fill").font(.system(size: 10)).foregroundStyle(.coral)
+                    }
+                }
+                if height >= 91 && width >= 86, let first = day.blocks.first?.item ?? day.flexible.first {
+                    let tint = CalendarBusySpan.isBlock(first.id) ? Color.tide : first.projectID.flatMap { tints[$0] } ?? .brand
+                    HStack(spacing: 4) {
+                        Circle().fill(tint).frame(width: 5, height: 5)
+                        Text(first.title).lineLimit(1).font(.system(size: 11, weight: .medium))
+                    }
+                }
+                Spacer(minLength: 0)
+                if count > 0 {
+                    Text(day.bookedMinutes > 0 ? Display.minutes(day.bookedMinutes) : "\(count) open")
+                        .font(.system(size: 11, weight: .medium).monospacedDigit())
+                        .foregroundStyle(.mutedInk).lineLimit(1)
+                    PlannerLoadBar(minutes: day.bookedMinutes, capacity: model.prefs.dailyMinutes, conflict: warning)
+                        .frame(height: 3)
+                }
+            }
+            .padding(.horizontal, width < 83 ? 6 : 10).padding(.vertical, height < 64 ? 3 : (height < 75 ? 5 : 8))
+            .frame(maxWidth: .infinity).frame(height: height)
+            .opacity(inMonth ? 1 : 0.54)
+            .background(active || target ? Color.brand.opacity(0.08) : .clear)
+            .overlay(alignment: .top) { Rectangle().fill(.line).frame(height: 0.7) }
+            .overlay(alignment: .leading) { Rectangle().fill(.line).frame(width: 0.7) }
+            .overlay { if target { Rectangle().strokeBorder(.brand, lineWidth: 2) } }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(day.date.formatted(date: .complete, time: .omitted))
+        .accessibilityValue("\(count) items, \(Display.minutes(day.bookedMinutes)) booked, \(day.due.count) due" + (warning ? ", needs review" : ""))
+        .help("Open \(day.date.formatted(date: .complete, time: .omitted)) · \(count) items · \(day.due.count) due")
+        .contextMenu { Button("Add Task…") { actions.add(day.date, nil, 30) } }
+        .plannerDrop(hover: { target = $0 != nil }) { id, _ in
+            if let item = model.item(WorkItem.self, id: id) { actions.move(id, day.date, item.minute) }
+        }
+    }
+}

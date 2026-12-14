@@ -1,0 +1,178 @@
+import SwiftUI
+import DaymarkCore
+import UniformTypeIdentifiers
+
+struct SettingsPage: View {
+    @EnvironmentObject var model: Workspace
+    @State private var tab = "Modules"
+    @State private var confirm = false
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Picker("Settings", selection: $tab) {
+                ForEach(["Modules", "Appearance", "Calendar", "Data & tools"], id: \.self) { Text($0) }
+            }.labelsHidden().pickerStyle(.segmented).frame(maxWidth: 440, alignment: .leading)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 17) {
+                    switch tab {
+                    case "Modules": modules
+                    case "Appearance": appearance; MacSettings(); BackgroundSettings()
+                    case "Calendar": CalendarIntegrationSettings()
+                    default: data
+                    }
+                }.padding(.bottom, 20).frame(maxWidth: 960).frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }.onAppear { if model.selection != nil { tab = "Data & tools" } }
+    }
+    var modules: some View {
+        VStack(alignment: .leading, spacing: 15) {
+            HStack {
+                Text("Turning a module off keeps its data.").foregroundStyle(.mutedInk)
+                Spacer()
+                Button("Edit widgets…") { model.modal = .board }
+            }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 296), spacing: 16)], spacing: 16) {
+                ForEach(ModuleID.features) { m in
+                    VStack(alignment: .leading, spacing: 11) {
+                        HStack {
+                            Image(systemName: m.symbol).foregroundStyle(m.color).frame(width: 19)
+                            Text(m.title).font(.system(size: 15, weight: .semibold))
+                            Spacer()
+                            Toggle(m.title, isOn: Binding(get: { model.enabled(m) }, set: { on in
+                                if on { model.prefs.disabled.remove(m) }
+                                else { model.prefs.disabled.insert(m) }
+                            })).labelsHidden().toggleStyle(.switch).controlSize(.small)
+                                .disabled(m == .focus && model.currentSession != nil)
+                        }
+                        Text(m == .focus && model.currentSession != nil ? "Finish your current session before turning off Focus." : m.explanation).foregroundStyle(.mutedInk).font(.system(size: 13))
+                            .fixedSize(horizontal: false, vertical: true).frame(minHeight: 51, alignment: .topLeading)
+                        ModulePreview(module: m).frame(height: 69)
+                        HStack {
+                            Toggle("Dashboard", isOn: Binding(get: { !model.prefs.hiddenWidgets.contains(m) }, set: { visible in
+                                if visible { model.prefs.hiddenWidgets.remove(m) } else { model.prefs.hiddenWidgets.insert(m) }
+                            }))
+                            Spacer()
+                            Button("Open", systemImage: "arrow.up.right") { model.go(m) }.buttonStyle(.plain).foregroundStyle(.brand)
+                        }.disabled(!model.enabled(m))
+                    }.panel()
+                }
+            }
+        }
+    }
+    var appearance: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text("Appearance").font(.headline)
+            Picker("Colors", selection: $model.prefs.appearance) {
+                ForEach(Appearance.allCases, id: \.self) { Text($0.rawValue.capitalized) }
+            }.pickerStyle(.segmented).frame(maxWidth: 430, alignment: .leading)
+            Picker("Navigation", selection: $model.prefs.layout) {
+                ForEach(NavigationLayout.allCases, id: \.self) { Text($0.rawValue.capitalized) }
+            }.pickerStyle(.segmented).frame(maxWidth: 455, alignment: .leading)
+            Text("Automatic moves navigation to the top in a narrow window.").foregroundStyle(.mutedInk)
+            Toggle("Show the date on the dashboard", isOn: $model.prefs.showDate)
+            Divider()
+            Text("Work sessions").font(.headline)
+            Stepper("Daily planning capacity    \(Display.minutes(model.prefs.dailyMinutes))", value: $model.prefs.dailyMinutes, in: 30...1440, step: 30)
+            Stepper("Default focus time    \(model.prefs.focusMinutes) minutes", value: $model.prefs.focusMinutes, in: 1...240)
+            Toggle("Task reminders and focus notifications", isOn: Binding(get: { model.prefs.alerts }, set: {
+                if $0 { model.requestAlerts() } else { model.prefs.alerts = false; model.scheduleFocusAlert() }
+            }))
+            Button("Keyboard shortcuts") { model.modal = .shortcuts }
+        }.frame(maxWidth: .infinity, alignment: .leading).panel()
+    }
+    var data: some View {
+        VStack(alignment: .leading, spacing: 15) {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Local workspace").font(.headline)
+                Text(model.db.url.path).font(.system(size: 12, design: .monospaced)).textSelection(.enabled)
+                Text("The backup includes tasks, notes, agent history, routines and settings. API keys stay in Keychain.").foregroundStyle(.mutedInk)
+                HStack {
+                    Button("Save backup…") { backup() }
+                    Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([model.db.url]) }
+                }
+                Divider()
+                if let pack = model.items(ExamplePack.self).first {
+                    Button("Remove sample project…", role: .destructive) { confirm = true }
+                        .confirmationDialog("Remove the example records, including any changes to them?", isPresented: $confirm) {
+                            Button("Remove examples", role: .destructive) { model.write { try pack.remove(from: $0) } }
+                        }
+                } else { Button("Try a sample project…") { model.modal = .examples } }
+            }.frame(maxWidth: .infinity, alignment: .leading).panel()
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Agent access").font(.headline)
+                Text("Add this configuration to an MCP client to read your workspace. Only connect trusted clients. The tool runs locally over standard input and output.").foregroundStyle(.mutedInk)
+                Text(config).font(.system(size: 12, design: .monospaced)).textSelection(.enabled).padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading).background(.wash, in: RoundedRectangle(cornerRadius: 9))
+                HStack {
+                    Button("Copy MCP config", systemImage: "doc.on.doc") {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(config, forType: .string)
+                        model.toast("Configuration copied")
+                    }
+                    if model.enabled(.agents) { Button("Open Agents") { model.go(.agents) } }
+                }
+                Text("The Tasks switch controls its page and widget. Other modules and connected tools can still use task records. Disabling Routines stops scheduled runs in Daymark.").font(.caption).foregroundStyle(.mutedInk)
+            }.frame(maxWidth: .infinity, alignment: .leading).panel()
+        }
+    }
+    var config: String {
+        let tool = (Bundle.main.executableURL ?? Bundle.main.bundleURL).deletingLastPathComponent().appendingPathComponent("daymarkctl").path
+        let object: [String: Any] = ["mcpServers": ["daymark": ["command": tool, "args": ["mcp"]]]]
+        guard let bytes = try? JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted,.sortedKeys,.withoutEscapingSlashes]) else { return "" }
+        return String(decoding: bytes, as: UTF8.self)
+    }
+    func backup() {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "Daymark-\(Date().formatted(.iso8601.year().month().day())).sqlite"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do { try model.db.backup(to: url); model.toast("Backup saved") }
+        catch { model.report(error) }
+    }
+}
+
+/// Small schematic examples, separated from charts reporting actual counts.
+struct ModulePreview: View {
+    let module: ModuleID
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 10).fill(module.color.opacity(0.065))
+            if module == .focus { FocusHorizon(fraction: 0.15) }
+            else {
+                Canvas { ctx, size in
+                    let w = size.width, h = size.height
+                    let c = module.color
+                    func dot(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat, _ alpha: Double = 1) {
+                        ctx.fill(Path(ellipseIn: CGRect(x: w*x-r, y: h*y-r, width: 2*r, height: 2*r)), with: .color(c.opacity(alpha)))
+                    }
+                    func bar(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat, _ opacity: Double) {
+                        ctx.fill(Path(roundedRect: CGRect(x: w*x,y: h*y,width: w*width,height: h*height), cornerRadius: 3), with: .color(c.opacity(opacity)))
+                    }
+                    switch module {
+                    case .review:
+                        for (i, v) in [0.38,0.52,0.31,0.7,0.46,0.61,0.8].enumerated() {
+                            bar(0.11+CGFloat(i)*0.115,0.9-v,0.078,v,i == 6 ? 1 : 0.46)
+                        }
+                    case .library:
+                        for p in [CGPoint(x: 0.18,y: 0.4),CGPoint(x: 0.34,y: 0.79),CGPoint(x: 0.69,y: 0.25),CGPoint(x: 0.82,y: 0.72)] {
+                            var line = Path(); line.move(to: CGPoint(x: w/2, y: h/2)); line.addLine(to: CGPoint(x: w*p.x,y: h*p.y))
+                            ctx.stroke(line, with: .color(c.opacity(0.5)),lineWidth: 1.5); dot(p.x,p.y,5,0.8)
+                        }
+                        dot(0.5,0.5,8)
+                    case .planner:
+                        for i in 0...4 { bar(0.11+CGFloat(i)*0.165,0.13,0.003,0.72,0.2) }
+                        bar(0.13,0.22,0.29,0.2,0.75); bar(0.46,0.5,0.31,0.18,0.5); bar(0.79,0.26,0.1,0.33,0.9)
+                    case .routines:
+                        bar(0.13,0.49,0.74,0.03,0.36)
+                        for i in 0...4 { dot(0.14+CGFloat(i)*0.18,0.5,6,i < 3 ? 1 : 0.3) }
+                    default:
+                        for i in 0...2 {
+                            let y = CGFloat(i)*0.255+0.24
+                            dot(0.13,y,4,i == 0 ? 1 : 0.54)
+                            bar(0.19,y-0.045,[0.38,0.52,0.26][i],0.09,i == 0 ? 0.85 : 0.44)
+                            if module == .agents { bar(0.78,y-0.045,0.13,0.09,0.5) }
+                        }
+                    }
+                }
+            }
+        }.accessibilityHidden(true)
+    }
+}

@@ -46,7 +46,7 @@ public struct FocusSession: Record {
 public struct DailyRecord: Record {
     public static let kind = "reflection"
     public var id = UUID()
-    public var day: Date
+    @RequiredCivilDay public var day: Date
     public var win = ""
     public var next = ""
     public init(day: Date) { self.day = Calendar.current.startOfDay(for: day) }

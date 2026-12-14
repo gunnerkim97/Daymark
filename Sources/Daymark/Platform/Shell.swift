@@ -1,0 +1,252 @@
+import SwiftUI
+import DaymarkCore
+
+struct Shell: View {
+    @EnvironmentObject var model: Workspace
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        GeometryReader { proxy in
+            let size = proxy.size
+            let horizontal = model.prefs.layout == .horizontal || (model.prefs.layout == .automatic && size.width < 880)
+            let sidebar = !horizontal && !model.sidebarCollapsed && size.width >= 735
+            let left: CGFloat = sidebar ? (size.width < 1010 ? 181 : 208) : 0
+            let width = size.width - left
+            let margin: CGFloat = width >= 940 ? 30 : width < 660 ? 17 : 24
+            HStack(spacing: 0) {
+                if sidebar {
+                    Sidebar().frame(width: left - 1)
+                    Rectangle().fill(.line).frame(width: 1)
+                }
+                VStack(spacing: 0) {
+                    if horizontal { TopNavigation().frame(height: 52) }
+                    else if !sidebar {
+                        HStack(spacing: 8) {
+                            if size.width >= 735 {
+                                IconButton("Show sidebar", "sidebar.left") { model.sidebarCollapsed = false }
+                            } else { NavigationMenu() }
+                            Spacer()
+                        }.padding(.leading, 84).frame(height: 40)
+                    }
+                    VStack(spacing: 0) {
+                        PageTitle(width: width - margin * 2).padding(.top, sidebar ? 24 : 8).padding(.bottom, 21)
+                        model.page.page
+                            .id(model.page)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    }.padding(.horizontal, margin).padding(.bottom, 14)
+                }.frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .background(.canvas)
+            .overlay(alignment: .bottom) {
+                if let notice = model.notice {
+                    HStack(spacing: 14) {
+                        Text(notice.message).lineLimit(3)
+                        if notice.undo != nil {
+                            Button("Undo") { model.undoNotice() }.buttonStyle(.plain).bold().underline()
+                        }
+                        Button { model.notice = nil } label: { Image(systemName: "xmark").font(.caption) }
+                            .buttonStyle(.plain).accessibilityLabel("Dismiss")
+                    }.font(.system(size: 13)).foregroundStyle(.paper).padding(.horizontal, 18).padding(.vertical, 12)
+                        .background(.ink, in: Capsule()).shadow(color: .black.opacity(0.12), radius: 8, y: 3)
+                        .padding(20).transition(.opacity.combined(with: .offset(y: reduceMotion ? 0 : 6)))
+                }
+            }
+        }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: model.notice?.id)
+        .foregroundStyle(.ink)
+        .tint(.brand)
+        .sheet(item: $model.modal) { modal in
+            Group {
+                switch modal {
+                case .task(let item, let new, let name): TaskEditor(initial: item, isNew: new, projectName: name)
+                case .capture: QuickCapture()
+                case .search: CommandPalette()
+                case .project(let project): ProjectEditor(initial: project)
+                case .examples: ExampleSheet()
+                case .shortcuts: ShortcutSheet()
+                case .board: WidgetEditor()
+                }
+            }.environmentObject(model).tint(.brand)
+        }
+        .alert("Daymark needs your attention", isPresented: Binding(get: { model.errorText != nil }, set: { if !$0 { model.errorText = nil } })) {
+            Button("OK") { model.errorText = nil }
+        } message: { Text(model.errorText ?? "") }
+        .ignoresSafeArea()
+    }
+}
+
+struct Sidebar: View {
+    @EnvironmentObject var model: Workspace
+    private let primary: [ModuleID] = [.dashboard,.tasks,.planner,.focus,.review]
+    private let secondary: [ModuleID] = [.library,.agents,.routines]
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Spacer()
+                IconButton("Hide sidebar", "sidebar.left") { model.sidebarCollapsed = true }
+            }.frame(height: 40)
+            HStack(spacing: 10) {
+                DaymarkSymbol(size: 28)
+                Text("Daymark").font(.system(size: 18, weight: .semibold)).tracking(-0.45)
+                Spacer()
+            }.padding(.leading, 10).padding(.top, 7).padding(.bottom, 23)
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 3) {
+                    ForEach(primary.filter(model.enabled)) { item in NavigationRow(module: item) }
+                    if secondary.contains(where: model.enabled) {
+                        label("Workspace")
+                        ForEach(secondary.filter(model.enabled)) { item in NavigationRow(module: item) }
+                    }
+                    if model.enabled(.tasks) {
+                        HStack {
+                            label("Projects")
+                            Spacer()
+                            IconButton("New project", "plus") { model.modal = .project(Project(name: "")) }.padding(.top, 13)
+                        }
+                        ForEach(model.projects.filter { !$0.archived }) { project in
+                            ProjectLink(project: project)
+                        }
+                        if model.projects.allSatisfy(\.archived) {
+                            Button { model.modal = .project(Project(name: "")) } label: {
+                                Label("Create project", systemImage: "folder.badge.plus").font(.system(size: 13)).foregroundStyle(.mutedInk)
+                                    .padding(.horizontal, 11).frame(height: 30)
+                            }.buttonStyle(.plain)
+                        }
+                    }
+                }.frame(maxWidth: .infinity, alignment: .leading)
+            }
+            NavigationRow(module: .settings).padding(.top, 8).padding(.bottom, 15)
+        }
+        .padding(.horizontal, 12)
+        .background(.sidebar)
+    }
+    private func label(_ text: String) -> some View {
+        Text(text).font(.system(size: 12, weight: .medium)).foregroundStyle(.mutedInk)
+            .padding(.leading, 12).padding(.top, 20).padding(.bottom, 6)
+    }
+}
+
+struct ProjectLink: View {
+    @EnvironmentObject var model: Workspace
+    let project: Project
+    @State private var hovered = false
+    var body: some View {
+        let selected = model.page == .tasks && model.selection == project.id
+        Button { model.go(.tasks, id: project.id) } label: {
+            HStack(spacing: 10) {
+                Circle().fill(Color.project(project.tint)).frame(width: 8, height: 8).frame(width: 19)
+                Text(project.name).lineLimit(1)
+                Spacer()
+                let count = model.tasks.filter { $0.projectID == project.id && !$0.isDone }.count
+                if count > 0 { Text("\(count)").font(.system(size: 12)).monospacedDigit().foregroundStyle(.mutedInk) }
+            }.frame(height: 32).padding(.horizontal, 10)
+                .background(selected ? Color.brand.opacity(0.1) : hovered ? Color.mutedInk.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 8))
+                .contentShape(Rectangle())
+        }.buttonStyle(.plain).onHover { hovered = $0 }
+            .contextMenu { Button("Edit project") { model.modal = .project(project) } }
+    }
+}
+
+struct NavigationRow: View {
+    @EnvironmentObject var model: Workspace
+    let module: ModuleID
+    @State private var hovered = false
+    var body: some View {
+        let selected = model.page == module && !(module == .tasks && model.projects.contains { $0.id == model.selection })
+        Button { model.go(module) } label: {
+            HStack(spacing: 10) {
+                Image(systemName: module.symbol).symbolVariant(selected ? .fill : .none)
+                    .font(.system(size: 15, weight: .medium)).frame(width: 19)
+                    .foregroundStyle(selected ? Color.brand : .mutedInk)
+                Text(module.title).font(.system(size: 14, weight: selected ? .semibold : .regular))
+                Spacer(minLength: 0)
+                if module == .tasks {
+                    let count = model.tasks.filter { !$0.isDone }.count
+                    if count > 0 { Text("\(count)").font(.system(size: 12, weight: .medium)).monospacedDigit().foregroundStyle(.mutedInk) }
+                }
+            }.padding(.horizontal, 10).frame(height: 35)
+                .foregroundStyle(selected ? Color.brand : .ink)
+                .background(selected ? Color.brand.opacity(0.115) : hovered ? Color.mutedInk.opacity(0.075) : .clear, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .contentShape(Rectangle())
+        }.buttonStyle(.plain).onHover { hovered = $0 }.accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+struct TopNavigation: View {
+    @EnvironmentObject var model: Workspace
+    var body: some View {
+        GeometryReader { proxy in
+            let items = ModuleID.allCases.filter(model.enabled)
+            let labels = CGFloat(items.count) * 101 < proxy.size.width - 130
+            HStack(spacing: 3) {
+                DaymarkSymbol(size: 25).padding(.trailing, 9)
+                ForEach(items) { m in
+                    let selected = model.page == m
+                    Button { model.go(m) } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: m.symbol).font(.system(size: 15))
+                            if labels { Text(m.title).fontWeight(selected ? .semibold : .regular) }
+                        }.frame(maxWidth: .infinity, minHeight: 32)
+                            .background(selected ? Color.brand.opacity(0.11) : .clear, in: RoundedRectangle(cornerRadius: 8))
+                            .contentShape(Rectangle())
+                    }.buttonStyle(.plain).foregroundStyle(selected ? Color.brand : .mutedInk)
+                        .help(m.title).accessibilityLabel(m.title)
+                }
+            }.padding(.leading, 88).padding(.trailing, 14).frame(height: 48)
+        }
+    }
+}
+
+struct NavigationMenu: View {
+    @EnvironmentObject var model: Workspace
+    var body: some View {
+        Menu {
+            ForEach(ModuleID.allCases.filter(model.enabled)) { m in
+                Button(m.title, systemImage: m.symbol) { model.go(m) }
+            }
+        } label: { Image(systemName: "sidebar.left") }.menuStyle(.borderlessButton).fixedSize().accessibilityLabel("Navigate")
+    }
+}
+
+struct PageTitle: View {
+    @EnvironmentObject var model: Workspace
+    let width: CGFloat
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(model.page.title).font(.system(size: width > 620 ? 28 : 24, weight: .bold))
+                    .tracking(-0.75).lineLimit(1)
+                if model.page == .dashboard && model.prefs.showDate {
+                    Text(model.now.formatted(.dateTime.weekday(.wide).month(.wide).day().year()))
+                        .foregroundStyle(.mutedInk).font(.system(size: 14))
+                }
+            }
+            Spacer(minLength: 2)
+            if model.page == .dashboard {
+                IconButton("Customize dashboard", "slider.horizontal.3") { model.modal = .board }
+            }
+            Button { model.modal = .search } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass")
+                    if width > 670 {
+                        Text("Search")
+                        Spacer(minLength: 20)
+                        Text("⌘K").font(.system(size: 11, weight: .medium))
+                    }
+                }.foregroundStyle(.mutedInk).padding(.horizontal, 10)
+                    .frame(width: width > 670 ? 172 : 36, height: 34)
+                    .background(.paper, in: RoundedRectangle(cornerRadius: 10))
+                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.line))
+            }.buttonStyle(.plain).accessibilityLabel("Search Daymark").help("Search and commands (⌘K)")
+            if model.enabled(.tasks) {
+                Button { model.modal = .capture } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "plus").fontWeight(.medium)
+                        if width > 510 { Text("New task").fontWeight(.medium) }
+                    }.foregroundStyle(.white).padding(.horizontal, 12).frame(height: 34)
+                        .background(Color(red: 0.215, green: 0.363, blue: 0.86), in: RoundedRectangle(cornerRadius: 10))
+                }.buttonStyle(.plain).accessibilityLabel("New task").help("Quick capture (⌘N)")
+            }
+        }
+    }
+}

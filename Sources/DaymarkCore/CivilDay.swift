@@ -42,3 +42,18 @@ extension KeyedEncodingContainer {
         if value.wrappedValue != nil { try encodeIfPresent(Optional(value), forKey: key) }
     }
 }
+
+@propertyWrapper
+public struct RequiredCivilDay: Codable, Equatable, Sendable {
+    public var wrappedValue: Date
+    public init(wrappedValue: Date) { self.wrappedValue = wrappedValue }
+    public init(from decoder: Decoder) throws {
+        guard let date = try CivilDay(from: decoder).wrappedValue else {
+            throw DaymarkError("Missing calendar day.")
+        }
+        wrappedValue = date
+    }
+    public func encode(to encoder: Encoder) throws {
+        try CivilDay(wrappedValue: wrappedValue).encode(to: encoder)
+    }
+}

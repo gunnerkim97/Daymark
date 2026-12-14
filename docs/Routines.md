@@ -1,6 +1,6 @@
 # Routines
 
-Routines run while Daymark is open. The app checks for work once a minute. Closing the app or sleeping the Mac suspends checks. On return, each overdue schedule gets one run with current data. No background daemon is installed.
+By default, Daymark checks for work once a minute while running, even with the main window closed. Quitting the app or sleeping the Mac suspends checks. On return, each overdue schedule gets one run with current data. Background checks for non-model work are optional.
 
 ## Set up a routine
 
@@ -39,3 +39,9 @@ Use `routine run`, `routine disable` or `routine enable` with `--id` and a saved
 ## Design references
 
 [OpenClaw’s showcase](https://openclaw.ai/showcase) describes morning briefings and review workflows. These community examples inspired the two local task reports. [Hermes Agent scheduling](https://hermesagent.com/docs/user-guide/features/cron) informed the pinned time zone, independent run identity, manual checks and pause controls. The source readers follow the [RSS 2.0 specification](https://www.rssboard.org/rss-specification), [Atom format](https://www.rfc-editor.org/rfc/rfc4287.html) and [GitHub’s list of repositories starred by a user](https://docs.github.com/en/rest/activity/starring#list-repositories-starred-by-a-user). Unit tests use XML and JSON fixtures and a simulated agent transport.
+
+## Optional checks while closed
+
+After installing the application, open **Settings › Appearance › Background routines**. macOS may request approval for the login item. The optional [SMAppService](https://developer.apple.com/documentation/servicemanagement/smappservice) launch agent asks the bundled CLI to run `routine tick` at roughly one-minute intervals while you are logged in. It honors the Routines switch. It skips all model jobs, which still need the app open. The workspace does not have to be visible.
+
+The OS can delay checks or skip them while asleep. Due work is coalesced on the next pass. A foreground check and background check use the same database claim. Disable the background setting before removing the app. Signing and local device policy can affect registration. The default setting is off.

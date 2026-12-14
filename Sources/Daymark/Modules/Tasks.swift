@@ -1,0 +1,415 @@
+import SwiftUI
+import DaymarkCore
+
+enum TaskScope: String, CaseIterable, Identifiable {
+    case all = "Open", inbox = "Inbox", today = "Today", upcoming = "Upcoming", overdue = "Overdue", done = "Done"
+    var id: String { rawValue }
+    func matches(_ item: WorkItem, date: Date) -> Bool {
+        let today = Calendar.current.startOfDay(for: date)
+        switch self {
+        case .all: return !item.isDone
+        case .inbox: return !item.isDone && item.day == nil
+        case .today: return item.belongs(to: today) || (!item.isDone && item.deadline.map { Calendar.current.isDate($0, inSameDayAs: today) } == true)
+        case .upcoming: return !item.isDone && (item.day ?? .distantPast) > today && !item.belongs(to: today)
+        case .overdue: return item.isOverdue(asOf: today)
+        case .done: return item.isDone
+        }
+    }
+}
+
+struct TasksPage: View {
+    @EnvironmentObject var model: Workspace
+    @State private var scope = TaskScope.all
+    @State private var search = ""
+    @State private var tag: String?
+    @State private var sort = "Plan"
+    @State private var selected: Set<UUID> = []
+    @State private var selecting = false
+    @State private var board = false
+    @State private var quickText = ""
+    private var project: Project? { model.projects.first { $0.id == model.selection } }
+    private var source: [WorkItem] { model.tasks.filter { task in
+        (project == nil || task.projectID == project?.id)
+            && (tag.map { task.tags.contains($0) } ?? true)
+            && (search.isEmpty || ([task.title,task.notes] + task.tags + task.steps.map(\.title)).joined(separator: " ").localizedCaseInsensitiveContains(search))
+    } }
+    private var filtered: [WorkItem] {
+        source.filter { scope.matches($0, date: model.now) }.sorted { a,b in
+            if scope == .done { return a.completedAt ?? .distantPast > b.completedAt ?? .distantPast }
+            if sort == "Priority", a.priority != b.priority { return a.priority > b.priority }
+            if sort == "Deadline", a.deadline != b.deadline { return a.deadline ?? .distantFuture < b.deadline ?? .distantFuture }
+            if sort == "Newest" { return a.createdAt > b.createdAt }
+            return WorkItem.plannedOrder(a,b)
+        }
+    }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            ModuleToolbar {
+                Menu {
+                    Button("All projects") { model.go(.tasks) }
+                    ForEach(model.projects) { project in Button(project.name + (project.archived ? " (archived)" : "")) { model.go(.tasks, id: project.id) } }
+                    Divider()
+                    Button("New project…") { model.modal = .project(Project(name: "")) }
+                } label: { Label(project?.name ?? "All projects", systemImage: "folder").lineLimit(1) }.frame(maxWidth: 190, alignment: .leading)
+                if let project {
+                    IconButton("Edit project", "pencil") { model.modal = .project(project) }
+                }
+                Spacer(minLength: 0)
+                if !board {
+                    TextField("Filter tasks", text: $search).textFieldStyle(.roundedBorder).frame(maxWidth: 206)
+                }
+                Menu {
+                    Picker("Order", selection: $sort) { ForEach(["Plan","Priority","Deadline","Newest"], id: \.self) { Text($0) } }
+                    Divider()
+                    Button("All tags") { tag = nil }
+                    ForEach(Set(model.tasks.flatMap(\.tags)).sorted(), id: \.self) { value in
+                        Button("#" + value) { tag = value }
+                    }
+                } label: { Image(systemName: "line.3.horizontal.decrease.circle") }.fixedSize().help("Sort and filter by tag")
+                IconButton(board ? "List" : "Board", board ? "list.bullet" : "rectangle.split.3x1") {
+                    board.toggle(); selecting = false; selected = []; search = ""
+                }
+            }
+            if let tag {
+                Button("#\(tag)", systemImage: "xmark.circle.fill") { self.tag = nil }.buttonStyle(.plain).foregroundStyle(.brand)
+            }
+            if let project, !project.details.isEmpty { Text(project.details).foregroundStyle(.mutedInk).lineLimit(2) }
+            if board {
+                TaskBoard(items: source)
+            } else {
+                HStack(spacing: 10) {
+                    Picker("Tasks", selection: $scope) {
+                        ForEach(TaskScope.allCases) { scope in Text(scope.rawValue).tag(scope) }
+                    }.labelsHidden().pickerStyle(.segmented).frame(maxWidth: 570, alignment: .leading)
+                    Spacer(minLength: 2)
+                    Button(selecting ? "Cancel" : "Select") { selected = []; selecting.toggle() }.buttonStyle(.plain).foregroundStyle(.brand)
+                }
+                if selecting { bulkActions }
+                let list = filtered
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        if !selecting {
+                            HStack(spacing: 10) {
+                                Image(systemName: "plus").fontWeight(.medium).foregroundStyle(.brand).frame(width: 22)
+                                TextField("Add a task", text: $quickText).textFieldStyle(.plain).font(.system(size: 14)).onSubmit(add)
+                                if !quickText.isEmpty { Button("Add", action: add) }
+                            }.padding(.horizontal, 16).frame(height: 48)
+                            Divider()
+                        }
+                        if list.isEmpty {
+                            EmptyPanel(search.isEmpty ? "Nothing here yet" : "No matches", symbol: "checkmark.circle",
+                                       message: search.isEmpty ? "Use the field above or press ⌘N to capture a task." : "Try another title, step or tag.")
+                                .frame(height: 205)
+                        } else {
+                            ForEach(list) { task in
+                                HStack(spacing: 8) {
+                                    if selecting {
+                                        Toggle("Select \(task.title)", isOn: Binding(get: { selected.contains(task.id) }, set: {
+                                            if $0 { selected.insert(task.id) } else { selected.remove(task.id) }
+                                        })).labelsHidden()
+                                    }
+                                    TaskLine(task: task)
+                                }.padding(.horizontal, 15)
+                                if task.id != list.last?.id { Divider().padding(.leading, 50) }
+                            }
+                        }
+                    }.padding(.vertical, 3).panel(padding: 0)
+                }
+                HStack {
+                    Text("\(list.count) \(list.count == 1 ? "task" : "tasks")")
+                    Spacer()
+                    Text(Display.minutes(list.filter { !$0.isDone }.reduce(0) { $0 + $1.duration }) + " remaining").monospacedDigit()
+                }.font(.system(size: 12)).foregroundStyle(.mutedInk).padding(.horizontal, 4)
+            }
+        }.onChange(of: model.location, initial: true) { _, location in
+            scope = location.date == nil ? .all : .today
+            search = ""; tag = nil; selecting = false; selected = []; board = false
+        }.onChange(of: scope) { selected.removeAll() }
+            .onChange(of: search) { selected.removeAll() }
+            .onChange(of: tag) { selected.removeAll() }
+            .onChange(of: model.revision) { if selecting { selected.formIntersection(filtered.map(\.id)) } }
+    }
+    var bulkActions: some View {
+        HStack(spacing: 10) {
+            Button("Select all") { selected = Set(filtered.map(\.id)) }
+            Text("\(selected.count) selected").foregroundStyle(.secondary)
+            Spacer()
+            Menu("Move") {
+                Button("Inbox") { bulk { $0.day = nil; $0.minute = nil } }
+                Button("Today") { bulk { $0.day = Calendar.current.startOfDay(for: Date()); $0.minute = nil } }
+                Button("Tomorrow") { bulk { $0.day = Planner().addingDays(1, to: Date()); $0.minute = nil } }
+                Divider()
+                Button("No project") { bulk { $0.projectID = nil } }
+                ForEach(model.projects) { p in Button(p.name) { bulk { $0.projectID = p.id } } }
+            }.fixedSize().disabled(selected.isEmpty)
+            Button(scope == .done ? "Reopen" : "Complete") {
+                if model.write({ db in
+                    for id in selected { try db.setCompleted(id, done: scope != .done) }
+                }) { selecting = false; selected = [] }
+            }.disabled(selected.isEmpty)
+        }
+    }
+    func bulk(_ change: (inout WorkItem) -> Void) {
+        if model.write({ db in
+            for id in selected {
+                guard var item = try db.get(WorkItem.self, id: id) else { continue }
+                change(&item); try db.storeTask(item)
+            }
+        }) { selecting = false; selected = [] }
+    }
+    func add() {
+        let title = quickText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else { return }
+        var item = WorkItem(title: title)
+        item.projectID = project?.id
+        if let tag { item.tags = [tag] }
+        switch scope {
+        case .today: item.day = Calendar.current.startOfDay(for: Date())
+        case .upcoming: item.day = Planner().addingDays(1, to: Date())
+        case .done, .overdue: scope = .all
+        default: break
+        }
+        if model.save(item) { quickText = ""; search = "" }
+    }
+}
+
+struct TaskLine: View {
+    @EnvironmentObject var model: Workspace
+    let task: WorkItem
+    var compact = false
+    @State private var hovering = false
+    private var project: Project? { model.projects.first { $0.id == task.projectID } }
+    var body: some View {
+        HStack(spacing: 9) {
+            TaskCheck(task: task)
+            Button { model.editTask(task) } label: {
+                HStack(spacing: 9) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(task.title).strikethrough(task.isDone).foregroundStyle(task.isDone ? Color.mutedInk : .ink)
+                            .font(.system(size: compact ? 13 : 14, weight: .medium)).lineLimit(1)
+                        if !compact {
+                            HStack(spacing: 9) {
+                                if let project {
+                                    HStack(spacing: 4) {
+                                        Circle().fill(Color.project(project.tint)).frame(width: 6, height: 6)
+                                        Text(project.name)
+                                    }
+                                }
+                                if let day = task.day { Text(day, format: .dateTime.month(.abbreviated).day()) }
+                                if !task.steps.isEmpty { Label("\(task.steps.filter(\.isDone).count)/\(task.steps.count)", systemImage: "checklist") }
+                                if !task.tags.isEmpty { Text(task.tags.map { "#" + $0 }.joined(separator: "  ")) }
+                                if task.repetition != .never { Image(systemName: "repeat") }
+                                Text(Display.minutes(task.duration))
+                            }.lineLimit(1).font(.system(size: 12)).foregroundStyle(.mutedInk)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                    if !compact, let date = task.deadline {
+                        Label(date.formatted(.dateTime.month(.abbreviated).day()), systemImage: "flag")
+                            .foregroundStyle(!task.isDone && date < Calendar.current.startOfDay(for: model.now) ? Color.coral : .mutedInk).font(.caption).fixedSize()
+                    }
+                    if let minute = task.minute {
+                        let late = !task.isDone && (task.start?.addingTimeInterval(Double(task.duration) * 60) ?? .distantFuture) < model.now
+                        HStack(spacing: 4) {
+                            if late { Image(systemName: "clock.arrow.circlepath").help("Past its planned end") }
+                            Text(Display.time(minute)).monospacedDigit()
+                        }.font(.system(size: 12)).foregroundStyle(late ? Color.amber : .mutedInk)
+                    } else if compact, let project {
+                        Circle().fill(Color.project(project.tint)).frame(width: 7, height: 7).help(project.name)
+                    }
+                }.frame(maxWidth: .infinity).contentShape(Rectangle())
+            }.buttonStyle(.plain).help(task.title)
+            if !compact {
+                Menu { commands } label: { Image(systemName: "ellipsis").frame(width: 20, height: 26) }
+                    .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().opacity(hovering ? 1 : 0.6).accessibilityLabel("Actions for \(task.title)")
+            }
+        }.frame(height: compact ? 35 : 58).contentShape(Rectangle()).onHover { hovering = $0 }.contextMenu { commands }
+            .draggable(task.id.uuidString)
+    }
+    @ViewBuilder var commands: some View {
+        Button("Edit…") { model.editTask(task) }
+        Button(task.isDone ? "Reopen" : "Complete") { model.toggle(task) }
+        Divider()
+        Button("Today") { move(0) }
+        Button("Tomorrow") { move(1) }
+        Button("Move to Inbox") { move(nil) }
+        if model.enabled(.focus) { Button("Focus on this task") { model.go(.focus, id: task.id) } }
+        if model.enabled(.agents) { Button("Ask an agent…") { model.go(.agents, id: task.id) } }
+        Button("Duplicate") {
+            var copy = task
+            copy.id = UUID(); copy.nextID = nil; copy.completedAt = nil; copy.createdAt = Date()
+            copy.steps = task.steps.map { Step(title: $0.title) }
+            model.modal = .task(copy, isNew: true)
+        }
+        Divider()
+        Button("Delete", role: .destructive) { model.deleteTask(task) }
+    }
+    func move(_ offset: Int?) {
+        var item = task
+        item.day = offset.map { Planner().addingDays($0, to: Date()) }
+        if offset == nil { item.minute = nil }
+        let change = PlannerChange(task, day: item.day, minute: item.minute)
+        if model.write({ try Planner().apply([change], to: $0, allowConflicts: true) }) {
+            model.toast("Task moved") {
+                model.write { try Planner().apply([change.reversed], to: $0, allowConflicts: true) }
+            }
+        }
+    }
+}
+
+struct TaskCheck: View {
+    @EnvironmentObject var model: Workspace
+    let task: WorkItem
+    var body: some View {
+        Button { model.toggle(task) } label: {
+            Image(systemName: task.isDone ? "checkmark.circle.fill" : "circle")
+                .font(.system(size: 17, weight: .regular))
+                .foregroundStyle(task.isDone ? Color.good : task.priority == 3 ? .coral : task.priority == 2 ? .amber : task.priority == 1 ? .brand : .mutedInk.opacity(0.68))
+                .frame(width: 23, height: 28).contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityLabel((task.isDone ? "Reopen " : "Complete ") + task.title)
+    }
+}
+
+struct TaskBoard: View {
+    @EnvironmentObject var model: Workspace
+    let items: [WorkItem]
+    var body: some View {
+        GeometryReader { geo in
+            ScrollView(.horizontal) {
+                HStack(alignment: .top, spacing: 14) {
+                    ForEach(["Inbox","Planned","Done"], id: \.self) { lane in
+                        let list = items.filter { ($0.isDone ? "Done" : $0.day == nil ? "Inbox" : "Planned") == lane }
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack { Text(lane).font(.headline); Spacer(); Text("\(list.count)").foregroundStyle(.secondary) }
+                            ScrollView {
+                                LazyVStack(spacing: 8) {
+                                    ForEach(list.sorted(by: WorkItem.plannedOrder)) { task in
+                                        VStack(alignment: .leading, spacing: 5) {
+                                            TaskLine(task: task, compact: true)
+                                            if let day = task.day { Text(day, format: .dateTime.weekday().month().day()).foregroundStyle(.mutedInk).font(.caption).padding(.leading, 32) }
+                                        }.panel(padding: 9)
+                                    }
+                                }
+                            }
+                        }.frame(width: max(224, (geo.size.width - 28) / 3 - 20)).padding(10)
+                            .background(.wash, in: RoundedRectangle(cornerRadius: 14))
+                            .dropDestination(for: String.self) { data, _ in
+                                guard let raw = data.first, let id = UUID(uuidString: raw), let item = items.first(where: { $0.id == id }) else { return false }
+                                return model.write { db in
+                                    var updated = try db.setCompleted(item.id, done: lane == "Done")
+                                    if lane == "Inbox" { updated.day = nil; updated.minute = nil }
+                                    if lane == "Planned" && updated.day == nil { updated.day = Calendar.current.startOfDay(for: Date()) }
+                                    try db.storeTask(updated)
+                                }
+                            }
+                    }
+                }.frame(height: geo.size.height)
+            }
+        }
+    }
+}
+
+struct TasksWidget: View {
+    @EnvironmentObject var model: Workspace
+    var body: some View {
+        let items = model.tasks.filter { TaskScope.today.matches($0, date: model.now) }.sorted(by: WorkItem.plannedOrder)
+        let done = items.filter(\.isDone).count
+        VStack(spacing: 0) {
+            if items.isEmpty {
+                FirstTask()
+            } else {
+                HStack {
+                    Text("\(done) of \(items.count) done")
+                    Spacer()
+                    Text(Display.minutes(items.filter { !$0.isDone }.reduce(0) { $0 + $1.duration }) + " left")
+                }.font(.system(size: 12, weight: .medium)).foregroundStyle(.mutedInk)
+                GeometryReader { geo in
+                    Capsule().fill(.wash).overlay(alignment: .leading) {
+                        Capsule().fill(done == items.count ? Color.good : .brand)
+                            .frame(width: geo.size.width * CGFloat(done) / CGFloat(items.count))
+                    }
+                }.frame(height: 5).padding(.top, 7).padding(.bottom, 4)
+                ForEach(items.prefix(4)) { task in TaskLine(task: task, compact: true) }
+                Spacer(minLength: 0)
+                HStack {
+                    Button("Add for today", systemImage: "plus") { model.newTask(day: model.now) }
+                    Spacer()
+                    if items.count > 4 { Button("+\(items.count - 4) more") { model.go(.tasks, date: model.now) } }
+                }.font(.system(size: 12, weight: .medium)).foregroundStyle(.brand).buttonStyle(.plain)
+            }
+        }
+    }
+}
+
+private struct FirstTask: View {
+    @EnvironmentObject var model: Workspace
+    @State private var title = ""
+    @FocusState private var focused: Bool
+    var body: some View {
+        GeometryReader { proxy in
+            let wide = proxy.size.width >= 420
+            HStack(spacing: wide ? 28 : 0) {
+                VStack(alignment: .leading, spacing: wide ? 16 : 12) {
+                    Text(model.tasks.isEmpty ? "Start with one thing" : "A clear day")
+                        .font(.system(size: wide ? 22 : 18, weight: .semibold)).tracking(-0.45)
+                    HStack(spacing: 8) {
+                        Image(systemName: "circle").font(.system(size: 16)).foregroundStyle(.mutedInk)
+                        TextField("What’s on your mind?", text: $title).textFieldStyle(.plain)
+                            .focused($focused).onSubmit(add)
+                        if !title.isEmpty {
+                            Button(action: add) { Image(systemName: "arrow.up.circle.fill").font(.title3).foregroundStyle(.brand) }
+                                .buttonStyle(.plain).accessibilityLabel("Add for today")
+                        }
+                    }.padding(.horizontal, 12).frame(height: 40)
+                        .background(.canvas, in: RoundedRectangle(cornerRadius: 9))
+                        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(focused ? Color.brand : .line))
+                    HStack(spacing: 16) {
+                        Button { if title.isEmpty { model.newTask(day: model.now) } else { add() } } label: {
+                            Label("Add for today", systemImage: "plus")
+                        }.foregroundStyle(.brand)
+                        if model.tasks.isEmpty && model.items(ExamplePack.self).isEmpty {
+                            Button("Try examples") { model.modal = .examples }.foregroundStyle(.mutedInk)
+                        } else {
+                            Button("View tasks") { model.go(.tasks) }.foregroundStyle(.mutedInk)
+                        }
+                    }.font(.system(size: 12, weight: .medium)).buttonStyle(.plain)
+                }.frame(maxWidth: 425, alignment: .leading)
+                if wide {
+                    Spacer(minLength: 0)
+                    Button { if model.enabled(.planner) { model.go(.planner, date: model.now) } else { model.newTask(day: model.now) } } label: {
+                        CalendarArtwork(date: model.now)
+                    }.buttonStyle(.plain).accessibilityLabel(model.enabled(.planner) ? "Open today in Planner" : "Add for today")
+                }
+            }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        }
+    }
+    private func add() {
+        let text = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        var task = WorkItem(title: text)
+        task.day = Calendar.current.startOfDay(for: Date())
+        if model.save(task) { title = ""; model.toast("Added to today") }
+    }
+}
+
+private struct CalendarArtwork: View {
+    let date: Date
+    var body: some View {
+        ZStack {
+            Circle().fill(.brand.opacity(0.065)).frame(width: 150)
+            Circle().fill(Color(red: 1, green: 0.79, blue: 0.31)).frame(width: 39).offset(x: 42,y: -42)
+            RoundedRectangle(cornerRadius: 15).fill(.brand.opacity(0.46))
+                .frame(width: 93, height: 102).rotationEffect(.degrees(-9)).offset(x: -9,y: 4)
+            VStack(spacing: 0) {
+                Text(date, format: .dateTime.weekday(.wide)).font(.system(size: 12, weight: .semibold))
+                    .frame(width: 94, height: 27).foregroundStyle(.white)
+                    .background(Color(red: 0.24, green: 0.40, blue: 0.91))
+                Text(date, format: .dateTime.day()).font(.system(size: 45, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.ink).frame(width: 94, height: 73).background(.paper)
+            }.clipShape(RoundedRectangle(cornerRadius: 14)).shadow(color: .black.opacity(0.13), radius: 9,y: 5)
+                .rotationEffect(.degrees(7)).offset(x: 5,y: -1)
+            Image(systemName: "checkmark.circle.fill").symbolRenderingMode(.palette)
+                .foregroundStyle(.white, .good).font(.system(size: 32)).background(.paper, in: Circle()).offset(x: 43,y: 43)
+        }.frame(width: 156, height: 156)
+    }
+}

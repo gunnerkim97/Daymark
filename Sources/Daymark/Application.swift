@@ -1,0 +1,268 @@
+import AppKit
+import SwiftUI
+import Combine
+import UserNotifications
+import DaymarkCore
+
+@MainActor
+final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNotificationCenterDelegate, NSMenuItemValidation {
+    private var window: NSWindow!
+    private var model: Workspace!
+    private var observation: AnyCancellable?
+    private var heartbeat: Timer?
+    private let capture = CaptureController()
+    private var statusItem: NSStatusItem?
+    private var lastRoutineMinute = -1
+    private let env = ProcessInfo.processInfo.environment
+    private var preview: Bool { env["DAYMARK_PREVIEW"] != nil }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        do {
+            let db: Database
+            if preview {
+                let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+                db = try Database(url: dir.appendingPathComponent("Preview.sqlite"))
+                if env["DAYMARK_EMPTY"] != "1" {
+                    try ExamplePack.add(to: db, full: true)
+                    try RoutineService(database: db).save(Routine(title: "Morning plan", action: .dayPlan, schedule: .weekdays(minute: 510)))
+                    try RoutineService(database: db).save(Routine(title: "Evening review", action: .wrapUp, schedule: .daily(minute: 1080)))
+                }
+            } else { db = try Database() }
+            model = Workspace(database: db)
+            if !preview { try AgentService(database: db).recoverInterrupted() }
+        } catch {
+            if preview { fputs("Preview failed: \(error)\n", stderr); exit(1) }
+            let alert = NSAlert(error: error)
+            alert.messageText = "Daymark couldn’t open your workspace"
+            alert.runModal()
+            NSApp.terminate(nil)
+            return
+        }
+        let screen = NSScreen.main?.visibleFrame ?? NSRect(x: 0,y: 0,width: 1440,height: 900)
+        let width = min(1230, screen.width - 56)
+        let height = min(850, screen.height - 56)
+        let rect = NSRect(x: 0, y: 0, width: width, height: height)
+        window = NSWindow(contentRect: rect, styleMask: [.titled,.closable,.resizable,.miniaturizable,.fullSizeContentView], backing: .buffered, defer: false)
+        window.title = "Daymark"
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.isReleasedWhenClosed = false
+        window.minSize = NSSize(width: 610, height: 555)
+        window.delegate = self
+        window.center()
+        if !preview { window.setFrameAutosaveName("Daymark.Workspace") }
+        let host = NSHostingView(rootView: Shell().environmentObject(model))
+        host.sizingOptions = []
+        window.contentView = host
+        observation = model.$prefs.map(\.appearance).removeDuplicates().sink { [weak self] mode in
+            let style: NSAppearance? = mode == .system ? nil : NSAppearance(named: mode == .light ? .aqua : .darkAqua)
+            self?.window.appearance = style
+            NSApp.appearance = style
+        }
+        if preview {
+            Task { await runPreviews() }
+            return
+        }
+        buildMenu()
+        CaptureShortcut.shared.show = { [weak self] in
+            guard let self else { return }
+            guard self.window.attachedSheet == nil, self.model.enabled(.tasks) else { self.show(); return }
+            self.capture.present(model: self.model) { item, name in
+                self.show()
+                self.model.modal = .task(item, isNew: true, projectName: name)
+            }
+        }
+        CaptureShortcut.shared.activate()
+        if Bundle.main.bundleIdentifier != nil { UNUserNotificationCenter.current().delegate = self }
+        heartbeat = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
+        }
+        tick()
+        show()
+    }
+
+    private func tick() {
+        model.tick()
+        model.checkFocus()
+        if let focus = model.currentSession {
+            if statusItem == nil {
+                let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+                item.button?.target = self
+                item.button?.action = #selector(showFocus)
+                item.button?.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+                item.button?.image = NSImage(systemSymbolName: "timer", accessibilityDescription: "Focus session")
+                item.button?.imagePosition = .imageLeading
+                statusItem = item
+            }
+            let seconds = focus.remaining()
+            statusItem?.button?.title = (focus.paused ? " Ⅱ " : " ") + String(format: "%02d:%02d", seconds / 60, seconds % 60)
+            statusItem?.button?.toolTip = "Open focus · " + focus.title
+        } else if let statusItem {
+            NSStatusBar.system.removeStatusItem(statusItem)
+            self.statusItem = nil
+        }
+        let minute = Int(Date().timeIntervalSince1970 / 60)
+        if minute != lastRoutineMinute && model.enabled(.routines) {
+            lastRoutineMinute = minute
+            let runner = RoutineService(database: model.db, agentsEnabled: model.enabled(.agents))
+            Task.detached(priority: .utility) { await runner.tick() }
+        }
+    }
+
+    private func buildMenu() {
+        let bar = NSMenu()
+        func menu(_ title: String) -> NSMenu {
+            let parent = NSMenuItem()
+            let child = NSMenu(title: title)
+            parent.submenu = child
+            bar.addItem(parent)
+            return child
+        }
+        func add(_ menu: NSMenu, _ title: String, _ key: String, _ selector: Selector, _ mods: NSEvent.ModifierFlags = .command, responder: Bool = false) -> NSMenuItem {
+            let item = menu.addItem(withTitle: title, action: selector, keyEquivalent: key)
+            if !responder { item.target = self }
+            item.keyEquivalentModifierMask = mods
+            return item
+        }
+        let app = menu("Daymark")
+        _ = add(app, "About Daymark", "", #selector(NSApplication.orderFrontStandardAboutPanel(_:)), responder: true)
+        _ = add(app, "Settings…", ",", #selector(settings))
+        app.addItem(.separator())
+        _ = add(app, "Hide Daymark", "h", #selector(NSApplication.hide(_:)), responder: true)
+        _ = add(app, "Hide Others", "h", #selector(NSApplication.hideOtherApplications(_:)), [.option,.command], responder: true)
+        _ = add(app, "Show All", "", #selector(NSApplication.unhideAllApplications(_:)), responder: true)
+        app.addItem(.separator())
+        _ = add(app, "Quit Daymark", "q", #selector(NSApplication.terminate(_:)), responder: true)
+        let file = menu("File")
+        _ = add(file, "New Task…", "n", #selector(newTask))
+        _ = add(file, "New Project…", "n", #selector(project), [.command,.shift])
+        _ = add(file, "Search…", "k", #selector(search))
+        file.addItem(.separator())
+        _ = add(file, "Close Window", "w", #selector(NSWindow.performClose(_:)), responder: true)
+        let edit = menu("Edit")
+        _ = add(edit, "Undo", "z", #selector(undo(_:)), responder: true)
+        _ = add(edit, "Redo", "z", Selector(("redo:")), [.command,.shift], responder: true)
+        edit.addItem(.separator())
+        _ = add(edit, "Cut", "x", #selector(NSText.cut(_:)), responder: true)
+        _ = add(edit, "Copy", "c", #selector(NSText.copy(_:)), responder: true)
+        _ = add(edit, "Paste", "v", #selector(NSText.paste(_:)), responder: true)
+        _ = add(edit, "Select All", "a", #selector(NSText.selectAll(_:)), responder: true)
+        let view = menu("View")
+        _ = add(view, "Back", "[", #selector(back))
+        _ = add(view, "Toggle Sidebar", "s", #selector(sidebar), [.command,.control])
+        view.addItem(.separator())
+        for (index, m) in ModuleID.allCases.dropLast().enumerated() {
+            let item = add(view, m.title, String(index+1), #selector(navigate(_:)))
+            item.representedObject = m.rawValue
+        }
+        view.addItem(.separator())
+        _ = add(view, "Enter Full Screen", "f", #selector(NSWindow.toggleFullScreen(_:)), [.control,.command], responder: true)
+        let win = menu("Window")
+        _ = add(win, "Minimize", "m", #selector(NSWindow.performMiniaturize(_:)), responder: true)
+        _ = add(win, "Zoom", "", #selector(NSWindow.performZoom(_:)), responder: true)
+        _ = add(win, "Daymark", "0", #selector(show))
+        NSApp.windowsMenu = win
+        let help = menu("Help")
+        _ = add(help, "Keyboard Shortcuts", "/", #selector(shortcuts))
+        NSApp.mainMenu = bar
+    }
+
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        guard let model, let window else { return false }
+        switch item.action {
+        case #selector(show): return true
+        case #selector(undo(_:)): return model.notice?.undo != nil && window.attachedSheet == nil
+        case #selector(newTask), #selector(project): return model.enabled(.tasks) && window.attachedSheet == nil
+        case #selector(navigate(_:)):
+            guard let name = item.representedObject as? String, let m = ModuleID(rawValue: name) else { return false }
+            return model.enabled(m) && window.attachedSheet == nil
+        case #selector(sidebar):
+            let automatic = model.prefs.layout == .automatic
+            return window.frame.width >= (automatic ? 880 : 735) && model.prefs.layout != .horizontal && window.attachedSheet == nil
+        case #selector(back): return !model.history.isEmpty && window.attachedSheet == nil
+        default: return window.attachedSheet == nil
+        }
+    }
+
+    @objc func show() {
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+    @objc func newTask() { if ready && model.enabled(.tasks) { model.modal = .capture } }
+    @objc func project() { if ready && model.enabled(.tasks) { model.modal = .project(Project(name: "")) } }
+    @objc func settings() { if ready { model.go(.settings) } }
+    @objc func search() { if ready { model.modal = .search } }
+    @objc func shortcuts() { if ready { model.modal = .shortcuts } }
+    @objc func sidebar() { if ready { model.sidebarCollapsed.toggle() } }
+    @objc func back() { if ready { model.back() } }
+    @objc func showFocus() { if ready { model.go(.focus) } }
+    @objc func undo(_ sender: Any?) { model.undoNotice() }
+    @objc func navigate(_ item: NSMenuItem) {
+        if ready, let name = item.representedObject as? String, let module = ModuleID(rawValue: name) { model.go(module) }
+    }
+    var ready: Bool {
+        show()
+        return window.attachedSheet == nil
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        show()
+        return true
+    }
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .sound])
+    }
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
+        let raw = response.notification.request.content.userInfo["taskID"] as? String
+        Task { @MainActor in
+            if ready {
+                if let raw, let id = UUID(uuidString: raw), let task = model.item(WorkItem.self, id: id) { model.editTask(task) }
+                else { model.go(.focus) }
+            }
+            completionHandler()
+        }
+    }
+
+    private func runPreviews() async {
+        guard let folder = env["DAYMARK_PREVIEW"], let content = window.contentView else { exit(2) }
+        let out = URL(fileURLWithPath: folder)
+        let pageNames = env["DAYMARK_PAGES"]?.split(separator: ",").map(String.init) ?? ModuleID.allCases.map(\.rawValue)
+        let width = Double(env["DAYMARK_WIDTH"] ?? "") ?? 1220
+        let height = Double(env["DAYMARK_HEIGHT"] ?? "") ?? 832
+        model.prefs.appearance = env["DAYMARK_DARK"] == "1" ? .dark : .light
+        model.prefs.layout = NavigationLayout(rawValue: env["DAYMARK_LAYOUT"] ?? "") ?? .automatic
+        window.setContentSize(NSSize(width: width, height: height))
+        window.setFrameOrigin(NSPoint(x: -10000, y: -10000))
+        window.orderBack(nil)
+        do {
+            try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+            for name in pageNames {
+                guard let m = ModuleID(rawValue: name) else { continue }
+                model.go(m, id: m == .library ? model.items(Note.self).first?.id : nil)
+                try await Task.sleep(for: .milliseconds(440))
+                content.layoutSubtreeIfNeeded()
+                content.displayIfNeeded()
+                guard let bitmap = content.bitmapImageRepForCachingDisplay(in: content.bounds) else { throw DaymarkError("Unable to render window") }
+                content.cacheDisplay(in: content.bounds, to: bitmap)
+                let data = bitmap.representation(using: .png, properties: [:])
+                try data?.write(to: out.appendingPathComponent(name + ".png"))
+            }
+            try FileManager.default.removeItem(at: model.db.url.deletingLastPathComponent())
+            exit(0)
+        } catch { fputs("Preview error: \(error)\n", stderr); exit(2) }
+    }
+}
+
+@main
+struct DaymarkApp {
+    @MainActor static func main() {
+        let app = NSApplication.shared
+        let delegate = DaymarkDelegate()
+        app.setActivationPolicy(ProcessInfo.processInfo.environment["DAYMARK_PREVIEW"] == nil ? .regular : .accessory)
+        app.delegate = delegate
+        withExtendedLifetime(delegate) { app.run() }
+    }
+}

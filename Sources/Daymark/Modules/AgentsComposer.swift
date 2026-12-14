@@ -1,0 +1,287 @@
+import SwiftUI
+import DaymarkCore
+
+struct AgentComposer: View {
+    @EnvironmentObject private var model: Workspace
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft: AgentRequest
+    @State private var error: String?
+    @State private var adding = false
+    @State private var choosingTask = false
+    @State private var choosingNote = false
+    @State private var preview = false
+    @State private var submitted = false
+    @FocusState private var focus: Bool
+
+    init(draft: AgentRequest) { _draft = State(initialValue: draft) }
+    private var profiles: [AgentProfile] { model.items(AgentProfile.self) }
+    private var selected: AgentProfile? { profiles.first { $0.id == draft.profileID } }
+    private var missingContext: Bool {
+        (draft.taskID != nil && !model.enabled(.tasks)) || (!draft.noteIDs.isEmpty && !model.enabled(.library))
+    }
+    private var valid: Bool {
+        !draft.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+            draft.prompt.count <= AgentService.promptLimit && selected != nil && !submitted && !missingContext
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(draft.parentRunID == nil ? "New run" : "Follow up").font(.title2.bold())
+            HStack(spacing: 10) {
+                Picker("Role", selection: $draft.role) {
+                    ForEach(AgentRole.allCases, id: \.self) { role in
+                        Label(role.label, systemImage: role.symbol).tag(role)
+                    }
+                }.labelsHidden().frame(width: 155)
+                if profiles.isEmpty {
+                    Button("Add a connection", systemImage: "plus") { adding = true }
+                } else {
+                    Picker("Connection", selection: $draft.profileID) {
+                        Text("Choose a connection").tag(nil as UUID?)
+                        ForEach(profiles) { profile in
+                            Text("\(profile.name) · \(profile.modelLabel)").tag(Optional(profile.id))
+                        }
+                    }.labelsHidden().lineLimit(1)
+                    IconButton("Add connection", "plus") { adding = true }
+                }
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                TextEditor(text: $draft.prompt)
+                    .font(.system(size: 14)).scrollContentBackground(.hidden).focused($focus)
+                    .padding(10).frame(height: 110)
+                    .background(.paper, in: RoundedRectangle(cornerRadius: 10))
+                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(focus ? Color.brand : .line))
+                    .accessibilityLabel("Your request")
+                if draft.prompt.isEmpty {
+                    Button("Use example · \(draft.role.example)") {
+                        draft.prompt = draft.role.example
+                        focus = true
+                    }.buttonStyle(.plain).foregroundStyle(.brand).font(.system(size: 12)).lineLimit(2)
+                }
+                if draft.prompt.count > AgentService.promptLimit {
+                    Text("Shorten your request to \(AgentService.promptLimit.formatted()) characters.")
+                        .font(.system(size: 12)).foregroundStyle(.coral)
+                }
+            }
+            if let id = draft.parentRunID {
+                let count = (try? AgentService(database: model.db).conversation(endingAt: id).count) ?? 0
+                HStack(spacing: 10) {
+                    Image(systemName: "arrowshape.turn.up.left").foregroundStyle(.brand)
+                    Text(count == 0 ? "Previous answer unavailable" :
+                            (count == 1 ? "Includes the previous request and answer" : "Includes the last \(count) requests and answers"))
+                        .font(.system(size: 12)).lineLimit(2)
+                    Spacer()
+                    IconButton("Remove conversation", "xmark") { draft.parentRunID = nil }
+                }.padding(.leading, 10).background(.wash, in: RoundedRectangle(cornerRadius: 8))
+            }
+            if model.enabled(.tasks) || model.enabled(.library) || missingContext {
+                contextPicker
+            }
+            if let selected {
+                Label {
+                    Text("Daymark sends your request and the selected context to \(selected.destination).")
+                        .fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: selected.provider.isLocal ? "desktopcomputer" : "arrow.up.right.circle")
+                }.font(.system(size: 12)).foregroundStyle(.mutedInk)
+            }
+            if let error {
+                Text(error).font(.system(size: 12)).foregroundStyle(.coral).fixedSize(horizontal: false, vertical: true)
+            }
+            HStack {
+                Button("Preview request") { preview = true }
+                    .disabled(draft.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || missingContext)
+                    .popover(isPresented: $preview) { requestPreview }
+                Spacer()
+                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("Run", systemImage: "arrow.up.circle") { submit() }
+                    .buttonStyle(.borderedProminent).keyboardShortcut(.return, modifiers: .command).disabled(!valid)
+                    .help("Run (⌘↩)")
+            }
+        }.padding(24).frame(width: 505)
+            .onAppear {
+                if draft.profileID == nil && profiles.count == 1 { draft.profileID = profiles.first?.id }
+                focus = true
+            }
+            .sheet(isPresented: $adding) {
+                AgentConnectionEditor(profile: AgentProfile(provider: .llamaCpp)) { saved in
+                    draft.profileID = saved.id
+                }
+            }
+    }
+
+    private var requestPreview: some View {
+        let result = Result { try AgentService(database: model.db).message(for: draft) }
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("Message to the provider").font(.headline)
+            ScrollView {
+                switch result {
+                case .success(let text):
+                    Text(verbatim: text).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+                case .failure(let failure):
+                    Text(failure.localizedDescription).foregroundStyle(.coral)
+                }
+            }
+        }.padding(18).frame(width: 420, height: 330)
+    }
+
+    private var contextPicker: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 9) {
+                Text("Context").font(.system(size: 13, weight: .semibold))
+                Spacer()
+                if model.enabled(.tasks) {
+                    Button(draft.taskID == nil ? "Add task" : "Change task", systemImage: "checklist") { choosingTask = true }
+                        .popover(isPresented: $choosingTask) {
+                            AgentContextList(draft: $draft, notes: false)
+                        }
+                }
+                if model.enabled(.library) {
+                    if draft.taskID != nil || !draft.noteIDs.isEmpty {
+                        Menu("Related") { relatedNotes }.fixedSize().disabled(draft.noteIDs.count >= AgentService.noteLimit)
+                    }
+                    Button("Add notes", systemImage: "books.vertical") { choosingNote = true }
+                        .popover(isPresented: $choosingNote) {
+                            AgentContextList(draft: $draft, notes: true)
+                        }
+                }
+            }
+            let count = draft.noteIDs.count + (draft.taskID == nil ? 0 : 1)
+            if count > 0 {
+                ScrollView {
+                    VStack(spacing: 4) {
+                        if let id = draft.taskID {
+                            attached(model.enabled(.tasks) ? model.item(WorkItem.self, id: id)?.title : nil, symbol: "checklist") {
+                                draft.taskID = nil
+                            }
+                        }
+                        ForEach(draft.noteIDs, id: \.self) { id in
+                            attached(model.enabled(.library) ? model.item(Note.self, id: id)?.title : nil, symbol: "doc.text") {
+                                draft.noteIDs.removeAll { $0 == id }
+                            }
+                        }
+                    }
+                }.frame(height: min(98, CGFloat(count) * 34 - 4))
+            } else if draft.parentRunID == nil {
+                Text("Only the request above will be shared.").font(.system(size: 12)).foregroundStyle(.mutedInk)
+            }
+        }
+    }
+
+    @ViewBuilder private var relatedNotes: some View {
+        let index = LibraryIndex(notes: model.items(Note.self))
+        let suggestions = index.context(query: draft.prompt, taskID: draft.taskID, noteID: draft.noteIDs.first, limit: 10)
+            .filter { !draft.noteIDs.contains($0.id) }
+        if suggestions.isEmpty { Text("No linked notes") }
+        ForEach(suggestions) { suggestion in
+            Button(suggestion.title + " · " + suggestion.reason) {
+                if draft.noteIDs.count < AgentService.noteLimit { draft.noteIDs.append(suggestion.id) }
+            }
+        }
+    }
+
+    private func attached(_ text: String?, symbol: String, remove: @escaping () -> Void) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: symbol).foregroundStyle(.mutedInk)
+            Text(text ?? "Unavailable · remove before sending").lineLimit(1)
+            Spacer(minLength: 0)
+            IconButton("Remove from context", "xmark", action: remove)
+        }.padding(.leading, 11).padding(.trailing, 2).frame(height: 30)
+            .background(.wash, in: RoundedRectangle(cornerRadius: 8))
+    }
+
+    private func submit() {
+        guard valid else { return }
+        submitted = true
+        let service = AgentService(database: model.db)
+        do {
+            let run = try service.prepare(draft)
+            model.reload()
+            dismiss()
+            model.go(.agents, id: run.id)
+            Task { @MainActor in
+                do {
+                    let result = try await service.execute(run.id)
+                    model.reload()
+                    if model.selection != run.id && result.status != .cancelled {
+                        model.toast("\(result.agent) · \(result.status.label)")
+                    }
+                } catch {
+                    model.reload()
+                    if model.item(AgentRun.self, id: run.id)?.status != .cancelled { model.report(error) }
+                }
+            }
+        } catch {
+            submitted = false
+            self.error = error.localizedDescription
+        }
+    }
+}
+
+private struct AgentContextList: View {
+    @EnvironmentObject private var model: Workspace
+    @Environment(\.dismiss) private var dismiss
+    @Binding var draft: AgentRequest
+    let notes: Bool
+    @State private var search = ""
+    @State private var library: LibraryIndex?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text(notes ? "Attach notes" : "Attach a task").font(.headline)
+                Spacer()
+                if notes {
+                    Text("\(draft.noteIDs.count) of \(AgentService.noteLimit)").foregroundStyle(.mutedInk)
+                    Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
+                }
+            }
+            TextField(notes ? "Search notes" : "Search tasks", text: $search).textFieldStyle(.roundedBorder)
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 3) {
+                    if notes { noteRows } else { taskRows }
+                }
+            }
+        }.padding(16).frame(width: 342, height: 325)
+            .onAppear { if notes { library = LibraryIndex(notes: model.items(Note.self)) } }
+    }
+
+    @ViewBuilder private var noteRows: some View {
+        let results = search.isEmpty ? library?.notes ?? [] : library?.search(search) ?? []
+        if results.isEmpty { Text("No notes found").foregroundStyle(.mutedInk) }
+        ForEach(results) { note in
+            let attached = draft.noteIDs.contains(note.id)
+            row(note.title, detail: note.origin, selected: attached) {
+                if attached { draft.noteIDs.removeAll { $0 == note.id } }
+                else if draft.noteIDs.count < AgentService.noteLimit { draft.noteIDs.append(note.id) }
+            }.disabled(!attached && draft.noteIDs.count >= AgentService.noteLimit)
+        }
+    }
+
+    @ViewBuilder private var taskRows: some View {
+        let results = model.tasks.filter { search.isEmpty || $0.title.localizedStandardContains(search) }
+            .sorted(by: WorkItem.plannedOrder)
+        if results.isEmpty { Text("No tasks found").foregroundStyle(.mutedInk) }
+        ForEach(results) { task in
+            let detail = task.isDone ? "Complete" : task.day?.formatted(date: .abbreviated, time: .omitted) ?? "Unscheduled"
+            row(task.title, detail: detail, selected: draft.taskID == task.id) {
+                draft.taskID = task.id
+                dismiss()
+            }
+        }
+    }
+
+    private func row(_ title: String, detail: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(selected ? Color.brand : .mutedInk)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).lineLimit(1)
+                    Text(detail).lineLimit(1).font(.system(size: 12)).foregroundStyle(.mutedInk)
+                }
+                Spacer(minLength: 0)
+            }.frame(height: 43).contentShape(Rectangle())
+        }.buttonStyle(.plain)
+    }
+}
