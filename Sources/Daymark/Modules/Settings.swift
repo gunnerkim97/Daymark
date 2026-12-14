@@ -26,7 +26,7 @@ struct SettingsPage: View {
                     ForEach(sections.map { $0.0 }, id: \.self) { Text($0) }
                 }.labelsHidden().pickerStyle(.segmented).frame(maxWidth: 532, alignment: .leading)
             }
-            ScrollView {
+            PageScroll {
                 VStack(alignment: .leading, spacing: 17) {
                     switch tab {
                     case "Modules": modules
@@ -180,6 +180,19 @@ struct ModulePreview: View {
                         ctx.fill(Path(roundedRect: CGRect(x: w*x,y: h*y,width: w*width,height: h*height), cornerRadius: 3), with: .color(c.opacity(opacity)))
                     }
                     switch module {
+                    case .workspaceMap:
+                        for i in 0..<3 {
+                            let y = CGFloat(i)*0.28+0.22
+                            var path = Path()
+                            path.move(to: CGPoint(x: w*0.23, y: h*0.50))
+                            path.addCurve(to: CGPoint(x: w*0.55, y: h*y),
+                                          control1: CGPoint(x: w*0.43, y: h*0.50),
+                                          control2: CGPoint(x: w*0.35, y: h*y))
+                            ctx.stroke(path, with: .color(c.opacity(0.46)), lineWidth: 1.6)
+                            dot(0.55, y, 3)
+                            bar(0.62,y-0.045,[0.21,0.27,0.14][i],0.09,0.54)
+                        }
+                        dot(0.22,0.50,8)
                     case .briefing:
                         for i in 0..<3 {
                             let y = 0.22 + CGFloat(i)*0.27

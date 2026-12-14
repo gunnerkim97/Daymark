@@ -68,7 +68,7 @@ struct WorkerStatusPage: View {
                     }.frame(maxWidth: .infinity).frame(height: 199).panel()
                     Spacer()
                 } else {
-                    ScrollView {
+                    PageScroll {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 372), spacing: 15, alignment: .top)], alignment: .leading, spacing: 15) {
                             ForEach(visible) { worker in
                                 WorkerCard(worker: worker, task: worker.source.taskID.flatMap { titles[$0] }) {
@@ -136,7 +136,11 @@ private struct WorkerCard: View {
                     InfoTag(run.provider.label, color: .tide, dense: true)
                 }
                 if !run.model.isEmpty {
-                    InfoTag(run.model, symbol: "cpu", color: .mutedInk, dense: true).help(run.model)
+                    InfoTag(run.model, symbol: "cpu", color: .mutedInk, dense: true)
+                        .truncationMode(.middle).help(run.model)
+                } else {
+                    InfoTag("Model unknown", symbol: "cpu", color: .mutedInk, dense: true)
+                        .help("This run has no model identifier.")
                 }
             }
             Divider()

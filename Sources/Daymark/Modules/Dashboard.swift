@@ -9,13 +9,21 @@ struct DashboardPage: View {
             let grid = WidgetGrid(width: geo.size.width, spans: visible.map { model.prefs.wide($0) ? 2 : 1 }, expandLast: visible.last == BoardItem(.projects))
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: grid.gap) {
-                    if model.editingDashboard {
+                    if model.editingDashboard && !visible.isEmpty {
                         DashboardEditBar()
                     }
                     if visible.isEmpty {
                         VStack(spacing: 16) {
-                            EmptyPanel("Choose your widgets", symbol: "square.grid.2x2", message: "Add a view of your tasks, schedule or notes here.")
-                            Button("Choose widgets") { model.modal = .board }.buttonStyle(.borderedProminent)
+                            let enabled = ModuleID.features.contains(where: model.enabled)
+                            EmptyPanel("No widgets are visible", symbol: "square.grid.2x2",
+                                       message: enabled ? "Choose which cards to show on your dashboard." :
+                                        "Turn on a module to choose what appears here.")
+                                .fixedSize(horizontal: false, vertical: true)
+                            if enabled {
+                                Button("Choose widgets") { model.modal = .board }.buttonStyle(.borderedProminent)
+                            } else {
+                                Button("Open Modules") { model.go(.settings, section: .modules) }.buttonStyle(.borderedProminent)
+                            }
                         }.frame(maxWidth: .infinity).frame(height: 230).panel()
                     }
                     ForEach(grid.rows.indices, id: \.self) { row in
@@ -32,15 +40,17 @@ struct DashboardPage: View {
                         }
                     }
                     HStack {
-                        if model.prefs.showTips && !visible.contains(BoardItem(.tasks)) && model.items(ExamplePack.self).isEmpty && model.tasks.isEmpty && model.items(Note.self).isEmpty {
+                        if model.prefs.showTips && model.enabled(.tasks) && !visible.contains(BoardItem(.tasks)) && model.items(ExamplePack.self).isEmpty && model.tasks.isEmpty && model.items(Note.self).isEmpty {
                             Button("Try a sample project", systemImage: "folder.badge.plus") { model.modal = .examples }
                                 .buttonStyle(.plain).foregroundStyle(.brand)
                         }
                         Spacer()
                         Button("Guide", systemImage: "book") { model.modal = .guide }
                             .buttonStyle(.plain).foregroundStyle(.mutedInk).padding(.trailing, 12)
-                        Button("Choose widgets", systemImage: "slider.horizontal.3") { model.modal = .board }
-                            .buttonStyle(.plain).foregroundStyle(.mutedInk)
+                        if !visible.isEmpty && !model.editingDashboard {
+                            Button("Choose widgets", systemImage: "slider.horizontal.3") { model.modal = .board }
+                                .buttonStyle(.plain).foregroundStyle(.mutedInk)
+                        }
                     }.font(.system(size: 12)).padding(.horizontal, 3).padding(.bottom, 14)
                 }.frame(width: geo.size.width, alignment: .leading)
             }.scrollClipDisabled().clipped()

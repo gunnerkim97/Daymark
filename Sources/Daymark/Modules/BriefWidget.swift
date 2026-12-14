@@ -29,7 +29,7 @@ struct BriefWidget: View {
                 }
             } else if value.plan.intention.isEmpty {
                 Spacer()
-                Text(tasks ? "What are the three things you want to finish today?" :
+                Text(tasks && model.openTaskCount() > 0 ? "What would you like to finish today?" :
                         "Set an intention for the day.").lineLimit(3).foregroundStyle(.mutedInk)
                     .frame(maxWidth: .infinity).multilineTextAlignment(.center)
             }
@@ -41,7 +41,7 @@ struct BriefWidget: View {
                     }.buttonStyle(.plain)
                 }
                 Spacer(minLength: 0)
-                Button(value.priorities.isEmpty && tasks ? "Choose priorities" : "Open briefing",
+                Button(value.priorities.isEmpty && tasks && value.missing == 0 && model.openTaskCount() > 0 ? "Choose priorities" : "Open briefing",
                        systemImage: "arrow.up.right") {
                     model.go(.briefing)
                 }.font(.system(size: 12, weight: .medium)).buttonStyle(.plain).foregroundStyle(.brand)

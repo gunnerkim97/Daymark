@@ -50,6 +50,19 @@ extension View {
     }
 }
 
+/// Use at the outer page edge only. A traditional macOS scroller sits in
+/// the shell's trailing margin, keeping the card edges flush with the toolbar.
+struct PageScroll<Content: View>: View {
+    @ViewBuilder var content: () -> Content
+    var body: some View {
+        GeometryReader { area in
+            ScrollView {
+                content().frame(width: area.size.width, alignment: .topLeading)
+            }
+        }
+    }
+}
+
 struct ModuleToolbar<Content: View>: View {
     @ViewBuilder var content: () -> Content
     var body: some View {

@@ -28,13 +28,14 @@ struct Shell: View {
             case .settings: 960
             case .focus: 1060
             case .review: 1380
+            case .workspaceMap: 1370
             case .briefing: 1160
             default: .infinity
             }
             let contentWidth = min(width - 2 * margin, limit)
             HStack(spacing: 0) {
                 if sidebar {
-                    Sidebar().frame(width: left - 1)
+                    Sidebar(compact: size.height < 660).frame(width: left - 1)
                     Rectangle().fill(.line).frame(width: 1)
                 }
                 VStack(spacing: 0) {
@@ -115,6 +116,7 @@ struct Shell: View {
 
 struct Sidebar: View {
     @EnvironmentObject var model: Workspace
+    var compact = false
     private let primary = ModuleID.allCases.filter { !$0.workspaceSection && $0 != .settings }
     private let secondary = ModuleID.features.filter(\.workspaceSection)
     var body: some View {
@@ -124,17 +126,17 @@ struct Sidebar: View {
                 IconButton("Hide sidebar", "sidebar.left") { model.sidebarCollapsed = true }
             }.frame(height: 40)
             HStack(spacing: 10) {
-                DaymarkSymbol(size: 28)
-                Text("Daymark").font(.system(size: 18, weight: .semibold)).tracking(-0.45)
+                DaymarkSymbol(size: compact ? 24 : 28)
+                Text("Daymark").font(.system(size: compact ? 16 : 18, weight: .semibold)).tracking(-0.45)
                 Spacer()
-            }.padding(.leading, 10).padding(.top, 7).padding(.bottom, 23)
+            }.padding(.leading, 10).padding(.top, compact ? 3 : 7).padding(.bottom, compact ? 10 : 23)
             ScrollViewReader { proxy in
                 ScrollView(showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        ForEach(primary.filter(model.enabled)) { item in NavigationRow(module: item).id(item) }
+                    VStack(alignment: .leading, spacing: compact ? 1 : 3) {
+                        ForEach(primary.filter(model.enabled)) { item in NavigationRow(module: item, compact: compact).id(item) }
                         if secondary.contains(where: model.enabled) {
                             label("Workspace")
-                            ForEach(secondary.filter(model.enabled)) { item in NavigationRow(module: item).id(item) }
+                            ForEach(secondary.filter(model.enabled)) { item in NavigationRow(module: item, compact: compact).id(item) }
                         }
                         if model.enabled(.tasks) {
                             let pinned = model.taskViews.filter(\.pinned)
@@ -164,6 +166,19 @@ struct Sidebar: View {
                             }
                         }
                     }.frame(maxWidth: .infinity, alignment: .leading)
+                        .anchorPreference(key: SidebarContent.self, value: .bounds) { $0 }
+                }
+                .overlayPreferenceValue(SidebarContent.self) { bounds in
+                    GeometryReader { frame in
+                        if let bounds {
+                            let content = frame[bounds]
+                            VStack(spacing: 0) {
+                                if content.minY < -1 { edge(at: .top) }
+                                Spacer(minLength: 0)
+                                if content.maxY > frame.size.height + 1 { edge(at: .bottom) }
+                            }
+                        }
+                    }.allowsHitTesting(false).accessibilityHidden(true)
                 }
                 .onChange(of: model.location, initial: true) { _, route in
                     if let id = route.id, route.section != .taskMap, route.page == .tasks || route.page == .projects {
@@ -173,14 +188,24 @@ struct Sidebar: View {
                     }
                 }
             }
-            NavigationRow(module: .settings).padding(.top, 8).padding(.bottom, 15)
+            NavigationRow(module: .settings, compact: compact).padding(.top, compact ? 6 : 8).padding(.bottom, compact ? 10 : 15)
         }
         .padding(.horizontal, 12)
         .background(.sidebar)
     }
+    private struct SidebarContent: PreferenceKey {
+        static var defaultValue: Anchor<CGRect>? { nil }
+        static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) { value = nextValue() ?? value }
+    }
+
+    private func edge(at side: UnitPoint) -> some View {
+        LinearGradient(colors: [Color.sidebar, Color.sidebar.opacity(0)],
+                       startPoint: side, endPoint: side == .top ? .bottom : .top).frame(height: 12)
+    }
+
     private func label(_ text: String) -> some View {
         Text(text).font(.system(size: 12, weight: .medium)).foregroundStyle(.mutedInk)
-            .padding(.leading, 12).padding(.top, 20).padding(.bottom, 6)
+            .padding(.leading, 12).padding(.top, compact ? 12 : 20).padding(.bottom, 6)
     }
 }
 
@@ -211,6 +236,7 @@ struct ProjectLink: View {
                 }
                 Divider()
                 CopyRecordLink(.project, project.id)
+                OpenWorkspaceMap(.project, project.id)
                 Button("Edit project", systemImage: "pencil") { model.modal = .project(project) }
             }
     }
@@ -219,6 +245,7 @@ struct ProjectLink: View {
 struct NavigationRow: View {
     @EnvironmentObject var model: Workspace
     let module: ModuleID
+    var compact = false
     @State private var hovered = false
     var body: some View {
         let selected = model.page == module && !(module == .tasks && model.selection != nil && model.location.section != .taskMap)
@@ -233,7 +260,7 @@ struct NavigationRow: View {
                     let count = model.openTaskCount()
                     if count > 0 { Text("\(count)").font(.system(size: 12, weight: .medium)).monospacedDigit().foregroundStyle(.mutedInk) }
                 }
-            }.padding(.horizontal, 10).frame(height: 35)
+            }.padding(.horizontal, 10).frame(height: compact ? 28 : 35)
                 .foregroundStyle(selected ? Color.brand : .ink)
                 .background(selected ? Color.brand.opacity(0.115) : hovered ? Color.mutedInk.opacity(0.075) : .clear, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                 .contentShape(Rectangle())
@@ -243,30 +270,82 @@ struct NavigationRow: View {
 
 struct TopNavigation: View {
     @EnvironmentObject var model: Workspace
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            row(true)
-            row(false)
-        }.frame(height: 48)
+    @State private var hovered: ModuleID?
+    private enum Form {
+        case inline, stacked, icons
+        func width(_ title: String) -> CGFloat {
+            if self == .icons { return 31 }
+            let font = NSFont.systemFont(ofSize: self == .inline ? 12 : 11.5, weight: .semibold)
+            let measured = (title as NSString).size(withAttributes: [.font: font]).width
+            return ceil(measured) + (self == .inline ? 39 : 10)
+        }
     }
-    private func row(_ labels: Bool) -> some View {
-        let items = ModuleID.allCases.filter(model.enabled)
-        return HStack(spacing: 3) {
+
+    var body: some View {
+        let visible = ModuleID.allCases.filter { $0 != .settings && model.enabled($0) }
+        let plan = visible.filter { !$0.workspaceSection }
+        let work = visible.filter(\.workspaceSection)
+        GeometryReader { frame in
+            let groups = [plan, work, [.settings]].filter { !$0.isEmpty }
+            let items = groups.flatMap { $0 }
+            let gaps = CGFloat(groups.count - 1)
+            // Window buttons, brand mark, right inset, separators and two-point item gaps.
+            let free = frame.size.width - 136 - 11 * gaps - CGFloat(items.count + groups.count - 1) * 2
+            let layout = [Form.inline, .stacked].first { style in
+                items.reduce(CGFloat.zero) { $0 + style.width($1.title) } <= free
+            } ?? .icons
+            HStack(spacing: 2) {
                 DaymarkSymbol(size: 25).padding(.trailing, 9)
-                ForEach(items) { m in
-                    let selected = model.page == m
-                    let textWidth = (m.title as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 12, weight: .semibold)]).width
-                    Button { model.go(m) } label: {
-                        HStack(spacing: 5) {
-                            Image(systemName: m.symbol).font(.system(size: 14))
-                            if labels { Text(m.title).font(.system(size: 12, weight: selected ? .semibold : .regular)).fixedSize() }
-                        }.frame(minWidth: labels ? ceil(textWidth) + 35 : 36, maxWidth: .infinity, minHeight: 32)
-                            .background(selected ? Color.brand.opacity(0.11) : .clear, in: RoundedRectangle(cornerRadius: 8))
-                            .contentShape(Rectangle())
-                    }.buttonStyle(.plain).foregroundStyle(selected ? Color.brand : .mutedInk)
-                        .help(m.title).accessibilityLabel(m.title).accessibilityAddTraits(selected ? .isSelected : [])
+                if CGFloat(items.count) * Form.icons.width("") > free {
+                    NavigationMenu()
+                    Spacer()
+                    Text(model.page.title).font(.headline)
+                } else {
+                ForEach(items) { module in
+                    if module == .settings && free > CGFloat(items.count) * 132 {
+                        Spacer(minLength: 0)
+                    }
+                    if module != items.first && (module == work.first || module == .settings) {
+                        Rectangle().fill(.line).frame(width: 1, height: 22).padding(.horizontal, 5)
+                    }
+                    tab(module, layout: layout)
                 }
-            }.padding(.leading, 88).padding(.trailing, 14).frame(height: 48)
+                }
+            }.padding(.leading, 88).padding(.trailing, 14).frame(height: 52)
+        }
+        .frame(height: 52)
+        .overlay(alignment: .bottom) { Rectangle().fill(.line).frame(height: 0.7) }
+    }
+
+    private func tab(_ module: ModuleID, layout: Form) -> some View {
+        let selected = model.page == module
+        let icon = Image(systemName: module.symbol)
+            .symbolVariant(selected ? .fill : .none)
+            .font(.system(size: 14, weight: .medium)).frame(width: 19, height: 17)
+        let title = Text(module.title).font(.system(size: layout == .stacked ? 11.5 : 12,
+                                                      weight: selected ? .semibold : .regular)).fixedSize()
+        return Button { model.go(module) } label: {
+            Group {
+                switch layout {
+                case .inline:
+                    HStack(spacing: 5) { icon; title }
+                case .stacked:
+                    VStack(spacing: 2) { icon; title }
+                case .icons:
+                    icon
+                }
+            }
+            .frame(minWidth: layout.width(module.title), maxWidth: max(132, layout.width(module.title)))
+            .frame(height: layout == .stacked ? 42 : 34)
+            .background(selected ? Color.brand.opacity(0.11) : hovered == module ? Color.mutedInk.opacity(0.07) : .clear,
+                        in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).foregroundStyle(selected ? Color.brand : .mutedInk)
+        .help(module.title).accessibilityLabel(module.title).accessibilityAddTraits(selected ? .isSelected : [])
+        .onHover { inside in
+            if inside { hovered = module } else if hovered == module { hovered = nil }
+        }
     }
 }
 
@@ -296,7 +375,7 @@ struct PageTitle: View {
     var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(model.location.section == .taskMap ? "Dependency map" : model.location.section == .decisionLog ? "Decisions" : model.page.title).font(.system(size: width > 620 ? 28 : 24, weight: .bold))
+                Text(model.location.section == .taskMap ? "Dependency map" : model.location.section == .decisionLog ? "Decisions" : model.page == .workspaceMap ? "Workspace map" : model.page.title).font(.system(size: width > 620 ? 28 : 24, weight: .bold))
                     .tracking(-0.75).lineLimit(1)
                 if model.page == .dashboard && model.prefs.showDate {
                     Text(model.now.formatted(.dateTime.weekday(.wide).month(.wide).day().year()))

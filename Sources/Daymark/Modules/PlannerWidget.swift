@@ -103,9 +103,17 @@ struct PlannerWidget: View {
     @ViewBuilder private func openAction(day: PlannerDay, capacity: WorkHoursCapacity?) -> some View {
         if let item = day.flexible.first {
             let count = day.flexible.count
-            Button("Schedule \(count) untimed " + (count == 1 ? "task" : "tasks"), systemImage: "calendar.badge.clock") {
+            Button {
                 model.go(.planner, id: item.id, date: day.date)
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "calendar.badge.clock")
+                    Text("Schedule \(item.title)").lineLimit(1)
+                    Spacer(minLength: 0)
+                    if count > 1 { InfoTag("+\(count - 1)", color: .mutedInk, dense: true).fixedSize() }
+                }.contentShape(Rectangle())
             }.buttonStyle(.plain).foregroundStyle(.brand).font(.system(size: 12, weight: .medium))
+                .help("Schedule \(item.title)\n\(count) " + (count == 1 ? "task needs a time" : "tasks need a time"))
         } else if let minute = capacity?.firstOpening(duration: 30) {
             Button("Add at " + Display.time(minute), systemImage: "plus") {
                 model.tick()

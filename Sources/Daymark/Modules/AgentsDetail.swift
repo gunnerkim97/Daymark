@@ -104,6 +104,7 @@ struct AgentDetail: View {
                         }.panel()
                     }
                     if run.status.isTerminal { usage }
+                    OpenWorkspaceMap(.run, run.id).buttonStyle(.link)
                 }.padding(.bottom, 8)
             }
         }

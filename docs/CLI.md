@@ -69,6 +69,7 @@ Every MCP tool is named after a CLI command. For example, `task list` becomes `d
 | `replan preview`, `replan apply` | [Move missed or overlapping work](Reschedule.md) across one, three or seven days. Use the app to include Apple Calendar. |
 | `decision list`, `decision show` | [Decision log](Decisions.md) with due dates, revision history and checks on cited notes. |
 | `decision preview`, `decision record` | Review a choice or revision. Repeat the inputs with the returned ID and digest to save it. |
+| `map find`, `map around`, `map route` | Trace saved connections and shortest paths across six kinds of records in the [workspace map](WorkspaceMap.md). |
 | `path show` | Open [dependency stages or the longest unfinished chain](Dependencies.md). Filter with `--view stages`, `chain` or `ready`. |
 | `task occurrences`, `task advance` | Preview upcoming [repeats](Recurrence.md) or review and apply a skip without marking missed dates complete. |
 | `task list`, `task show` | Filter by assigned day, status, project, tag or text. Use `--status ready` or `--status waiting` for [linked tasks](Dependencies.md). Use `--id` for notes, steps and warnings. |

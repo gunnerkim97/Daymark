@@ -37,7 +37,7 @@ Use the sliders on **Dashboard** to drag, resize and hide widgets. **Choose widg
 - [Research](docs/Research.md) keeps a question, source list and verbatim highlights together. Import selected PDF pages, paste material, fetch an article or search Crossref. Each saved answer is a new Library note with a reference list.
 - [Routines](docs/Routines.md) can create a morning plan or evening review, collect feed items and GitHub stars, or run an approved model prompt. The optional background helper only runs non-model jobs. Model schedules require the app to be open.
 
-Use [Recall](docs/Recall.md) to find and verify exact passages across notes. Follow [Note paths](docs/MemoryPaths.md) between two ideas in Library. Review each connection before including those notes in an agent request.
+The [workspace map](docs/WorkspaceMap.md) traces the links between projects, tasks, decisions, research, agents and routines. Use [Recall](docs/Recall.md) to find and verify exact passages across notes. Follow [Note paths](docs/MemoryPaths.md) between two ideas in Library. Review each connection before including those notes in an agent request.
 
 ## Work with agents
 

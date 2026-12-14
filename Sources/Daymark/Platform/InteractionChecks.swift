@@ -25,6 +25,7 @@ struct InteractionChecks {
         try await lookup(pack)
         try await linkChecks()
         try await boardChecks(pack)
+        try await workspaceMapChecks()
         try await projectPlanChecks()
         try await agentThreadChecks()
         try await reviewChecks()
@@ -163,9 +164,11 @@ struct InteractionChecks {
             ("Blocked agents",816,733,{ model.page == .agents && model.location.section == .waitingAgents }),
             ("Current routine",1000,765,{ model.page == .routines && routine != nil && model.selection == routine }),
             ("Active schedules",935,734,{ model.page == .routines && model.location.section == .enabledSchedules }),
-            ("Briefing heading",963,983,{ model.page == .briefing }),
+            ("Workspace map heading",963,983,{ model.page == .workspaceMap }),
+            ("Briefing heading",631,983,{ model.page == .briefing }),
             ("Briefing sidebar",65,306,{ model.page == .briefing }),
-            ("Project sidebar",65,622,{ model.page == .tasks && model.selection == pack.projectIDs.first })
+            ("Workspace map sidebar",65,578,{ model.page == .workspaceMap }),
+            ("Project sidebar",65,660,{ model.page == .tasks && model.selection == pack.projectIDs.first })
         ]
         for (name, x, y, valid) in tests {
             model.go(.dashboard)

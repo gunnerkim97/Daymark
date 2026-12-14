@@ -38,7 +38,7 @@ struct FocusPage: View {
         let hasContext = linked != nil || !ready.isEmpty
         GeometryReader { geometry in
             let wide = geometry.size.width >= 790 && hasContext
-            ScrollView {
+            PageScroll {
                 VStack(alignment: .leading, spacing: 16) {
                     controls(linked)
                     let layout = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 16)) : AnyLayout(VStackLayout(spacing: 14))

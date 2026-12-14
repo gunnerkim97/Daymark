@@ -36,14 +36,14 @@ struct BriefEditor: View {
     }
 
     var body: some View {
-        let allowTasks = model.enabled(.tasks)
+        let allowTasks = model.enabled(.tasks) && (!draft.taskIDs.isEmpty || model.openTaskCount() > 0)
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("Plan your day").font(.title2.bold())
                 Spacer()
                 Text(date.formatted(date: .abbreviated, time: .omitted)).foregroundStyle(.mutedInk)
             }
-            TextField("What would make today worthwhile?", text: $draft.intention, axis: .vertical)
+            TextField("What would make this day worthwhile?", text: $draft.intention, axis: .vertical)
                 .textFieldStyle(.roundedBorder).lineLimit(1...3).focused($typing).accessibilityLabel("Intention")
             if draft.intention.count > BriefPlan.intentionLimit {
                 Text("Shorten your intention by \(draft.intention.count - BriefPlan.intentionLimit) characters.")

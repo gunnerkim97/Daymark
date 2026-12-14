@@ -1,0 +1,7 @@
+# Reading relationships across work
+
+A global network can be impressive to look at and still make it difficult to answer “Why is this in my plan?” The [local graph in Obsidian](https://obsidian.md/help/plugins/graph) starts from one note and expands to a chosen depth. [Neo4j Bloom](https://neo4j.com/docs/bloom-user-guide/current/bloom-visual-tour/bloom-scene-interactions/) offers selective expansion by relationship or category and limits the neighbors it brings into view. [Apple’s guidance for charts](https://developer.apple.com/design/human-interface-guidelines/charts) informed the use of legible labels, accessible alternatives and interactions with specific marks.
+
+For Daymark, use the item that prompted the question as a starting point. A project can lead to its tasks, an agent’s work, a decision and the source note. Each step should explain **why** the two items are connected. Use the exact IDs stored in the records. Mark relationships resolved from a written note reference separately. A matching tag alone is too weak to join two projects in a route.
+
+A readable view needs to work for an isolated task, a handful of links or hundreds of neighbors. Offer a compact neighborhood and a searchable list, make crowded branches explorable in steps, and keep the direction of a relationship available when walking the graph backwards. The same routes should be inspectable by a tool without copying the full text of private notes, conversations or schedules. Expanding the graph should never send content to a model.

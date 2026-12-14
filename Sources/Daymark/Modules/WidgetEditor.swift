@@ -28,7 +28,7 @@ struct WidgetEditor: View {
                             .id(item.id)
                         }
                     }.padding(1)
-                }.frame(height: 343)
+                }.frame(height: 328)
                     .onChange(of: highlighted) { _, new in
                         if let new { proxy.scrollTo(new.id, anchor: .top) }
                     }
@@ -78,10 +78,16 @@ private struct EditorRow: View {
             if !enabled {
                 Button("Enable \(item.module.title)") { model.prefs.disabled.remove(item.module) }
             } else if title != nil {
-                Button(model.prefs.wide(item) ? "Wide" : "Compact") { model.prefs.widthToggle(item) }
-                    .frame(width: 84).help("Switch width")
-                IconButton("Move earlier", "chevron.up") { model.moveWidget(item, by: -1, all: true) }.disabled(first)
-                IconButton("Move later", "chevron.down") { model.moveWidget(item, by: 1, all: true) }.disabled(last)
+                Picker("Width of \(title ?? item.noun)", selection: Binding(get: { model.prefs.wide(item) }, set: { wide in
+                    if model.enabled(item.module), model.prefs.wide(item) != wide { model.prefs.widthToggle(item) }
+                })) {
+                    Text("Compact").tag(false)
+                    Text("Wide").tag(true)
+                }
+                .pickerStyle(.segmented).controlSize(.small).labelsHidden().frame(width: 126)
+                .help("Wide uses two columns when space allows")
+                IconButton("Move \(title ?? item.noun) earlier", "chevron.up") { model.moveWidget(item, by: -1, all: true) }.disabled(first)
+                IconButton("Move \(title ?? item.noun) later", "chevron.down") { model.moveWidget(item, by: 1, all: true) }.disabled(last)
                 Toggle("Show \(title ?? item.noun)", isOn: Binding(get: { active }, set: { model.prefs.show(item, visible: $0) }))
                     .labelsHidden().toggleStyle(.switch).controlSize(.small)
             }

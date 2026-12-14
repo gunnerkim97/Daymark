@@ -71,11 +71,20 @@ struct ExamplePack: Record {
             try db.save(question)
             pack.questionID = question.id
             if full {
+                let past = [
+                    [],
+                    ["Edit ferry selects", "Send the lab order", "Pick up frames", "Test the cover layout", "Resize the print", "Check print colors"],
+                    ["Review captions", "Choose a typeface"],
+                    ["Sort harbor portraits", "Check margins", "Charge batteries", "Write the introduction"],
+                    ["Verify route names", "Prepare color samples", "Return borrowed lenses"],
+                    ["Plan river access", "Make a contact sheet", "Book a train", "Edit the foreword", "Send a proof", "Pack field notes"],
+                    ["Confirm the interview", "Compare paper weights"]
+                ]
                 for (day, count) in [1,5,2,4,3,6,2].enumerated() {
                     for i in 0..<count {
                         let instant = planner.addingDays(-day, to: now).addingTimeInterval(3600 * Double(8 + i))
                         if day > 0 {
-                            var task = WorkItem(title: ["Edit selects","Make a contact sheet","Write captions","Test the layout","Send a proof","Check print colors"][i])
+                            var task = WorkItem(title: past[day][i])
                             task.projectID = groups[i % groups.count].id
                             task.completedAt = instant; task.day = planner.addingDays(-day, to: now); task.createdAt = instant.addingTimeInterval(-3600)
                             try db.save(task); pack.tasks.append(task.id)

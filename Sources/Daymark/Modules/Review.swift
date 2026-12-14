@@ -87,7 +87,7 @@ struct ReviewPage: View {
         let day = data.week.days.first { $0.day == selected }
         GeometryReader { geometry in
             ScrollViewReader { proxy in
-                ScrollView {
+                PageScroll {
                     VStack(alignment: .leading, spacing: 15) {
                         toolbar(data: data, daily: day != nil).id("review-start")
                         if let selected = data.selected { groupHeader(selected, in: data) }

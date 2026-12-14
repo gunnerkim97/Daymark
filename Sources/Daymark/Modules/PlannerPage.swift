@@ -252,7 +252,7 @@ struct PlannerPage: View {
 
     private var hoursButton: some View {
         Button { dialog = .hours } label: {
-            Image(systemName: "clock.badge.checkmark").font(.system(size: 15, weight: .medium))
+            Image(systemName: "briefcase").font(.system(size: 15, weight: .medium))
                 .foregroundStyle(model.weeklyHours == nil ? Color.mutedInk : .tide)
                 .frame(width: 28, height: 28).contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityLabel("Working hours")

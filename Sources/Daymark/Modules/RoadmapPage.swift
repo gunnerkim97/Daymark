@@ -134,7 +134,8 @@ struct ProjectsPage: View {
     private var empty: some View {
         VStack(spacing: 12) {
             EmptyPanel("Plan a project", symbol: "folder.badge.plus",
-                       message: "Create a project to compare planned work, deadlines and milestones across days.")
+                       message: "Compare planned work, deadlines and milestones across days.")
+                .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 10) {
                 archiveMenu(compact: false)
                 if model.enabled(.tasks) {

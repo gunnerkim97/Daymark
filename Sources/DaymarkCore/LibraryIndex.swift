@@ -70,6 +70,7 @@ public struct LibraryIndex: Sendable {
     }
 
     public func note(_ id: UUID) -> Note? { byID[id] }
+    func targets(of id: UUID) -> Set<UUID> { outgoing[id] ?? [] }
 
     public func resolve(title: String) -> UUID? {
         guard let matches = titles[Self.key(title)], matches.count == 1 else { return nil }

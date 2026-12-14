@@ -67,7 +67,8 @@ enum Modal: Identifiable {
 }
 enum PageSection: Equatable {
     case citation(UUID)
-    case decisionLog, taskMap, reviewFocus, workerStatus, agentTeam, agentUsage
+    case mapItem(WorkReference)
+    case readingQueue, decisionLog, taskMap, reviewFocus, workerStatus, agentTeam, agentUsage
     case main, inbox, activeAgents, waitingAgents, connections, latestFailures, enabledSchedules, pausedSchedules, thisMac, modules, dataTools, appearance, calendars
 }
 struct Location: Equatable {
@@ -122,6 +123,7 @@ final class Workspace: ObservableObject {
     var selectedDate: Date? { location.date }
     var tasks: [WorkItem] { items(WorkItem.self) }
     private var sortedProjects: (version: UUID, values: [Project])?
+    let mapCache = WorkspaceMapCache()
     private var dependencyCache: (version: UUID, graph: TaskDependencies)?
     private var openCounts: (version: UUID, values: [UUID?: Int])?
     var projects: [Project] {

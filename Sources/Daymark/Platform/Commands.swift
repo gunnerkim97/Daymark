@@ -34,6 +34,12 @@ struct CommandPalette: View {
         for m in ModuleID.allCases where model.enabled(m) && matches(m.title) {
             results.append(Entry(id: m.id, label: m.title, detail: "Go to", symbol: m.symbol) { model.go(m) })
         }
+        if model.enabled(.workspaceMap), !request.text.isEmpty, !matches("Map"),
+           matches("Workspace map knowledge graph related records trace connections") {
+            results.append(Entry(id: "openMap", label: "Workspace map", detail: "Workspace", symbol: ModuleID.workspaceMap.symbol) {
+                model.go(.workspaceMap)
+            })
+        }
         if model.canSuggestTasks, matches("What fits? Find time opening free slot ready tasks") {
             results.append(Entry(id: "fit", label: "What fits?", detail: "⇧⌘F", symbol: "clock.badge.checkmark") {
                 model.showFit()

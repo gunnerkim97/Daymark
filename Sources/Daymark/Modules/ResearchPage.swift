@@ -181,6 +181,7 @@ struct ResearchPage: View {
                         .contextMenu {
                             PinToBoard(item: BoardItem(.research, question.id))
                             CopyRecordLink(.question, question.id)
+                            OpenWorkspaceMap(.question, question.id)
                             Button("Edit question…") { seed = QuestionSeed(original: question) }
                             Button("Delete question…", role: .destructive) { deleting = question }
                         }

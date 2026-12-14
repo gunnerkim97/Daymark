@@ -154,7 +154,7 @@ struct TasksPage: View {
                         selected.removeAll()
                     }
                 }
-                ScrollView {
+                PageScroll {
                     LazyVStack(spacing: 0) {
                         if !selecting && activeView == nil {
                             HStack(spacing: 10) {
@@ -311,6 +311,7 @@ struct TaskLine: View {
     @ViewBuilder var commands: some View {
         Button("Edit…") { model.editTask(task) }
         CopyRecordLink(.task, task.id)
+        OpenWorkspaceMap(.task, task.id)
         Button(task.isDone ? "Reopen" : "Complete") { model.toggle(task) }
         Divider()
         Button("Today") { move(0) }

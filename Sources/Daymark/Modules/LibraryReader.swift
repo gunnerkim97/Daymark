@@ -85,6 +85,7 @@ struct LibraryReader: View {
                 }
                 Menu {
                     CopyRecordLink(.note, note.id)
+                    OpenWorkspaceMap(.note, note.id)
                     PinToBoard(item: BoardItem(.library, note.id))
                     if note.decision == nil {
                         Button("Edit note…", systemImage: "square.and.pencil") { editNote() }

@@ -25,7 +25,9 @@ struct BriefSchedule: View {
             }
             if total == 0 {
                 Text("No open tasks are planned for this day.").foregroundStyle(.mutedInk)
-                Button("Add task", systemImage: "plus") { model.newTask(day: value.date) }
+                if model.openTaskCount() > 0 || !value.plan.taskIDs.isEmpty {
+                    Button("Add task", systemImage: "plus") { model.newTask(day: value.date) }
+                }
             } else {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(Display.minutes(total)).font(.system(size: 22, weight: .semibold)).monospacedDigit()

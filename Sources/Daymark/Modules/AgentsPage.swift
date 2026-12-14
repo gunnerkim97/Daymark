@@ -260,7 +260,7 @@ struct AgentsPage: View {
             if matching.isEmpty {
                 EmptyPanel("No matching runs", symbol: "magnifyingglass", message: "Change the status or search for a different task.")
             } else {
-                ScrollView {
+                PageScroll {
                     LazyVStack(alignment: .leading, spacing: 12) {
                         if grouped {
                             ForEach(AgentGroup.groups(matching)) { group in
@@ -374,7 +374,7 @@ private struct AgentGettingStarted: View {
     let connect: (AgentProfile) -> Void
 
     var body: some View {
-        ScrollView {
+        PageScroll {
             VStack(alignment: .leading, spacing: 18) {
                 if profiles.isEmpty {
                     VStack(alignment: .leading, spacing: 14) {

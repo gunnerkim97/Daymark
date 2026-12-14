@@ -235,6 +235,7 @@ struct LibraryPage: View {
                                     else { draft = LibraryDraft(note) }
                                 }
                                 CopyRecordLink(.note, note.id)
+                                OpenWorkspaceMap(.note, note.id)
                                 Button("New linked note…") { draft = LibraryDraft(linking: note.id) }
                                 Button("Export Markdown…") { exportNote(note) }
                                 Divider()

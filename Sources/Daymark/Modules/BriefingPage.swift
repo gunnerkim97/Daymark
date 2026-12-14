@@ -74,7 +74,7 @@ struct BriefingPage: View {
                     .help("Preview a summary before copying or drafting a request")
             }
             GeometryReader { area in
-                ScrollView {
+                PageScroll {
                     if area.size.width >= 820 {
                         HStack(alignment: .top, spacing: 16) {
                             left(value).frame(width: floor((area.size.width - 16) * 0.51))
@@ -130,7 +130,9 @@ struct BriefPriorities: View {
             HStack {
                 Label(tasks ? "Priorities" : "Intention", systemImage: "scope").font(.system(size: 16, weight: .semibold))
                 Spacer()
-                Button("Edit", systemImage: "pencil", action: edit)
+                if (tasks && !value.priorities.isEmpty) || (!tasks && !value.plan.intention.isEmpty) {
+                    Button("Edit", systemImage: "pencil", action: edit)
+                }
             }
             if !value.plan.intention.isEmpty {
                 Text(value.plan.intention).font(.system(size: 17, weight: .medium))
@@ -180,11 +182,23 @@ struct BriefPriorities: View {
                         if task.id != value.priorities.last?.id { Divider().padding(.leading, 32) }
                     }
                 }
-            } else if tasks || value.plan.intention.isEmpty {
-                Text(tasks ? "Choose up to three tasks that would make this day worthwhile. Each keeps its original time." :
-                        "Write one sentence to remember what matters today.")
+            } else if tasks && value.missing == 0 && model.openTaskCount() > 0 {
+                Text("Choose up to three open tasks. Their scheduled times stay the same.")
                     .font(.callout).foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
-                Button(tasks ? "Choose priorities" : "Write an intention", action: edit).buttonStyle(.borderedProminent)
+                Button(value.plan.intention.isEmpty ? "Choose priorities" : "Edit briefing", action: edit)
+                    .buttonStyle(.borderedProminent)
+            } else if (tasks && value.missing == 0) || (!tasks && value.plan.intention.isEmpty) {
+                if value.plan.intention.isEmpty {
+                    Text(tasks ? "Add a task for this day or start with a short intention." : "Write one sentence about what matters most.")
+                        .font(.callout).foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
+                }
+                HStack(spacing: 10) {
+                    if tasks {
+                        Button("Add a task", systemImage: "plus") { model.newTask(day: value.date) }
+                            .buttonStyle(.borderedProminent)
+                    }
+                    Button(value.plan.intention.isEmpty ? "Write an intention" : "Edit intention", action: edit)
+                }
             }
             if tasks && value.missing > 0 {
                 Button("Review unavailable tasks", systemImage: "questionmark.folder", action: edit)
