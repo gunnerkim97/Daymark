@@ -27,6 +27,7 @@ struct InteractionChecks {
         try await boardChecks(pack)
         try await widgetStyleChecks()
         try await workspaceMapChecks()
+        try await canvasChecks()
         try await taskBoardChecks()
         try navigationCacheChecks()
         try await workspaceSearchChecks()
@@ -54,6 +55,7 @@ struct InteractionChecks {
         try await moduleBrowserChecks()
         try await agentMenuChecks()
         try await paperChecks()
+        try await peopleChecks()
         try await handoffChecks()
         try await citationChecks()
         try await meetingPrepChecks()
@@ -174,6 +176,14 @@ struct InteractionChecks {
         func isDay(_ date: Date) -> Bool {
             Calendar.current.isDate(model.selectedDate ?? .distantPast, inSameDayAs: date)
         }
+        let route = ModuleRoute(model.prefs)
+        let projectY = CGFloat(772 + 38 * (route.all.count - 15))
+        let testHeight = max(1000, projectY + 110)
+        if testHeight > 1000 { window.setContentSize(NSSize(width: 1220, height: testHeight)) }
+        defer { if testHeight > 1000 { window.setContentSize(NSSize(width: 1220, height: 1000)) } }
+        func linkY(_ page: ModuleID) -> CGFloat {
+            692 + 38 * CGFloat((route.all.firstIndex(of: page) ?? 14) - 14)
+        }
         let tests: [(String, CGFloat, CGFloat, () -> Bool)] = [
             ("Today heading",300,125,{ model.page == .tasks && isDay(today) }),
             ("Today overflow",825,346,{ model.page == .tasks && isDay(today) }),
@@ -195,13 +205,15 @@ struct InteractionChecks {
             ("Forecast sidebar",65,344,{ model.page == .forecast }),
             ("Habits sidebar",65,382,{ model.page == .habits }),
             ("Goals sidebar",65,420,{ model.page == .goals }),
-            ("Workspace map sidebar",65,692,{ model.page == .workspaceMap }),
-            ("Project sidebar",65,772,{ model.page == .tasks && model.selection == pack.projectIDs.first })
+            ("Workspace map sidebar",65,linkY(.workspaceMap),{ model.page == .workspaceMap }),
+            ("Canvas sidebar",65,linkY(.canvas),{ model.page == .canvas }),
+            ("People sidebar",65,linkY(.people),{ model.page == .people }),
+            ("Project sidebar",65,projectY,{ model.page == .tasks && model.selection == pack.projectIDs.first })
         ]
         for (name, x, y, valid) in tests {
             model.go(.dashboard)
             try await Task.sleep(for: .milliseconds(390))
-            try await click(window, x: x, y: 1000 - y)
+            try await click(window, x: x, y: testHeight - y)
             try expect(valid(), name)
         }
         model.go(.dashboard)

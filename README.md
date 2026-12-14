@@ -24,6 +24,8 @@ Preview [repeating tasks](docs/Recurrence.md) before committing dates. Start a [
 
 Combine multiple measures in [Goals](docs/Goals.md). Check a reading against the underlying work, record a change in outlook or draft the next task from a shortfall. Track [Habits](docs/Habits.md) with one-click check-ins, tagged task completions or Focus minutes. Select a date in the 13-week calendar to see what counted.
 
+[People](docs/People.md) keeps personal check-ins, dated conversations and open promises together. Pick topics for a meeting agenda and bring selected actions back from Library.
+
 [Bookmark a task](docs/Handoff.md) with your next step, a short note and the specific sources or worker runs you want to reopen. Search for **Pick up work** to resume.
 
 Pin [saved task views](docs/TaskViews.md) such as short errands or upcoming deadlines to the sidebar. Each view updates with your work. In [Projects](docs/Projects.md), compare work across the week and attach milestones to tasks. A milestone can be complete while its linked task stays open. Use [Plan from outline](docs/ProjectPlans.md) to turn a list into a project with estimates and dependencies.
@@ -32,7 +34,7 @@ Pin [saved task views](docs/TaskViews.md) such as short errands or upcoming dead
 
 Use the sliders on **Dashboard** to drag, resize and hide widgets. **Choose widgets** also offers up and down controls. Preview [six alternate widget styles](docs/WidgetStyles.md) including a month calendar, a task board and model usage. [Pin a task, saved view, project, note or research question](docs/Pins.md) to keep live details on the dashboard. The layout menu saves arrangements by name and offers starting points for planning, reading or checking on delegated work. Changing a layout leaves module switches alone.
 
-Click the Daymark mark or press **⇧⌘U** to [browse modules](docs/Mac.md#find-a-module). Search by purpose, star your favorites and put them in the order you use them.
+Click the Daymark symbol or press **⇧⌘U** to [browse modules](docs/Mac.md#find-a-module). Search by purpose, star your favorites and put them in the order you use them.
 
 **Settings → Modules** explains each feature and controls its navigation and dashboard visibility. Turning a module off preserves its records. Other modules and authorized tools can still use shared records. Turn off **Routines** to stop future scheduled checks. Use **Appearance** for system, light or dark colors and automatic, sidebar or horizontal navigation. [This Mac](docs/Mac.md) contains the global capture shortcut, optional Today menu, agent activity indicator, login and background options. The packaged app supports selected text from other apps and local links to records.
 
@@ -42,6 +44,8 @@ Click the Daymark mark or press **⇧⌘U** to [browse modules](docs/Mac.md#find
 - [Prepare a timed agenda](docs/MeetingPrep.md) from a question, open tasks and selected readings. [Meeting notes](docs/Meetings.md) keep decisions, owners and due dates together. Review the follow-ups and choose which to turn into tasks or link to existing work.
 - [Research](docs/Research.md) keeps a question, source list and verbatim highlights together. Import selected PDF pages, paste material, fetch an article or search Crossref. [Review citations](docs/Citations.md) against their saved sources. Each answer is a new Library note with a reference list.
 - [Routines](docs/Routines.md) can create a morning plan or evening review, collect feed items and GitHub stars, or run an approved model prompt. Review scheduled articles and repositories in the [Reading list](docs/ReadingQueue.md). The optional background helper only runs non-model jobs. Model schedules require the app to be open.
+
+In [Canvas](docs/Canvas.md), start from a project or an empty board. Move live cards, draw and label connections, keep named versions and exchange JSON Canvas files.
 
 The [workspace map](docs/WorkspaceMap.md) traces the links between projects, tasks, decisions, research, agents and routines. Use [Recall](docs/Recall.md) to find and verify exact passages across notes. Follow [Note paths](docs/MemoryPaths.md) between two ideas in Library. Review each connection before including those notes in an agent request.
 

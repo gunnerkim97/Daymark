@@ -169,7 +169,7 @@ struct Command {
         return Parameters(values: result)
     }
 
-    static var all: [Command] { workspace + tasks + taskViews + batch + library + meetings + planner + agents + routines + research + recall + division + projectPlans + briefing + workerReports + paths + rescheduling + decisions + workspaceMap + readingQueue + playbooks + answerComparisons + connectionHistory + habits + handoff + goals }
+    static var all: [Command] { workspace + tasks + taskViews + batch + library + meetings + planner + agents + routines + research + recall + division + projectPlans + briefing + workerReports + paths + rescheduling + decisions + workspaceMap + readingQueue + playbooks + answerComparisons + connectionHistory + habits + handoff + people + goals + canvases }
 }
 
 struct Parameters {
@@ -252,7 +252,9 @@ struct DaymarkAPI {
         case "replan": return try replan(command, input)
         case "compare": return try await comparison(command, input)
         case "playbook": return try playbook(command, input)
+        case "people": return try people(command, input)
         case "handoff": return try handoff(command, input)
+        case "canvas": return try canvas(command, input)
         case "habit": return try habit(command, input)
         case "goal": return try goals(command, input)
         case "connection": return try connectionHistory(command, input)

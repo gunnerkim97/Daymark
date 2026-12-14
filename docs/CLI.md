@@ -89,6 +89,7 @@ Every MCP tool is named after a CLI command. For example, `task list` becomes `d
 | `batch preview`, `batch apply` | Convert [a list of tasks](Batch.md) from plain text or Markdown. Reuse the reviewed digest. |
 | `split preview`, `split apply` | [Divide one task](TaskDivision.md) into sessions, optionally placing each one into a free time slot. |
 | Goals | [Outcomes and check-ins](Goals.md) with goal list, show, add, measure, checkin and update. |
+| People | [Check-ins and commitments](People.md). Use `people list` for names, dates and counts. Use `people show` to read one profile or `people actions` to review a linked meeting. |
 | Daily goals | [Habits](Habits.md) with `habit list` and `habit history`. Use add, log and update to manage daily counts and targets. |
 | Task bookmarks | [Pick up work](Handoff.md) with handoff list, show, save and clear. Writes require the reviewed version. |
 | `plan options`, `plan place` | [Compare openings for one task](TimeOptions.md) and book a reviewed suggestion by digest. Excludes Apple Calendar. |
@@ -190,3 +191,5 @@ Start with a note UUID from `note list` or `note add`. Research works against Li
 ```
 
 Replace the quoted text with a passage that appears exactly once. The answer becomes a new Library note. Each revision links to the previous one and includes the reference list. Read the citation numbers in `research show` before writing. Include `--ifVersion` with the latest question version to reject concurrent changes. The source rows include their own versions. Recheck those after reading the notes if another person or tool may have edited them.
+
+See [Canvas commands](Canvas.md#cli-and-mcp) to read live boards, place cards, draw arrows and save versions.

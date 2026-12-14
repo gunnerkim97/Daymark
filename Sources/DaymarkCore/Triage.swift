@@ -140,6 +140,7 @@ public struct Triage: Sendable {
             || database.all(ResearchQuestion.self).contains { linked($0.taskID) }
             || database.all(BriefPlan.self).contains { $0.taskIDs.contains(where: ids.contains) }
             || database.all(TaskHandoff.self).contains { linked($0.taskID) }
+            || database.all(PersonRecord.self).contains { !$0.relatedTasks.isDisjoint(with: ids) }
             || database.all(Routine.self).contains { linked($0.taskID) }
             || database.all(AgentRun.self).contains { linked($0.taskID) }
             || database.all(WorkItem.self).contains { row in

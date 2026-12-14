@@ -67,6 +67,10 @@ struct ArchiveReferences: Sendable {
                 reference(.goals, .habits, measure.habitID)
             }
         }
+        for person in draft.people {
+            for id in person.relatedTasks { reference(.people, .tasks, id) }
+            for id in person.noteIDs { reference(.people, .notes, id) }
+        }
         for bookmark in draft.bookmarks {
             reference(.bookmarks, .tasks, bookmark.taskID)
             for link in bookmark.links {
@@ -74,6 +78,17 @@ struct ArchiveReferences: Sendable {
                 case .note: reference(.bookmarks, .notes, link.id)
                 case .question: reference(.bookmarks, .research, link.id)
                 case .run: break
+                }
+            }
+        }
+        for board in draft.canvases {
+            for link in board.references {
+                switch link.kind {
+                case .project: reference(.canvases, .projects, link.id)
+                case .task: reference(.canvases, .tasks, link.id)
+                case .note: reference(.canvases, .notes, link.id)
+                case .question: reference(.canvases, .research, link.id)
+                case .run, .routine: break
                 }
             }
         }
@@ -129,6 +144,8 @@ public struct ArchiveExport: Sendable, Identifiable {
             case .briefings: selected.briefings = []
             case .bookmarks: selected.bookmarks = []
             case .habits: selected.habits = []
+            case .canvases: selected.canvases = []
+            case .people: selected.people = []
             case .goals: selected.goals = []
             }
         }

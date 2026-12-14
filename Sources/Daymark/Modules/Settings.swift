@@ -169,6 +169,18 @@ struct ModulePreview: View {
                         ctx.fill(Path(roundedRect: CGRect(x: w*x,y: h*y,width: w*width,height: h*height), cornerRadius: 3), with: .color(c.opacity(opacity)))
                     }
                     switch module {
+                    case .canvas:
+                        for i in 0...1 {
+                            let y = CGFloat(i) * 0.40 + 0.29
+                            var path = Path()
+                            path.move(to: CGPoint(x: w * 0.36, y: h * 0.5))
+                            path.addCurve(to: CGPoint(x: w * 0.64, y: h * y),
+                                          control1: CGPoint(x: w * 0.50, y: h * 0.5),
+                                          control2: CGPoint(x: w * 0.50, y: h * y))
+                            ctx.stroke(path, with: .color(c.opacity(0.65)), lineWidth: 1.3)
+                            bar(0.64, y - 0.13, 0.25, 0.26, i == 0 ? 0.26 : 0.56)
+                        }
+                        bar(0.11, 0.37, 0.25, 0.26, 0.85)
                     case .goals:
                         let r = min(w, h) * 0.32
                         let center = CGPoint(x: w * 0.32, y: h * 0.5)
@@ -181,6 +193,16 @@ struct ModulePreview: View {
                             let y = 0.22 + CGFloat(row) * 0.22
                             bar(0.59, y, 0.32, 0.12, 0.13)
                             bar(0.59, y, [0.24, 0.16, 0.28][row], 0.12, 0.8)
+                        }
+                    case .people:
+                        for i in 0..<7 {
+                            let height: CGFloat = [0.23,0.12,0.05,0.18,0.10,0.14,0.05][i]
+                            bar(0.11 + CGFloat(i) * 0.115, 0.38 - height, 0.085, height, i == 0 ? 0.95 : 0.49)
+                        }
+                        for y: CGFloat in [0.56,0.79] {
+                            dot(0.16, y, 4)
+                            bar(0.26, y - 0.04, y < 0.7 ? 0.42 : 0.32, 0.08, 0.66)
+                            bar(0.75, y - 0.06, 0.13, 0.12, 0.31)
                         }
                     case .habits:
                         for x in 0..<7 {

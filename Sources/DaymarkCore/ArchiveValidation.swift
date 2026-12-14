@@ -53,12 +53,19 @@ extension ArchiveContent {
             DaymarkError("Check \(type) \(index + 1) for invalid text, dates, links or values outside the supported range.")
         }
         try validatePlanning()
+        for (index, row) in canvases.enumerated() {
+            try row.validate()
+            guard validDate(row.updatedAt), row.versions.allSatisfy({ validDate($0.savedAt) }) else {
+                throw issue("canvas", index)
+            }
+        }
         for (index, row) in goals.enumerated() {
             try row.validate()
             guard validDate(row.start), validDate(row.end), row.checkIns.allSatisfy({ validDate($0.day) }) else {
                 throw issue("goal", index)
             }
         }
+        for row in people { try row.validate() }
         for (index, row) in habits.enumerated() {
             try row.validate()
             guard row.goals.allSatisfy({ validDate($0.from) }), row.logs.allSatisfy({ validDate($0.day) })

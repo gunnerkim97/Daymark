@@ -15,6 +15,8 @@ extension ArchiveSection {
         case .briefings: return .briefing
         case .bookmarks: return .tasks
         case .habits: return .habits
+        case .canvases: return .canvas
+        case .people: return .people
         case .goals: return .goals
         }
     }
@@ -82,7 +84,7 @@ struct ArchiveExportReview: View {
         self.export = export
         self.disabled = disabled
         self.save = save
-        let defaults = ArchiveSection.allCases.filter { !disabled.contains($0.module) && export.counts[$0, default: 0] > 0 }
+        let defaults = ArchiveSection.allCases.filter { $0 != .people && !disabled.contains($0.module) && export.counts[$0, default: 0] > 0 }
         _selected = State(initialValue: Set(defaults))
     }
 
@@ -152,7 +154,9 @@ struct ArchiveExportReview: View {
                     .frame(width: 18).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(section.rawValue).fontWeight(.medium)
-                    if hidden { Text("Module off").font(.caption).foregroundStyle(.mutedInk) }
+                    if section == .people {
+                        Text(hidden ? "Off, includes conversations" : "Includes conversations").font(.caption).foregroundStyle(.mutedInk)
+                    } else if hidden { Text("Module off").font(.caption).foregroundStyle(.mutedInk) }
                 }
                 Spacer(minLength: 0)
                 Text(count.formatted()).monospacedDigit().foregroundStyle(.mutedInk)

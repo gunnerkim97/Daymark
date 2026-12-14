@@ -404,6 +404,12 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 try RenderFixtures.installGoals(model, long: env["DAYMARK_LONG"] == "1")
             }
             if env["DAYMARK_PAPER"] == "1" { try RenderFixtures.writePaperExamples(model: model, to: out) }
+            if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("canvas") }) {
+                try CanvasFixture.install(model, long: env["DAYMARK_LONG"] == "1")
+            }
+            if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("people") }) {
+                try PeopleFixture.install(model, long: env["DAYMARK_LONG"] == "1")
+            }
             if env["DAYMARK_STYLES"] == "1" { try RenderFixtures.widgetStyles(model) }
             #endif
             for name in pageNames {
@@ -420,6 +426,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 case "answer", "workerStatus": "agents"
                 case "arrange": "dashboard"
                 case "forecastTrial", "forecastReview", "forecastWeek": "forecast"
+                case "peopleDetail", "peopleDue": "people"
                 case "estimates": "review"
                 case "reading": "routines"
                 default: name
@@ -437,6 +444,11 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 if name == "forecastTrial" || name == "forecastReview" || name == "forecastWeek" {
                     model.go(.forecast, date: Planner().addingDays(1, to: model.now),
                              section: name == "forecastReview" ? .forecastConcerns : name == "forecastTrial" ? .forecastTrial : .main)
+                } else if name == "peopleDetail" || name == "peopleDue" {
+                    #if DEBUG
+                    if name == "peopleDetail" { model.go(.people, id: PeopleFixture.person(model)?.id) }
+                    else { model.go(.people, section: .peopleDue) }
+                    #endif
                 } else if name == "estimates" {
                     #if DEBUG
                     if env["DAYMARK_EMPTY"] != "1" { try RenderFixtures.timeEstimates(model) }

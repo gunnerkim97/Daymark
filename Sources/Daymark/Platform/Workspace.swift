@@ -26,6 +26,7 @@ struct Preferences: Record {
     var alerts = false
     var showDate = true
     var showTips = true
+    var canvasBoardID: UUID?
     var showMenuBar: Bool?
     var showAgentMenuBar: Bool?
     var favoriteModules: [ModuleID]?
@@ -80,10 +81,12 @@ enum Modal: Identifiable {
 }
 enum PageSection: Equatable {
     case citation(UUID)
+    case canvasCard(UUID), canvasItems, canvasArrows
     case agentUsageModel(String?)
     case readingEntry(UUID)
     case mapItem(WorkReference)
     case forecastTrial, forecastConcerns
+    case peopleDue, peoplePromised, peopleWaiting
     case progressBoard, readingQueue, decisionLog, taskMap, reviewTime, reviewFocus, workerStatus, agentTeam, agentUsage
     case main, inbox, activeAgents, waitingAgents, connections, latestFailures, enabledSchedules, pausedSchedules, thisMac, modules, dataTools, appearance, calendars
 }

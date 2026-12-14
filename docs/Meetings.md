@@ -29,6 +29,8 @@ The **Undo** offer reverses the conversion and keeps the meeting text. It remove
 
 Click the task name to open it, or use the circle to complete or reopen it. The meeting shows live project, date and completion information. When the task title or deadline changes, **Original commitment** preserves what was agreed. You can also find the meeting in the task's linked notes.
 
+To track a commitment with someone, link this note from **[People](People.md) → Links → Link → Library**. Choose **Review actions**, then choose **I promised** or **Waiting for** on the actions to record. The meeting and existing tasks stay unchanged.
+
 If a task disappears, its reference stays on the action with a **Task unavailable** label. Choose **Replace** to pick a different task or **Remove link** to return the action to the review list. Neither command edits a task.
 
 A meeting is a [Library note](Library.md). Deleting the note leaves its tasks in place. A complete SQLite backup or [portable JSON archive](Portability.md) retains the editable meeting structure. Include Tasks and Projects for the corresponding live links. Markdown export carries readable sections and local task addresses. Reimporting Markdown gives you a text note. Use JSON to transfer an editable meeting.

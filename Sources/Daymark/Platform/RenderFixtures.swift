@@ -220,8 +220,13 @@ enum RenderFixtures {
             return stylePane(name, model: model, size: pageSize)
         case "handoff", "handoffEdit", "handoffPick", "handoffMissing", "handoffEmpty", "handoffShelf", "handoffFocus":
             return HandoffFixture.pane(name, model: model)
+        case let name where name.hasPrefix("canvas") && name != "canvas":
+            return CanvasFixture.pane(name, model: model, size: pageSize)
         case "goalsWidget", "goalNew", "goalEdit", "goalCheck", "goalMeasure", "goalRecords":
             return goalPane(name, model: model)
+        case "peopleCard", "peopleWide", "peopleMini", "peoplePrep", "peopleLog", "peopleNew",
+             "peopleEdit", "peopleFollowUp", "peopleLinks", "peopleHistory", "peoplePicker", "peopleActions":
+            return PeopleFixture.pane(name, model: model)
         case "habitCard": return (AnyView(WidgetCard(module: BoardItem(.habits))), NSSize(width: 292, height: 270))
         case "habitNew": return (AnyView(HabitEditor()), .zero)
         case "habitEdit": return (AnyView(HabitEditor(original: model.items(Habit.self).first(where: { $0.symbol == .book }))), .zero)

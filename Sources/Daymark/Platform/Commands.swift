@@ -59,6 +59,22 @@ struct CommandPalette: View {
         for m in ModuleID.allCases where model.enabled(m) && matches(m.title) {
             results.append(Entry(id: m.id, label: m.title, detail: "Go to", symbol: m.symbol) { model.go(m) })
         }
+        if model.enabled(.canvas), scope == nil, !request.text.isEmpty {
+            for board in model.items(CanvasBoard.self).lazy.filter({ matches($0.title) }).prefix(5) {
+                results.append(Entry(id: "canvas-" + board.id.uuidString, label: board.title, detail: "Canvas",
+                                     symbol: "square.on.square", tag: "Canvas", hue: .tide) {
+                    model.go(.canvas, id: board.id)
+                })
+            }
+        }
+        if model.enabled(.people), scope == nil, !request.text.isEmpty {
+            for person in model.items(PersonRecord.self).lazy.filter({ matches($0.name) || matches($0.role) }).prefix(5) {
+                results.append(Entry(id: "person-" + person.id.uuidString, label: person.name, detail: person.role,
+                                     symbol: "person.crop.circle", tag: "Person", hue: .coral) {
+                    model.go(.people, id: person.id)
+                })
+            }
+        }
         if model.enabled(.goals), scope == nil, !request.text.isEmpty {
             for item in model.items(OutcomeGoal.self).lazy.filter({ matches($0.title) }).prefix(5) {
                 results.append(Entry(id: "goal-" + item.id.uuidString, label: item.title, detail: "Goal",
