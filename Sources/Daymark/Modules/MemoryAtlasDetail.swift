@@ -107,6 +107,7 @@ struct AtlasDetail: View {
     }
 
     private func readableQuote(_ evidence: MemoryEvidence) -> String? {
+        if let field = evidence.fieldSummary { return field }
         let value = evidence.quote.trimmingCharacters(in: .whitespacesAndNewlines)
         guard UUID(uuidString: value) == nil, !value.isEmpty, value != item.subject.name,
               value != item.object.name, value != evidence.title else { return nil }

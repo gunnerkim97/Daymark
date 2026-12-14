@@ -83,6 +83,27 @@ final class AgentMemoryTests: XCTestCase {
         } catch {}
     }
 
+    func testProjectPrioritiesReachTheAuthorizedPreviewWithoutCreatingAGrant() async throws {
+        let f = try fixture()
+        let entry = try MemoryEntry(subject: "Cover", predicate: "uses", object: "Rose paper",
+                                    category: .decision, projectID: f.project.id)
+        try f.memory.add(entry)
+        var trial = try await f.memory.tryPriorities(project: f.project.id, query: f.request.prompt)
+        let row = try XCTUnwrap(trial.rows.first { $0.fact.object.name == "Rose paper" })
+        try trial.set(.prefer, for: row.id)
+        try f.memory.savePriorities(trial)
+        await expectBlocked(f.request, by: f.agent)
+        try f.approve()
+        let preview = try await f.agent.sessionReview(f.request)
+        let selection = try XCTUnwrap(preview.memory?.receipt.selections.first { $0.id == row.id })
+        XCTAssertTrue(selection.reasons.contains("Preferred in project briefings"))
+        XCTAssertFalse(preview.message.contains("Preferred in project briefings"))
+        XCTAssertTrue(preview.message.contains("Rose paper"))
+        XCTAssertTrue(try f.memory.receipts().isEmpty)
+        let messages = await f.transport.messages
+        XCTAssertTrue(messages.isEmpty)
+    }
+
     func testProjectGrantsRequireAnAuthorizedTaskAndCurrentConnection() async throws {
         let f = try fixture()
         let original = try f.options()

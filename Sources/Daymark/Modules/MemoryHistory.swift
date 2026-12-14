@@ -16,6 +16,14 @@ struct MemoryHistory: View {
         VStack(alignment: .leading, spacing: 14) {
             if let failure { MemoryNotice(failure) }
             if let stats {
+                if let project = desk.project {
+                    HStack(spacing: 8) {
+                        Label("Project briefings", systemImage: "slider.horizontal.3")
+                            .font(.headline).foregroundStyle(.memoryInk)
+                        Spacer()
+                        Button("Review priorities") { desk.editPriorities(in: project) }
+                    }
+                }
                 if compact {
                     metrics(stats)
                     savings(stats)
@@ -40,6 +48,10 @@ struct MemoryHistory: View {
                             .frame(minHeight: 160)
                     } else {
                         MemoryReceiptsTable(rows: Array(receipts.prefix(length)))
+                    }
+                    if desk.project == nil, model.memoryPolicy?.providers.contains(.projects) == true {
+                        Label("Select a project above to try priorities for its next briefing.", systemImage: "slider.horizontal.3")
+                            .font(.callout).foregroundStyle(.memoryInk).fixedSize(horizontal: false, vertical: true)
                     }
                     Text("History keeps the last 1,000 searches and briefings on this Mac. It stores selection IDs and ranking details. Your query stays out of the log.")
                         .font(.callout).foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)

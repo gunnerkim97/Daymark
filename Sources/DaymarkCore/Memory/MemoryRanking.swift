@@ -81,12 +81,12 @@ public struct MemoryBriefing: Sendable, Equatable {
     public var changed: Bool { facts.count != receipt.selections.count }
 }
 
-struct MemoryCandidate {
+struct MemoryCandidate: Sendable {
     let fact: MemoryFact
     let signals: MemoryHit
-    let score: Double
+    private(set) var score: Double
     let conflicting: Bool
-    let reasons: [String]
+    private(set) var reasons: [String]
     let tokens: Set<String>
 
     init(_ neighbor: MemoryNeighbor, exact: Set<String>, task: String?, conflict: Bool, session: Bool, now: Date,
@@ -158,6 +158,21 @@ struct MemoryCandidate {
         self.reasons = reasons
         let text = fact.statement + " " + (fact.evidence.first?.quote ?? "")
         tokens = Set(MemoryKey.normalize(text).split { !$0.isLetter && !$0.isNumber }.map(String.init))
+    }
+
+    func adjusting(_ preference: MemoryPriority) -> Self {
+        guard MemoryPriority.canRank(fact, disputed: conflicting) else { return self }
+        var copy = self
+        switch preference {
+        case .prefer:
+            copy.score += 0.22
+            copy.reasons.append("Preferred in project briefings")
+        case .normal: break
+        case .less:
+            copy.score -= 0.18
+            copy.reasons.append("Lower priority in project briefings")
+        }
+        return copy
     }
 
     func overlap(with other: MemoryCandidate) -> Double {

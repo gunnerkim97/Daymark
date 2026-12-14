@@ -381,6 +381,12 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 print("Memory impact checks passed.")
                 exit(0)
             }
+            if env["DAYMARK_PRIORITY_CHECKS"] == "1" {
+                try await InteractionChecks(window: window, model: model).memoryPriorityChecks(in: out)
+                try FileManager.default.removeItem(at: model.db.url.deletingLastPathComponent())
+                print("Memory priority checks passed.")
+                exit(0)
+            }
             if env["DAYMARK_FOLLOW_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).memoryFollowChecks(in: out)
                 try FileManager.default.removeItem(at: model.db.url.deletingLastPathComponent())

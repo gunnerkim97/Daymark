@@ -14,6 +14,10 @@ For one request without a briefing, switch off **Include**. To withdraw standing
 
 A missing, unassigned, private or excluded task cannot grant workspace-wide access. Selected diary entries and earlier runs are eligible only at the revisions approved as Memory sources. Material you attach directly to an ordinary request is still part of that request. Unchecking a Memory excerpt leaves your own prompt, task, notes and any chosen conversation history intact.
 
+## Try the ordering first
+
+[Briefing priorities](MemoryPriorities.md) lets you rehearse an example, raise or lower the rank of an eligible claim, and compare the resulting evidence before saving a project preference. The actual review still uses your task, draft and live authorizations.
+
 ## Review the evidence afterward
 
 On a finished run, **View briefing** shows the available evidence and the input token count if the provider reported it. The estimate covers the additional evidence. Reported input covers the entire model request and may include provider overhead.

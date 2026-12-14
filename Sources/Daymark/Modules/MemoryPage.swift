@@ -51,6 +51,11 @@ enum MemoryPanel: Identifiable {
         let category: MemoryClass?
         let budget: MemoryBudget
     }
+    struct PriorityTarget: Equatable {
+        let project: UUID
+        let receipt: UUID?
+    }
+    @Published var priorities: PriorityTarget?
     var followDraft: FollowDraft?
     @Published var query = ""
     @Published var filter: MemoryFilter = .all
@@ -60,12 +65,18 @@ enum MemoryPanel: Identifiable {
 
     func open(_ page: MemoryDestination) {
         panel = nil
+        priorities = nil
         if page != .following { followDraft = nil }
         self.page = page
         filter = .all
         category = nil
         entity = nil
         focusRequest = UUID()
+    }
+    func editPriorities(in project: UUID, receipt: UUID? = nil) {
+        open(.log)
+        self.project = project
+        priorities = PriorityTarget(project: project, receipt: receipt)
     }
     func inspect(_ fact: MemoryFact) { panel = .fact(fact.id) }
     func jump(_ item: PageSection) {
@@ -146,7 +157,10 @@ struct MemoryContent: View {
                 if !Task.isCancelled { scoped = value }
             } catch { if !Task.isCancelled { failure = error.localizedDescription } }
         }
-        .onChange(of: desk.project) { desk.entity = nil }
+        .onChange(of: desk.project) {
+            desk.entity = nil
+            if desk.priorities?.project != desk.project { desk.priorities = nil }
+        }
         .onChange(of: model.revision) { _, _ in
             if !enabled { desk.open(.overview) }
             desk.entity = nil
@@ -179,7 +193,10 @@ struct MemoryContent: View {
         case .trace: MemoryTracePage(start: desk.entity).id(desk.focusRequest)
         case .timeline, .review: MemoryTimeline(review: desk.page == .review)
         case .conflicts: MemoryConflicts()
-        case .log: MemoryHistory()
+        case .log:
+            if let target = desk.priorities, target.project == desk.project {
+                MemoryPriorityPage(target: target).id(desk.focusRequest)
+            } else { MemoryHistory() }
         case .access: MemorySourcesPage()
         }
     }

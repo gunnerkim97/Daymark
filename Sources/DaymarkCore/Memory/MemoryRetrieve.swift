@@ -196,6 +196,14 @@ extension MemoryService {
 
     func retrieve(_ request: MemoryRequest, boundTo: MemoryScan?, approveServerQuery: Bool = false,
                   expectedPolicy: UUID? = nil) async throws -> MemoryBriefing {
+        try await rankMemory(request, boundTo: boundTo, approveServerQuery: approveServerQuery,
+                             expectedPolicy: expectedPolicy).briefing
+    }
+
+    /// The desktop can compare two orderings of exactly the same eligible
+    /// shortlist. The candidate set never crosses the public service boundary.
+    func rankMemory(_ request: MemoryRequest, boundTo: MemoryScan?, approveServerQuery: Bool,
+                    expectedPolicy: UUID?) async throws -> MemoryRankingSnapshot {
         let start = ProcessInfo.processInfo.systemUptime
         let byteLimit = request.contextByteLimit ?? 24_000
         guard (1...24_000).contains(byteLimit),
@@ -243,14 +251,19 @@ extension MemoryService {
             }
         }
         try Task.checkCancellation()
-        let result = try withIndex { store, current, currentScan -> MemoryBriefing in
+        let result = try withIndex { store, current, currentScan -> MemoryRankingSnapshot in
             guard currentScan == scan, try store.retrievalProject(for: request, scope: current) == project else {
                 throw DaymarkError("Memory changed during retrieval. Search again.")
             }
             let task = request.task.map { MemoryEntity.record(.task, "", $0).id }
             let candidates = try store.candidates(for: request, project: project, task: task, vector: vector)
+            let priorities: MemoryPriorities?
+            if request.session, let project, (scan.rules[MemoryPriorities.kind]?.count ?? 0) > 0 {
+                priorities = try database.get(MemoryPriorities.self, id: project)
+            } else { priorities = nil }
+            let adjusted = try priorities?.adjust(candidates, project: project, scope: scan.scope) ?? candidates
             let budget = request.budget.rawValue
-            let assembly = try MemoryContext.assemble(candidates, limit: request.limit, budget: budget,
+            let assembly = try MemoryContext.assemble(adjusted, limit: request.limit, budget: budget,
                                                       numbered: request.numberedCitations, byteLimit: byteLimit)
             let baseline = try store.baseline(project)
             let elapsed = (ProcessInfo.processInfo.systemUptime - start) * 1_000
@@ -260,12 +273,15 @@ extension MemoryService {
                                         milliseconds: elapsed, selections: assembly.selections)
             receipt.contextByteLimit = request.contextByteLimit
             receipt.numberedCitations = request.numberedCitations ? true : nil
-            return MemoryBriefing(receipt: receipt, facts: assembly.facts, context: assembly.context)
+            let state = try store.state()
+            return MemoryRankingSnapshot(briefing: MemoryBriefing(receipt: receipt, facts: assembly.facts, context: assembly.context),
+                                         candidates: candidates, scan: scan, priorities: priorities,
+                                         generation: state?.generation, transition: state?.nextChange)
         }
         if request.recordReceipt {
             try withIndex(write: true) { store, _, current in
                 guard current == scan else { throw DaymarkError("Memory changed during retrieval. Search again.") }
-                try store.log(result.receipt)
+                try store.log(result.briefing.receipt)
             }
         }
         return result

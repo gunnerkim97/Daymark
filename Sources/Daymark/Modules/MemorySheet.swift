@@ -128,6 +128,12 @@ struct MemoryReceiptView: View {
                     MemoryReceiptChanges(check: display) { selected = $0 }
                 case .original:
                     MemoryBriefingView(result: display.remaining) { selected = $0 }
+                    if let project = display.remaining.receipt.project,
+                       model.memoryPolicy?.providers.contains(.projects) == true {
+                        Button("Review priorities for this project", systemImage: "slider.horizontal.3") {
+                            desk.editPriorities(in: project, receipt: id)
+                        }.help("Compare future session briefings using the current sources in this project")
+                    }
                 }
             } else if failure == nil {
                 ProgressView().frame(maxWidth: .infinity, minHeight: 170)

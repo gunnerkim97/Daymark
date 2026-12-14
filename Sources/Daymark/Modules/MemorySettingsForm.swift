@@ -166,6 +166,7 @@ struct MemorySettingsForm: View {
                     .font(.callout).foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
             }
         }.panel()
+        MemoryPriorityRemoval()
     }
 
     private var availableProjects: [Project] {

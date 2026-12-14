@@ -73,6 +73,10 @@ For example, add “Mina prefers warm white” and “Harbor portraits uses cott
 
 The Rust engine follows current relationships in order of distance. It does not use text similarity to invent missing steps. A shortest path can include a disputed claim, a proposal or a denial. Check the badges and open any step to read its evidence. **Timeline** shows the history of that name. A path offers a way to explore the records. It cannot prove that the two endpoints are directly related.
 
+## Choose project priorities
+
+In a selected project, open **Agent history → Review priorities** to compare two versions of a possible handoff. Use [Briefing priorities](MemoryPriorities.md) to raise or lower the rank of eligible evidence in later project sessions. You can try the order before saving.
+
 ## Control the cost
 
 Choose a [local or compatible embedding model](Embeddings.md) in the **Embeddings** tab. Apple assets must be installed. For cross-language searches use one multilingual model for both languages. Daymark does not bundle the optional model weights. A server can receive passages and queries. Review the destination and exact text before sending. Automatic server indexing requires an explicitly approved loopback service with no saved credential. A server running on this Mac may still store or forward its input.

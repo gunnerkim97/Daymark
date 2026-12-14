@@ -73,7 +73,7 @@ struct MemoryBriefingView: View {
                     }
                     MemoryClaimRow(fact: fact) { inspect(fact) }
                     if let citation = fact.evidence.first {
-                        Text(verbatim: citation.quote).font(.callout).lineLimit(3)
+                        Text(verbatim: citation.previewText).font(.callout).lineLimit(3)
                             .fixedSize(horizontal: false, vertical: true)
                             .foregroundStyle(.mutedInk)
                             .padding(.leading, 10)

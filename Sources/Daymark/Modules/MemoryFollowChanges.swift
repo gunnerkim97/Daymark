@@ -148,7 +148,7 @@ struct MemoryFollowChanges: View {
             }
             MemoryClaimRow(fact: row.fact) { desk.inspect(row.fact) }
             if let citation = row.fact.evidence.first {
-                Text(verbatim: citation.quote).lineLimit(3).foregroundStyle(.mutedInk)
+                Text(verbatim: citation.previewText).lineLimit(3).foregroundStyle(.mutedInk)
                     .font(.callout).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
             }
         }.panel()

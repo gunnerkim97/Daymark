@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 usage() {
-    echo "Usage: scripts/memory/study.sh scale COUNT | topics | text | apple | e5 | local GGUF | qwen LLAMA_SERVER GGUF [--development]" >&2
+    echo "Usage: scripts/memory/study.sh scale COUNT | topics | priorities | text | apple | e5 | local GGUF | qwen LLAMA_SERVER GGUF [--development]" >&2
     exit 2
 }
 (( $# > 0 )) || usage
@@ -17,6 +17,7 @@ fi
 study=BriefingStudy
 case "$mode" in
     scale) (( $# == 1 )) || usage; [[ "$1" =~ ^[0-9]+$ ]] || usage; study=WorkspaceScale ;;
+    priorities) (( $# == 0 )) || usage; study=PriorityStudy ;;
     topics) (( $# == 0 )) || usage; study=TopicStudy ;;
     text|apple) (( $# == 0 )) || usage ;;
     e5)
@@ -56,7 +57,7 @@ case "$mode" in
         export HOME="$scratch/home" CFFIXED_USER_HOME="$scratch/home"
         export DAYMARK_MODEL_STUDY_FILE="$1" DAYMARK_MODEL_STUDY_ROOT="$scratch"
         /usr/bin/time -l "$contents/MacOS/briefings" 0 "scripts/embeddings/$fixture" local ;;
-    topics) /usr/bin/time -l "$scratch/MacOS/briefings" ;;
+    topics|priorities) /usr/bin/time -l "$scratch/MacOS/briefings" ;;
     scale) /usr/bin/time -l "$scratch/MacOS/briefings" "$1" ;;
     text|apple) /usr/bin/time -l "$scratch/MacOS/briefings" 0 "scripts/embeddings/$fixture" "$mode" ;;
     e5) .build/e5/venv/bin/python -I -B scripts/embeddings/serve-e5.py --evaluate --briefings ${opts[@]+"${opts[@]}"} ;;

@@ -191,7 +191,7 @@ struct MemoryTraceLink: View {
                         if step.reversed { InfoTag("Read upward", symbol: "arrow.up", color: .memoryInk, dense: true) }
                     }
                     if let evidence = fact.evidence.first {
-                        Text(verbatim: evidence.quote).font(.callout).foregroundStyle(.mutedInk).lineLimit(2)
+                        Text(verbatim: evidence.previewText).font(.callout).foregroundStyle(.mutedInk).lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading).multilineTextAlignment(.leading)
                     }

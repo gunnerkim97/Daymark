@@ -28,7 +28,11 @@ struct MemoryScan: Codable, Equatable, Sendable {
         scope = policy.fingerprint
         let attributes = try FileManager.default.attributesOfItem(atPath: db.url.path)
         fileID = (attributes[.systemFileNumber] as? NSNumber)?.uint64Value ?? 0
-        rules = try db.memoryCounts([MemoryResolution.kind, MemoryAlias.kind, MemoryOriginReview.kind])
+        var revisions = try db.memoryCounts([MemoryResolution.kind, MemoryAlias.kind, MemoryOriginReview.kind,
+                                            MemoryPriorities.kind])
+        // No change to preexisting checkpoints until the first project choice.
+        if revisions[MemoryPriorities.kind] == .empty { revisions[MemoryPriorities.kind] = nil }
+        rules = revisions
         sources = try db.memoryCounts(policy.sourceKinds.sorted())
     }
 
