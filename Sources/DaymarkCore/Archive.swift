@@ -27,6 +27,7 @@ struct ArchiveContent: Codable, Sendable {
     var taskTemplates: [TriageTemplate] = []
     var playbooks: [Playbook] = []
     var workingHours: [WorkHours] = []
+    var diary: [DiaryEntry] = []
     var briefings: [ArchiveBrief] = []
     var bookmarks: [TaskHandoff] = []
     var habits: [Habit] = []
@@ -58,6 +59,7 @@ struct ArchiveContent: Codable, Sendable {
         taskTemplates = try box.decodeIfPresent([TriageTemplate].self, forKey: .taskTemplates) ?? []
         playbooks = try box.decodeIfPresent([Playbook].self, forKey: .playbooks) ?? []
         workingHours = try box.decodeIfPresent([WorkHours].self, forKey: .workingHours) ?? []
+        diary = try box.decodeIfPresent([DiaryEntry].self, forKey: .diary) ?? []
         briefings = try box.decodeIfPresent([ArchiveBrief].self, forKey: .briefings) ?? []
         transforms = try (box.decodeIfPresent([TransformRule].self, forKey: .transforms) ?? []).map(\.privateCopy)
         rehearsal = try box.decodeIfPresent([RehearsalCard].self, forKey: .rehearsal) ?? []
@@ -82,6 +84,7 @@ struct ArchiveContent: Codable, Sendable {
         taskTemplates = try db.all(TriageTemplate.self)
         playbooks = try db.all(Playbook.self)
         workingHours = try db.all(WorkHours.self)
+        diary = try db.all(DiaryEntry.self)
         briefings = try db.all(BriefPlan.self).map(ArchiveBrief.init)
         transforms = try db.all(TransformRule.self).map(\.privateCopy)
         rehearsal = try db.all(RehearsalCard.self)
@@ -96,7 +99,7 @@ struct ArchiveContent: Codable, Sendable {
     }
 
     var count: Int {
-        projects.count + tasks.count + notes.count + reflections.count + focusHistory.count + questions.count +
+        diary.count + projects.count + tasks.count + notes.count + reflections.count + focusHistory.count + questions.count +
             taskViews.count + taskTemplates.count + playbooks.count + workingHours.count + briefings.count + bookmarks.count + habits.count + people.count + goals.count + canvases.count + rehearsal.count + shows.count + listening.count + transforms.count + manuscripts.count
     }
 
@@ -104,6 +107,7 @@ struct ArchiveContent: Codable, Sendable {
         [.projects: Set(projects.map(\.id)), .tasks: Set(tasks.map(\.id)), .notes: Set(notes.map(\.id)),
          .reflections: Set(reflections.map(\.id)), .focus: Set(focusHistory.map(\.id)), .research: Set(questions.map(\.id)),
          .views: Set(taskViews.map(\.id)), .templates: Set(taskTemplates.map(\.id)),
+         .diary: Set(diary.map(\.id)),
          .playbooks: Set(playbooks.map(\.id)), .hours: Set(workingHours.map(\.id)), .briefings: Set(briefings.map(\.id)),
          .listening: Set(listening.map(\.id)),
          .shows: Set(shows.map(\.id)), .manuscripts: Set(manuscripts.map(\.id)),
@@ -121,6 +125,7 @@ public enum ArchiveSection: String, CaseIterable, Sendable {
     case projects = "Projects", tasks = "Tasks", notes = "Notes", reflections = "Reflections"
     case focus = "Focus history", research = "Research"
     case playbooks = "Agent playbooks"
+    case diary = "Diary"
     case views = "Saved views", templates = "Task templates", hours = "Working hours", briefings = "Briefings"
     case bookmarks = "Bookmarks", habits = "Habits", goals = "Goals"
     case shows = "Run of show"
@@ -220,6 +225,7 @@ public struct ArchivePreview: Sendable, Identifiable {
         draft.taskTemplates = compare(.templates, source.taskTemplates, local.taskTemplates) { $0.name }
         draft.playbooks = compare(.playbooks, source.playbooks, local.playbooks) { $0.title }
         draft.workingHours = compare(.hours, source.workingHours, local.workingHours) { _ in "Weekly schedule" }
+        draft.diary = compare(.diary, source.diary, local.diary) { $0.dayKey }
         draft.briefings = compare(.briefings, source.briefings.filter { !$0.empty }, local.briefings) { $0.dayKey }
         var ruleNames = Set(local.transforms.map { $0.name.folding(options: .caseInsensitive, locale: nil) })
         draft.transforms = compare(.transforms, source.transforms, local.transforms, additionalConflict: {
@@ -291,6 +297,7 @@ public struct ArchivePreview: Sendable, Identifiable {
             if sections.contains(.templates) { try insert(incoming.taskTemplates) }
             if sections.contains(.playbooks) { try insert(incoming.playbooks) }
             if sections.contains(.hours) { try insert(incoming.workingHours) }
+            if sections.contains(.diary) { try insert(incoming.diary) }
             if sections.contains(.briefings) { try insert(incoming.briefings.map { try $0.restored() }) }
             if sections.contains(.transforms) { try insert(incoming.transforms) }
             if sections.contains(.rehearsal) { try insert(incoming.rehearsal) }

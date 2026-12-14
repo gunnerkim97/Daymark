@@ -200,6 +200,9 @@ public struct AgentRun: Record {
     public var comparison: AnswerComparison.Receipt?
     /// A single reviewed, masked message. The mapping never leaves the window.
     public internal(set) var maskedDraft: Bool?
+    /// Diary requests keep only status and measurements here. The reviewed
+    /// prompt and returned words live in the temporary writing session.
+    public internal(set) var diaryAssist: Bool?
     public var provider: AgentProvider
     public var model: String
     public var prompt: String

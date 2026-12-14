@@ -22,6 +22,8 @@ The first launch creates an empty workspace. Press **⇧⌘/** to open the [Daym
 
 Preview [repeating tasks](docs/Recurrence.md) before committing dates. Start a [Briefing](docs/Briefing.md) to pick three priorities, see which agents need your input and prepare a short update for the day.
 
+Use [Diary](docs/Diary.md) to write about any date. Choose moments from work you finished, plans or earlier entries. Try a local question or review suggestions from a connected model before inserting a paragraph.
+
 Answer [Questions](docs/Questions.md) from cooperating workers together. Select recipients, review the answer and track which clients collected it. Try a local example without connecting a model.
 
 Review [Proposals](docs/Proposals.md) from an agent before changing tasks, projects or notes. Choose individual edits, inspect their dependencies and undo approved groups in History.

@@ -24,6 +24,8 @@ Open **What travels?** and select each format to see the differences.
 | **Save backup…** | All database records, including disabled modules, dashboard settings, agent profiles, history, routines, reading activity, usage imports, agent proposals, audio references, captions, caption permissions, [worker questions](Questions.md), [Table Lab data](TableLab.md), [desk addresses and bookmarks](Desks.md) and [proof images](Proofs.md) | **Recover…** can add missing records in the portable categories above. Local connections, jobs and preferences stay in the file. The app does not replace the live database. |
 | **Outside both files** | Keychain secrets, CLI sign-ins, live calendar events, permissions, installed helpers, original audio and local model files | Configure the services and access you want on the new Mac. |
 
+[Diary](Diary.md) entries require their own selection for Workspace JSON export. The bulk selection leaves that choice alone. Full backups contain saved entries and unpublished diary drafts. Selective recovery can bring back saved entries only. Finish drafts before moving to another Mac.
+
 Keep the original audio and WebVTT files separately. After importing Listening, choose **Recording → Relink audio** and **Add captions**.
 
 These files are unencrypted. Text entered into notes, prompts or tasks can include sensitive details. Keep the full backup private. Daymark makes no upload and performs no recurring file access. A sync service may separately transmit files placed in a folder it manages.

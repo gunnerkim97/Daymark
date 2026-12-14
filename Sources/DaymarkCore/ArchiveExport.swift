@@ -58,6 +58,19 @@ struct ArchiveReferences: Sendable {
             for id in question.sourceIDs { reference(.research, .notes, id) }
         }
         for view in draft.taskViews { reference(.views, .projects, view.projectID) }
+        for entry in draft.diary {
+            for link in entry.links {
+                let target: ArchiveSection
+                switch link.kind {
+                case .completed, .planned: target = .tasks
+                case .entry: target = .diary
+                case .intention: target = .briefings
+                case .focus: target = .focus
+                case .highlight, .nextStep: target = .reflections
+                }
+                reference(.diary, target, link.sourceID)
+            }
+        }
         for brief in draft.briefings {
             for id in brief.taskIDs { reference(.briefings, .tasks, id) }
         }
@@ -136,7 +149,7 @@ public struct ArchiveExport: Sendable, Identifiable {
         references.missingSections(in: sections)
     }
 
-    public func data(sections: Set<ArchiveSection> = Set(ArchiveSection.allCases).subtracting([.manuscripts])) throws -> Data {
+    public func data(sections: Set<ArchiveSection> = Set(ArchiveSection.allCases).subtracting([.manuscripts, .diary])) throws -> Data {
         guard !sections.isEmpty else { throw DaymarkError("Choose content to export.") }
         var selected = content
         for section in ArchiveSection.allCases where !sections.contains(section) {
@@ -151,6 +164,7 @@ public struct ArchiveExport: Sendable, Identifiable {
             case .playbooks: selected.playbooks = []
             case .templates: selected.taskTemplates = []
             case .hours: selected.workingHours = []
+            case .diary: selected.diary = []
             case .briefings: selected.briefings = []
             case .bookmarks: selected.bookmarks = []
             case .habits: selected.habits = []

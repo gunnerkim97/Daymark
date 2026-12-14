@@ -230,6 +230,14 @@ struct ModulePreview: View {
                             bar(0.36, y + 0.02, 0.32, 0.07, 0.62)
                             bar(0.76, y, 0.12, 0.12, 0.32)
                         }
+                    case .diary:
+                        bar(0.10, 0.15, 0.48, 0.09, 0.76)
+                        for i in 0..<7 {
+                            let x = 0.10 + CGFloat(i) * 0.117
+                            bar(x, 0.36, 0.095, 0.30, i == 6 ? 0.95 : 0.16)
+                            if i == 0 || i == 3 || i == 4 { dot(x + 0.0475, 0.52, min(w, h) * 0.034) }
+                        }
+                        bar(0.10, 0.77, 0.37, 0.07, 0.65)
                     case .listening:
                         let heights: [CGFloat] = [2, 4, 7, 3, 2, 5, 8, 6, 4, 2, 7, 3, 1, 2, 4, 3]
                         for (i, peak) in heights.enumerated() {

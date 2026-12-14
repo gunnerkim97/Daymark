@@ -377,6 +377,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_SHOW_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).showChecks()
             }
+            if env["DAYMARK_DIARY_CHECKS"] == "1" {
+                try await InteractionChecks(window: window, model: model).diaryChecks()
+            }
             if env["DAYMARK_LISTENING_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).listeningChecks()
             }
@@ -463,6 +466,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             }
             if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("show") }) {
                 try ShowFixture.install(model, long: env["DAYMARK_LONG"] == "1")
+            }
+            if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("diary") }) {
+                try DiaryFixture.install(model, long: env["DAYMARK_LONG"] == "1")
             }
             if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("listening") }) {
                 try ListeningFixture.install(model, long: env["DAYMARK_LONG"] == "1")

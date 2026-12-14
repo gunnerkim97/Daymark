@@ -50,6 +50,7 @@ extension BackupCategory {
         switch self {
         case .liveShow: return "Live cue clock"
         case .writingHistory: return "Writing versions and reviews"
+        case .diaryDrafts: return "Unpublished diary drafts"
         case .connections: return "Profiles and team"
         case .proposals: return "Agent proposals"
         case .workerQuestions: return "Worker questions and replies"

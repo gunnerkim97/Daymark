@@ -2,6 +2,8 @@
 
 Open **Last 7 days** on the dashboard. Choose the completion count for a week of finished tasks, the timer total for a week of focus sessions, or any bar for that date. Even an empty day can hold a reflection.
 
+For a longer personal entry, choose the book button beside a date to open [Diary](Diary.md). Diary entries stay separate from the reflection and the weekly note.
+
 ## Finish the day
 
 1. Choose **Today**. Check the open tasks and any session notes you left yourself. Click a task title to edit it. Its circle changes completion and offers Undo. Click a session to read or edit its note.

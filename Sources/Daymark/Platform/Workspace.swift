@@ -101,6 +101,7 @@ enum PageSection: Equatable {
     case questions(QuestionShelf), questionGuide, questionFromWorker
     case writingSection(UUID), writingReview, writingCheck, writingRead, writingNew, writingVersions, writingSources
     case packNew, packChanges, packAnswer
+    case diaryFind, diarySuggestions
     case deskNew
     case rehearsalScope(RehearsalIndex.Scope), rehearsalStart, rehearsalNew, rehearsalLog(Date?)
     case progressBoard, readingQueue, decisionLog, taskMap, reviewTime, reviewFocus, workerStatus, agentTeam, agentUsage
@@ -125,6 +126,7 @@ struct Notice: Identifiable {
 @MainActor
 final class Workspace: ObservableObject {
     let db: Database
+    lazy var diaryNotebook = DiaryNotebook()
     let calendarConnection = CalendarIntegration()
     var presentShowPanel: (() -> Void)?
     #if DEBUG

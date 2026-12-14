@@ -12,6 +12,7 @@ extension ArchiveSection {
         case .reflections: return .review
         case .focus: return .focus
         case .hours: return .planner
+        case .diary: return .diary
         case .briefings: return .briefing
         case .bookmarks: return .tasks
         case .habits: return .habits
@@ -89,7 +90,7 @@ struct ArchiveExportReview: View {
         self.export = export
         self.disabled = disabled
         self.save = save
-        let defaults = ArchiveSection.allCases.filter { $0 != .people && $0 != .transforms && $0 != .manuscripts && $0 != .rehearsal && $0 != .listening && !disabled.contains($0.module) && export.counts[$0, default: 0] > 0 }
+        let defaults = ArchiveSection.allCases.filter { $0 != .diary && $0 != .people && $0 != .transforms && $0 != .manuscripts && $0 != .rehearsal && $0 != .listening && !disabled.contains($0.module) && export.counts[$0, default: 0] > 0 }
         _selected = State(initialValue: Set(defaults))
     }
 
@@ -118,21 +119,27 @@ struct ArchiveExportReview: View {
                     Text(total == 1 ? "1 record selected" : "\(total) records selected")
                         .fontWeight(.medium).monospacedDigit()
                     Spacer()
-                    Button(selected.count == sections.count ? "Select none" : "Select all") {
-                        if selected.count == sections.count { selected.removeAll() }
-                        else { selected = Set(sections) }
-                    }.buttonStyle(.plain).foregroundStyle(.brand)
+                    let bulk = Set(sections).subtracting([.diary])
+                    let all = selected.isSuperset(of: bulk)
+                    if !bulk.isEmpty {
+                        Button(all ? "Select none" : (sections.contains(.diary) ? "Select all except Diary" : "Select all")) {
+                            if all { selected.removeAll() }
+                            else { selected.formUnion(bulk) }
+                        }.buttonStyle(.plain).foregroundStyle(.brand)
+                    }
                 }
-                Group {
+                ScrollView {
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 9) {
                         ForEach(sections, id: \.self) { section in
                             choice(section)
                         }
                     }
-                }.frame(height: CGFloat((sections.count + 1) / 2) * 55 - 9)
+                }.frame(height: min(320, CGFloat((sections.count + 1) / 2) * 55 - 9))
                 ArchiveLinkNotice(missing: export.unresolvedLinks(in: selected),
                                   related: export.missingSections(in: selected), selected: $selected)
-                Label("Exports are readable text. Store this file in a private location.", systemImage: "lock")
+                Label(selected.contains(.diary)
+                      ? "Includes every saved diary entry in readable text. Keep this file private."
+                      : "Exports are readable text. Store this file in a private location.", systemImage: "lock")
                     .font(.callout).foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
             }
             Divider()
@@ -169,7 +176,9 @@ struct ArchiveExportReview: View {
                     } else if section == .shows {
                         Text(hidden ? "Off, cues, notes and past runs" : "Cues, notes and past runs").font(.caption).foregroundStyle(.mutedInk)
                     }
-                    if section == .listening {
+                    if section == .diary {
+                        Text(hidden ? "Off, includes every entry" : "All saved personal entries").font(.caption).foregroundStyle(.mutedInk)
+                    } else if section == .listening {
                         Text(hidden ? "Off, clips and quotes" : "Titles, clips and saved quotes").font(.caption).foregroundStyle(.mutedInk)
                     } else if section == .people {
                         Text(hidden ? "Off, includes conversations" : "Includes conversations").font(.caption).foregroundStyle(.mutedInk)

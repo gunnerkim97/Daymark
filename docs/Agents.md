@@ -64,6 +64,8 @@ Each CLI process starts in a temporary directory with the prompt on standard inp
 
 See the [integration research](research/agents.md) for protocol details and source links.
 
+[Diary](Diary.md) keeps only a generic run, its status, connection and usage in Agents. The request, excerpts and generated text stay outside this history. The selected provider or signed-in client can maintain independent logs.
+
 ## Follow-up conversations
 
 Open a completed answer and choose **Follow up**. You can change the role or connection. The context area identifies the number of earlier exchanges. Remove that row to start independently. **Preview request** shows the exact text before sending.

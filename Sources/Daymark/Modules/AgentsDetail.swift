@@ -68,7 +68,7 @@ struct AgentDetail: View {
                             followUp(run)
                         }.buttonStyle(.borderedProminent)
                     }
-                    if run.provider != .external && run.comparison == nil && run.maskedDraft != true {
+                    if run.provider != .external && run.comparison == nil && run.maskedDraft != true && run.diaryAssist != true {
                         Button(run.status == .completed ? "Run again" : "Retry", systemImage: "arrow.clockwise") {
                             retry(run.request)
                         }
@@ -87,6 +87,12 @@ struct AgentDetail: View {
                             }
                         }
                             .lineLimit(1).buttonStyle(.plain).foregroundStyle(.brand)
+                    }
+                    if run.diaryAssist == true {
+                        Label("Diary keeps the request and suggestions out of agent history. Only status and usage are recorded here.",
+                              systemImage: "book.closed")
+                            .font(.callout).foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading).panel(padding: 12)
                     }
                     if run.maskedDraft == true {
                         HStack {

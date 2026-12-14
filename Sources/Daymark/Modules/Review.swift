@@ -223,6 +223,9 @@ struct ReviewPage: View {
             Text(day.day, format: .dateTime.weekday(.wide).month(.wide).day())
                 .font(.system(size: 17, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.75)
             Spacer(minLength: 0)
+            if model.enabled(.diary) {
+                IconButton("Open this day in Diary", "book.closed") { model.go(.diary, date: day.day) }
+            }
             if !day.unfinished.isEmpty {
                 Button("Carry forward…", systemImage: "calendar.badge.plus") { sheet = .carry(day.unfinished) }
             }

@@ -6,6 +6,7 @@ import SQLite3
 /// fixed vocabulary. Neither a custom record kind nor a filename can leak into it.
 public enum BackupCategory: String, CaseIterable, Codable, Sendable {
     case tasks, projects, notes, research, reflections, focus, briefings, bookmarks, habits, people, goals, canvases, transforms, rehearsal, hours
+    case diary, diaryDrafts
     case desks, tables, proofs, views, templates, playbooks, connections, runs, proposals, routines, usage, preferences, layouts, other
     case shows, liveShow, workerQuestions, manuscripts, writingHistory
     case listening, listeningFiles, packs
@@ -18,6 +19,8 @@ public enum BackupCategory: String, CaseIterable, Codable, Sendable {
         case .research: return .research
         case .reflections: return .reflections
         case .focus: return .focus
+        case .diary: return .diary
+        case .diaryDrafts: return nil
         case .briefings: return .briefings
         case .bookmarks: return .bookmarks
         case .habits: return .habits
@@ -47,6 +50,8 @@ public enum BackupCategory: String, CaseIterable, Codable, Sendable {
         case ResearchQuestion.kind: self = .research
         case DailyRecord.kind: self = .reflections
         case FocusSession.kind: self = .focus
+        case DiaryEntry.kind: self = .diary
+        case DiaryDraft.kind: self = .diaryDrafts
         case BriefPlan.kind: self = .briefings
         case TaskHandoff.kind: self = .bookmarks
         case ChangeProposal.kind: self = .proposals

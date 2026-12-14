@@ -68,6 +68,7 @@ extension ArchiveContent {
         }
         for row in transforms { try row.validate() }
         for row in rehearsal { try row.validate() }
+        for entry in diary { try entry.validate() }
         for row in shows { try row.validate() }
         for (index, row) in manuscripts.enumerated() {
             try row.draft.validate()

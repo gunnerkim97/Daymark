@@ -223,6 +223,9 @@ enum RenderFixtures {
         case "tableImport", "tableNew", "tableRow", "tableShare", "tablePin", "tableWidget", "tableMini":
             return TableFixture.pane(name, model: model)
         case "packWidget", "packAdd", "packPreview", "packCheck": return PackFixtures.pane(name, model: model)
+        case "diaryRequest", "diaryModel", "diaryEdit", "diaryPrompts",
+             "diaryWidget", "diaryWide", "diaryMini", "diaryFind", "diaryChoose", "diaryPreview", "diaryReply":
+            return DiaryFixture.pane(name, model: model)
         case "listeningKeys", "listeningWidget", "listeningShare", "listeningRequest", "listeningWide", "listeningEditor", "listeningQuote", "listeningTask", "listeningAdd":
             return ListeningFixture.pane(name, model: model, width: width)
         case "proofNew", "proofImport", "proofMark", "proofTask", "proofBrief", "proofWidget":

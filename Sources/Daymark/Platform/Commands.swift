@@ -76,6 +76,18 @@ struct CommandPalette: View {
                 }
             }
         }
+        if model.enabled(.diary), scope == nil, !request.text.isEmpty {
+            if matches("Find in Diary") {
+                results.append(Entry(id: "diaryFind", label: "Find in Diary", detail: "Diary", symbol: "magnifyingglass") {
+                    model.go(.diary, section: .diaryFind)
+                })
+            }
+            if matches("Writing suggestions for today") {
+                results.append(Entry(id: "diaryWrite", label: "Writing suggestions for today", detail: "Diary", symbol: "text.bubble") {
+                    model.go(.diary, date: model.now, section: .diarySuggestions)
+                })
+            }
+        }
         if model.enabled(.questions), model.enabled(.agents), !request.text.isEmpty, scope == nil {
             if matches("Answer waiting workers") {
                 results.append(Entry(id: "answerWorkers", label: "Answer waiting workers", detail: "Questions", symbol: "bubble.left") {

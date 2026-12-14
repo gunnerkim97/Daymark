@@ -255,7 +255,7 @@ public final class AgentService: Sendable {
     @discardableResult
     public func execute(_ id: UUID) async throws -> AgentRun {
         let run = try change(id) { run in
-            guard run.provider != .external, run.status == .queued else {
+            guard run.provider != .external, run.status == .queued, run.diaryAssist != true else {
                 throw DaymarkError("This run already started or was cancelled.")
             }
             run.status = .running
@@ -309,12 +309,13 @@ public final class AgentService: Sendable {
         }
     }
 
-    private func perform(id: UUID, profile: AgentProfile, key: String?, message: String) async throws -> AgentResponse {
+    private func perform(id: UUID, profile: AgentProfile, key: String?, message: String, privateProgress: Bool = false) async throws -> AgentResponse {
         try await withThrowingTaskGroup(of: AgentResponse.self) { group in
             group.addTask { [self] in
                 try await transport.send(profile: profile, key: key, message: message) { [self] summary in
+                    guard !privateProgress else { return }
                     _ = try? change(id) { run in
-                        guard run.status == .running else { return }
+                        guard run.status == .running, run.diaryAssist != true else { return }
                         run.summary = run.maskedDraft == true ? "Waiting for a masked reply" : summary.agentLine()
                     }
                 }
@@ -410,6 +411,77 @@ public final class AgentService: Sendable {
             run.status = status
             run.summary = summary.agentLine()
             run.sequence = sequence
+        }
+    }
+}
+
+extension AgentService {
+    /// Intentionally has no Codable conformance. The caller must keep this
+    /// particular ticket to run the exact message, and may claim it once.
+    public struct DiaryTicket: Sendable {
+        public let id: UUID
+        fileprivate let submission: DiarySubmission
+    }
+
+    public func prepareDiary(_ submission: DiarySubmission) throws -> DiaryTicket {
+        try database.transaction {
+            try submission.check(in: database)
+            let profile = submission.profile
+            var run = AgentRun(title: "Diary suggestions", agent: profile.name, provider: profile.provider,
+                               model: profile.model, request: .init(prompt: "", profileID: profile.id, role: .writer))
+            run.diaryAssist = true
+            run.destination = profile.destination
+            run.ownerProcessID = ProcessInfo.processInfo.processIdentifier
+            try database.save(run)
+            return DiaryTicket(id: run.id, submission: submission)
+        }
+    }
+
+    public func executeDiary(_ ticket: DiaryTicket) async throws -> String {
+        let id = ticket.id
+        let submission = ticket.submission
+        let profile = submission.profile
+        _ = try change(id) { run in
+            guard run.diaryAssist == true, run.status == .queued, run.profileID == profile.id else {
+                throw DaymarkError("This diary request already started or was cancelled.")
+            }
+            run.status = .running
+            run.summary = "Waiting for diary suggestions"
+            run.startedAt = Date()
+        }
+        do {
+            let key = try key(for: profile)
+            try Task.checkCancellation()
+            try database.transaction {
+                guard try fetch(id).status == .running else { throw CancellationError() }
+                try submission.check(in: database)
+            }
+            let response = try await perform(id: id, profile: profile, key: key, message: submission.message, privateProgress: true)
+            try Task.checkCancellation()
+            try response.usage.validate()
+            let words = response.text.agentTrimmed
+            let received = try change(id) { run in
+                guard run.status == .running else { return }
+                run.usage = response.usage.priced(using: profile)
+                run.status = words.isEmpty ? .failed : .completed
+                run.summary = words.isEmpty ? "No writing suggestions returned" : "Writing suggestions returned"
+                // Keep the originally selected model. A provider can return
+                // arbitrary strings in metadata as well as response content.
+            }
+            guard received.status != .cancelled else { throw CancellationError() }
+            guard received.status == .completed else { throw DaymarkError("No suggestions returned.") }
+            return words
+        } catch is CancellationError {
+            _ = try cancel(id)
+            throw CancellationError()
+        } catch {
+            // Error text from a provider or CLI can echo the entire prompt.
+            _ = try change(id) { run in
+                guard run.status == .running else { return }
+                run.status = .failed
+                run.summary = "Couldn’t retrieve diary suggestions"
+            }
+            throw DaymarkError("Couldn’t retrieve suggestions. Check the selected sources and connection before trying again.")
         }
     }
 }
