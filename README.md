@@ -6,6 +6,8 @@ Daymark is a native Mac workspace for planning a day, collecting evidence and fo
 
 *All screenshots use a disposable example project. Model responses and usage in the screenshots are fixtures.*
 
+The [local transfer](docs/AccountHandoff.md) includes **Daymark-Tour.html**, a [bilingual guide](docs/OfflineGuide.md) with 92 native previews. [Daymark Delivery](docs/Delivery.md) can check the files after a move to another Mac.
+
 ## Open the app
 
 Daymark supports macOS 14 and later on Apple silicon and Intel. Open the disk image and drag **Daymark** to **Applications**. The default build uses an ad hoc signature for local use. It has no Developer ID signature or Apple notarization. macOS may block a downloaded copy. You can build from the reviewed source on your own Mac using the commands below.
@@ -105,9 +107,11 @@ Use [Watchlist](docs/Watchlist.md) to compare versions of a brief or Library not
 
 [Memory](docs/Memory.md) is an optional local index of the sources you choose. Try a [temporary exhibition](docs/Memory.md#try-a-temporary-example) in English or Korean to see how a source or review decision changes the next agent briefing. Start with your own statements or select existing projects, tasks, notes and other records. Review original quotes, resolve conflicts and follow a change through time. Diary entries and agent runs require individual approval. To extract additional claims, [review a small set of passages with a model](docs/MemoryExtraction.md). You can [manage saved copies](docs/Memory.md#remove-a-saved-copy) with indexing off.
 
+Read [Your first look at Memory](docs/MemoryFirstSteps.md) in English or Korean. [Compare two Memory exports](docs/Changes.md) to see the decisions and citations that changed.
+
 [Ask Memory](docs/MemoryAnswers.md) lets you question selected passages and inspect the citation for each point. Review the destination and exact message before sending.
 
-Use [Atlas](docs/MemoryAtlas.md) to separate sourced links from semantic neighbors. [Topics](docs/MemoryTopics.md) maps up to 160 indexed passages and lets you compare two sources against their original similarity score. [Search by example](docs/MemoryExamples.md) can favor one passage and reduce matches with another. [Find a path](docs/Memory.md#follow-a-connection) traces original claims between two names. [Agent briefings](docs/AgentMemory.md) let you choose the projects, destinations and evidence that can travel into future runs. Choose [an embedding model](docs/Embeddings.md) for meaning-based retrieval, or use text and graph search offline. A [Memory-only tool connection](docs/MemoryTools.md) can restrict workers to one project. The optional [Daymark handoff skill](docs/AgentSkills.md) guides an agent through checking original sources and drafting a next step. See [bilingual and scale measurements](docs/MemoryEvaluation.md) for the tested model choices and limitations.
+Use [Atlas](docs/MemoryAtlas.md) to separate sourced links from semantic neighbors. [Topics](docs/MemoryTopics.md) maps up to 160 indexed passages and lets you compare two sources against their original similarity score. [Search by example](docs/MemoryExamples.md) can favor one passage and reduce matches with another. [Find a path](docs/Memory.md#follow-a-connection) traces original claims between two names. [Agent briefings](docs/AgentMemory.md) let you choose the projects, destinations and evidence that can travel into future runs. Choose [an embedding model](docs/Embeddings.md) for meaning-based retrieval, or use text and graph search offline. A [Memory-only tool connection](docs/MemoryTools.md) can restrict workers to one project. Three [optional agent skills](docs/AgentSkills.md) cover project handoffs, daily reviews and worker progress. See [bilingual and scale measurements](docs/MemoryEvaluation.md) for the tested model choices and limitations.
 
 ## Work with agents
 
@@ -153,9 +157,11 @@ The [MCP server](docs/CLI.md) uses standard input and output. Default access is 
 
 The workspace is stored at `~/Library/Application Support/Daymark/Daymark.sqlite`. Use **Settings → Data & tools → Save backup** for a consistent SQLite copy. [Verify a backup](docs/Backups.md), compare checksums or see which records have changed since you saved it. Use [Workspace JSON, Tasks CSV or selective recovery](docs/Portability.md) to move content or recover missing records. A portable export contains a subset of the complete workspace. Backups and exports are readable files. Keep them private and outside your source repository.
 
+A client that needs several read tools can [discover their schemas on demand](docs/MCP.md#ask-for-schemas-as-needed). [Local token counts](docs/MCPTokenCounts.md) compare the trade-offs against fixed tool lists.
+
 ## Build from source
 
-Use a Mac with Swift 6, the macOS SDK, Rust 1.89 or later, Cargo and Python 3 for the checks. The first build needs the locked Rust dependencies in your local cache or a network connection. Source archives omit toolchain and model caches. The [memory library](docs/MemoryEngine.md) is built from the locked Rust dependencies and bundled with Daymark. End users need no Rust installation. For a universal release with rustup, install both standard libraries with `rustup target add aarch64-apple-darwin x86_64-apple-darwin`. Run these commands from the repository root.
+Use a Mac with Swift 6, the macOS SDK, Rust 1.89 or later, Cargo and Python 3.9 or later for the checks. The first build needs the locked Rust dependencies in your local cache or a network connection. Source archives omit toolchain and model caches. The [memory library](docs/MemoryEngine.md) is built from the locked Rust dependencies and bundled with Daymark. End users need no Rust installation. For a universal release with rustup, install both standard libraries with `rustup target add aarch64-apple-darwin x86_64-apple-darwin`. Run these commands from the repository root.
 
 ```sh
 make build
@@ -167,7 +173,7 @@ To include the optional Apple silicon embedding helper, run `DAYMARK_QWEN=1 make
 
 Packaging produces `dist/Daymark.app`, a universal disk image and a SHA-256 checksum. `ARCHS=arm64 make package` builds for Apple silicon only. For Developer ID distribution, set `DAYMARK_SIGN_IDENTITY` to your signing identity and `DAYMARK_NOTARY_PROFILE` to a configured notarytool profile. The default local build never submits a file to Apple.
 
-Run `scripts/check-package.sh` for a trusted disk image from this source tree. It verifies the checksum, signatures and architectures, mounts the image read-only and exercises the bundled CLI, memory engine and MCP server in a temporary workspace. Set `DAYMARK_QWEN=1` to require the helper or `ARCHS=arm64` to check an Apple silicon build. The script does not open the desktop app.
+Run `scripts/check-package.sh` for a trusted disk image from this source tree. It verifies the checksum, signatures and architectures, mounts the image read-only and exercises the bundled CLI, memory engine and MCP server in a temporary workspace. Set `DAYMARK_QWEN=1` to require the helper or `ARCHS=arm64` to check an Apple silicon build. The script does not open the desktop app. [Verify local Qwen retrieval](docs/PackagedQwen.md) separately with an existing copy of the model.
 
 For development, `scripts/debug-app.sh` builds an isolated app. Use `scripts/preview.sh` for offscreen native renders and `DAYMARK_DATABASE` to supply a separate SQLite path to the CLI. The [contributor guide](AGENTS.md) and [module contract](docs/Platform.md) cover adding a page and widget, testing routes, accessibility and persistence. The included macOS workflow builds on push or pull request and retains the disk image as a workflow artifact.
 

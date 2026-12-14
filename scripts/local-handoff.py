@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""Create and restore-test a local account handoff from committed source and reviewed release files."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import plistlib
+import re
+import shutil
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+from zipfile import ZIP_STORED, ZIP_DEFLATED, ZipFile
+
+ROOT = Path(__file__).resolve().parents[1]
+DIST = ROOT / "dist"
+
+
+def require(value, message):
+    if not value:
+        raise ValueError(message)
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], cwd=ROOT).decode("utf-8").strip()
+
+
+def digest(path):
+    result = hashlib.sha256()
+    with path.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            result.update(chunk)
+    return result.hexdigest()
+
+
+def ordinary(file):
+    require(file.is_file() and not file.is_symlink(), f"Expected an ordinary file named {file.name}")
+    return file
+
+
+def include(source, folder, checksum=False):
+    copy = folder / source.name
+    shutil.copyfile(ordinary(source), copy)
+    if checksum:
+        side = source.with_name(source.name + ".sha256")
+        recorded = ordinary(side).read_text().split()
+        require(recorded == [digest(copy), copy.name], f"Check the sidecar for {source.name}")
+        shutil.copyfile(side, folder / side.name)
+
+
+def sources(folder, head, ideas):
+    git("bundle", "create", folder / "Daymark.bundle", "refs/heads/main", "HEAD")
+    for name, prefix, ref in (("source", "Daymark/", head), ("skills", "Daymark-skills/", head + ":Integrations")):
+        git("archive", "--format=zip", "--prefix=" + prefix, "-o", folder / f"Daymark-{name}.zip", ref)
+    # Only the explicitly reviewed Markdown files. The working audit log,
+    # screenshots, build directories and other ignored files remain private.
+    notes = [ordinary(ideas / "Ideas.md")]
+    notes += sorted(path for path in ideas.iterdir() if re.fullmatch(r"ideation-\d+\.md", path.name))
+    with ZipFile(folder / "Daymark-ideas.zip", "x", compression=ZIP_DEFLATED) as archive:
+        for note in notes:
+            require(b"/Users/" not in ordinary(note).read_bytes(), f"Check local paths in {note.name}")
+            archive.write(note, note.name)
+
+
+def readme(head, image):
+    return f"""# Keep Daymark
+
+This local copy includes the Mac software and its development history through \`{head}\`. It contains example data. Your own workspace, passwords, sign-ins and optional model weights stay separate.
+
+## Start here
+
+1. Open \`Delivery/Daymark-Tour.html\` for an offline guide in English and Korean. Use the top menu to choose a walk. Search for a screen by name and press Return.
+2. On macOS 14 or newer, open \`Delivery/{image}\` and drag Daymark to Applications. You can use it without an account. This personal build uses ad hoc signing and has no Apple notarization. If macOS blocks it, review and build the source.
+3. Press **⇧⌘/** in the app to practice. To try a question with evidence before adding records, open **Memory → Try Memory**. Sharing indexed information with agents requires separate approval.
+
+## Check the transfer
+
+From this directory, \`shasum -a 256 -c SHA256SUMS\` checks the thirteen other files. A match detects accidental damage. Only open programs from a trusted source.
+
+To check the **Delivery** folder visually, unpack **Daymark-Delivery.zip** outside that folder. In Daymark Delivery choose **Open manifest…** and select **Daymark manifest.json**. Click **Check folder…** and choose **Delivery** before unpacking anything inside it. Its nine visible files should match.
+
+The optional **Daymark-Changes.zip** viewer compares two Memory exports without opening your database. **Daymark-skills.zip** holds three agent workflows. Read the instructions before installing any of them. None is installed automatically.
+
+## Continue development locally
+
+Run these commands from this directory to make a new checkout. Choose a different destination if a folder named Daymark already exists.
+
+~~~sh
+git clone --branch main Delivery/Daymark.bundle Daymark
+cd Daymark
+git fsck --full --no-dangling
+unzip -n ../Delivery/Daymark-ideas.zip -d .audit
+git status -sb
+~~~
+
+Start with **README.md**, **docs/Development.md** and **AGENTS.md**. The queue is in **.audit/Ideas.md**. The clone's origin points to a local file. Nothing was published. To read the source without Git, unzip **Delivery/Daymark-source.zip** into a separate folder.
+
+## 한국어 안내
+
+**Delivery/Daymark-Tour.html**을 열고 오른쪽 위에서 **한국어**를 선택하세요. 앱 화면은 영어로 표시되고 각 화면의 설명과 연습 순서는 한국어로 읽을 수 있어요.
+
+**Delivery/{image}**를 열어 Daymark를 응용 프로그램 폴더에 복사하세요. 계정 없이 시작할 수 있어요. 처음에는 빈 작업 공간이 열립니다. **Memory → Try Memory**에서 개인 기록과 분리된 예제로 지식 그래프를 살펴보세요. 이 빌드는 로컬용이며 Apple 공증을 받지 않았습니다.
+
+새 계정에서 개발을 이어 갈 때는 폴더 전체를 보관하세요. **Daymark.bundle**에는 Git 기록이, **Daymark-ideas.zip**에는 다음 개발 후보가 들어 있습니다. 개인 작업 공간과 모델 파일은 포함되지 않습니다.
+"""
+
+
+def build(staging, ideas):
+    require(git("branch", "--show-current") == "main", "Check out main before capturing its history.")
+    require(not git("status", "--porcelain"), "Commit or set aside outstanding work before a handoff.")
+    head = git("rev-parse", "HEAD")
+    version = plistlib.loads((ROOT / "Resources/Info.plist").read_bytes())["CFBundleShortVersionString"]
+    require(re.fullmatch(r"\d+(?:\.\d+)*", version), "Unexpected release version.")
+    image = "Daymark-" + version + ".dmg"
+    parent = staging / "Daymark-Transfer"
+    files = parent / "Delivery"
+    files.mkdir(parents=True)
+    include(DIST / image, files, checksum=True)
+    include(DIST / "Daymark-Changes.zip", files, checksum=True)
+    include(DIST / "Daymark-Tour.html", files)
+    include(DIST / "Daymark-Delivery.zip", parent, checksum=True)
+    sources(files, head, ideas)
+    (parent / "Start Here.md").write_text(readme(head, image), encoding="utf-8")
+    entries = [dict(path=f.name, size=f.stat().st_size, sha256=digest(f)) for f in sorted(files.iterdir())]
+    (parent / "Daymark manifest.json").write_text(json.dumps({"version": 1, "files": entries}, indent=2) + "\n")
+    items = sorted(path for path in parent.rglob("*") if path.is_file())
+    (parent / "SHA256SUMS").write_text("".join(f"{digest(path)}  {path.relative_to(parent)}\n" for path in items))
+    output = staging / "Daymark-Transfer.zip"
+    with ZipFile(output, "x") as archive:
+        for path in sorted(parent.rglob("*")):
+            if path.is_file():
+                encoding = ZIP_STORED if path.suffix in (".bundle", ".zip", ".dmg") else ZIP_DEFLATED
+                archive.write(path, path.relative_to(staging), compress_type=encoding)
+    side = output.with_name(output.name + ".sha256")
+    side.write_text(f"{digest(output)}  {output.name}\n")
+    subprocess.run([sys.executable, "-B", ROOT / "scripts/verify-transfer.py", output, "--commit", head], check=True)
+    require(head == git("rev-parse", "HEAD") and not git("status", "--porcelain"), "Checkout changed while packing.")
+    for name in ("Daymark.bundle", "Daymark-source.zip", "Daymark-skills.zip", "Daymark-ideas.zip"):
+        os.replace(files / name, DIST / name)
+    os.replace(output, DIST / output.name)
+    os.replace(side, DIST / side.name)
+    print(f"Restored and verified {output.name} at {head}.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--ideas", type=Path, required=True,
+                        help="Folder containing reviewed Ideas.md and ideation-NN.md. Local project owners use .audit.")
+    args = parser.parse_args()
+    os.umask(0o077)
+    DIST.mkdir(exist_ok=True)
+    with TemporaryDirectory(dir=DIST, prefix=".transfer-") as folder:
+        build(Path(folder), args.ideas.resolve())
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        raise SystemExit(f"Local handoff stopped. {error}")

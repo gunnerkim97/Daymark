@@ -2,7 +2,7 @@
 
 Find a decision by what it was about, see the exact words behind it and decide what an agent may carry into the next session. Memory starts off. A new workspace has no claims or sample history.
 
-The [Memory acceptance review](MemoryAcceptance.md) connects the architecture, privacy checks, measurements and limitations to a first project handoff.
+For a first visit, try [Memory on an empty Mac in English and Korean](MemoryFirstSteps.md). The [Memory acceptance review](MemoryAcceptance.md) connects the architecture, privacy checks, measurements and limitations to a first project handoff.
 
 ## Try a temporary example
 
@@ -160,6 +160,8 @@ The list covers all projects and shows only types, dates, stored record sizes an
 ## Keep a copy or recover
 
 **Export relationships** writes JSON Lines for the selected scope, including inactive and unverified claims and up to 12 independent supporting sources per relationship. This is readable text. The export is checked again before saving. **Rebuild index** rederives the index from the current authorized data, discarding cached vectors and retrieval history.
+
+To [compare two exports](Changes.md), choose **Compare exports…** in **Manage memory** or on the Memory introduction. The separate Daymark Changes viewer works without an active workspace.
 
 Use [Backup](Backups.md) for a restorable database. A backup can include private records, imported text, approval settings, saved corrections and quoted evidence attached to authored proposals. Protect it accordingly. Do not put the live database, the adjacent `.memory` directory or private exports in a source repository. The derived files contain readable text and embeddings and are disposable. Removing the app alone does not remove its workspace. Clearing an index cannot erase data from earlier backup snapshots.
 
