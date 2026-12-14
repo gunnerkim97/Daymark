@@ -51,6 +51,8 @@ Click the Daymark symbol or press **⇧⌘U** to [browse modules](docs/Mac.md#fi
 - [Research](docs/Research.md) keeps a question, source list and verbatim highlights together. Import selected PDF pages, paste material, fetch an article or search Crossref. [Review citations](docs/Citations.md) against their saved sources. Each answer is a new Library note with a reference list.
 - [Routines](docs/Routines.md) can create a morning plan or evening review, collect feed items and GitHub stars, or run an approved model prompt. Review scheduled articles and repositories in the [Reading list](docs/ReadingQueue.md). The optional background helper only runs non-model jobs. Model schedules require the app to be open.
 
+Draft [manuscripts](docs/Writing.md) beside exact Library passages in Writing room. Compare versions, review a suggested rewrite and compile Markdown with a bibliography.
+
 Build source-backed study cards in [Rehearsal](docs/Rehearsal.md). Practice with answers hidden and revisit the exact passage if the source changes.
 
 Use [Transforms](docs/Transforms.md) to turn a pasted table into labels. Show one example, choose between matching rules and turn the results into tasks or a reusable column.

@@ -36,7 +36,7 @@ extension ModuleID {
     var sidebarGroup: SidebarGroup? {
         guard workspaceSection else { return nil }
         switch self {
-        case .library, .research, .rehearsal: return .knowledge
+        case .library, .research, .rehearsal, .writing: return .knowledge
         case .projects, .people, .canvas, .workspaceMap, .desks: return .teamwork
         case .agents, .routines, .proposals, .questions, .drafts: return .automation
         default: return .studio

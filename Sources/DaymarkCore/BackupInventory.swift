@@ -7,7 +7,7 @@ import SQLite3
 public enum BackupCategory: String, CaseIterable, Codable, Sendable {
     case tasks, projects, notes, research, reflections, focus, briefings, bookmarks, habits, people, goals, canvases, transforms, rehearsal, hours
     case desks, tables, proofs, views, templates, playbooks, connections, runs, proposals, routines, usage, preferences, layouts, other
-    case shows, liveShow, workerQuestions
+    case shows, liveShow, workerQuestions, manuscripts, writingHistory
     case listening, listeningFiles
 
     public var portable: ArchiveSection? {
@@ -28,7 +28,8 @@ public enum BackupCategory: String, CaseIterable, Codable, Sendable {
         case .transforms: return .transforms
         case .rehearsal: return .rehearsal
         case .shows: return .shows
-        case .liveShow, .workerQuestions: return nil
+        case .manuscripts: return .manuscripts
+        case .liveShow, .workerQuestions, .writingHistory: return nil
         case .people: return .people
         case .hours: return .hours
         case .views: return .views
@@ -59,6 +60,8 @@ public enum BackupCategory: String, CaseIterable, Codable, Sendable {
         case WorkerQuestion.kind, WorkerChoice.kind: self = .workerQuestions
         case ShowOrder.kind: self = .shows
         case ShowLive.kind: self = .liveShow
+        case Manuscript.kind: self = .manuscripts
+        case ManuscriptVersion.kind, WritingReview.kind: self = .writingHistory
         case PersonRecord.kind: self = .people
         case WorkHours.kind: self = .hours
         case TableWorkbook.kind, TableSource.kind: self = .tables

@@ -49,6 +49,7 @@ extension BackupCategory {
         if let portable { return portable.rawValue }
         switch self {
         case .liveShow: return "Live cue clock"
+        case .writingHistory: return "Writing versions and reviews"
         case .connections: return "Profiles and team"
         case .proposals: return "Agent proposals"
         case .workerQuestions: return "Worker questions and replies"

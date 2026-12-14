@@ -24,6 +24,8 @@ Select **Transform rules** to include saved [Transforms](Transforms.md) patterns
 
 The export picker leaves [Rehearsal](Rehearsal.md) unchecked. Including it copies questions, answers, saved passages, proposals and ratings. Include Notes to keep the live sources.
 
+[Writing room](Writing.md) leaves Manuscripts unchecked by default. Choosing it transfers all current drafts and pinned excerpts, even unused ones. Include Notes for live citation checks. Version history, invitations and suggested rewrites remain in the SQLite backup only.
+
 [Run of show](RunOfShow.md) includes running orders, drafts and previous performances with their speakers and cue notes. The active clock stays out of portable exports and selective recovery.
 
 The [Listening](Listening.md#local-files-backup-and-removal) export starts unchecked. It includes recording titles, durations, file match codes, clips, notes and saved quotes. Keep audio and caption files separately. Full SQLite backups include local paths, waveform data, transcripts and active caption permissions.

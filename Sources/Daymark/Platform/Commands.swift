@@ -23,6 +23,7 @@ struct CommandPalette: View {
     @FocusState private var focused: Bool
     @State private var scope: WorkspaceSearch.Kind?
     @State private var results = [WorkspaceSearch.Hit]()
+    @State private var writingHits = [WritingMatch]()
     @State private var rehearsalHits = [RehearsalIndex.Row]()
     @State private var answered: Query?
     @State private var pendingReturn: Submission?
@@ -59,6 +60,21 @@ struct CommandPalette: View {
         func matches(_ value: String) -> Bool { scope == nil && (request.text.isEmpty || value.localizedCaseInsensitiveContains(request.text)) }
         for m in ModuleID.allCases where model.enabled(m) && matches(m.title) {
             results.append(Entry(id: m.id, label: m.title, detail: "Go to", symbol: m.symbol) { model.go(m) })
+        }
+        if model.enabled(.writing), scope == nil, !request.text.isEmpty {
+            if matches("New manuscript") {
+                results.append(Entry(id: "writingNew", label: "New manuscript", detail: "Writing room", symbol: "square.and.pencil") {
+                    model.go(.writing, section: .writingNew)
+                })
+            }
+            if !waiting {
+                for hit in writingHits {
+                    results.append(Entry(id: hit.key, label: hit.title, detail: hit.subtitle, symbol: ModuleID.writing.symbol,
+                                         tag: "Writing room", hue: .writingInk) {
+                        model.go(.writing, id: hit.document, section: hit.section.map(PageSection.writingSection) ?? .main)
+                    })
+                }
+            }
         }
         if model.enabled(.questions), model.enabled(.agents), !request.text.isEmpty, scope == nil {
             if matches("Answer waiting workers") {
@@ -427,6 +443,13 @@ struct CommandPalette: View {
                 guard !Task.isCancelled, query == request else { return }
                 rehearsalHits = matchingCards
             } else { rehearsalHits = [] }
+            if query.source.scope == nil, model.enabled(.writing) {
+                try await model.prepareSearchRecords(Manuscript.self, for: query.source.revision)
+                let books = model.items(Manuscript.self)
+                let found = await Task.detached { WritingMatch.search(books, query: query.text) }.value
+                guard !Task.isCancelled, query == request else { return }
+                writingHits = found
+            } else { writingHits = [] }
             results = matches
             answered = query
             let fresh = entries

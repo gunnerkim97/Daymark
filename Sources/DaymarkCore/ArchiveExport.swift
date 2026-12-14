@@ -67,6 +67,9 @@ struct ArchiveReferences: Sendable {
                 reference(.goals, .habits, measure.habitID)
             }
         }
+        for book in draft.manuscripts {
+            for source in book.draft.sources { reference(.manuscripts, .notes, source.passage.noteID) }
+        }
         for card in draft.rehearsal { reference(.rehearsal, .notes, card.prompt.passage?.noteID) }
         for person in draft.people {
             for id in person.relatedTasks { reference(.people, .tasks, id) }
@@ -133,7 +136,7 @@ public struct ArchiveExport: Sendable, Identifiable {
         references.missingSections(in: sections)
     }
 
-    public func data(sections: Set<ArchiveSection> = Set(ArchiveSection.allCases)) throws -> Data {
+    public func data(sections: Set<ArchiveSection> = Set(ArchiveSection.allCases).subtracting([.manuscripts])) throws -> Data {
         guard !sections.isEmpty else { throw DaymarkError("Choose content to export.") }
         var selected = content
         for section in ArchiveSection.allCases where !sections.contains(section) {
@@ -156,6 +159,7 @@ public struct ArchiveExport: Sendable, Identifiable {
             case .transforms: selected.transforms = []
             case .rehearsal: selected.rehearsal = []
             case .shows: selected.shows = []
+            case .manuscripts: selected.manuscripts = []
             case .people: selected.people = []
             case .goals: selected.goals = []
             }

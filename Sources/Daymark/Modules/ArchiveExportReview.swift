@@ -20,6 +20,7 @@ extension ArchiveSection {
         case .transforms: return .transforms
         case .rehearsal: return .rehearsal
         case .shows: return .show
+        case .manuscripts: return .writing
         case .people: return .people
         case .goals: return .goals
         }
@@ -88,7 +89,7 @@ struct ArchiveExportReview: View {
         self.export = export
         self.disabled = disabled
         self.save = save
-        let defaults = ArchiveSection.allCases.filter { $0 != .people && $0 != .transforms && $0 != .rehearsal && $0 != .listening && !disabled.contains($0.module) && export.counts[$0, default: 0] > 0 }
+        let defaults = ArchiveSection.allCases.filter { $0 != .people && $0 != .transforms && $0 != .manuscripts && $0 != .rehearsal && $0 != .listening && !disabled.contains($0.module) && export.counts[$0, default: 0] > 0 }
         _selected = State(initialValue: Set(defaults))
     }
 
@@ -163,7 +164,9 @@ struct ArchiveExportReview: View {
                     } else if section == .rehearsal {
                         Text(hidden ? "Off, includes quotes" : "Includes quotes and ratings").font(.caption).foregroundStyle(.mutedInk)
                     }
-                    if section == .shows {
+                    if section == .manuscripts {
+                        Text(hidden ? "Off, every draft and pinned excerpt" : "Every draft and pinned excerpt").font(.caption).foregroundStyle(.amber)
+                    } else if section == .shows {
                         Text(hidden ? "Off, cues, notes and past runs" : "Cues, notes and past runs").font(.caption).foregroundStyle(.mutedInk)
                     }
                     if section == .listening {

@@ -241,6 +241,8 @@ enum RenderFixtures {
         case "rehearsalCard", "rehearsalWide", "rehearsalMini", "rehearsalNew", "rehearsalEditor",
              "rehearsalRepair", "rehearsalProposal", "rehearsalSource":
             return RehearsalFixture.pane(name, model: model)
+        case "writingWidget", "writingMini", "writingWide", "writingPin", "writingNew":
+            return WritingFixture.pane(name, model: model)
         case "questionWidget", "questionMini", "questionWide", "questionReply", "questionDirect", "questionEdit", "questionLesson":
             return QuestionFixture.pane(name, model: model)
         case "deskWidget", "deskWide", "deskMini", "deskReview", "deskEditor":

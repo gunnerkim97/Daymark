@@ -335,6 +335,11 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         }
     }
 
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let model, !preview else { return .terminateNow }
+        return model.writingRoom.canQuit() ? .terminateNow : .terminateCancel
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
@@ -444,6 +449,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("table") }) {
                 try TableFixture.install(model, long: env["DAYMARK_LONG"] == "1")
             }
+            if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("writing") }) {
+                try WritingFixture.install(model, long: env["DAYMARK_LONG"] == "1")
+            }
             if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("question") }) {
                 try QuestionFixture.install(model, long: env["DAYMARK_LONG"] == "1")
             }
@@ -485,6 +493,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 case "decisions": "library"
                 case "answer", "workerStatus": "agents"
                 case "arrange": "dashboard"
+                case "writingCompile", "writingVersions", "writingReader", "writingReview", "writingSources", "writingIssue": "writing"
                 case "questionOutbox", "questionArchive", "questionChoices": "questions"
                 case "forecastTrial", "forecastReview", "forecastWeek": "forecast"
                 case "showPlan", "showHistory", "showDraft": "show"
@@ -518,6 +527,25 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                     #if DEBUG
                     if name == "peopleDetail" { model.go(.people, id: PeopleFixture.person(model)?.id) }
                     else { model.go(.people, section: .peopleDue) }
+                    #endif
+                } else if m == .writing {
+                    #if DEBUG
+                    let book = model.items(Manuscript.self).first
+                    if name == "writingIssue", let noteID = book?.draft.sources.first?.passage.noteID,
+                       var note = model.item(Note.self, id: noteID) {
+                        note.body += "\nThe interview continued on another day."
+                        try model.db.save(note)
+                        model.reload()
+                    }
+                    let part: PageSection = switch name {
+                    case "writingCompile", "writingIssue": .writingCheck
+                    case "writingReader": .writingRead
+                    case "writingVersions": .writingVersions
+                    case "writingReview": .writingReview
+                    case "writingSources": .writingSources
+                    default: .main
+                    }
+                    model.go(.writing, id: book?.id, section: part)
                     #endif
                 } else if name == "questionChoices" {
                     model.go(.questions, section: .questions(.choices))

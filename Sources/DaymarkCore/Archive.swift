@@ -32,6 +32,7 @@ struct ArchiveContent: Codable, Sendable {
     var habits: [Habit] = []
     var shows: [ShowOrder] = []
     var listening: [ListeningRecording] = []
+    var manuscripts: [Manuscript] = []
     var canvases: [CanvasBoard] = []
     var people: [PersonRecord] = []
     var goals: [OutcomeGoal] = []
@@ -60,6 +61,7 @@ struct ArchiveContent: Codable, Sendable {
         briefings = try box.decodeIfPresent([ArchiveBrief].self, forKey: .briefings) ?? []
         transforms = try (box.decodeIfPresent([TransformRule].self, forKey: .transforms) ?? []).map(\.privateCopy)
         rehearsal = try box.decodeIfPresent([RehearsalCard].self, forKey: .rehearsal) ?? []
+        manuscripts = try box.decodeIfPresent([Manuscript].self, forKey: .manuscripts) ?? []
         shows = try box.decodeIfPresent([ShowOrder].self, forKey: .shows) ?? []
         people = try box.decodeIfPresent([PersonRecord].self, forKey: .people) ?? []
         habits = try box.decodeIfPresent([Habit].self, forKey: .habits) ?? []
@@ -84,6 +86,7 @@ struct ArchiveContent: Codable, Sendable {
         transforms = try db.all(TransformRule.self).map(\.privateCopy)
         rehearsal = try db.all(RehearsalCard.self)
         shows = try db.all(ShowOrder.self)
+        manuscripts = try db.all(Manuscript.self)
         people = try db.all(PersonRecord.self)
         habits = try db.all(Habit.self)
         listening = try db.all(ListeningRecording.self)
@@ -94,7 +97,7 @@ struct ArchiveContent: Codable, Sendable {
 
     var count: Int {
         projects.count + tasks.count + notes.count + reflections.count + focusHistory.count + questions.count +
-            taskViews.count + taskTemplates.count + playbooks.count + workingHours.count + briefings.count + bookmarks.count + habits.count + people.count + goals.count + canvases.count + rehearsal.count + shows.count + listening.count + transforms.count
+            taskViews.count + taskTemplates.count + playbooks.count + workingHours.count + briefings.count + bookmarks.count + habits.count + people.count + goals.count + canvases.count + rehearsal.count + shows.count + listening.count + transforms.count + manuscripts.count
     }
 
     var identifiers: [ArchiveSection: Set<UUID>] {
@@ -103,7 +106,7 @@ struct ArchiveContent: Codable, Sendable {
          .views: Set(taskViews.map(\.id)), .templates: Set(taskTemplates.map(\.id)),
          .playbooks: Set(playbooks.map(\.id)), .hours: Set(workingHours.map(\.id)), .briefings: Set(briefings.map(\.id)),
          .listening: Set(listening.map(\.id)),
-         .shows: Set(shows.map(\.id)),
+         .shows: Set(shows.map(\.id)), .manuscripts: Set(manuscripts.map(\.id)),
          .bookmarks: Set(bookmarks.map(\.id)), .habits: Set(habits.map(\.id)), .people: Set(people.map(\.id)), .goals: Set(goals.map(\.id)), .canvases: Set(canvases.map(\.id)),
          .transforms: Set(transforms.map(\.id)),
          .rehearsal: Set(rehearsal.map(\.id))]
@@ -122,6 +125,7 @@ public enum ArchiveSection: String, CaseIterable, Sendable {
     case bookmarks = "Bookmarks", habits = "Habits", goals = "Goals"
     case shows = "Run of show"
     case listening = "Listening"
+    case manuscripts = "Manuscripts"
     case canvases = "Canvases"
     case people = "People"
     case transforms = "Transform rules"
@@ -222,6 +226,7 @@ public struct ArchivePreview: Sendable, Identifiable {
             !ruleNames.insert($0.name.folding(options: .caseInsensitive, locale: nil)).inserted
         }) { $0.name }
         draft.rehearsal = compare(.rehearsal, source.rehearsal, local.rehearsal) { $0.prompt.front }
+        draft.manuscripts = compare(.manuscripts, source.manuscripts, local.manuscripts) { $0.draft.title }
         draft.shows = compare(.shows, source.shows, local.shows) { $0.plan.title }
         draft.people = compare(.people, source.people, local.people) { $0.name }
         draft.habits = compare(.habits, source.habits, local.habits) { $0.title }
@@ -289,6 +294,7 @@ public struct ArchivePreview: Sendable, Identifiable {
             if sections.contains(.briefings) { try insert(incoming.briefings.map { try $0.restored() }) }
             if sections.contains(.transforms) { try insert(incoming.transforms) }
             if sections.contains(.rehearsal) { try insert(incoming.rehearsal) }
+            if sections.contains(.manuscripts) { try insert(incoming.manuscripts) }
             if sections.contains(.shows) { try insert(incoming.shows) }
             if sections.contains(.people) { try insert(incoming.people) }
             if sections.contains(.habits) { try insert(incoming.habits) }

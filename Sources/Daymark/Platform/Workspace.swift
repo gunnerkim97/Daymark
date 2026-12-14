@@ -99,6 +99,7 @@ enum PageSection: Equatable {
     case showCue(UUID), newShow, showHistory(UUID)
     case peopleDue, peoplePromised, peopleWaiting
     case questions(QuestionShelf), questionGuide, questionFromWorker
+    case writingSection(UUID), writingReview, writingCheck, writingRead, writingNew, writingVersions, writingSources
     case deskNew
     case rehearsalScope(RehearsalIndex.Scope), rehearsalStart, rehearsalNew, rehearsalLog(Date?)
     case progressBoard, readingQueue, decisionLog, taskMap, reviewTime, reviewFocus, workerStatus, agentTeam, agentUsage
@@ -177,6 +178,7 @@ final class Workspace: ObservableObject {
     let mapCache = WorkspaceMapCache()
     let rehearsalCache = RehearsalCache()
     let privateDraft = PrivateDraftSession()
+    lazy var writingRoom = WritingSession(self)
     let taskList = TaskListCache()
     private var dependencyCache: (version: UUID, graph: TaskDependencies)?
     private var openCounts: (version: UUID, values: [UUID?: Int])?
