@@ -83,6 +83,7 @@ final class Workspace: ObservableObject {
             do {
                 try db.save(prefs)
                 cache.removeValue(forKey: Preferences.kind)
+                validated.remove(Preferences.kind)
                 if !enabled(page) { go(.dashboard) }
                 if prefs.alerts != oldValue.alerts { reconcileReminders(); scheduleFocusAlert() }
             } catch { report(error) }
@@ -95,6 +96,8 @@ final class Workspace: ObservableObject {
     private var reading = false
     private var version: Int64 = -1
     private var cache: [String: Any] = [:]
+    private var validated = Set<String>()
+    private var sourceTimeZone = TimeZone.current
     private var lastReminderState: [Reminder]?
     private var notificationTask: Task<Void, Never>?
     private var lastFocusEnd: Date?
@@ -113,7 +116,7 @@ final class Workspace: ObservableObject {
 
     func tick() {
         let instant = Date()
-        if version != db.version { reload() }
+        if version != db.version || sourceTimeZone != TimeZone.current { reload() }
         let minute = Int(instant.timeIntervalSince1970 / 60)
         if minute != lastMinute {
             lastMinute = minute
@@ -124,7 +127,8 @@ final class Workspace: ObservableObject {
     func reload() {
         reading = true
         version = db.version
-        cache.removeAll(keepingCapacity: true)
+        validated.removeAll(keepingCapacity: true)
+        sourceTimeZone = TimeZone.current
         if var stored = items(Preferences.self).first {
             var seen = Set<ModuleID>()
             stored.order = (stored.order + ModuleID.features).filter { $0.optional && seen.insert($0).inserted }
@@ -141,13 +145,15 @@ final class Workspace: ObservableObject {
         }
     }
     func items<T: Record>(_ type: T.Type) -> [T] {
-        if let cached = cache[T.kind] as? [T] { return cached }
+        let previous = cache[T.kind] as? RecordSnapshot<T>
+        if validated.contains(T.kind) { return previous?.items ?? [] }
+        validated.insert(T.kind)
         do {
-            let items = try db.all(type)
-            cache[T.kind] = items
-            return items
+            let snapshot = try db.snapshot(type, updating: previous)
+            cache[T.kind] = snapshot
+            return snapshot.items
         } catch {
-            cache[T.kind] = [T]()
+            cache.removeValue(forKey: T.kind)
             Task { @MainActor in self.report(error) }
             return []
         }

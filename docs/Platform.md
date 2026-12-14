@@ -1,21 +1,67 @@
-# Daymark development contract
+# Daymark module guide
 
-SwiftPM, macOS 14+, Swift 5 language mode on Swift 6. No third party runtime. Core in Sources/DaymarkCore, SwiftUI features in Sources/Daymark/Modules, UI imports SwiftUI and DaymarkCore. Use public declarations and public initializers in core. Build your target with swift build --target DaymarkCore. Avoid collisions with other builders using --scratch-path .build/yourname and -j 3.
+Use this with the [contributor checklist](../AGENTS.md). Daymark is a Swift 6 package in Swift 5 language mode targeting macOS 14 or later. The Mac app and the command-line tool share DaymarkCore and the same local database. SwiftUI renders the modules. AppKit handles windows, menus, keyboard events and operating system integration.
 
-## Persistence
+## Start with a question
 
-In DaymarkCore conform value types to Record (Codable, Identifiable with UUID, Equatable, Sendable). Give each a public static let kind = "uniqueName" and public var id = UUID(). Database (thread-safe, synchronous) provides throws functions all(T.self) -> [T], get(T.self, id: UUID) -> T?, save(_ item: T), delete(T.self, id: UUID), transaction { ... } with rollback. JSON ISO8601. Use transactions for read-modify-write. Database.defaultURL and try Database(url:). All data is local. No secrets in records.
+A widget should answer one question at a glance. Write it down before drawing a card. Decide how the person looking at it can inspect the answer or act on it. Compare three examples.
 
-## UI
+| Widget | What the person sees | Where a click goes |
+| --- | --- | --- |
+| Today | Planned count, time left and individual tasks | The title opens today's tasks. A name opens that task. The circle toggles completion with Undo. |
+| Last 7 days | Seven bars, exact count per day and total focus time | Each day opens its review, including zero days. |
+| Projects | Progress and next target for each project | A project opens its timeline at the chosen date. |
 
-Every module gets a FooPage() and FooWidget() SwiftUI View with @EnvironmentObject var model: Workspace (MainActor). The shell owns the widget title, icon, link, padding, surface, and page title, gutters, scroll. Pages receive the full available height inside the content insets. They MUST provide their own ScrollView if content can overflow. Widgets get 200 pt content height, width from 222 to 500+ points. Page width minimum ~460, height minimum ~430. Default page body should be usable at 780×600. Use ViewThatFits or adaptive stacks. No nested navigation title.
+Build both views from one definition of completion, time and status. If a widget needs a faster projection, test it against the page query. See `RoadmapSummaryTests`. Reserve the full details for the page. Use measured values, expose missing data, and give the empty state an action a person can use right now.
 
-Workspace supplies model.items(T.self) -> [T] (last written first), model.item(T.self, id: UUID) -> T?, model.save(_ item: T) -> Bool, model.remove(_ item: T) -> Bool (both discardable), model.write { db in try db.save(...) } -> Bool, model.db: Database, model.reload(), model.report(_ error: Error), model.toast(_ text: String), model.go(_ module: ModuleID, id: UUID? = nil), model.selection: UUID?, model.enabled(_ module: ModuleID) -> Bool, model.editTask(_ task: WorkItem), model.newTask(_ title: String = "", day: Date? = nil), model.toggle(_ task: WorkItem). model.now: Date updates every minute. For a selection from links use .onChange(of: model.selection, initial: true), nil selection means default page. ModuleID cases dashboard, tasks, planner, focus, review, library, agents, routines, settings. The shell will handle routing to task editing for task links. No global singleton for views.
+## Register the feature
 
-## Shared UI primitives
+1. Add a stable case to `Sources/Daymark/Platform/Modules.swift` before Settings. Keep existing shortcut positions stable. Supply the name, an SF Symbol available on the deployment target, an adaptive color and a purpose in one sentence. Choose its sidebar section.
+2. Register both `FeaturePage()` and `FeatureWidget()` in the exhaustive switches. Each is a SwiftUI view with `@EnvironmentObject var model: Workspace`. Keep them in the feature's files under `Sources/Daymark/Modules`.
+3. Add a schematic to `ModulePreview` in Settings. Use the widget's actual visual structure. Check the explanation, on/off state and widget controls in both appearances.
+4. Add routes from the widget, search, menus and related records. Use `model.go(.projects, id: project.id, date: day)` as the pattern. A specific filtered metric can pass a `PageSection`. Observe `model.location` with an initial value so changing the destination on an already visible page also works. A plain title link clears earlier detail selection.
+5. Check `model.enabled(...)` before offering a route or scheduling a side effect. The user can disable the feature or just hide its widget. Saved dashboard arrangements leave feature switches unchanged. Disabling a module preserves data and is independent of MCP permissions.
+6. Add a short guide and an isolated fixture for a useful empty state, a normal workday and an overloaded one.
 
-Use Color.ink (primary), .mutedInk (secondary), .brand (adaptive blue), .canvas (page), .paper (cards), .line (hairlines), .wash (quiet controls). .font(.system(size: 13)) default and system fonts, semibold 15 for group headings, 12 medium secondary. .panel(padding: CGFloat = 18) modifier gives a rounded surface. ModuleToolbar { ... } generic HStack with spacing 10, 36 minimum row height (no padding). Button("Add …", systemImage: "plus") { ... }.buttonStyle(.borderedProminent) for primary action. IconButton("Accessible label", "symbol.name") { ... } for a 28×28 control. EmptyPanel("Title", symbol: "symbol", message: "Short description") for empty states. Use .buttonStyle(.plain) for custom row buttons. Native sheets should have enough insets, cancel and default keyboard shortcuts, and disable invalid primary actions. Use system .secondary for nonessential captions. Prefer compact, legible to tiny. SF Symbols should work on macOS 14.
+## Visual contract
 
-## Shared record types
+The shell owns the title, horizontal margins, navigation and space for the page. The page supplies its own scroll view where content can overflow. Never add another page heading. `ModuleToolbar` arranges actions with a 36-point minimum height. Use one visible primary action and a labeled menu for secondary actions. Existing controls handle hover, focus and accessibility.
 
-WorkItem(title: String) with id: UUID, title: String, notes: String, projectID: UUID?, tags: [String], day: Date?, minute: Int? (minutes from midnight), duration: Int (minutes), deadline: Date?, priority: Int (0...3), steps: [Step], completedAt: Date?, isDone: Bool (computed), createdAt: Date. Project(name: String) with id, name, tint: String. Note(title: String, body: String = "") with id, title, body, sourceURL: String?, taskID: UUID?, links: [UUID], tags: [String], origin: String, createdAt: Date, updatedAt: Date. Root agent owns these types. Additional module models are owned by module agents. Prefer UUID links. Use navigation to the selected record wherever practical.
+| Surface | Geometry and behavior |
+| --- | --- |
+| Window | Minimum 610 × 555 pt. Automatic navigation becomes horizontal below 880 pt. A forced sidebar fits from 735 pt. |
+| Page | Margins of 17, 24 or 30 pt according to available width. Test at around 520 pt of content width in sidebar mode. |
+| Widget | The shell supplies heading, link, paper surface and 18 pt insets. The content area is 200 pt high. Test at widths of 234, 300, 530 and 950 pt. |
+| Grid | One to four columns, 270 pt target minimum and 16 pt gaps. Preserve reading order. A wide widget asks for two columns. |
+| Type | System text near 13 pt, 15 pt semibold group headings, 12 pt for secondary labels. Use monospaced digits for changing numbers. |
+| Color | `.ink`, `.mutedInk`, `.line`, `.canvas`, `.paper` and `.wash` handle neutrals. Use `.brand` for actions. Convey status with a label or symbol as well as color. |
+
+Separate the task, the person doing it, the state and the timing. Use a short title, optional preview, small `InfoTag` labels in a wrapping `TagFlow`, or a `Fact` with a stable number column. Avoid joining independent facts into a string of words and punctuation. Give metadata an overflow count when the complete list belongs on the detail page. Group related choices with one `.panel()`. Keep paragraph text readable without excessive badges.
+
+Use `IconButton` for small actions with names and tooltips. Use `EmptyPanel` and a useful first action for new users. Prefer native pickers, sheets and text editing. Make Return, Escape, keyboard selection, and a keyboard alternative for drag gestures work. Do not take ⌘Z away from the text editor. Keep a stable reading order, expose chart values to VoiceOver and respect Reduce Motion.
+
+## Data and collaboration
+
+Use a `Record` with a UUID, a unique stable `kind`, Codable, Equatable and Sendable. Give old data a safe decoding path. Use `CivilDay` or `RequiredCivilDay` for floating plan dates and ordinary `Date` for instants. Save links by UUID. Preserve missing references honestly. Keep credentials in Keychain, never in records or logs. Document what the portable archive includes and any full-backup-only data.
+
+The shared `Workspace` exposes `items(T.self)`, `item(T.self, id:)`, `tasks`, `projects`, `prefs` and a minute clock. Views should use these cached reads. Compute summaries once per input change. Keep networking, expensive I/O and large parsing jobs outside the main actor. For background writes, call `model.reload()` when you return or let the next database version tick update the view.
+
+Use `model.write` for a short synchronous transaction, or put reusable operations in DaymarkCore. Compare the latest item with the reviewed snapshot inside the write transaction. A preview must remain valid at commit time. An undo should preserve edits and check links made since the write. Return a useful error when the user needs to review a conflict. All writers use `Database.save` and `delete`. Do not modify JSON rows in place. The immutable record snapshots depend on each replacement receiving its own sequence number.
+
+Declare tool fields in `Sources/DaymarkCLI`. The same declarations should validate JSON and flags and supply the MCP schema. Keep callers read-only by default, distinguish writing from contacting models, and keep configuration outside the MCP catalog. Bound results, paginate long lists and expose the provenance of gathered context. See [the command guide](CLI.md).
+
+## Verify the complete route
+
+Run from the package root with Command Line Tools or Xcode.
+
+```sh
+make check
+scripts/check-ui.sh
+DAYMARK_RUNS=1 DAYMARK_PAGES=dashboard,projects scripts/preview.sh sample 1220 1310
+DAYMARK_LAYOUT=sidebar DAYMARK_LONG=1 scripts/preview.sh narrow 735 675
+DAYMARK_LAYOUT=horizontal DAYMARK_DARK=1 scripts/preview.sh dark 1110 770
+DAYMARK_EMPTY=1 scripts/preview.sh small 610 555
+scripts/benchmark.sh 10000
+```
+
+The native tools require a logged-in Mac session. They create isolated fixtures and offscreen windows. Inspect images in `.audit/`. Verify the exact linked day, filter, selection and count after a click. Test long names, Korean input, empty data, real errors, reduced motion, keyboard-only use and disabled neighbors. The synthetic benchmark reports specific operation timings. It does not measure screen drawing or model latency. Read [the release steps](../README.md#build-from-source) before packaging.

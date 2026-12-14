@@ -2,6 +2,8 @@
 
 Open **Agents → Connections** to connect a server or installed coding tool. There is no default provider. Give connections distinct names such as “Studio Mac” and “Gemini work account” so the destination is clear before each run.
 
+Use [Teams](Teams.md) to assign roles and compare answers. Open a run to review its recent activity. Daymark keeps up to 32 user-visible progress summaries per run. The history shows reported work and status changes.
+
 ## Start with a task
 
 1. Open **Agents → New run**. Choose a connection and a role. Planner proposes steps, Researcher compares supplied sources, Reviewer identifies risks, Writer drafts copy and Assistant handles general questions.
@@ -31,7 +33,7 @@ Coding tools run under the current macOS user with their own login. The app sear
 ## Reading activity and usage
 
 - **Runs** groups activity under its source task. Turn grouping off to see individual attempts. Search for a task, connection, model or activity summary, or use the status menu. A retry opens the original request for review and records a new attempt.
-- **Usage** includes runs recorded here. Select a day in the activity chart or change the period. Group by provider, connection and model, or task. Expand a row to open individual results. A dash means no measurement was available.
+- **Usage** includes runs recorded here. Open [Insights](Usage.md) to compare periods, inspect measurement coverage and export measurements. Select a day in the activity chart or change the period. Group by provider, connection and model, or task. Expand a row to open individual results. A dash means no measurement was available.
 - Input counts include reported cache hits. The Anthropic adapter adds separate cache reads and writes to ordinary input. Claude Code may report an estimated API equivalent. Other providers use optional connection prices in USD per million tokens. Cached reads use the input price unless a cached price is set. Cache writes use the ordinary input price.
 - Only runs with both input and output counts contribute to token totals. Cancelled or failed runs can incur charges without returning usage. Check the provider for account-wide quotas, resets and billing.
 

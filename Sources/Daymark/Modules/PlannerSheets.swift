@@ -5,6 +5,7 @@ struct PlannerSlotSheet: View {
     @EnvironmentObject private var model: Workspace
     @Environment(\.dismiss) private var dismiss
     private enum Assignment: String, CaseIterable { case timed = "Time block", dated = "Date only", inbox = "Inbox" }
+    @AppStorage(PlannerPreference.gap) private var gap = 0
     let task: WorkItem
     let hours: Range<Int>
     let save: (PlannerChange, Bool) -> Void
@@ -34,7 +35,7 @@ struct PlannerSlotSheet: View {
         let invalidTime = minute.map { planner.date(on: selected, minute: $0) == nil } ?? false
         let valid = (1...1440).contains(estimate) && !invalidTime
         let available = assignment != .timed || model.calendarConnection.ready(for: selected)
-        let warnings = planner.warnings(for: change.after, tasks: model.planningTasks)
+        let warnings = planner.warnings(for: change.after, tasks: model.planningTasks, workHours: model.weeklyHours)
         VStack(alignment: .leading, spacing: 16) {
             Text("Schedule task").font(.system(size: 19, weight: .semibold))
             Text(task.title).font(.system(size: 14, weight: .medium)).lineLimit(3).textSelection(.enabled)
@@ -104,12 +105,13 @@ struct PlannerSlotSheet: View {
 
     private func suggest(on date: Date, quietly: Bool = false) {
         var item = task
-        item.day = date
+        item.day = planner.calendar.startOfDay(for: date)
         item.minute = nil
         item.duration = Int(duration) ?? task.duration
         item.completedAt = nil
         let occupied = model.planningTasks.filter { $0.id != task.id && $0.minute != nil }
-        let request = PlannerRequest(day: date, now: model.now, start: hours.lowerBound, end: hours.upperBound, includeBacklog: false)
+        let request = PlannerRequest(day: date, start: hours.lowerBound, end: hours.upperBound, gap: gap,
+                                     includeBacklog: false, workHours: model.weeklyHours)
         let preview = planner.preview(tasks: occupied + [item], request: request)
         if let start = preview.changes.first?.after.minute,
            let value = planner.date(on: Date(timeIntervalSince1970: 0), minute: start) {
@@ -135,25 +137,35 @@ struct PlannerPreviewSheet: View {
     @State private var backlog = true
     @State private var excluded: Set<UUID> = []
     @State private var anchor: Date
-    private let apply: ([PlannerChange]) -> Void
+    @State private var editingWeek = false
+    @State private var alert: String?
+    private let apply: ([PlannerChange], PlannerRequest) -> Bool
     private let planner = Planner()
 
-    init(date: Date, initialHours: Range<Int>, apply: @escaping ([PlannerChange]) -> Void) {
+    init(date: Date, initialHours: Range<Int>, reviewed: @escaping ([PlannerChange], PlannerRequest) -> Bool) {
         _anchor = State(initialValue: date)
         _start = State(initialValue: initialHours.lowerBound)
         _end = State(initialValue: initialHours.upperBound)
-        self.apply = apply
+        self.apply = reviewed
     }
 
     var body: some View {
-        let request = PlannerRequest(day: anchor, now: model.now, days: days, start: start, end: end, gap: gap,
-                                     skipWeekends: days > 1 && weekends, includeBacklog: backlog, excluded: excluded)
+        let profile = model.weeklyHours
+        let request = PlannerRequest(day: anchor, days: days, start: profile == nil ? start : 0,
+                                     end: profile == nil ? end : 1440, gap: gap,
+                                     skipWeekends: profile == nil && days > 1 && weekends,
+                                     includeBacklog: backlog, excluded: excluded, workHours: profile)
         let available = model.calendarConnection.ready(for: anchor, days: days)
         let preview = planner.preview(tasks: model.planningTasks, request: request)
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Plan open time").font(.system(size: 20, weight: .semibold))
-            Text("Place untimed tasks in open slots. Deadlines come first. Tasks with a date stay on that day.")
-                .font(.system(size: 13)).foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
+        let capacity = planner.capacities(tasks: model.planningTasks, request: request)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Plan open time").font(.system(size: 20, weight: .semibold))
+                Spacer()
+                Button("Working hours", systemImage: "clock.badge.checkmark") { editingWeek = true }
+            }
+            Text("Deadlines come first. Tasks with a date stay on that day.")
+                .font(.system(size: 13)).foregroundStyle(.mutedInk)
             HStack {
                 DatePicker("From", selection: $anchor, displayedComponents: .date)
                 Spacer()
@@ -164,32 +176,47 @@ struct PlannerPreviewSheet: View {
                 }.labelsHidden().pickerStyle(.segmented).frame(width: 204)
             }
             HStack(spacing: 6) {
-                Text("Hours")
-                timePicker("Start", value: $start, from: 0)
-                Text("to")
-                timePicker("End", value: $end, from: 30)
+                if let profile {
+                    let rule = profile.hours(on: anchor)
+                    InfoTag("Weekly hours", symbol: "calendar", color: .tide)
+                    if days == 1 && rule.working {
+                        Text(Display.time(rule.start) + "–" + Display.time(rule.end)).monospacedDigit().foregroundStyle(.mutedInk)
+                    } else if days > 1 {
+                        let working = capacity.filter { !$0.off }.count
+                        Text(working == 1 ? "1 workday" : "\(working) workdays").foregroundStyle(.mutedInk)
+                    }
+                } else {
+                    Text("Hours")
+                    timePicker("Start", value: $start, from: 0)
+                    Text("to")
+                    timePicker("End", value: $end, from: 30)
+                }
                 Spacer()
-                Picker("Break", selection: $gap) {
+                Picker("Gap", selection: $gap) {
                     Text("None").tag(0)
                     ForEach([5, 10, 15, 30], id: \.self) { gap in Text("\(gap) min").tag(gap) }
                 }.frame(width: 128)
             }
             HStack(spacing: 18) {
                 Toggle("Include Inbox", isOn: $backlog)
-                if days > 1 { Toggle("Skip weekends", isOn: $weekends) }
+                if profile == nil && days > 1 { Toggle("Skip weekends", isOn: $weekends) }
                 Spacer()
                 if !excluded.isEmpty { Button("Include all") { excluded.removeAll() }.buttonStyle(.link) }
             }
-            Divider()
+            if available && request.valid {
+                WorkHoursCapacityLine(days: capacity)
+            } else {
+                Divider()
+            }
             if !available {
                 EmptyPanel("Checking availability", symbol: "calendar", message: model.calendarConnection.status)
-                    .frame(height: 198)
+                    .frame(maxHeight: .infinity)
             } else if !request.valid {
                 EmptyPanel("Check working hours", symbol: "clock", message: "Set the end later than the start.")
-                    .frame(height: 198)
+                    .frame(maxHeight: .infinity)
             } else if preview.changes.isEmpty && preview.deferred.isEmpty && excluded.isEmpty {
                 EmptyPanel("Nothing to place", symbol: "calendar.badge.checkmark",
-                           message: "Choose a day with untimed tasks or include your Inbox.").frame(height: 198)
+                           message: "Choose a day with untimed tasks or include your Inbox.").frame(maxHeight: .infinity)
             } else {
                 results(preview)
             }
@@ -202,17 +229,31 @@ struct PlannerPreviewSheet: View {
                 }
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button(preview.changes.isEmpty ? "Save hours" : "Apply plan") {
-                    savedStart = start
-                    savedEnd = end
-                    savedGap = gap
-                    apply(preview.changes)
+                Button(preview.changes.isEmpty ? (profile == nil ? "Save hours" : "Done") : "Apply plan") {
+                    guard apply(preview.changes, request) else {
+                        alert = model.errorText ?? "Check the plan again before applying."
+                        model.errorText = nil
+                        return
+                    }
+                    if !model.isPreview {
+                        if profile == nil {
+                            savedStart = start
+                            savedEnd = end
+                        }
+                        savedGap = gap
+                    }
                 }.keyboardShortcut(.defaultAction).disabled(!request.valid || !available)
             }
         }
         .onChange(of: anchor, initial: true) { model.calendarConnection.load(around: anchor) }
         .onAppear { gap = savedGap }
-        .padding(24).frame(width: 518)
+        .padding(21).frame(width: 536, height: 484)
+        .sheet(isPresented: $editingWeek) {
+            WorkHoursSheet(original: model.workHours, date: anchor, fallback: PlannerPreference.hours(start: start, end: end))
+        }
+        .alert("Review this plan", isPresented: Binding(get: { alert != nil }, set: { if !$0 { alert = nil } })) {
+            Button("OK") { alert = nil }
+        } message: { Text(alert ?? "") }
     }
 
     private func timePicker(_ label: String, value: Binding<Int>, from minute: Int) -> some View {
@@ -247,6 +288,7 @@ struct PlannerPreviewSheet: View {
                             Text(result.item.title).lineLimit(1)
                             Spacer()
                             Text(result.reason).font(.system(size: 12)).foregroundStyle(.mutedInk)
+                                .lineLimit(2).multilineTextAlignment(.trailing).layoutPriority(1)
                         }.help(result.item.title)
                     }
                 }
@@ -257,7 +299,7 @@ struct PlannerPreviewSheet: View {
                     }
                 }
             }.padding(.trailing, 10).padding(.vertical, 4)
-        }.frame(height: 198)
+        }.frame(maxHeight: .infinity)
     }
 
     private func include(_ id: UUID) -> Binding<Bool> {

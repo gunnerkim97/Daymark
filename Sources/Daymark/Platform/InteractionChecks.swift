@@ -21,7 +21,79 @@ struct InteractionChecks {
         try await capture()
         try layouts()
         try incoming(pack)
+        try await roadmap(pack)
         print("All native interaction checks passed.")
+    }
+
+    private func roadmap(_ pack: ExamplePack) async throws {
+        guard let field = pack.projectIDs.first, let personal = pack.projectIDs.last,
+              let p = model.item(Project.self, id: field), let mark = p.milestones?.first,
+              let id = mark.taskID, let task = model.item(WorkItem.self, id: id) else {
+            throw DaymarkError("No project fixture")
+        }
+        func pause() async throws { try await Task.sleep(for: .milliseconds(480)) }
+        func host<V: View>(_ view: V) async throws -> SnapshotWindow {
+            let host = NSHostingView(rootView: view.environmentObject(model).foregroundStyle(.ink).tint(.brand).background(.canvas))
+            let panel = SnapshotWindow(contentRect: NSRect(origin: .zero, size: host.fittingSize),
+                                       styleMask: [.borderless], backing: .buffered, defer: false)
+            panel.isReleasedWhenClosed = false
+            panel.alphaValue = 0
+            panel.contentView = host
+            panel.setFrameOrigin(NSPoint(x: -13100, y: -13100))
+            panel.orderBack(nil)
+            try await pause()
+            return panel
+        }
+        for width: CGFloat in [235,740,960] {
+            let panel = try await host(ProjectsWidget().frame(width: width, height: 200))
+            defer { panel.orderOut(nil) }
+            try await click(panel, x: 65, y: 167)
+            try expect(model.page == .projects && model.selection == personal, "Open first project from widget width \(width)")
+            model.go(.dashboard)
+            try await pause()
+        }
+        model.go(.projects)
+        try await pause()
+        try await click(window, x: 304, y: 1000 - 252)
+        try expect(model.page == .projects && model.selection == field, "Timeline project opens its overview")
+        try await pause()
+        try await click(window, x: 286, y: 1000 - 98)
+        try expect(model.page == .projects && model.selection == nil, "Return to projects")
+        try await pause()
+        try await click(window, x: 1160, y: 1000 - 559)
+        try expect(model.item(Project.self, id: field)?.milestones?.first?.isDone == true, "Complete milestone by click")
+        try expect(model.item(WorkItem.self, id: id) == task, "No implicit task completion")
+        let service = RoadmapService(database: model.db)
+        guard let changed = model.item(Project.self, id: field), let done = changed.milestones?.first else { throw DaymarkError("Lost milestone") }
+        let reopened = try service.setCompleted(done, in: changed, done: false)
+        model.reload()
+        let row = RoadmapIndex(projects: [reopened], tasks: model.tasks).projects[0]
+        let destination = Planner().addingDays(5, to: model.now)
+        let draft = RoadmapDraft(row, original: mark, day: destination)
+        if let next = row.unscheduled.first {
+            let plan = try RoadmapPlan(next, on: destination, in: row)
+            let panel = try await host(RoadmapPlanReview(plan: plan, back: {}, close: {}).padding(16).frame(width: 350))
+            defer { panel.orderOut(nil) }
+            try await key(panel, "\r", code: 36, flags: [])
+            try expect(model.item(WorkItem.self, id: next.id)?.day == destination, "Schedule from project day")
+            try await key(window, "z", code: 6, flags: .command)
+            try expect(model.item(WorkItem.self, id: next.id) == next, "Undo appointment with Command-Z")
+        }
+        var saved: RoadmapMilestone?
+        for apply in [false, true] {
+            let panel = try await host(RoadmapMilestoneEditor(draft) { saved = $0 })
+            defer { panel.orderOut(nil) }
+            if apply {
+                try await key(panel, "\r", code: 36, flags: [])
+                try expect(saved?.day == destination, "Return applies milestone review")
+                let restart = try Database(url: model.db.url)
+                try expect(try restart.get(Project.self, id: field)?.milestones?.first?.day == destination, "Milestone survives reconnect")
+                try expect(try restart.get(WorkItem.self, id: id) == task, "No change to the linked task")
+            } else {
+                try await key(panel, "\u{1b}", code: 53, flags: [])
+                try expect(saved == nil && model.item(Project.self, id: field)?.milestones?.first == mark, "Esc leaves the project untouched")
+            }
+        }
     }
 
     private func expect(_ ok: Bool, _ name: String) throws {

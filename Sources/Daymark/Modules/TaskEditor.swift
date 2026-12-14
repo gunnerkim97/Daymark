@@ -243,7 +243,9 @@ struct TaskEditor: View {
             if item.reminder != nil && !model.prefs.alerts && item.minute != nil {
                 Button("Enable notifications to receive reminders") { model.requestAlerts() }.buttonStyle(.plain).foregroundStyle(.brand)
             }
-            ForEach(Array(Planner().warnings(for: item, tasks: model.planningTasks).enumerated()), id: \.offset) { _, warning in
+            let warnings = Planner().warnings(for: item, tasks: model.planningTasks)
+                + [Planner().hoursWarning(for: item, workHours: model.weeklyHours)].compactMap { $0 }
+            ForEach(Array(warnings.enumerated()), id: \.offset) { _, warning in
                 Label(warning, systemImage: "exclamationmark.triangle").foregroundStyle(.amber).font(.caption)
             }
         }

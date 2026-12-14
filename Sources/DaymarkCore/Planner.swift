@@ -184,11 +184,12 @@ public struct Planner: Sendable {
         return (item.minute ?? 0) > 1440 - max(1, min(1440, item.duration))
     }
 
-    /// Earlier deadlines first, then explicitly dated tasks, higher priority, and age.
+    /// Earlier deadlines, explicitly dated tasks, higher priority, earlier day, then age.
     public static func order(_ lhs: WorkItem, _ rhs: WorkItem) -> Bool {
         if lhs.deadline != rhs.deadline { return (lhs.deadline ?? .distantFuture) < (rhs.deadline ?? .distantFuture) }
         if (lhs.day == nil) != (rhs.day == nil) { return lhs.day != nil }
         if lhs.priority != rhs.priority { return lhs.priority > rhs.priority }
+        if let left = lhs.day, let right = rhs.day, left != right { return left < right }
         if lhs.createdAt != rhs.createdAt { return lhs.createdAt < rhs.createdAt }
         return lhs.id.uuidString < rhs.id.uuidString
     }

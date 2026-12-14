@@ -12,9 +12,11 @@ public struct PlannerRequest: Equatable, Codable, Sendable {
     public var skipWeekends: Bool
     public var includeBacklog: Bool
     public var excluded: Set<UUID>
+    public var workHours: WorkHours?
 
     public init(day: Date, now: Date = Date(), days: Int = 1, start: Int = 540, end: Int = 1020,
-                gap: Int = 0, skipWeekends: Bool = false, includeBacklog: Bool = true, excluded: Set<UUID> = []) {
+                gap: Int = 0, skipWeekends: Bool = false, includeBacklog: Bool = true, excluded: Set<UUID> = [],
+                workHours: WorkHours? = nil) {
         self.day = day
         self.now = now
         self.days = days
@@ -24,10 +26,12 @@ public struct PlannerRequest: Equatable, Codable, Sendable {
         self.skipWeekends = skipWeekends
         self.includeBacklog = includeBacklog
         self.excluded = excluded
+        self.workHours = workHours
     }
 
     public var valid: Bool {
         (1...31).contains(days) && start >= 0 && end <= 1440 && start < end && (0...1440).contains(gap)
+            && profile?.issue == nil
     }
 }
 
@@ -77,15 +81,9 @@ extension Planner {
             })
         }
 
-        let now = minute(of: request.now)
-        let startAfterNow = now + (calendar.component(.second, from: request.now) == 0 ? 0 : 1)
-        let plan = days(starting: first, count: request.days, tasks: tasks)
-        var available = plan.map { day -> [Range<Int>] in
-            if day.date < today || (request.skipWeekends && calendar.isDateInWeekend(day.date)) { return [] }
-            let from = day.date == today ? max(startAfterNow, request.start) : request.start
-            guard from < request.end else { return [] }
-            return day.freeSlots(in: from..<request.end, gap: request.gap)
-        }
+        let plan = capacities(tasks: tasks, request: request)
+        var available = plan.map(\.slots)
+        let maximum = plan.map(\.totalMinutes).max() ?? 0
         var placed: [PlannerChange] = []
         var deferred: [PlannerDeferred] = []
         for item in candidates {
@@ -100,7 +98,11 @@ extension Planner {
                 reason = "The selected date has passed."
             } else if request.skipWeekends, let assigned, calendar.isDateInWeekend(assigned) {
                 reason = "This task is on a weekend."
-            } else if item.duration > request.end - request.start {
+            } else if let assigned, plan.first(where: { $0.date == assigned })?.off == true {
+                reason = "This date is a day off."
+            } else if maximum == 0 {
+                reason = "No working time in this plan."
+            } else if item.duration > maximum {
                 reason = "The estimate exceeds a full workday."
             } else { reason = nil }
             if let reason {
@@ -112,19 +114,21 @@ extension Planner {
             search: for index in plan.indices {
                 let date = plan[index].date
                 guard date <= deadline, assigned == nil || assigned == date else { continue }
-                for (position, window) in available[index].enumerated() {
-                    var start = ((window.lowerBound + 14) / 15) * 15
-                    // Spring-forward days can skip a local clock time.
-                    while start + item.duration <= window.upperBound, self.date(on: date, minute: start) == nil {
-                        start += 15
-                    }
+                for window in available[index] {
+                    let start = ((window.lowerBound + 14) / 15) * 15
                     let finish = start + item.duration
                     guard finish <= window.upperBound else { continue }
                     proposal = PlannerChange(item, day: date, minute: start)
-                    // Before this start the window contains no usable quarter-hour slot.
-                    if finish + request.gap < window.upperBound {
-                        available[index][position] = (finish + request.gap)..<window.upperBound
-                    } else { available[index].remove(at: position) }
+                    // Apply the buffer across break boundaries and midnight too.
+                    // The next task may have an earlier assigned date.
+                    let lower = start - request.gap, upper = finish + request.gap
+                    available[index] = removing(lower..<upper, from: available[index])
+                    if index > 0 && lower < 0 {
+                        available[index - 1] = removing((1440 + lower)..<1440, from: available[index - 1])
+                    }
+                    if index + 1 < available.count && upper > 1440 {
+                        available[index + 1] = removing(0..<(upper - 1440), from: available[index + 1])
+                    }
                     break search
                 }
             }
@@ -139,10 +143,21 @@ extension Planner {
         }, deferred: deferred)
     }
 
+    private func removing(_ occupied: Range<Int>, from slots: [Range<Int>]) -> [Range<Int>] {
+        var result: [Range<Int>] = []
+        for slot in slots {
+            if !occupied.overlaps(slot) { result.append(slot); continue }
+            if slot.lowerBound < occupied.lowerBound { result.append(slot.lowerBound..<occupied.lowerBound) }
+            if slot.upperBound > occupied.upperBound { result.append(occupied.upperBound..<slot.upperBound) }
+        }
+        return result
+    }
+
     /// A human can choose to keep a conflicting move. Automatic planning never does.
-    public func warnings(for item: WorkItem, tasks: [WorkItem]) -> [String] {
+    public func warnings(for item: WorkItem, tasks: [WorkItem], workHours: WorkHours? = nil) -> [String] {
         guard let day = item.day else { return [] }
         var warnings = [String]()
+        if let warning = hoursWarning(for: item, workHours: workHours) { warnings.append(warning) }
         if isLate(item) { warnings.append("This falls after the deadline.") }
         guard let start = item.minute, (0..<1440).contains(start), (1...1440).contains(item.duration) else {
             return warnings

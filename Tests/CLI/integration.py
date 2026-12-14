@@ -103,7 +103,12 @@ def task_checks():
 def plan_checks():
     loose = command("task", "add", "--title", "Loose task", "--duration", "45")
     args = ["--day", "tomorrow", "--start", "09:00", "--end", "11:00"]
+    availability = command("plan", "capacity", *args)
+    assert not availability["usesSavedHours"] and not availability["includesAppleCalendar"]
+    assert availability["days"][0]["openMinutes"] == 90
+    assert availability["days"][0]["slots"] == [{"start": 540, "end": 585}, {"start": 615, "end": 660}]
     first = command("plan", "preview", *args)
+    assert first["capacityBefore"] == availability["days"]
     assert not first["applied"] and first["changes"][0]["time"] == "09:00"
     assert command("task", "show", "--id", loose["id"]).get("day") is None
     command("task", "add", "--title", "Meeting", "--day", "tomorrow", "--time", "09:00")

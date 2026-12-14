@@ -22,7 +22,8 @@ public struct TodayAgenda: Sendable {
         let today = calendar.startOfDay(for: now)
         let minute = calendar.component(.hour, from: now) * 60 + calendar.component(.minute, from: now)
         let day = Planner(calendar: calendar).day(today, tasks: tasks)
-        let plannedTasks = tasks.filter { $0.belongs(to: today, calendar: calendar) }
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) ?? .distantFuture
+        let plannedTasks = tasks.filter { $0.day.map { today <= $0 && $0 < tomorrow } ?? false }
         planned = plannedTasks.count
         completed = plannedTasks.filter(\.isDone).count
         remainingMinutes = plannedTasks.reduce(0) { $0 + ($1.isDone ? 0 : $1.duration) }

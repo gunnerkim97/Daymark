@@ -3,13 +3,14 @@ import DaymarkCore
 
 struct BatchReview: View {
     @EnvironmentObject private var model: Workspace
+    @Environment(\.isEnabled) private var enabled
     let plan: BatchPlan
     @Binding var selected: Set<Int>
     let issue: String?
     let back: () -> Void
     let cancel: () -> Void
     let refresh: () -> Void
-    let update: (BatchPlan) -> Void
+    let update: (BatchPlan, Int) -> Void
     let accept: () -> Void
 
     private enum Filter { case all, selected, skipped }
@@ -35,7 +36,7 @@ struct BatchReview: View {
         Group {
             if let editing {
                 BatchEditRow(row: editing, plan: plan, cancel: { self.editing = nil }) { revised in
-                    update(revised)
+                    update(revised, editing.line)
                     changed = true
                     self.editing = nil
                 }
@@ -115,9 +116,13 @@ struct BatchReview: View {
                 }
             }
             .focusable().focusEffectDisabled().focused($focused)
-            .task {
-                await Task.yield()
+            .task(id: enabled) {
+                guard enabled else { return }
                 if !ids.contains(cursor ?? -1) { cursor = ids.first }
+                // AppKit releases the previous text editor after this page
+                // appears. Assign focus once that transition has settled.
+                try? await Task.sleep(for: .milliseconds(60))
+                guard !Task.isCancelled else { return }
                 focused = true
                 if let cursor { proxy.scrollTo(cursor) }
             }

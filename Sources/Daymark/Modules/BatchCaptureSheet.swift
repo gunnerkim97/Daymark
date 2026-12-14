@@ -26,7 +26,7 @@ struct BatchCaptureSheet: View {
             if let plan {
                 BatchReview(plan: plan, selected: $selected, issue: issue,
                             back: { self.plan = nil; issue = nil }, cancel: { dismiss() },
-                            refresh: { prepare(refreshing: plan) }, update: update,
+                            refresh: { prepare(refreshing: plan) }, update: { update($0, editing: $1) },
                             accept: { save(plan) })
             } else {
                 BatchInput(text: $text, projectID: $projectID, shortcuts: $shortcuts,
@@ -51,26 +51,26 @@ struct BatchCaptureSheet: View {
         let input = text, project = projectID, parse = shortcuts
         busy = true
         Task { @MainActor in
-            defer { busy = false }
             do {
                 let next = try await Task.detached(priority: .userInitiated) {
                     if let previous { return try service.refresh(previous) }
                     return try service.preview(input, projectID: project, shortcuts: parse)
                 }.value
+                busy = false
                 update(next)
-            } catch { issue = error.localizedDescription }
+            } catch {
+                busy = false
+                issue = error.localizedDescription
+            }
         }
     }
 
-    private func update(_ next: BatchPlan) {
-        // Preserve deliberate choices on unchanged lines. Reset only the
-        // suggestions whose content or match status needs another look.
-        let previous = Dictionary(uniqueKeysWithValues: (plan?.rows ?? []).map { ($0.line, $0) })
-        let oldSelection = selected
-        selected = Set(next.rows.filter { row in
-            guard let before = previous[row.line], before == row else { return row.selected }
-            return oldSelection.contains(row.line)
-        }.map(\.line))
+    private func update(_ next: BatchPlan, editing line: Int? = nil) {
+        if let previous = plan {
+            selected = next.preservingSelection(selected, from: previous, editing: line)
+        } else {
+            selected = Set(next.rows.filter(\.selected).map(\.line))
+        }
         plan = next
         issue = nil
     }
@@ -185,6 +185,7 @@ struct BatchProjectPicker: View {
     @Binding var projectID: UUID?
     var body: some View {
         let active = model.projects.filter { !$0.archived }
+        let byName = Dictionary(grouping: active, by: { $0.name.lowercased() })
         HStack {
             Label("Default project", systemImage: "folder")
             Spacer()
@@ -193,11 +194,26 @@ struct BatchProjectPicker: View {
                 if let id = projectID, !active.contains(where: { $0.id == id }) {
                     Text("Unavailable").tag(Optional(id))
                 }
-                ForEach(active) { project in Text(project.name).tag(Optional(project.id)) }
+                ForEach(active) { project in
+                    let peers = byName[project.name.lowercased()] ?? []
+                    Text(label(project, peers: peers)).tag(Optional(project.id))
+                }
             }
             .labelsHidden().frame(width: 220, alignment: .trailing)
             .help("A +project in a task title takes priority over this choice.")
         }
+    }
+
+    private func label(_ project: Project, peers: [Project]) -> String {
+        guard peers.count > 1 else { return project.name }
+        let details = project.details.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !details.isEmpty && !peers.contains(where: { $0.id != project.id && $0.details == project.details }) {
+            return "\(project.name) (\(details.prefix(36)))"
+        }
+        if !peers.contains(where: { $0.id != project.id && $0.tint == project.tint }) {
+            return "\(project.name) (\(project.tint))"
+        }
+        return "\(project.name) (\(project.id.uuidString.prefix(6)))"
     }
 }
 

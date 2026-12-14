@@ -103,6 +103,13 @@ final class BatchCaptureTests: XCTestCase {
         let revised = try plan.editing(line: 1, title: "Proof tomorrow", shortcuts: true, projectID: nil)
         XCTAssertTrue(revised.rows[1].selected)
         XCTAssertNil(revised.rows[1].duplicate)
+        // Editing line 1 can make a previously skipped line 2 eligible.
+        // Keep its selection unchanged until the person opts into it.
+        XCTAssertEqual(revised.preservingSelection([1], from: plan, editing: 1), [1])
+        XCTAssertEqual(revised.preservingSelection([], from: plan, editing: 1), [])
+        XCTAssertEqual(plan.preservingSelection([1, 2], from: revised, editing: 1), [1])
+        let fixed = try plan.editing(line: 2, title: "A different task", shortcuts: true, projectID: nil)
+        XCTAssertEqual(fixed.preservingSelection([1], from: plan, editing: 2), [1, 2])
     }
 
     func testConcurrentTaskAndProjectChangesRequireFreshReview() throws {

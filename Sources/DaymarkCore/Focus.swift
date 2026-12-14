@@ -65,13 +65,19 @@ public struct DailyActivity: Identifiable, Sendable {
         let end = calendar.startOfDay(for: date)
         var rows = (0..<count).map { DailyActivity(day: calendar.date(byAdding: .day, value: $0 + 1 - count, to: end) ?? end) }
         let dates = Dictionary(uniqueKeysWithValues: rows.enumerated().map { ($1.day, $0) })
+        let first = rows[0].day
+        let exclusive = calendar.date(byAdding: .day, value: 1, to: end) ?? .distantFuture
+        func bucket(_ date: Date?) -> Int? {
+            guard let date, first <= date, date < exclusive else { return nil }
+            return dates[date] ?? dates[calendar.startOfDay(for: date)]
+        }
         for task in tasks {
-            if let day = task.day, let i = dates[calendar.startOfDay(for: day)] { rows[i].planned.append(task) }
-            if let done = task.completedAt, let i = dates[calendar.startOfDay(for: done)] { rows[i].completed.append(task) }
+            if let i = bucket(task.day) { rows[i].planned.append(task) }
+            if let i = bucket(task.completedAt) { rows[i].completed.append(task) }
         }
         var seconds = [Int](repeating: 0, count: count)
         for session in sessions {
-            if let stop = session.endedAt, let i = dates[calendar.startOfDay(for: stop)] { seconds[i] += session.accumulated }
+            if let i = bucket(session.endedAt) { seconds[i] += session.accumulated }
         }
         for index in rows.indices { rows[index].minutes = seconds[index] / 60 }
         return rows

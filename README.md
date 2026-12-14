@@ -15,16 +15,18 @@ The first launch creates an empty workspace. Choose **Try examples** to explore 
 ## Plan one day
 
 1. Press **⌘N** and type `Review the proof tomorrow 09:45 45m #print +Studio !!`. Check the preview card. **Return** adds the task. **⌘Return** opens its details. Choose **Keep original text** to preserve every word literally.
-2. In **Tasks**, open a task and add steps. The planned day reserves a place in your schedule. A separate deadline tells you when the work is due. Use **⇧⌘I** to [sort the inbox](docs/Triage.md) and **⇧⌘T** to turn a process into a reusable template.
+2. Press **⇧⌘L** to [review a pasted list](docs/Batch.md). In **Tasks**, open a task and add steps. The planned day reserves a place in your schedule. A separate deadline tells you when the work is due. Use **⇧⌘I** to [sort the inbox](docs/Triage.md) and **⇧⌘T** to turn a process into a reusable template.
 3. Open [Planner](docs/Planner.md) and choose **Plan**. Adjust working hours, breaks and days. Review the proposed blocks and any tasks that did not fit. Apply the plan or drag tasks to a time yourself. [Apple Calendar availability and .ics export](docs/Calendar.md) are optional.
 4. Start **Focus** from a task. The running clock appears in the menu bar. At the end, open **Review** to compare the last seven days, record a reflection and choose unfinished work to carry forward.
 5. Press **⌘K** to find another task, note, research question, routine, project or agent run. Use **⌘[** to go back. Other shortcuts are under **Help → Keyboard Shortcuts**.
+
+In [Projects](docs/Projects.md), compare work across the week and attach milestones to tasks. A milestone can be complete while its linked task stays open.
 
 ## Arrange the workspace
 
 Use the sliders on **Dashboard** to drag, resize and hide widgets. **Choose widgets** also offers up and down controls. The layout menu saves arrangements by name and offers starting points for planning, reading or checking on delegated work. Changing a layout leaves module switches alone.
 
-**Settings → Modules** explains each feature and controls its navigation and dashboard visibility. Turning a module off preserves its records. Other modules and authorized tools can still use shared records. Turn off **Routines** to stop future scheduled checks. Use **Appearance** for system, light or dark colors and automatic, sidebar or horizontal navigation. **This Mac** contains the global capture shortcut, login and background options.
+**Settings → Modules** explains each feature and controls its navigation and dashboard visibility. Turning a module off preserves its records. Other modules and authorized tools can still use shared records. Turn off **Routines** to stop future scheduled checks. Use **Appearance** for system, light or dark colors and automatic, sidebar or horizontal navigation. [This Mac](docs/Mac.md) contains the global capture shortcut, optional Today menu, login and background options. The packaged app supports selected text from other apps and local links to records.
 
 ## Keep the evidence with the work
 
@@ -44,7 +46,7 @@ Open **Agents → Connections** to get started. Select the task and notes to inc
 
 Read [connection setup and external reporting](docs/Agents.md) before using a real account. Models can incur charges. The local workspace stores prompts and results. API keys are stored separately in Keychain. Signed-in coding tools use their own account configuration.
 
-Set up [a team](docs/Teams.md) to compare answers to a question or give each member a different part of a task. Open a run for its individual progress updates. In **Usage → Insights**, separate coding plans from API and local usage, compare equal periods and set a personal target.
+Set up [a team](docs/Teams.md) to compare answers to a question or give each member a different part of a task. Open a run for its individual progress updates. In [Usage → Insights](docs/Usage.md), separate coding plans from API and local usage, compare equal periods and set a personal target.
 
 ### Connect another client
 

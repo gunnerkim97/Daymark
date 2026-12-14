@@ -70,6 +70,8 @@ Every MCP tool is named after a CLI command. For example, `task list` becomes `d
 | `task add`, `task update`, `task step` | Set a literal title, notes, project, checklist, tags, priority, duration, repeat rule, day, start, deadline or reminder. Use `task step --id TASK --title TEXT` to append or include `--step STEP --done true` to check one step. |
 | `task complete`, `task reopen` | Advance recurring tasks through the same service as the app. |
 | `project list`, `project add`, `project update` | Group tasks, set colors and archive projects. |
+| `batch preview`, `batch apply` | Convert [a list of tasks](Batch.md) from plain text or Markdown. Reuse the reviewed digest. |
+| `plan capacity` | Return free intervals, protected breaks and remaining minutes by date. |
 | `project summary`, `project milestone` | Review open dates, effort and items needing attention. Link a milestone to a task in the same project. |
 | `plan day`, `plan preview`, `plan apply` | Read blocks and conflicts, then propose and commit a schedule. See [Planner](Planner.md). |
 | `note list`, `note show`, `note add`, `note update`, `note promote` | Search and edit notes or turn one into a task. Use `--task`, `--source` and `--links` to preserve context. |
@@ -90,6 +92,20 @@ Use comma-separated lists for simple flags. For multiline text, commas inside a 
 printf '%s\n' '{"title":"Proof copy","steps":["Compare paper, ink and trim","Check page count"]}' \
   | "$DM" task add --json -
 ```
+
+## Review an import or schedule
+
+With `batch preview`, supply `text` and optionally a default `project` and `shortcuts` flag. Results include each source line, recognized metadata, selected state, issue and duplicate status. Review all pages before calling `batch apply` with the same inputs and `digest`. Explicit `lines` are one-based source line numbers as strings. This can intentionally include a duplicate or a checked row as a new open task. Changing the selection requires another preview.
+
+```sh
+"$DM" project summary --id "$PROJECT_ID"
+"$DM" project milestone --id "$PROJECT_ID" --title "Proof ready" --day tomorrow --task "$TASK_ID"
+"$DM" graph path --from "$START_NOTE" --to "$END_NOTE"
+"$DM" graph cluster --id "$START_NOTE" --hops 2
+"$DM" plan capacity --day tomorrow --days 5 --gap 10
+```
+
+Capacity slots use minutes since local midnight and exclude the end time. `540` means 09:00 and `1440` means the following midnight. Daymark tasks, including blocks crossing midnight, and any saved work week affect capacity. Omit explicit start and end times when saved hours are on. Apple Calendar is read by the desktop app alone. Check the desktop proposal when busy time from other calendars matters. Preview and apply recheck availability. If a task, working hours or the current minute changes the proposal, obtain a new preview.
 
 ## Agents and progress hooks
 

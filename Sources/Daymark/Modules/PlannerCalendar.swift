@@ -26,7 +26,7 @@ struct PlannerTimeline: View {
                     HStack(alignment: .top, spacing: 0) {
                         axisLabels
                         ForEach(visible) { day in
-                            PlannerTrack(day: day, week: week, hours: hours, scale: scale, now: model.now,
+                            PlannerTrack(day: day, week: week, hours: rule(day.date), scale: scale, now: model.now,
                                          tints: tints, actions: actions)
                         }
                     }
@@ -44,15 +44,19 @@ struct PlannerTimeline: View {
         }
     }
 
+    private func rule(_ date: Date) -> WorkHoursDay {
+        model.weeklyHours?.hours(on: date) ?? WorkHoursDay(start: hours.lowerBound, end: hours.upperBound)
+    }
+
     private func preferredMinute(_ visible: [PlannerDay]) -> Int {
         if let today = visible.first(where: { planner.calendar.isDate($0.date, inSameDayAs: model.now) }) {
             let minute = planner.minute(of: model.now)
             if let current = today.blocks.first(where: { $0.end >= minute && !$0.item.isDone }) {
                 return max(current.start, minute)
             }
-            if hours.contains(minute) { return minute }
+            if rule(today.date).intervals.contains(where: { $0.contains(minute) }) { return minute }
         }
-        return visible.compactMap { $0.blocks.first(where: { $0.end - $0.start < 1440 })?.start }.min() ?? hours.lowerBound
+        return visible.compactMap { $0.blocks.first(where: { $0.end - $0.start < 1440 })?.start }.min() ?? rule(date).start
     }
 
     private func jump(_ proxy: ScrollViewProxy, to minute: Int) {
@@ -113,6 +117,7 @@ struct PlannerTimeline: View {
 }
 
 private struct PlannerSummary: View {
+    @AppStorage(PlannerPreference.gap) private var gap = 0
     @EnvironmentObject private var model: Workspace
     let days: [PlannerDay]
     let hours: Range<Int>
@@ -154,12 +159,13 @@ private struct PlannerSummary: View {
                 }.menuStyle(.borderlessButton).fixedSize().menuIndicator(.hidden)
             }
             Spacer(minLength: 0)
-            if days.count == 1, let day = days.first, !model.calendarConnection.ready(for: day.date) {
-                Text(model.calendarConnection.loading ? "Checking…" : "Calendar unavailable").foregroundStyle(.mutedInk).lineLimit(1)
-            } else if days.count == 1, let day = days.first {
-                freeTimes(day)
-            } else {
-                Text("Select a day to zoom in").foregroundStyle(.mutedInk).lineLimit(1)
+            if let first = days.first {
+                if !model.calendarConnection.ready(for: first.date, days: days.count) {
+                    Text(model.calendarConnection.loading ? "Checking…" : "Calendar unavailable")
+                        .foregroundStyle(.mutedInk).lineLimit(1)
+                } else {
+                    freeTimes(first.date)
+                }
             }
         }
         .font(.system(size: 12, weight: .medium))
@@ -167,26 +173,64 @@ private struct PlannerSummary: View {
         .padding(.horizontal, 16).padding(.vertical, 2)
     }
 
-    @ViewBuilder private func freeTimes(_ day: PlannerDay) -> some View {
-        let slots = day.freeSlots(in: hours)
-        let free = slots.reduce(0) { $0 + $1.count }
-        if free == 0 {
-            Text("Workday full").foregroundStyle(.mutedInk)
-        } else {
+    @ViewBuilder private func freeTimes(_ first: Date) -> some View {
+        let range = model.openTime(starting: first, days: days.count, fallback: hours, gap: gap)
+        let minutes = range.reduce(0) { $0 + $1.openMinutes }
+        if days.count > 1 {
             Menu {
-                Text("\(Display.time(hours.lowerBound))–\(Display.time(hours.upperBound))")
-                ForEach(slots, id: \.lowerBound) { slot in
-                    Button("\(Display.time(slot.lowerBound))–\(Display.time(slot.upperBound))  (\(Display.minutes(slot.count)))") {
-                        actions.add(day.date, slot.lowerBound, min(slot.count, 30))
-                    }
+                ForEach(range) { day in
+                    let label = day.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+                    Button(label + "    " + capacityLabel(day)) { actions.openDay(day.date) }
                 }
             } label: {
-                Text("\(Display.minutes(free)) open").foregroundStyle(.brand)
+                Text(Display.minutes(minutes) + " open").foregroundStyle(.brand)
+            }.menuStyle(.borderlessButton).fixedSize().help("Open time by day")
+        } else if let day = range.first {
+            if day.slots.isEmpty {
+                Text(capacityLabel(day)).foregroundStyle(.mutedInk).lineLimit(1)
+            } else {
+                Menu {
+                    Section("Available time") {
+                        ForEach(day.slots, id: \.lowerBound) { slot in
+                            Button("\(Display.time(slot.lowerBound))–\(Display.time(slot.upperBound))  (\(Display.minutes(slot.count)))") {
+                                add(slot, day: day.date)
+                            }
+                        }
+                    }
+                    if let pauses = model.weeklyHours?.hours(on: day.date).breaks, !pauses.isEmpty {
+                        Section("Protected breaks") {
+                            ForEach(pauses, id: \.start) { pause in
+                                Text("\(Display.time(pause.start))–\(Display.time(pause.end))    \(pause.title)")
+                            }
+                        }
+                    }
+                } label: {
+                    Text(capacityLabel(day)).foregroundStyle(.brand)
+                }.menuStyle(.borderlessButton).fixedSize()
+                    .help("Add a task in an open slot during working hours")
             }
-            .menuStyle(.borderlessButton).fixedSize()
-            .help("Add a task in an open slot during working hours")
         }
     }
+
+    private func capacityLabel(_ day: WorkHoursCapacity) -> String {
+        if day.off { return "Day off" }
+        if day.ended { return "Workday ended" }
+        if day.openMinutes == 0 { return "Workday full" }
+        return Display.minutes(day.openMinutes) + " open"
+    }
+
+    private func add(_ slot: Range<Int>, day: Date) {
+        model.tick()
+        let duration = min(slot.count, 30)
+        let available = model.openTime(starting: day, days: 1, fallback: hours, gap: gap).first
+        guard model.calendarConnection.ready(for: day),
+              available?.slots.contains(where: { $0.contains(slot.lowerBound) && $0.upperBound >= slot.lowerBound + duration }) == true else {
+            model.toast("This opening changed. Choose a new time.")
+            return
+        }
+        actions.add(day, slot.lowerBound, duration)
+    }
+
 }
 
 private struct PlannerLoadBar: View {
@@ -210,7 +254,7 @@ private struct PlannerLoadBar: View {
 private struct PlannerTrack: View {
     let day: PlannerDay
     let week: Bool
-    let hours: Range<Int>
+    let hours: WorkHoursDay
     let scale: CGFloat
     let now: Date
     let tints: [UUID: Color]
@@ -226,6 +270,20 @@ private struct PlannerTrack: View {
                     .contentShape(Rectangle())
                     .onTapGesture(coordinateSpace: .local) { point in actions.add(day.date, snapped(point), 30) }
                     .accessibilityHidden(true)
+                if hours.working && hours.issue == nil {
+                    ForEach(hours.breaks, id: \.start) { pause in
+                        if !week && CGFloat(pause.end - pause.start) * scale >= 20 &&
+                            !day.blocks.contains(where: { $0.start < pause.end && $0.end > pause.start }) {
+                            Label(pause.title, systemImage: "cup.and.saucer")
+                                .font(.system(size: 12, weight: .medium)).lineLimit(1)
+                                .foregroundStyle(.amber).padding(.horizontal, 11)
+                                .frame(height: CGFloat(pause.end - pause.start) * scale)
+                                .offset(y: CGFloat(pause.start) * scale)
+                                .allowsHitTesting(false)
+                                .accessibilityLabel("Protected break, " + pause.title)
+                        }
+                    }
+                }
                 // Keep the time rule behind blocks so it never strikes through their labels.
                 if planner.calendar.isDate(now, inSameDayAs: day.date) {
                     let minute = planner.minute(of: now)
@@ -266,11 +324,17 @@ private struct PlannerTrack: View {
 
     private var rules: some View {
         Canvas { context, size in
-            let before = CGFloat(hours.lowerBound) * scale
-            let after = CGFloat(hours.upperBound) * scale
+            let before = hours.working ? CGFloat(hours.start) * scale : size.height
+            let after = hours.working ? CGFloat(hours.end) * scale : size.height
             let quiet = GraphicsContext.Shading.color(Color.wash.opacity(0.45))
             context.fill(Path(CGRect(x: 0, y: 0, width: size.width, height: before)), with: quiet)
             context.fill(Path(CGRect(x: 0, y: after, width: size.width, height: max(0, size.height - after))), with: quiet)
+            if hours.working && hours.issue == nil {
+                for pause in hours.breaks {
+                    let rect = CGRect(x: 0, y: CGFloat(pause.start) * scale, width: size.width, height: CGFloat(pause.end - pause.start) * scale)
+                    context.fill(Path(rect), with: .color(.amber.opacity(0.095)))
+                }
+            }
             context.fill(Path(CGRect(x: 0, y: 0, width: 0.7, height: size.height)), with: .color(.line))
             for tick in 0...48 {
                 let y = CGFloat(tick * 30) * scale

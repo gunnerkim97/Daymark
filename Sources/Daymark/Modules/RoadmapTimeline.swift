@@ -335,8 +335,12 @@ struct RoadmapPlanReview: View {
             }.monospacedDigit().padding(10).background(.wash, in: RoundedRectangle(cornerRadius: 8))
             if let deadline = plan.task.deadline {
                 let due = RoadmapDate.brief(deadline, relativeTo: model.now, inline: true)
-                InfoTag(plan.pastDeadline ? "Past the \(due) deadline" : "Due \(due)", symbol: "flag",
-                        color: plan.pastDeadline ? .coral : .mutedInk)
+                TagFlow {
+                    InfoTag("Due \(due)", symbol: "flag", color: .mutedInk)
+                    if plan.pastDeadline {
+                        InfoTag("Plan after deadline", symbol: "exclamationmark.triangle", color: .coral)
+                    }
+                }
             }
             if let first = plan.missedMilestones.first {
                 Label("After \(first.title)", systemImage: "diamond.fill")

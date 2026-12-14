@@ -16,6 +16,7 @@ public final class Database: @unchecked Sendable {
     private let lock = NSRecursiveLock()
     private var depth = 0
     private var writes: Int64 = 0
+    private let connectionID = UUID()
     private let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
     public init(url: URL = Database.defaultURL) throws {
@@ -155,5 +156,74 @@ public final class Database: @unchecked Sendable {
         guard !FileManager.default.fileExists(atPath: destination.path) else { throw DaymarkError("Pick a new backup filename.") }
         try query("VACUUM INTO ?", [destination.path])
         try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: destination.path)
+    }
+}
+
+/// A connection-scoped immutable read. Sequence numbers increase on every
+/// replacement, so a row can retain its decoded value only while its exact
+/// sequence survives. The sequence array is ordered newest first.
+public struct RecordSnapshot<T: Record>: Sendable {
+    public let items: [T]
+    fileprivate let sequences: [Int64]
+    fileprivate let source: UUID?
+    fileprivate let zone: TimeZone
+    public let decodedCount: Int
+}
+
+extension Database {
+    /// Refresh an ordered view without decoding the entire table on every
+    /// edit. Each result comes from a single SELECT. Uncommitted reads can
+    /// never provide reusable sequence numbers because rollback can reuse IDs.
+    public func snapshot<T: Record>(_ type: T.Type, updating previous: RecordSnapshot<T>? = nil) throws -> RecordSnapshot<T> {
+        lock.lock()
+        defer { lock.unlock() }
+        let zone = TimeZone.current
+        let reusable = depth == 0 && previous?.source == connectionID && previous?.zone == zone
+        let baseline = reusable ? previous : nil
+        let highest = baseline?.sequences.first ?? 0
+        if let baseline {
+            var unchanged = false
+            try query("SELECT COUNT(*), COALESCE(MAX(seq), 0) FROM records WHERE kind=?", [T.kind]) { line in
+                unchanged = sqlite3_column_int64(line, 0) == baseline.items.count && sqlite3_column_int64(line, 1) == highest
+            }
+            // INSERT OR REPLACE always allocates a new seq, and a pure
+            // deletion changes the count. No old row can move in place.
+            if unchanged {
+                return RecordSnapshot(items: baseline.items, sequences: baseline.sequences,
+                                      source: connectionID, zone: zone, decodedCount: 0)
+            }
+        }
+        let decoder = Self.decoder()
+        var items = [T]()
+        var sequences = [Int64]()
+        let capacity = baseline?.items.count ?? 0
+        items.reserveCapacity(capacity + 1)
+        sequences.reserveCapacity(capacity + 1)
+        var cursor = 0
+        var decoded = 0
+        // Returning NULL for reused rows avoids materializing large note
+        // bodies and agent outputs in SQLite, and keeps the read atomic.
+        let sql = """
+            SELECT seq, CASE WHEN seq > \(highest) THEN json END
+            FROM records WHERE kind = ? ORDER BY seq DESC
+            """
+        try query(sql, [T.kind]) { line in
+            let seq = sqlite3_column_int64(line, 0)
+            if seq > highest {
+                let data = Data(bytes: sqlite3_column_blob(line, 1), count: Int(sqlite3_column_bytes(line, 1)))
+                items.append(try decoder.decode(T.self, from: data))
+                decoded += 1
+            } else if let baseline {
+                while cursor < capacity, baseline.sequences[cursor] > seq { cursor += 1 }
+                guard cursor < capacity, baseline.sequences[cursor] == seq else {
+                    throw DaymarkError("The workspace changed unexpectedly. Refresh it to continue.")
+                }
+                items.append(baseline.items[cursor])
+                cursor += 1
+            } else { throw DaymarkError("Invalid record sequence in this workspace.") }
+            sequences.append(seq)
+        }
+        return RecordSnapshot(items: items, sequences: sequences, source: depth == 0 ? connectionID : nil,
+                              zone: zone, decodedCount: decoded)
     }
 }

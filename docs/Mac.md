@@ -2,7 +2,7 @@
 
 ## Today in the menu bar
 
-In **Settings → On this Mac**, turn on **Keep Today in the menu bar**. A running or paused focus timer appears even with the switch off. Click the icon to see today's planned progress, the current and next time blocks, and flexible or missed work. A block that began yesterday stays visible while it runs. A task due today may appear here even if you haven't scheduled it. The progress count uses tasks assigned to today.
+In **Settings → This Mac**, turn on **Keep Today in the menu bar**. A running or paused focus timer appears even with the switch off. Click the icon to see today's planned progress, the current and next time blocks, and flexible or missed work. A block that began yesterday stays visible while it runs. A task due today may appear here even if you haven't scheduled it. The progress count uses tasks assigned to today.
 
 Choose a task title to edit it, its circle to complete it, or the play button to focus for the shorter of its estimate and the default session length. To pause or finish an active session, use the same popover. Closing the main window keeps Daymark running. Quitting ends menu access until relaunch.
 

@@ -63,6 +63,7 @@ extension Command {
         ]
         return [
             Command("plan day", "See a day’s time blocks, overlaps, deadlines and untimed tasks.", .read, [.day]),
+            Command("plan capacity", "Read open slots before scheduling. Honors saved working hours. Excludes Apple Calendar.", .read, Array(fields.prefix(6))),
             Command("plan preview", "Fit untimed tasks into open slots. Returns a digest to confirm the exact proposal.", .read, fields),
             Command("plan apply", "Apply the previously reviewed proposal. Repeat preview arguments and its digest.", .write,
                     [Field("digest", "Digest returned by plan preview.", required: true)] + fields)
@@ -79,7 +80,12 @@ extension DaymarkAPI {
         result["localDeadline"] = task.deadline.map { AgentUsageReport.dayKey($0, calendar: Calendar(identifier: .gregorian)) }
         result["time"] = task.minute.map { String(format: "%02d:%02d", $0 / 60, $0 % 60) }
         if full {
-            result["warnings"] = try Planner().warnings(for: task, tasks: db.all(WorkItem.self))
+            let planner = Planner()
+            var warnings = try planner.warnings(for: task, tasks: db.all(WorkItem.self))
+            if let warning = try planner.hoursWarning(for: task, workHours: WorkHours.active(in: db)) {
+                warnings.append(warning)
+            }
+            result["warnings"] = warnings
         } else {
             result["notes"] = nil
             result["steps"] = nil
@@ -217,20 +223,39 @@ extension DaymarkAPI {
                 "flexible": try day.flexible.map { try taskData($0) }, "due": try day.due.map { try taskData($0) }
             ]
         }
+        let hours = try WorkHours.active(in: db)
+        if hours != nil && (p.has("start") || p.has("end")) {
+            throw DaymarkError("A saved work week is active. Omit start and end, or turn it off in Planner.")
+        }
         let request = try PlannerRequest(day: date, days: p.integer("days", 1),
             start: p.minute("start", fallback: "09:00"), end: p.minute("end", fallback: "17:00", midnight: true),
             gap: p.integer("gap"), skipWeekends: p.flag("skipWeekends"), includeBacklog: p.flag("includeBacklog", true),
-            excluded: Set(p.ids("excluded")))
+            excluded: Set(p.ids("excluded")), workHours: hours)
         guard request.valid else { throw DaymarkError("Use working hours with a start earlier than the end.") }
+        let windows = planner.capacities(tasks: tasks, request: request).map { span -> Object in
+            let slots = span.slots.map { ["start": $0.lowerBound, "end": $0.upperBound] }
+            return [
+                "localDay": AgentUsageReport.dayKey(span.date, calendar: Calendar(identifier: .gregorian)),
+                "off": span.off, "ended": span.ended, "workingMinutes": span.totalMinutes,
+                "breakMinutes": span.breakMinutes, "remainingMinutes": span.remainingMinutes,
+                "busyMinutes": span.busyMinutes, "openMinutes": span.openMinutes,
+                "longestOpening": span.longestOpening, "slots": slots
+            ]
+        }
+        if name == "plan capacity" {
+            return ["days": windows, "timeZone": TimeZone.current.identifier,
+                    "usesSavedHours": hours != nil, "includesAppleCalendar": false]
+        }
         let preview = planner.preview(tasks: tasks, request: request)
         let digest = try Wire.digest(preview.changes)
         if name == "plan apply" {
             guard p.string("digest") == digest else {
                 throw DaymarkError("The proposal has changed. Preview the schedule again before applying it.")
             }
-            try planner.apply(preview.changes, to: db)
+            try planner.applyReviewed(preview.changes, request: request, to: db)
         }
         return [
+            "capacityBefore": windows, "usesSavedHours": hours != nil, "includesAppleCalendar": false,
             "applied": name == "plan apply", "digest": digest, "timeZone": TimeZone.current.identifier,
             "changes": try preview.changes.map { try taskData($0.after) },
             "deferred": preview.deferred.map { ["id": $0.id.uuidString, "title": $0.item.title, "reason": $0.reason] }

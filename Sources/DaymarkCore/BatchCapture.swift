@@ -1,7 +1,7 @@
 import Foundation
 
-/// A deterministic description of the reviewed task. New task and step IDs
-/// are allocated only during creation, so repeated previews compare equally.
+/// Omit generated IDs and creation instants from the reviewed description.
+/// A repeated preview with identical inputs must produce the same digest.
 public struct BatchRow: Identifiable, Encodable, Equatable, Sendable {
     public var id: Int { line }
     public let line: Int
@@ -54,6 +54,22 @@ public struct BatchPlan: Sendable {
         self.index = index
         self.rows = index.preview(source, now: now)
         self.reviewedAt = now
+    }
+
+    /// An edit can change a later duplicate warning offscreen. Do not
+    /// silently add that previously skipped row to the person's choices.
+    /// A new conflict always requires the person to opt back in.
+    public func preservingSelection(_ selected: Set<Int>, from previous: BatchPlan,
+                                    editing line: Int? = nil) -> Set<Int> {
+        let old = Dictionary(uniqueKeysWithValues: previous.rows.map { ($0.line, $0) })
+        return Set(rows.compactMap { row in
+            guard row.problem == nil, let before = old[row.line] else { return nil }
+            if line == row.line, !before.selected, row.selected { return row.line }
+            guard selected.contains(row.line),
+                  row.duplicate == nil || row.duplicate == before.duplicate,
+                  row.matches <= before.matches, !row.checked || before.checked else { return nil }
+            return row.line
+        })
     }
 
     /// Rebuild the duplicate warnings in source order against the same

@@ -4,11 +4,17 @@ import DaymarkCore
 struct PlannerWidget: View {
     @EnvironmentObject private var model: Workspace
     @AppStorage(PlannerPreference.start) private var start = 540
+    @AppStorage(PlannerPreference.gap) private var gap = 0
     @AppStorage(PlannerPreference.end) private var end = 1020
     private let planner = Planner()
 
     var body: some View {
         let day = planner.day(model.now, tasks: model.planningTasks)
+        let fallback = PlannerPreference.hours(start: start, end: end)
+        let rule = model.weeklyHours?.hours(on: day.date)
+        let hours = rule.map { $0.working && $0.issue == nil ? $0.start..<$0.end : fallback } ?? fallback
+        let ready = model.calendarConnection.ready(for: day.date)
+        let capacity = ready ? model.openTime(starting: day.date, days: 1, fallback: fallback, gap: gap).first : nil
         let minute = planner.minute(of: model.now)
         let colors = Dictionary(uniqueKeysWithValues: model.projects.map { ($0.id, Color.project($0.tint)) })
         let upcoming = day.blocks.filter { $0.end > minute && !$0.item.isDone }
@@ -27,11 +33,13 @@ struct PlannerWidget: View {
                         } else if day.conflictMinutes > 0 {
                             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.amber)
                                 .help("\(Display.minutes(day.conflictMinutes)) double booked")
+                        } else if let capacity, model.weeklyHours != nil {
+                            Text(summary(capacity)).font(.system(size: 12, weight: .medium)).foregroundStyle(.tide)
                         } else if !upcoming.isEmpty {
                             Text(upcoming.count == 1 ? "1 block left" : "\(upcoming.count) blocks left").font(.system(size: 12)).foregroundStyle(.mutedInk)
                         }
                     }.lineLimit(1)
-                    PlannerRail(day: day, minute: minute, hours: PlannerPreference.hours(start: start, end: end), colors: colors)
+                    PlannerRail(day: day, minute: minute, hours: hours, colors: colors, rule: rule)
                 }.contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -41,12 +49,7 @@ struct PlannerWidget: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(day.flexible.isEmpty ? "No time blocks today." : "\(day.flexible.count) without a start time")
                         .font(.system(size: 13, weight: .medium))
-                    Button(day.flexible.isEmpty ? "Add a time block" : "Plan today") {
-                        if day.flexible.isEmpty {
-                            let next = min(1410, ((minute + 14) / 15) * 15)
-                            model.newTask(day: day.date, minute: next)
-                        } else { model.go(.planner, date: day.date) }
-                    }.buttonStyle(.link)
+                    openAction(day: day, capacity: capacity)
                 }.frame(maxHeight: .infinity, alignment: .center)
             } else {
                 VStack(spacing: 0) {
@@ -83,21 +86,45 @@ struct PlannerWidget: View {
             }
             Spacer(minLength: 0)
             if !visible.isEmpty && visible.count < 3 {
-                let flex = day.flexible.count
-                Button {
-                    if flex == 0 { model.newTask(day: day.date, minute: min(1410, ((minute + 14) / 15) * 15)) }
-                    else { model.go(.planner, id: day.flexible.first?.id, date: day.date) }
-                } label: {
-                    Label(flex == 0 ? "Add a time block" : "Schedule \(flex) untimed " + (flex == 1 ? "task" : "tasks"),
-                          systemImage: flex == 0 ? "plus" : "calendar.badge.clock")
-                        .font(.system(size: 12, weight: .medium)).foregroundStyle(.brand)
-                }.buttonStyle(.plain)
+                openAction(day: day, capacity: capacity)
             }
         }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .onChange(of: Calendar.current.startOfDay(for: model.now), initial: true) {
             model.calendarConnection.load(around: model.now)
         }
     }
+
+    private func summary(_ capacity: WorkHoursCapacity) -> String {
+        if capacity.off { return "Day off" }
+        if capacity.ended { return "Workday ended" }
+        return Display.minutes(capacity.openMinutes) + " open"
+    }
+
+    @ViewBuilder private func openAction(day: PlannerDay, capacity: WorkHoursCapacity?) -> some View {
+        if let item = day.flexible.first {
+            let count = day.flexible.count
+            Button("Schedule \(count) untimed " + (count == 1 ? "task" : "tasks"), systemImage: "calendar.badge.clock") {
+                model.go(.planner, id: item.id, date: day.date)
+            }.buttonStyle(.plain).foregroundStyle(.brand).font(.system(size: 12, weight: .medium))
+        } else if let minute = capacity?.firstOpening(duration: 30) {
+            Button("Add at " + Display.time(minute), systemImage: "plus") {
+                model.tick()
+                let hours = PlannerPreference.hours(start: start, end: end)
+                guard model.calendarConnection.ready(for: day.date),
+                      model.openTime(starting: day.date, days: 1, fallback: hours, gap: gap)
+                        .first?.firstOpening(duration: 30) == minute else {
+                    model.toast("That opening changed. Choose a new time.")
+                    return
+                }
+                model.newTask(day: day.date, minute: minute)
+            }.buttonStyle(.plain).foregroundStyle(.brand).font(.system(size: 12, weight: .medium))
+                .help("Add a 30-minute task in the next available opening")
+        } else {
+            Button("Open Planner", systemImage: "calendar") { model.go(.planner, date: day.date) }
+                .buttonStyle(.plain).foregroundStyle(.brand).font(.system(size: 12, weight: .medium))
+        }
+    }
+
 }
 
 /// A single-day clock, scaled to include actual work outside preferred hours.
@@ -107,6 +134,7 @@ private struct PlannerRail: View {
     let minute: Int
     let hours: Range<Int>
     let colors: [UUID: Color]
+    let rule: WorkHoursDay?
 
     var body: some View {
         let earliest = day.blocks.first?.start ?? hours.lowerBound
@@ -118,6 +146,13 @@ private struct PlannerRail: View {
                 let scale = size.width / CGFloat(upper - lower)
                 let base = CGRect(x: 0, y: 4, width: size.width, height: 12)
                 context.fill(Path(roundedRect: base, cornerRadius: 4), with: .color(.wash))
+                if let rule, rule.working && rule.issue == nil {
+                    for pause in rule.breaks {
+                        let frame = CGRect(x: CGFloat(pause.start - lower) * scale, y: 4,
+                                           width: max(1, CGFloat(pause.end - pause.start) * scale), height: 12)
+                        context.fill(Path(roundedRect: frame, cornerRadius: 3), with: .color(.amber.opacity(0.2)))
+                    }
+                }
                 for tick in stride(from: lower + 60, to: upper, by: 60) {
                     let x = CGFloat(tick - lower) * scale
                     context.fill(Path(CGRect(x: x, y: 7, width: 1, height: 6)), with: .color(.mutedInk.opacity(0.25)))

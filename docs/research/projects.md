@@ -22,3 +22,17 @@ These are design references and product decisions. They do not measure whether D
 - Link that task to a milestone. Drag the milestone earlier, inspect the preview and cancel. Repeat with keyboard editing and save. Verify the linked task kept its original deadline, day and time.
 - Complete work on a different day from the plan. Inspect its checkmark on the day of completion. Compare the widget and timeline counts with Tasks.
 - Archive every project, disable Tasks and restore a project from **Archived**. Confirm that the milestones and dates survive.
+
+## Native review on 14 December 2026
+
+I used the native renderer with disposable databases. The fixture sets contained zero, one, four and twenty-five active projects, plus an archived-only case. One project had a long Korean title. Schedule data included missed days, tasks planned after their checkpoints and overlapping flags and diamonds.
+
+| Reproduction | Finding and change |
+| --- | --- |
+| Open twenty-five projects with the sidebar at 735 × 650. Scroll to the risk list. | The native segmented control pushed the card past the right margin. Compact windows now use a menu. A second render showed both card edges aligned with the toolbar. |
+| At 620 × 620, open **At risk** for a Korean project name and an English task title. | The linked task crowded out the warning. Compact rows now give priority to the warning and keep a separate link control. |
+| Compare horizontal windows at 883 × 850 and 884 × 850. | The first shows seven days and the second offers fourteen. Changing scale keeps durations, flags and diamonds aligned with the day headers. |
+| Open one project at 610 × 555, four in a dark horizontal window at 1110 × 770 and the standard sample at 1220 × 832. | The original detail toolbar duplicated the shell’s New Task control. The shell now supplies capture, and the selected day still offers a date-specific task action. |
+| Disable Tasks, Focus and Library with a project selected. Archive all projects and return to the overview. | The project view omits the module shortcuts. The empty state retains the Archived menu for restoring a project. |
+
+A separate offscreen AppKit test used clicks on the widget at 235, 740 and 960 points, selected a project row and returned to the overview. It completed a milestone without completing the linked task. It also scheduled an unscheduled task with Return, undid the change with Command-Z and checked the milestone review with Escape and Return. A new database connection saw the revised milestone date and unchanged task. Dragging and VoiceOver remain manual checks.
