@@ -85,6 +85,7 @@ extension DashboardStyle {
         case .milestones: return "diamond"
         case .highlights: return "highlighter"
         case .memoryHistory: return "rectangle.stack"
+        case .watchTasks: return "checklist"
         }
     }
 }

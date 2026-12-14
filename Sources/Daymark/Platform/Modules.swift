@@ -2,13 +2,13 @@ import SwiftUI
 import DaymarkCore
 
 enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
-    case dashboard, tasks, planner, focus, review, library, research, agents, routines, projects, briefing, workspaceMap, forecast, habits, goals, canvas, people, proposals, proofs, tables, rehearsal, desks, show, questions, drafts, listening, transforms, writing, packs, diary, memory, settings
+    case dashboard, tasks, planner, focus, review, library, research, agents, routines, projects, briefing, workspaceMap, forecast, habits, goals, canvas, people, proposals, proofs, tables, rehearsal, desks, show, questions, drafts, listening, transforms, writing, packs, diary, memory, watchlist, settings
     var id: String { rawValue }
     static var features: [ModuleID] { allCases.filter(\.optional) }
     var optional: Bool { self != .dashboard && self != .settings }
     var workspaceSection: Bool {
         switch self {
-        case .library, .research, .agents, .routines, .projects, .workspaceMap, .canvas, .people, .proposals, .proofs, .tables, .rehearsal, .desks, .show, .questions, .drafts, .listening, .transforms, .writing, .packs, .diary, .memory: return true
+        case .library, .research, .agents, .routines, .projects, .workspaceMap, .canvas, .people, .proposals, .proofs, .tables, .rehearsal, .desks, .show, .questions, .drafts, .listening, .transforms, .writing, .packs, .diary, .memory, .watchlist: return true
         default: return false
         }
     }
@@ -40,6 +40,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .questions: return ("Questions", "bubble.left.and.exclamationmark.bubble.right", .tide, "Answer selected local workers together and see which ones collected the reply.")
         case .drafts: return ("Private drafts", "lock.doc", .tide, "Protect details before a rewrite. Review the new wording and restore the details on this Mac.")
         case .packs: return ("Reading packs", "books.vertical.fill", .iris, "Choose exact excerpts for an agent, preview a fixed MCP reader and check the citations in its reply.")
+        case .watchlist: return ("Watchlist", "doc.on.doc", .watchInk, "Compare versions of a brief or Library note, check citations and turn changes into tasks.")
         case .memory: return ("Memory", "brain.head.profile", .memoryInk, "Find decisions and their sources, resolve conflicting information and review what agents remember.")
         case .diary: return ("Diary", "book.closed", .diaryInk, "Write about a day with prompts from your work, plans and memories. Review optional model suggestions.")
         case .listening: return ("Listening", "waveform", .tide, "Mark moments in local audio, follow WebVTT captions and turn quotes into research sources.")
@@ -92,6 +93,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .questions: QuestionsPage()
         case .drafts: PrivateDraftPage()
         case .memory: MemoryPage()
+        case .watchlist: WatchlistPage()
         case .diary: DiaryPage()
         case .listening: ListeningPage()
         case .transforms: TransformPage()
@@ -120,6 +122,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .writing: WritingWidget()
         case .people: PeopleWidget()
         case .memory: MemoryWidget()
+        case .watchlist: WatchlistWidget()
         case .diary: DiaryWidget()
         case .listening: ListeningWidget()
         case .packs: PacksWidget()

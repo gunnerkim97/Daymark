@@ -6,6 +6,7 @@ extension WidgetGlance {
         switch style {
         case .progress: StageGlance()
         case .memoryHistory: MemoryActivityWidget(glance: true)
+        case .watchTasks: WatchlistWidget(glance: true, followUps: true)
         case .month: month
         case .usage:
             let start = Planner().addingDays(-6, to: model.now)

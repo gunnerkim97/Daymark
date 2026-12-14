@@ -176,7 +176,7 @@ struct Command {
         return Parameters(values: result)
     }
 
-    static var all: [Command] { workspace + tasks + taskViews + batch + library + meetings + planner + agents + routines + research + recall + division + projectPlans + briefing + workerReports + paths + rescheduling + decisions + workspaceMap + readingQueue + playbooks + answerComparisons + connectionHistory + habits + handoff + people + goals + canvases + proposals + proofs + tableTools + rehearsal + deskTools + shows + questionTools + listening + transformTools + writingTools + memoryTools }
+    static var all: [Command] { workspace + tasks + taskViews + batch + library + meetings + planner + agents + routines + research + recall + division + projectPlans + briefing + workerReports + paths + rescheduling + decisions + workspaceMap + readingQueue + playbooks + answerComparisons + connectionHistory + habits + handoff + people + goals + canvases + proposals + proofs + tableTools + rehearsal + deskTools + shows + questionTools + listening + transformTools + writingTools + memoryTools + [Command("watchlist status", "Count accessible Watchlist sources, saved versions and pending changes. No text or links.", .read)] }
 }
 
 struct Parameters {
@@ -254,6 +254,7 @@ struct DaymarkAPI {
         try Task.checkCancellation()
         let command = operation.command
         switch command.split(separator: " ").first {
+        case "watchlist": return try Wire.object(WatchStatus(database: db))
         case "memory": return try await memory(command, input)
         case "view": return try view(command, input)
         case "batch": return try batch(command, input)

@@ -389,6 +389,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_LISTENING_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).listeningChecks()
             }
+            if env["DAYMARK_WATCH_CHECKS"] == "1" {
+                try await InteractionChecks(window: window, model: model).watchChecks()
+            }
             if env["DAYMARK_MEMORY_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).memoryChecks()
             }
@@ -492,6 +495,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("pack") }) {
                 try PackFixtures.install(model, long: env["DAYMARK_LONG"] == "1")
             }
+            if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("watch") }) {
+                try WatchFixture.install(model, long: env["DAYMARK_LONG"] == "1")
+            }
             if env["DAYMARK_MEMORY_FIXTURE"] == "1" {
                 try await MemoryFixture.install(model, long: env["DAYMARK_LONG"] == "1")
             }
@@ -513,6 +519,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 }
                 #endif
                 let key: String = switch name {
+                case "watchReview", "watchBaseline", "watchFile", "watchTasks", "watchPending", "watchAdded", "watchCitation": "watchlist"
                 case "packDetail", "packAnswer": "packs"
                 case "listeningClip": "listening"
                 case "transformIntro", "transformInput", "transformResults", "transformWarning", "transformColumns", "transformIdentical": "transforms"
@@ -554,6 +561,10 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                     #if DEBUG
                     if name == "peopleDetail" { model.go(.people, id: PeopleFixture.person(model)?.id) }
                     else { model.go(.people, section: .peopleDue) }
+                    #endif
+                } else if m == .watchlist {
+                    #if DEBUG
+                    WatchFixture.route(name, model: model)
                     #endif
                 } else if m == .writing {
                     #if DEBUG

@@ -20,6 +20,7 @@ struct WidgetGlance: View {
         switch item.module {
         case .tasks: TodayGlance()
         case .memory: MemoryWidget(glance: true)
+        case .watchlist: WatchlistWidget(glance: true)
         case .diary:
             let day = model.now
             let key = DiaryDay.key(day)

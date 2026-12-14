@@ -41,6 +41,7 @@ struct InteractionChecks {
         try await packChecks()
         try await diaryChecks()
         try await memoryChecks()
+        try await watchChecks()
         try await memoryAtlasChecks()
         try await agentMemoryChecks()
         try await taskBoardChecks()

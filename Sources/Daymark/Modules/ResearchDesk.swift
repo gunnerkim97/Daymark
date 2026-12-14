@@ -24,7 +24,24 @@ struct ResearchDesk: View {
         }
     }
 
+    private var selectedHighlight: UUID? {
+        guard case .researchHighlight(let id) = model.location.section, model.selection == question.id,
+              question.highlights.contains(where: { $0.id == id }) else { return nil }
+        return id
+    }
+
     var body: some View {
+        ScrollViewReader { proxy in
+            desk.task(id: selectedHighlight) {
+                guard let id = selectedHighlight else { return }
+                if !question.highlights.suffix(4).contains(where: { $0.id == id }) { expanded = true }
+                await Task.yield()
+                if !Task.isCancelled { proxy.scrollTo(id, anchor: .center) }
+            }
+        }
+    }
+
+    private var desk: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 19) {
                 header
@@ -218,6 +235,11 @@ struct ResearchDesk: View {
                     }
                 }.fixedSize(horizontal: false, vertical: true).padding(12)
                     .background(Color.amber.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+                    .overlay {
+                        if selectedHighlight == mark.id {
+                            RoundedRectangle(cornerRadius: 10).strokeBorder(.amber, lineWidth: 1.5).allowsHitTesting(false)
+                        }
+                    }.id(mark.id)
             }
             if question.highlights.count > 4 {
                 Button(expanded ? "Show fewer" : "Show all \(question.highlights.count) highlights") { expanded.toggle() }

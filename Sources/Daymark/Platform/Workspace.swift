@@ -103,6 +103,8 @@ enum PageSection: Equatable {
     case writingSection(UUID), writingReview, writingCheck, writingRead, writingNew, writingVersions, writingSources
     case packNew, packChanges, packAnswer
     case diaryFind, diarySuggestions
+    case watchNew, watchPending, watchTasks, watchAllTasks, watchChange(UUID, Int)
+    case researchHighlight(UUID)
     case memoryHome, memoryReview, memoryConflicts, memorySources, memoryAtlas, memoryLog, memoryFact(String), memoryReceipt(UUID), memorySettings
     case deskNew
     case rehearsalScope(RehearsalIndex.Scope), rehearsalStart, rehearsalNew, rehearsalLog(Date?)
