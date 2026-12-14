@@ -66,17 +66,17 @@ def sources(folder, head, ideas):
 def readme(head, image):
     return f"""# Keep Daymark
 
-This local copy includes the Mac software and its development history through \`{head}\`. It contains example data. Your own workspace, passwords, sign-ins and optional model weights stay separate.
+This local copy includes the Mac software and its development history through `{head}`. It contains example data. Your own workspace, passwords, sign-ins and optional model weights stay separate.
 
 ## Start here
 
-1. Open \`Delivery/Daymark-Tour.html\` for an offline guide in English and Korean. Use the top menu to choose a walk. Search for a screen by name and press Return.
-2. On macOS 14 or newer, open \`Delivery/{image}\` and drag Daymark to Applications. You can use it without an account. This personal build uses ad hoc signing and has no Apple notarization. If macOS blocks it, review and build the source.
+1. Open `Delivery/Daymark-Tour.html` for an offline guide in English and Korean. Use the top menu to choose a walk. Search for a screen by name and press Return.
+2. On macOS 14 or newer, open `Delivery/{image}` and drag Daymark to Applications. You can use it without an account. This personal build uses ad hoc signing and has no Apple notarization. If macOS blocks it, review and build the source.
 3. Press **⇧⌘/** in the app to practice. To try a question with evidence before adding records, open **Memory → Try Memory**. Sharing indexed information with agents requires separate approval.
 
 ## Check the transfer
 
-From this directory, \`shasum -a 256 -c SHA256SUMS\` checks the thirteen other files. A match detects accidental damage. Only open programs from a trusted source.
+From this directory, `shasum -a 256 -c SHA256SUMS` checks the thirteen other files. A match detects accidental damage. Only open programs from a trusted source.
 
 To check the **Delivery** folder visually, unpack **Daymark-Delivery.zip** outside that folder. In Daymark Delivery choose **Open manifest…** and select **Daymark manifest.json**. Click **Check folder…** and choose **Delivery** before unpacking anything inside it. Its nine visible files should match.
 
