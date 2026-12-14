@@ -71,6 +71,9 @@ struct LibraryReader: View {
                     CopyRecordLink(.note, note.id)
                     Button("Edit note…", systemImage: "square.and.pencil") { editNote() }
                     Button("New linked note…", systemImage: "link.badge.plus") { draft = LibraryDraft(linking: note.id) }
+                    Button("Find passages in this note…", systemImage: "text.quote") {
+                        model.modal = .recall("", note: note.id)
+                    }
                     Button("Export Markdown…", systemImage: "square.and.arrow.up", action: export)
                     Divider()
                     Button("Delete note…", systemImage: "trash", role: .destructive) { deleting = note }

@@ -60,7 +60,7 @@ private struct MeetingCommitment: View {
     @Binding var action: MeetingAction
     let remove: () -> Void
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 9) {
                 Image(systemName: "circle.dashed").foregroundStyle(.tide)
                 TextField("Action title", text: $action.title).fontWeight(.medium).textFieldStyle(.plain)
@@ -82,6 +82,6 @@ private struct MeetingCommitment: View {
                     ), displayedComponents: .date).labelsHidden().fixedSize()
                 }
             }.font(.system(size: 12)).foregroundStyle(.mutedInk)
-        }.panel(padding: 10)
+        }.panel(padding: 9)
     }
 }

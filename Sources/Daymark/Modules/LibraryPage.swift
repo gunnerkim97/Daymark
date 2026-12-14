@@ -100,6 +100,13 @@ struct LibraryPage: View {
             showDetails = id != nil
             if let id, !matches.contains(where: { $0.id == id }) { resetSearch() }
         }
+        .onChange(of: model.location.section, initial: true) { _, section in
+            if case .citation = section {
+                resetSearch()
+                showDetails = true
+                map = false
+            }
+        }
         .sheet(item: $draft) { draft in
             LibraryEditor(draft) { id in
                 map = false
@@ -163,12 +170,17 @@ struct LibraryPage: View {
                 }
                 .labelsHidden().pickerStyle(.segmented).frame(width: 130).disabled(!hasSelection)
             }
+            if !compact && !single {
+                Button("Recall", systemImage: "text.quote") { model.modal = .recall(query) }
+                    .fixedSize().help("Find and cite passages (⇧⌘R)").disabled(index.notes.isEmpty)
+            }
             Button("Paths", systemImage: "point.topleft.down.curvedto.point.bottomright.up") { paths = true }
                 .fixedSize().help("Explore connections between notes").disabled(index.notes.isEmpty)
             if transferring {
                 ProgressView().controlSize(.small).frame(width: 28).accessibilityLabel("Transferring notes")
             } else {
                 Menu {
+                    Button("Recall passages…", systemImage: "text.quote") { model.modal = .recall(query) }
                     Button("New meeting note…", systemImage: "person.2") { model.modal = .meeting(MeetingDraft()) }
                     Divider()
                     Button("Import Markdown…", systemImage: "square.and.arrow.down") { importNotes() }
@@ -179,7 +191,7 @@ struct LibraryPage: View {
                         .frame(width: 28, height: 28)
                 }
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                .help("New meeting note, import or export").accessibilityLabel("Library actions")
+                .help("Recall, meeting notes, import and export").accessibilityLabel("Library actions")
             }
             Button("New note", systemImage: "plus") { draft = LibraryDraft() }
                 .buttonStyle(.borderedProminent).fixedSize()

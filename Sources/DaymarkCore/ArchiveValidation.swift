@@ -64,7 +64,7 @@ extension ArchiveContent {
                   (1...1440).contains(row.duration), (0...3).contains(row.priority),
                   (row.minute.map { row.day != nil && (0...1439).contains($0) } ?? true),
                   (row.reminder.map { (0...10080).contains($0) } ?? true),
-                  row.nextID != row.id, row.steps.count <= 5_000, Set(row.steps.map(\.id)).count == row.steps.count,
+                  row.part?.valid(for: row.id) != false, row.nextID != row.id, row.steps.count <= 5_000, Set(row.steps.map(\.id)).count == row.steps.count,
                   row.steps.allSatisfy({ validTitle($0.title) }) else { throw issue("task", index) }
         }
         if tasks.contains(where: { !$0.waitsFor.isEmpty }) {

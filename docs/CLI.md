@@ -73,12 +73,14 @@ Every MCP tool is named after a CLI command. For example, `task list` becomes `d
 | `view list`, `view tasks`, `view preview`, `view add`, `view update` | Inspect, preview and save [live task views](TaskViews.md). Apply the ID of a view to `view tasks --id UUID`. |
 | `project list`, `project add`, `project update` | Group tasks, set colors and archive projects. |
 | `batch preview`, `batch apply` | Convert [a list of tasks](Batch.md) from plain text or Markdown. Reuse the reviewed digest. |
+| `split preview`, `split apply` | [Divide one task](TaskDivision.md) into sessions, optionally placing each one into a free time slot. |
 | `plan fit`, `plan reserve` | Find an opening and [choose one task](WhatFits.md). Repeat the options, task ID and reviewed digest to reserve it. |
 | `plan capacity` | Return free intervals, protected breaks and remaining minutes by date. |
 | `project summary`, `project milestone` | Review open dates, effort and items needing attention. Link a milestone to a task in the same project. |
 | `plan day`, `plan preview`, `plan apply` | Read blocks and conflicts, then propose and commit a schedule. See [Planner](Planner.md). |
 | `note list`, `note show`, `note add`, `note update`, `note promote` | Search and edit notes or turn one into a task. Use `--task`, `--source` and `--links` to preserve context. |
 | `meeting add`, `meeting update`, `meeting action`, `meeting preview`, `meeting apply` | Capture [meeting decisions and follow-ups](Meetings.md). Review matches before creating or attaching any tasks. |
+| `graph recall`, `graph passage` | [Search passages and verify citations](Recall.md). Include linked context only when requested. |
 | `graph path`, `graph cluster` | Follow [note paths](MemoryPaths.md) and inspect the shared tasks and tags behind optional suggestions. |
 | `graph related`, `graph context` | Inspect relationships or retrieve excerpts around a task, note or query. See [Library](Library.md). |
 | `focus break`, `focus mark` | Take a break or leave a short note on a work session. A break adds no time to your work history. |

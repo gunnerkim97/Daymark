@@ -149,7 +149,7 @@ struct InteractionChecks {
             ("Review day",633,550,{ model.page == .review && isDay(past) }),
             ("Library note",1005,450,{ model.page == .library && pack.notes.contains(model.selection ?? UUID()) }),
             ("Research row",363,746,{ model.page == .research && question != nil && model.selection == question }),
-            ("Agent needing review",707,772,{ model.page == .agents && blocked != nil && model.selection == blocked }),
+            ("Agent needing review",707,810,{ model.page == .agents && blocked != nil && model.selection == blocked }),
             ("Active agents",619,733,{ model.page == .agents && model.location.section == .activeAgents }),
             ("Blocked agents",816,733,{ model.page == .agents && model.location.section == .waitingAgents }),
             ("Current routine",1000,765,{ model.page == .routines && routine != nil && model.selection == routine }),

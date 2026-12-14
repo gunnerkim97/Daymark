@@ -97,7 +97,15 @@ struct AgentUsagePage: View {
     private func chart(days: [Date], report: AgentUsageReport) -> some View {
         let maximum = max(1, report.byDay.values.map(\.runs).max() ?? 0)
         return VStack(spacing: 6) {
-            Text("Runs by day").font(.system(size: 13, weight: .medium)).frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 8) {
+                Text("Runs by day").font(.system(size: 13, weight: .medium))
+                Spacer()
+                if let day, let date = days.first(where: { AgentUsageReport.dayKey($0) == day }) {
+                    let count = report.byDay[day]?.runs ?? 0
+                    Text(date.formatted(.dateTime.month(.abbreviated).day())).foregroundStyle(.mutedInk)
+                    InfoTag(count == 1 ? "1 run" : "\(count) runs", color: count == 0 ? .mutedInk : .iris)
+                }
+            }.frame(height: 22)
             HStack(alignment: .bottom, spacing: days.count > 7 ? 3 : 8) {
                 ForEach(days, id: \.self) { date in
                     let key = AgentUsageReport.dayKey(date)
@@ -111,11 +119,13 @@ struct AgentUsagePage: View {
                             RoundedRectangle(cornerRadius: 4)
                                 .fill(count == 0 ? Color.line : day == key ? .brand : .iris.opacity(day == nil ? 0.75 : 0.28))
                                 .frame(maxWidth: days.count == 7 ? 42 : 18)
-                                .frame(height: max(3, 60 * CGFloat(count) / CGFloat(maximum)))
+                                .frame(height: 60 * CGFloat(count) / CGFloat(maximum))
                             if days.count == 7 { Text(date, format: .dateTime.weekday(.abbreviated)).font(.system(size: 12)).foregroundStyle(.mutedInk) }
                         }.frame(maxWidth: .infinity).frame(height: days.count == 7 ? 104 : 68, alignment: .bottom)
+                            .background(day == key ? Color.brand.opacity(0.09) : .clear, in: RoundedRectangle(cornerRadius: 6))
                             .contentShape(Rectangle())
-                    }.buttonStyle(.plain).disabled(count == 0).help(description).accessibilityLabel(description)
+                    }.buttonStyle(.plain).help(description).accessibilityLabel(description)
+                        .accessibilityAddTraits(day == key ? .isSelected : [])
                 }
             }
             if days.count > 7, let first = days.first, let last = days.last {

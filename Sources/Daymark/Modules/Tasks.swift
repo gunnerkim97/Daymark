@@ -228,6 +228,9 @@ struct TaskLine: View {
                             Text(task.title).strikethrough(task.isDone).foregroundStyle(task.isDone ? Color.mutedInk : .ink)
                                 .font(.system(size: compact ? 13 : 14, weight: .medium)).lineLimit(compact ? 1 : 2)
                                 .multilineTextAlignment(.leading)
+                            if compact, let part = task.part {
+                                InfoTag("\(part.number)/\(part.total)", color: .iris, dense: true).accessibilityLabel(part.label)
+                            }
                             if compact && !task.waitsFor.isEmpty && model.dependencies.blocked(task) {
                                 Image(systemName: "link").font(.caption.bold()).foregroundStyle(.amber)
                                     .accessibilityLabel("Waiting for another task")
@@ -309,10 +312,13 @@ struct TaskLine: View {
             Button("Ask an agent…") { model.go(.agents, id: task.id) }
             Button("Delegate to team…") { model.modal = .team(task.id) }
         }
+        if task.canDivide { Button("Split into parts…", systemImage: "rectangle.split.3x1") { model.modal = .divide(task) } }
+        if model.enabled(.library) { Button("Recall related passages…") { model.modal = .recall("", task: task.id) } }
         Button("Save as template…") { model.modal = .templates([task], task.projectID) }
         Button("Duplicate") {
             var copy = task
             copy.id = UUID(); copy.nextID = nil; copy.completedAt = nil; copy.createdAt = Date()
+            copy.part = nil
             copy.steps = task.steps.map { Step(title: $0.title) }
             model.modal = .task(copy, isNew: true)
         }
@@ -338,12 +344,15 @@ private struct TaskLabels: View {
     let project: Project?
 
     var body: some View {
-        if (!task.waitsFor.isEmpty && !task.isDone) || project != nil || !task.tags.isEmpty || !task.steps.isEmpty || task.repetition != .never {
+        if task.part != nil || (!task.waitsFor.isEmpty && !task.isDone) || project != nil || !task.tags.isEmpty || !task.steps.isEmpty || task.repetition != .never {
             ViewThatFits(in: .horizontal) {
                 labels(limit: 3, repeatName: true)
                 if task.tags.count > 1 { labels(limit: 1, repeatName: true) }
                 labels(limit: 0, repeatName: false)
                 HStack(spacing: 5) {
+                    if let part = task.part {
+                        InfoTag("\(part.number)/\(part.total)", symbol: "rectangle.split.3x1", color: .iris, dense: true)
+                    }
                     linked(compact: true)
                     if let project {
                         InfoTag(project.name, symbol: "folder.fill", color: .project(project.tint), dense: true)
@@ -381,6 +390,9 @@ private struct TaskLabels: View {
 
     private func labels(limit: Int, repeatName: Bool) -> some View {
         HStack(spacing: 5) {
+            if let part = task.part {
+                InfoTag(part.label, symbol: "rectangle.split.3x1", color: .iris, dense: true)
+            }
             linked()
             if let project {
                 InfoTag(project.name, symbol: "folder.fill", color: .project(project.tint), dense: true)

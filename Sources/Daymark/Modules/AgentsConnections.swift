@@ -48,22 +48,29 @@ struct AgentConnections: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 if !profiles.isEmpty {
+                    VStack(spacing: 11) {
                     ForEach(profiles) { profile in
+                        if profile.id != profiles.first?.id { Divider() }
+                        let category = AgentProviderGroup.allCases.first(where: { $0.providers.contains(profile.provider) }) ?? .api
                         Button { edit(profile) } label: {
                             HStack(spacing: 14) {
                                 Image(systemName: profile.provider.isCLI ? "terminal" : profile.provider.isLocal ? "desktopcomputer" : "cloud")
-                                    .font(.system(size: 19)).foregroundStyle(.iris).frame(width: 28)
+                                    .font(.system(size: 17)).foregroundStyle(category.tint).frame(width: 36, height: 36).background(category.tint.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
                                 VStack(alignment: .leading, spacing: 5) {
-                                    Text(profile.name).font(.system(size: 15, weight: .semibold))
-                                    Text(profile.modelLabel).foregroundStyle(.mutedInk).lineLimit(1)
+                                    HStack(spacing: 8) {
+                                        Text(profile.name).font(.system(size: 14, weight: .semibold)).lineLimit(1)
+                                        if profile.name != profile.provider.label { InfoTag(profile.provider.label, color: category.tint, dense: true) }
+                                    }
                                     Text(profile.destination).font(.system(size: 12)).foregroundStyle(.mutedInk).lineLimit(1)
                                 }
                                 Spacer()
+                                InfoTag(profile.modelLabel, symbol: "cpu", color: category.tint).frame(maxWidth: 215, alignment: .trailing)
                                 if profile.hasKey { Image(systemName: "key").accessibilityLabel("Key saved") }
                                 Image(systemName: "chevron.right").foregroundStyle(.mutedInk)
-                            }.contentShape(Rectangle()).panel()
+                            }.contentShape(Rectangle())
                         }.buttonStyle(.plain).help("Edit connection")
                     }
+                    }.panel()
                 }
                 VStack(alignment: .leading, spacing: 12) {
                     Text(profiles.isEmpty ? "Choose a provider" : "Add another connection")
@@ -227,7 +234,7 @@ struct AgentConnectionEditor: View {
                             if selected { Image(systemName: "checkmark").font(.system(size: 10, weight: .semibold)) }
                             Text(label)
                         }.font(.system(size: 12, weight: .medium)).foregroundStyle(selected ? Color.brand : .ink)
-                            .padding(.horizontal, 8).frame(height: 26)
+                            .frame(width: 75, height: 26)
                             .background(selected ? Color.brand.opacity(0.12) : .wash, in: RoundedRectangle(cornerRadius: 7))
                     }.buttonStyle(.plain).help(id).accessibilityAddTraits(selected ? .isSelected : [])
                 }

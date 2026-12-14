@@ -75,7 +75,7 @@ struct MeetingEditor: View {
             Button("Keep editing", role: .cancel) {}
         }
         .onAppear {
-            titleFocused = initial.original == nil
+            titleFocused = initial.original == nil && tab == .notes
             if reviewing && canReview { prepare(project: nil) }
         }
     }
@@ -89,8 +89,8 @@ struct MeetingEditor: View {
                 DatePicker("Meeting date", selection: $draft.meeting.day, displayedComponents: .date)
                     .labelsHidden().fixedSize()
             }
-            TextField("Meeting title", text: $draft.title, axis: .vertical).lineLimit(1...2)
-                .textFieldStyle(.plain).font(.system(size: 21, weight: .semibold))
+            TextField("Meeting title", text: $draft.title, axis: .vertical).lineLimit(1...3).fixedSize(horizontal: false, vertical: true)
+                .textFieldStyle(.plain).font(.system(size: 19, weight: .semibold))
                 .focused($titleFocused).accessibilityLabel("Meeting title")
             Picker("Meeting section", selection: $tab) {
                 ForEach(MeetingTab.allCases) { section in

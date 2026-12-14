@@ -249,6 +249,12 @@ struct ResearchQuestionEditor: View {
 struct ResearchWidget: View {
     @EnvironmentObject private var model: Workspace
     @State private var adding = false
+    private struct Reading: Identifiable {
+        let questionID: UUID
+        let source: Note
+        var id: UUID { source.id }
+    }
+    @State private var reading: Reading?
 
     var body: some View {
         let recent = Array(model.items(ResearchQuestion.self).prefix(3))
@@ -287,11 +293,31 @@ struct ResearchWidget: View {
                         }.frame(height: 57).contentShape(Rectangle())
                     }.buttonStyle(.plain).help(question.title)
                 }
+                if recent.count == 1, let question = recent.first {
+                    let unread = question.sourceIDs.filter { !question.reviewedIDs.contains($0) }.compactMap { notes[$0] }
+                    if !unread.isEmpty {
+                        Divider().padding(.vertical, 7)
+                        Text("Still to read").font(.system(size: 12, weight: .medium)).foregroundStyle(.mutedInk).padding(.bottom, 4)
+                        ForEach(unread.prefix(2)) { note in
+                            Button { reading = Reading(questionID: question.id, source: note) } label: {
+                                HStack(spacing: 7) {
+                                    Image(systemName: "doc.text").foregroundStyle(.tide)
+                                    Text(note.title).lineLimit(1)
+                                    Spacer(minLength: 0)
+                                    Image(systemName: "chevron.right").font(.caption).foregroundStyle(.mutedInk)
+                                }.frame(height: 27).contentShape(Rectangle())
+                            }.buttonStyle(.plain)
+                        }
+                    }
+                }
                 Spacer(minLength: 0)
             }
             Button("New question", systemImage: "plus") { adding = true }
                 .buttonStyle(.plain).font(.system(size: 12, weight: .medium)).foregroundStyle(.brand)
                 .frame(height: 24)
+        }
+        .sheet(item: $reading) { request in
+            ResearchReader(questionID: request.questionID, source: request.source, isSource: true)
         }
         .sheet(isPresented: $adding) {
             ResearchQuestionEditor(original: nil, task: nil, note: nil) { model.go(.research, id: $0) }

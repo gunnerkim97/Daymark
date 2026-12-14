@@ -13,6 +13,7 @@ extension Database {
                let nextDate = item.repetition.next(after: item.day ?? now, calendar: calendar) {
                 var next = item
                 next.id = UUID()
+                next.part = nil
                 next.waitsFor = []   // Links belong only to this occurrence.
                 next.completedAt = nil
                 next.createdAt = now

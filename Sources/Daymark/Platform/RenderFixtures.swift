@@ -80,11 +80,17 @@ enum RenderFixtures {
             linked.waitsFor = Array(model.tasks.filter { $0.id != seed.id }.sorted(by: WorkItem.plannedOrder).prefix(3).map(\.id))
             return (AnyView(TaskLinkEditor(item: .constant(linked)) { _ in }.padding(20).frame(width: 555)), .zero)
         case "linkPicker": return (AnyView(TaskLinkPicker(item: seed) { _ in }), .zero)
+        case "profiles": return (AnyView(AgentConnections(profiles: model.items(AgentProfile.self), edit: { _ in }).padding(22).background(.canvas)), pageSize)
         case "connections": return (AnyView(AgentConnections(profiles: [], edit: { _ in }).padding(22).background(.canvas)), pageSize)
         case "hooks": return (AnyView(AgentHookSetup(previewExecutable: "/Applications/Daymark.app/Contents/MacOS/daymarkctl")), .zero)
+        case "split":
+            var draft = seed
+            draft.duration = 135
+            return (AnyView(TaskDivisionSheet(draft)), .zero)
         case "fit": return (AnyView(TaskFitSheet(day: Planner().addingDays(1, to: model.now))), .zero)
         case "fitToday": return (AnyView(TaskFitSheet(day: model.now)), .zero)
         case "shortcuts": return (AnyView(ShortcutSheet()), .zero)
+        case "recall": return (AnyView(RecallSheet(initial: "ferry", includeLinks: true)), .zero)
         case "guide": return (AnyView(FieldGuide()), .zero)
         case "guideAgents": return (AnyView(FieldGuide(initial: .agents)), .zero)
         case "guidePlanning": return (AnyView(FieldGuide(initial: .planning)), .zero)

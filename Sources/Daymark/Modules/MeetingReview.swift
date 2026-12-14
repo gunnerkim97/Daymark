@@ -122,7 +122,7 @@ struct MeetingReview: View {
         let taken = plan.rows.contains { $0.id != row.id && $0.uniqueMatch?.id == task.id && attaching.contains($0.id) }
         return VStack(alignment: .leading, spacing: 5) {
             HStack {
-                InfoTag(taken ? "Already selected" : "Same title", symbol: "link", color: .amber, dense: true)
+                InfoTag(taken ? "Already selected" : "Existing task with this title", symbol: "link", color: .amber, dense: true)
                 Spacer()
                 Button(using ? "Create a separate task" : "Link existing task") {
                     if using {

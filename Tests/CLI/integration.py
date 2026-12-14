@@ -138,6 +138,26 @@ def fit_checks():
     print("Task suggestions, project filters, stale choices, confirmed reservation and replay checks passed.")
 
 
+def split_checks():
+    item = command("task", "add", "--json", "-", stdin={
+        "title": "Publish", "duration": 97, "steps": ["Edit", "Print", "Send"]
+    })
+    args = ["--id", item["id"], "--steps", "true", "--schedule", "true", "--day", "tomorrow"]
+    original = command("split", "preview", *args)
+    assert original["ready"] and sum(x["duration"] for x in original["parts"]) == 97
+    command("task", "update", "--id", item["id"], "--priority", "2")
+    command("split", "apply", *args, "--digest", original["digest"], fails=True)
+    fresh = command("split", "preview", *args)
+    assert fresh["parts"][-1]["id"] == item["id"]
+    assert [x["title"] for x in fresh["parts"]] == ["Edit", "Print", "Send"]
+    applied = command("split", "apply", *args, "--digest", fresh["digest"])
+    assert applied["applied"] and applied["parts"] == fresh["parts"]
+    command("split", "apply", *args, "--digest", fresh["digest"], fails=True)
+    last = command("task", "show", "--id", item["id"])
+    assert last["waitingOn"] == [fresh["parts"][1]["id"]] and last["part"]["number"] == 3
+    print("Split sessions, preserved identity, stale preview, step titles and replay checks passed.")
+
+
 def task_checks():
     assert command("workspace", "today")["plannedCount"] == 0
     for name, value in [("duration", 0), ("duration", True), ("day", "2027-02-29"),
@@ -496,5 +516,6 @@ if __name__ == "__main__":
         run(meeting_checks)
         run(dependency_checks)
         run(fit_checks)
+        run(split_checks)
         assert not remaining, f"Unregistered CLI checks: {sorted(remaining)}"
     print("All CLI integration checks passed.")

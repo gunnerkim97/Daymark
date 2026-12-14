@@ -183,7 +183,7 @@ struct TaskEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 15) {
             HStack {
-                Text(isNew ? "New task" : "Task details").font(.headline)
+                Text(item.part?.label ?? (isNew ? "New task" : "Task details")).font(.headline)
                 Spacer()
                 if !isNew {
                     if model.enabled(.agents) { Button("Ask an agent", systemImage: "bubble.left") { save(then: .agents) } }
@@ -327,6 +327,15 @@ struct TaskEditor: View {
             HStack {
                 Text("Steps").fontWeight(.semibold)
                 if !item.steps.isEmpty { Text("\(item.steps.filter(\.isDone).count) of \(item.steps.count)").foregroundStyle(.secondary) }
+                Spacer()
+                if !isNew && item.canDivide {
+                    Button(item == initial && pendingTag.isEmpty && nextStep.isEmpty ? "Split into parts…" : "Save and split…",
+                           systemImage: "rectangle.split.3x1") {
+                        if item == initial && pendingTag.isEmpty && nextStep.isEmpty {
+                            model.modal = .divide(item)
+                        } else { save(divide: true) }
+                    }.buttonStyle(.link)
+                }
             }
             ForEach($item.steps) { $step in
                 HStack {
@@ -369,7 +378,7 @@ struct TaskEditor: View {
         let title = nextStep.trimmingCharacters(in: .whitespacesAndNewlines)
         if !title.isEmpty { item.steps.append(Step(title: title)); nextStep = "" }
     }
-    func save(force: Bool = false, toggle: Bool = false, then page: ModuleID? = nil, destination: UUID? = nil, open link: WorkItem? = nil) {
+    func save(force: Bool = false, toggle: Bool = false, then page: ModuleID? = nil, destination: UUID? = nil, open link: WorkItem? = nil, divide: Bool = false) {
         addStep()
         item.title = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
         item.tags = TagInput.includingDraft(item.tags, pendingTag)
@@ -395,6 +404,10 @@ struct TaskEditor: View {
             }
             guard !conflict else { return }
             model.reload()
+            if divide, let current = model.dependencies.items[item.id] {
+                model.modal = .divide(current)
+                return
+            }
             if let link {
                 if let fresh = model.dependencies.items[link.id] {
                     model.editTask(fresh)

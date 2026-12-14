@@ -33,7 +33,8 @@ struct Preferences: Record {
 
 enum Modal: Identifiable {
     case task(WorkItem, isNew: Bool, projectName: String? = nil), capture, search, project(Project), examples, shortcuts, guide, board
-    case fit(Date, UUID?), meeting(MeetingDraft), views, selection(String), selectedNote(Note)
+    case recall(String, note: UUID? = nil, task: UUID? = nil, project: UUID? = nil)
+    case divide(WorkItem), fit(Date, UUID?), meeting(MeetingDraft), views, selection(String), selectedNote(Note)
     case batch(UUID?, String), triage(UUID?), templates([WorkItem], UUID?), team(UUID?)
     var id: String {
         switch self {
@@ -46,6 +47,8 @@ enum Modal: Identifiable {
         case .shortcuts: return "shortcuts"
         case .board: return "board"
         case .selection: return "selection"
+        case .recall: return "recall"
+        case .divide(let task): return "divide-" + task.id.uuidString
         case .fit: return "fit"
         case .meeting(let draft): return "meeting-\(draft.id)"
         case .views: return "views"
@@ -58,6 +61,7 @@ enum Modal: Identifiable {
     }
 }
 enum PageSection: Equatable {
+    case citation(UUID)
     case main, inbox, activeAgents, waitingAgents, connections, latestFailures, enabledSchedules, pausedSchedules, thisMac, modules, dataTools, appearance, calendars
 }
 struct Location: Equatable {

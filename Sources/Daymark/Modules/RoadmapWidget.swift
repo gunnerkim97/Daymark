@@ -88,7 +88,7 @@ private struct ProjectWidgetTile: View {
 
     var body: some View {
         Button { model.go(.projects, id: row.id, date: target.entry?.date) } label: {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 9) {
                 HStack(spacing: 7) {
                     Image(systemName: "folder.fill").foregroundStyle(row.color)
                     Text(row.project.name).font(.system(size: 14, weight: .semibold)).lineLimit(1).truncationMode(.middle)
@@ -112,7 +112,7 @@ private struct ProjectWidgetTile: View {
                     Spacer(minLength: 0)
                     progress
                     Divider()
-                    next
+                    next.frame(height: 57, alignment: .topLeading)
                     Spacer(minLength: 0)
                 }
             }

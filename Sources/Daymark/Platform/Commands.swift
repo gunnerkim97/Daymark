@@ -44,6 +44,11 @@ struct CommandPalette: View {
                 model.modal = .guide
             })
         }
+        if model.enabled(.library), matches("Recall cited passages quotes evidence sources") {
+            results.append(Entry(id: "recall", label: "Recall passages", detail: "⇧⌘R", symbol: "text.quote") {
+                model.modal = .recall("", project: model.enabled(.projects) ? model.activeProjectID : nil)
+            })
+        }
         if model.enabled(.library), matches("New meeting note decisions actions") {
             results.append(Entry(id: "meeting", label: "New meeting note", detail: "⇧⌘M", symbol: "person.2") {
                 model.modal = .meeting(MeetingDraft())

@@ -4,6 +4,8 @@ The Schedule widget and Planner use the same task records and the Mac’s curren
 
 ## Plan by hand
 
+To spread a long task over several days, [split it into parts](TaskDivision.md). To choose one task that fits a free opening, press **⇧⌘F** for [What fits?](WhatFits.md).
+
 - Use the arrows to move through days, weeks or months. Click the month name to pick a date or **Today** to return to the current day. A day in the month or week view opens its timeline.
 - Click an empty time on a timeline to make a task there. The **open** menu shows remaining gaps inside your working hours. Click the week’s open time to check each day. Selecting a gap starts a task that fits it. A plus button adds an untimed task on the selected day.
 - Drag an unscheduled task onto the day or week to block time. Drops snap to the nearest quarter hour. Drag a block to change its start, or drop it back in the tray to remove its time. Dropping on the month calendar assigns a date and preserves any existing time. In compact windows the tray opens from the toolbar.

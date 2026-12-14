@@ -335,7 +335,7 @@ private struct PlannerTrack: View {
                     context.fill(Path(rect), with: .color(.amber.opacity(0.095)))
                 }
             }
-            context.fill(Path(CGRect(x: 0, y: 0, width: 0.7, height: size.height)), with: .color(.line))
+            context.fill(Path(CGRect(x: 0, y: 0, width: 1, height: size.height)), with: .color(.line))
             for tick in 0...48 {
                 let y = CGFloat(tick * 30) * scale
                 var line = Path()
@@ -464,7 +464,7 @@ private struct PlannerEvent: View {
                         Text(item.title).font(.system(size: width > 100 ? 13 : 11, weight: .medium))
                             .foregroundStyle(item.isDone ? Color.mutedInk : .ink)
                             .strikethrough(item.isDone)
-                            .lineLimit(width >= 84 && !roomy && height >= 52 ? 2 : 1)
+                            .lineLimit(width >= 65 && !roomy && height >= 42 ? 2 : 1)
                         if roomy {
                             Spacer(minLength: 2)
                             Text(range).font(.system(size: 11, weight: .medium).monospacedDigit()).foregroundStyle(.ink)
@@ -545,6 +545,8 @@ private struct PlannerMonthCell: View {
         let today = cal.isDate(model.now, inSameDayAs: day.date)
         let inMonth = cal.isDate(selected, equalTo: day.date, toGranularity: .month)
         let count = day.blocks.count + day.flexible.count
+        let firstOpen = day.blocks.first(where: { !$0.item.isDone })?.item ?? day.flexible.first
+        let showName = height >= 91 && width >= 86
         let warning = day.conflictMinutes > 0 || day.blocks.contains(where: \.isLate)
         Button { actions.openDay(day.date) } label: {
             VStack(alignment: .leading, spacing: height < 64 ? 1 : 3) {
@@ -560,17 +562,26 @@ private struct PlannerMonthCell: View {
                         Image(systemName: "flag.fill").font(.system(size: 10)).foregroundStyle(.coral)
                     }
                 }
-                if height >= 91 && width >= 86, let first = day.blocks.first?.item ?? day.flexible.first {
+                if showName, let first = firstOpen ?? day.blocks.first?.item {
                     let tint = CalendarBusySpan.isBlock(first.id) ? Color.tide : first.projectID.flatMap { tints[$0] } ?? .brand
                     HStack(spacing: 4) {
                         Circle().fill(tint).frame(width: 5, height: 5)
-                        Text(first.title).lineLimit(1).font(.system(size: 11, weight: .medium))
+                        Text(first.title).lineLimit(1).font(.system(size: 11, weight: .medium)).strikethrough(first.isDone)
                     }
                 }
                 Spacer(minLength: 0)
                 if count > 0 {
-                    Text(day.bookedMinutes > 0 ? Display.minutes(day.bookedMinutes) : "\(count) open")
-                        .font(.system(size: 11, weight: .medium).monospacedDigit())
+                    HStack(spacing: 4) {
+                        if showName && count > 1 {
+                            Text("+\(count - 1) more")
+                        } else if !showName || day.bookedMinutes == 0 {
+                            Text(count == 1 ? "1 item" : "\(count) items")
+                        }
+                        if day.bookedMinutes > 0 && (width >= 120 || (showName && count == 1)) {
+                            Spacer(minLength: 0)
+                            Text(Display.minutes(day.bookedMinutes))
+                        }
+                    }.font(.system(size: 11, weight: .medium).monospacedDigit())
                         .foregroundStyle(.mutedInk).lineLimit(1)
                     PlannerLoadBar(minutes: day.bookedMinutes, capacity: model.prefs.dailyMinutes, conflict: warning)
                         .frame(height: 3)
@@ -580,8 +591,8 @@ private struct PlannerMonthCell: View {
             .frame(maxWidth: .infinity).frame(height: height)
             .opacity(inMonth ? 1 : 0.54)
             .background(active || target ? Color.brand.opacity(0.08) : .clear)
-            .overlay(alignment: .top) { Rectangle().fill(.line).frame(height: 0.7) }
-            .overlay(alignment: .leading) { Rectangle().fill(.line).frame(width: 0.7) }
+            .overlay(alignment: .top) { Rectangle().fill(.line).frame(height: 1) }
+            .overlay(alignment: .leading) { Rectangle().fill(.line).frame(width: 1) }
             .overlay { if target { Rectangle().strokeBorder(.brand, lineWidth: 2) } }
             .contentShape(Rectangle())
         }

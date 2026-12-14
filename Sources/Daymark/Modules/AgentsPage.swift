@@ -64,6 +64,12 @@ struct AgentActivityLabel: View {
 struct AgentsWidget: View {
     @EnvironmentObject private var model: Workspace
 
+    private func sharedTask(_ active: [AgentRun]) -> WorkItem? {
+        guard active.count >= 2, model.enabled(.tasks), let id = active.first?.taskID,
+              active.allSatisfy({ $0.taskID == id }) else { return nil }
+        return model.dependencies.items[id]
+    }
+
     var body: some View {
         let runs = model.items(AgentRun.self).sorted(by: AgentRun.attentionOrder)
         let active = runs.filter { !$0.status.isTerminal }
@@ -93,7 +99,18 @@ struct AgentsWidget: View {
                             .foregroundStyle(blocked.isEmpty ? Color.mutedInk : .amber)
                     }.buttonStyle(.plain)
                 }.font(.system(size: 12, weight: .medium)).monospacedDigit()
-                ForEach(runs.prefix(3)) { run in
+                let shared = sharedTask(active)
+                if let shared {
+                    Button { model.editTask(shared) } label: {
+                        HStack(spacing: 6) {
+                            Label(shared.title, systemImage: "link").font(.system(size: 13, weight: .semibold))
+                                .lineLimit(2).multilineTextAlignment(.leading)
+                            Spacer(minLength: 2)
+                            if active.count > 2 { InfoTag("\(active.count) runs", color: .iris, dense: true) }
+                        }.frame(minHeight: 31).contentShape(Rectangle())
+                    }.buttonStyle(.plain).help("Open \(shared.title)")
+                }
+                ForEach(runs.prefix(shared == nil ? 3 : 2)) { run in
                     Button { model.go(.agents, id: run.id) } label: {
                         HStack(spacing: 10) {
                             Image(systemName: run.status.symbol).foregroundStyle(run.status.tint).frame(width: 16)
@@ -101,7 +118,12 @@ struct AgentsWidget: View {
                                 HStack(spacing: 6) {
                                     InfoTag(run.teamMemberName ?? run.agent, color: .iris, dense: true)
                                         .frame(maxWidth: 96, alignment: .leading)
-                                    Text(run.taskTitle(in: model) ?? run.title).fontWeight(.medium).lineLimit(1)
+                                    if shared != nil {
+                                        Text(run.provider == .external ? run.title : run.role.label)
+                                            .font(.system(size: 12)).foregroundStyle(.mutedInk).lineLimit(1)
+                                    } else {
+                                        Text(run.taskTitle(in: model) ?? run.title).fontWeight(.medium).lineLimit(1)
+                                    }
                                 }
                                 Text(run.summary).font(.system(size: 12)).foregroundStyle(.mutedInk)
                                     .lineLimit(2).multilineTextAlignment(.leading)

@@ -59,6 +59,9 @@ struct Shell: View {
             Group {
                 switch modal {
                 case .task(let item, let new, let name): TaskEditor(initial: item, isNew: new, projectName: name)
+                case .recall(let query, let note, let task, let project):
+                    RecallSheet(initial: query, noteID: note, taskID: task, projectID: project)
+                case .divide(let task): TaskDivisionSheet(task)
                 case .fit(let day, let projectID): TaskFitSheet(day: day, projectID: projectID)
                 case .capture: QuickCapture()
                 case .meeting(let draft): MeetingEditor(draft: draft)
@@ -217,25 +220,29 @@ struct NavigationRow: View {
 struct TopNavigation: View {
     @EnvironmentObject var model: Workspace
     var body: some View {
-        GeometryReader { proxy in
-            let items = ModuleID.allCases.filter(model.enabled)
-            let labels = CGFloat(items.count) * 101 < proxy.size.width - 130
-            HStack(spacing: 3) {
+        ViewThatFits(in: .horizontal) {
+            row(true)
+            row(false)
+        }.frame(height: 48)
+    }
+    private func row(_ labels: Bool) -> some View {
+        let items = ModuleID.allCases.filter(model.enabled)
+        return HStack(spacing: 3) {
                 DaymarkSymbol(size: 25).padding(.trailing, 9)
                 ForEach(items) { m in
                     let selected = model.page == m
+                    let textWidth = (m.title as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 12, weight: .semibold)]).width
                     Button { model.go(m) } label: {
                         HStack(spacing: 5) {
-                            Image(systemName: m.symbol).font(.system(size: 15))
-                            if labels { Text(m.title).fontWeight(selected ? .semibold : .regular) }
-                        }.frame(maxWidth: .infinity, minHeight: 32)
+                            Image(systemName: m.symbol).font(.system(size: 14))
+                            if labels { Text(m.title).font(.system(size: 12, weight: selected ? .semibold : .regular)).fixedSize() }
+                        }.frame(minWidth: labels ? ceil(textWidth) + 35 : 36, maxWidth: .infinity, minHeight: 32)
                             .background(selected ? Color.brand.opacity(0.11) : .clear, in: RoundedRectangle(cornerRadius: 8))
                             .contentShape(Rectangle())
                     }.buttonStyle(.plain).foregroundStyle(selected ? Color.brand : .mutedInk)
-                        .help(m.title).accessibilityLabel(m.title)
+                        .help(m.title).accessibilityLabel(m.title).accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }.padding(.leading, 88).padding(.trailing, 14).frame(height: 48)
-        }
     }
 }
 

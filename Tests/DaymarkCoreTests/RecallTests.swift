@@ -172,6 +172,33 @@ final class RecallTests: XCTestCase {
         XCTAssertEqual(try RecallSearch.find("sparrows", notes: [pdf]).items.first?.citation.sourceURL, pdf.sourceURL)
     }
 
+    func testOnlySelectedTextIsCopiedOrDrafted() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        addTeardownBlock { try FileManager.default.removeItem(at: root) }
+        let db = try Database(url: root.appendingPathComponent("recall.sqlite"))
+        var note = Note(title: "Interview", body: "Private aside\nQuoted part only\nPrivate follow-up")
+        note.sourceURL = "https://example.org/archive"
+        try db.save(note)
+        let hit = try XCTUnwrap(RecallSearch.find("quoted", notes: db.all(Note.self)).items.first)
+        let selection = try RecallSelection(anchors: [hit.id], in: db)
+        XCTAssertTrue(selection.citedText.contains("Quoted part only"))
+        XCTAssertTrue(selection.citedText.contains("Line 2"))
+        XCTAssertTrue(selection.citedText.contains("https://example.org/archive"))
+        XCTAssertFalse(selection.citedText.contains("Private"))
+        let draft = try selection.request()
+        XCTAssertTrue(draft.prompt.contains("Quoted part only"))
+        XCTAssertFalse(draft.prompt.contains("Private"))
+        XCTAssertFalse(draft.prompt.contains("example.org"))
+        XCTAssertFalse(draft.prompt.contains(note.id.uuidString))
+        XCTAssertTrue(draft.noteIDs.isEmpty)
+        XCTAssertNil(draft.taskID)
+        XCTAssertThrowsError(try RecallSelection(anchors: [], in: db))
+        XCTAssertThrowsError(try RecallSelection(anchors: [hit.id, hit.id], in: db))
+        note.title = "Renamed"
+        try db.save(note)
+        XCTAssertThrowsError(try RecallSelection(anchors: [hit.id], in: db))
+    }
+
     func testBoundsAndMalformedQuestions() throws {
         for query in [" ", "\"", "\"abc", "“a\nb”", String(repeating: "w", count: 241),
                       (1...13).map(String.init).joined(separator: " ")] {
