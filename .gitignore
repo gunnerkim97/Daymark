@@ -10,3 +10,6 @@ xcuserdata/
 *.dmg
 MemoryEngine/target/
 *.memory/
+
+# Keep account-specific agent configuration out of portable history.
+/.codex/config.toml

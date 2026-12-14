@@ -26,9 +26,21 @@ jobs:
         run: scripts/check-cli.sh
       - name: Build universal disk image
         run: scripts/package.sh
+      - name: Verify the mounted app and its bundled client
+        run: scripts/check-package.sh
+      - name: Build standalone comparison tools
+        run: |
+          scripts/package-changes.sh
+          scripts/package-delivery.sh
+      - name: Verify recorded vector studies
+        run: python3 -B scripts/memory/check_sweeps.py
       - uses: actions/upload-artifact@v4
         with:
           name: Daymark-macOS
           path: |
             dist/*.dmg
-            dist/*.sha256
+            dist/*.dmg.sha256
+            dist/Daymark-Changes.zip
+            dist/Daymark-Changes.zip.sha256
+            dist/Daymark-Delivery.zip
+            dist/Daymark-Delivery.zip.sha256
