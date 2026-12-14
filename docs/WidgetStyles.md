@@ -23,6 +23,7 @@ To keep both views, choose **Tall** or **Large**. To place them separately, sele
 | --- | --- | --- |
 | Tasks | Today | **[Task board](TaskBoard.md)** shows open work across days. Select To do, In progress or On hold. The estimate covers the whole stage. Use the arrows to see more tasks, choose a name to edit it or use Add to start a draft in the selected stage. |
 | Planner | Schedule | **[Month](Planner.md)** underlines days with time blocks, flexible tasks or open deadlines. The warning symbol marks an overlap. Use the arrows to browse and select any date, including an empty one, to open it in Planner. At wide widths, Days to review puts overlaps first, followed by deadlines. |
+| Before I start | Today’s tasks with checks | **[Upcoming checks](Before.md)** opens any date in the next seven days to show matching tasks, including tasks due that day. |
 | Dispatch | Next stop | **[Trips](Dispatch.md)** opens a saved itinerary by its departure date. The total opens the searchable trip list. |
 | Decision updates | To tell | **[Waiting for replies](DecisionUpdates.md)** opens the decisions whose latest version has been shared without acknowledgment. |
 | Paper return | Printed checklists | **[Paper receipts](PaperReturn.md)** opens the exact group of tasks confirmed from a paper sheet. |

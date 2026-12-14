@@ -62,6 +62,7 @@ extension BackupCategory {
         case .packs: return "Reading packs and answers"
         case .memory: return "Memory sources, rules and permissions"
         case .updates: return "Decision participants and recorded conversations"
+        case .before: return "Personal checks, Memory references, responses and sharing choices"
         case .dispatch: return "Trips, stops and reservation links"
         case .paperReturn: return "Printed checklists, sharing and confirmation history"
         case .watchlist: return "Watchlist snapshots, links and reviews"

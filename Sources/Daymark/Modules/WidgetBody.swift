@@ -88,6 +88,7 @@ extension DashboardStyle {
         case .claimOwners: return "person.2"
         case .memoryHistory: return "rectangle.stack"
         case .updateReplies: return "bubble.left"
+        case .beforeWeek: return "calendar"
         case .dispatchTrips: return "list.bullet.rectangle"
         case .paperReceipts: return "checkmark.rectangle.stack"
         case .watchTasks: return "checklist"

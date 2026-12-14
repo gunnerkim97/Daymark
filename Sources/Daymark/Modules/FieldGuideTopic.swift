@@ -4,13 +4,13 @@ import DaymarkCore
 /// The examples are disposable. These destinations are the only transitions
 /// from an example into a person's workspace.
 enum FieldGuideTopic: String, CaseIterable, Identifiable {
-    case capture, board, planning, briefing, forecast, habits, projects, focus, review
+    case capture, board, planning, briefing, forecast, habits, projects, focus, before, review
     case library, meetings, research, map
     case agents, playbooks, compare, routines, reading, dashboard, recovery
 
     static let sections: [(name: String, topics: [FieldGuideTopic])] = [
         ("Plan", [.capture, .board, .planning, .briefing, .forecast, .habits, .projects]),
-        ("Work", [.focus, .review]),
+        ("Work", [.focus, .before, .review]),
         ("Explore", [.library, .meetings, .research, .map]),
         ("Delegate", [.agents, .playbooks, .compare]),
         ("Collect", [.routines, .reading]),
@@ -38,6 +38,7 @@ enum FieldGuideTopic: String, CaseIterable, Identifiable {
         case .map: return .workspaceMap
         case .projects: return .projects
         case .focus: return .focus
+        case .before: return .before
         case .library, .meetings: return .library
         case .research: return .research
         case .agents, .playbooks, .compare: return .agents
@@ -87,6 +88,7 @@ enum FieldGuideTopic: String, CaseIterable, Identifiable {
         case .review: return "Look back at a day"
         case .map: return "Follow a connection"
         case .projects: return "Protect a milestone"
+        case .before: return "Remember a check at the right time"
         case .focus: return "Make time for one task"
         case .library: return "Connect two notes"
         case .research: return "Trace a claim to its source"
@@ -151,6 +153,11 @@ enum FieldGuideTopic: String, CaseIterable, Identifiable {
             Step("Link work to a target", "Open a project, add a milestone and choose a task in that project. Set a target day."),
             Step("Review the At risk list", "Look for work planned too late. Moving the task keeps its deadline and the milestone date.")
         ]
+        case .before: return [
+            Step("Start on a task", "Control-click an open task and choose Before I start. Write a check or link a confirmed method or failed attempt in Memory."),
+            Step("Review the matches", "Choose this task or an exact tag in the same project. Try the two tags above and see which one gets the check."),
+            Step("Choose the right moment", "See a reminder in Focus or check it privately when preparing a request. It never changes your prompt.")
+        ]
         case .focus: return [
             Step("Choose a task or Open focus", "Start the clock, then press ⇧⌘0 for Mini Focus. Pause or resume the timer above another app."),
             Step("Look back in Review", "Select a day to see finished sessions and completed tasks. Write a reflection or move unfinished work.")
@@ -198,6 +205,7 @@ enum FieldGuideTopic: String, CaseIterable, Identifiable {
         case .map: return "workspace graph route links connections neighbors relationships find item"
         case .planning: return "calendar Apple busy availability find free block schedule exceptions weekly break lunch"
         case .projects: return "deadline dates target due tasks timeline slipping"
+        case .before: return "personal checks lesson exact tag folded sample rules"
         case .focus: return "timer work break sessions carry forward reflection history review"
         case .library: return "memory wiki knowledge graph backlinks tags suggestions search references map paths"
         case .research: return "reading sources web article notes PDF paper quotes evidence citation bibliography"
@@ -249,6 +257,7 @@ enum FieldGuideTopic: String, CaseIterable, Identifiable {
 
     @MainActor func unavailable(in model: Workspace) -> ModuleID? {
         if !model.enabled(module) { return module }
+        if self == .before && !model.enabled(.tasks) { return .tasks }
         if self == .reading && !model.enabled(.library) { return .library }
         return nil
     }

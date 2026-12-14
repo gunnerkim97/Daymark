@@ -2,13 +2,13 @@ import SwiftUI
 import DaymarkCore
 
 enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
-    case dashboard, tasks, planner, focus, review, library, research, agents, routines, projects, briefing, workspaceMap, forecast, habits, goals, canvas, people, proposals, proofs, tables, rehearsal, desks, show, questions, drafts, listening, transforms, writing, packs, diary, memory, watchlist, workshop, claims, dispatch, updates, paperReturn, settings
+    case dashboard, tasks, planner, focus, review, library, research, agents, routines, projects, briefing, workspaceMap, forecast, habits, goals, canvas, people, proposals, proofs, tables, rehearsal, desks, show, questions, drafts, listening, transforms, writing, packs, diary, memory, watchlist, workshop, claims, dispatch, updates, paperReturn, before, settings
     var id: String { rawValue }
     static var features: [ModuleID] { allCases.filter(\.optional) }
     var optional: Bool { self != .dashboard && self != .settings }
     var workspaceSection: Bool {
         switch self {
-        case .library, .research, .agents, .routines, .projects, .workspaceMap, .canvas, .people, .proposals, .proofs, .tables, .rehearsal, .desks, .show, .questions, .drafts, .listening, .transforms, .writing, .packs, .diary, .memory, .watchlist, .workshop, .claims, .dispatch, .updates, .paperReturn: return true
+        case .library, .research, .agents, .routines, .projects, .workspaceMap, .canvas, .people, .proposals, .proofs, .tables, .rehearsal, .desks, .show, .questions, .drafts, .listening, .transforms, .writing, .packs, .diary, .memory, .watchlist, .workshop, .claims, .dispatch, .updates, .paperReturn, .before: return true
         default: return false
         }
     }
@@ -43,6 +43,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .drafts: return ("Private drafts", "lock.doc", .tide, "Protect details before a rewrite. Review the new wording and restore the details on this Mac.")
         case .packs: return ("Reading packs", "books.vertical.fill", .iris, "Choose exact excerpts for an agent, preview a fixed MCP reader and check the citations in its reply.")
         case .updates: return ("Decision updates", "megaphone", .noticeInk, "Check who heard an older version of a decision and prepare a correction. No messages are sent.")
+        case .before: return ("Before I start", "checkmark.shield", .beforeInk, "Bring a personal check or a confirmed lesson to Focus and agent requests with exact project and tag matches.")
         case .dispatch: return ("Dispatch", "point.topleft.down.curvedto.point.bottomright.up", .dispatchInk, "Plan a trip with multiple stops, compare travel times and reserve the outing in Planner.")
         case .watchlist: return ("Watchlist", "doc.on.doc", .watchInk, "Compare versions of a brief or Library note, check citations and turn changes into tasks.")
         case .memory: return ("Memory", "brain.head.profile", .memoryInk, "Find decisions and their sources, resolve conflicting information and review what agents remember.")
@@ -102,6 +103,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .drafts: PrivateDraftPage()
         case .memory: MemoryPage()
         case .updates: DecisionUpdatesPage()
+        case .before: BeforePage()
         case .dispatch: DispatchPlanPage()
         case .watchlist: WatchlistPage()
         case .diary: DiaryPage()
@@ -137,6 +139,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .workshop: WorkshopWidget()
         case .memory: MemoryWidget()
         case .updates: DecisionUpdatesWidget()
+        case .before: BeforeWidget()
         case .dispatch: DispatchPlanWidget()
         case .watchlist: WatchlistWidget()
         case .diary: DiaryWidget()

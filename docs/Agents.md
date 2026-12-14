@@ -18,6 +18,8 @@ For a rewrite with sensitive details, try [Private drafts](PrivateDrafts.md). On
 
 The app sends only the selected material alongside the request and role instructions. It does not follow backlinks or attach the entire project. A CLI may also supply its own system instructions, configuration or account context. The Researcher role compares supplied sources. Bring material into the Library first, for example with an RSS routine, when current information matters.
 
+A task can have private [checks before sending](Before.md#private-review-before-sending). Select the lock next to the attached task to review them. They leave the request unchanged. An independently approved project briefing can include its own evidence.
+
 ## Connect a model
 
 | Connection | What to configure |

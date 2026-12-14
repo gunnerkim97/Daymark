@@ -20,6 +20,10 @@ Choose **Window → Mini Focus** or press **⇧⌘0**. The small window button i
 - If the task has steps, check them as you work. **See all steps** includes finished steps. Changes update the task immediately. You can undo the last change while its notice is visible.
 - Completing a task and finishing a session are separate choices. The timer keeps going when you complete a task. You can finish a session even if the task still has work left.
 
+## Remember a check before work
+
+Control-click a task in Tasks and choose [Before I start](Before.md). A matching check appears above the clock when you select a task. Choose **Why now?** to review the trigger and its evidence. Checking, skipping or retiring a reminder on one task leaves all other tasks alone. You can always start the clock directly.
+
 ## Leave a place to return to
 
 **Capture for later** opens [quick capture](Capture.md) without pausing the clock. Use it when a new task comes to mind.

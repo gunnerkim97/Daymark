@@ -12,6 +12,7 @@ public enum BackupCategory: String, CaseIterable, Codable, Sendable {
     case listening, listeningFiles, packs, memory, watchlist, dispatch, updates
     case workshop
     case paperReturn
+    case before
 
     public var portable: ArchiveSection? {
         switch self {
@@ -28,7 +29,7 @@ public enum BackupCategory: String, CaseIterable, Codable, Sendable {
         case .bookmarks: return .bookmarks
         case .habits: return .habits
         case .listening: return .listening
-        case .listeningFiles, .packs, .memory, .watchlist, .dispatch, .updates: return nil
+        case .listeningFiles, .packs, .memory, .watchlist, .dispatch, .updates, .before: return nil
         case .workshop: return nil
         case .canvases: return .canvases
         case .goals: return .goals
@@ -63,6 +64,7 @@ public enum BackupCategory: String, CaseIterable, Codable, Sendable {
         case ListeningRecording.kind: self = .listening
         case PackReceipt.kind: self = .packs
         case DecisionAudience.kind: self = .updates
+        case BeforeRule.kind: self = .before
         case DispatchPlan.kind: self = .dispatch
         case PaperChecklist.kind, PaperReturnAccess.kind: self = .paperReturn
         case WatchEntry.kind, WatchCopy.kind: self = .watchlist

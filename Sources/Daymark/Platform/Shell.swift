@@ -26,7 +26,7 @@ struct Shell: View {
             let margin: CGFloat = width >= 940 ? 30 : width < 660 ? 17 : 24
             let limit: CGFloat = switch model.page {
             case .settings: 960
-            case .focus: 1060
+            case .focus, .before: 1060
             case .review: 1380
             case .workspaceMap, .forecast, .memory: 1370
             case .habits, .goals: 1170

@@ -22,6 +22,8 @@ The first launch creates an empty workspace. Press **⇧⌘/** to open the [Daym
 
 Preview [repeating tasks](docs/Recurrence.md) before committing dates. Start a [Briefing](docs/Briefing.md) to pick three priorities, see which agents need your input and prepare a short update for the day.
 
+Set [Before I start](docs/Before.md) to show a personal check or confirmed lesson on matching tasks in Focus or while preparing an agent request. Review the next week of checks without putting private instructions on the dashboard.
+
 Use [Dispatch](docs/Dispatch.md) to fit a pickup and delivery around opening hours, estimate the effect of a delay and review the full outing in Planner.
 
 Use [Decision updates](docs/DecisionUpdates.md) to check who heard an earlier decision, compare the wording and record replies.

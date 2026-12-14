@@ -23,6 +23,7 @@ struct WidgetGlance: View {
         case .claims: FileClaimWidget(glance: true)
         case .memory: MemoryWidget(glance: true)
         case .updates: DecisionUpdatesWidget(glance: true)
+        case .before: BeforeWidget(glance: true)
         case .dispatch: DispatchPlanWidget(glance: true)
         case .watchlist: WatchlistWidget(glance: true)
         case .paperReturn: PaperReturnWidget(glance: true)

@@ -315,6 +315,7 @@ struct TaskCommands: View {
         if model.enabled(.briefing) && model.enabled(.tasks) && !task.isDone {
             BriefTaskMenu(task: task)
         }
+        BeforeTaskAction(task: task)
         if model.enabled(.focus) { Button("Focus on this task") { model.go(.focus, id: task.id) } }
         if model.enabled(.research) { Button("Research this…") { model.go(.research, id: task.id) } }
         if model.enabled(.agents) {

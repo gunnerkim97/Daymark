@@ -41,6 +41,9 @@ struct FocusPage: View {
             PageScroll {
                 VStack(alignment: .leading, spacing: 16) {
                     controls(linked)
+                    if session == nil, let linked, model.hasBefore(linked, moment: .focus) {
+                        BeforeFocusCue(task: linked).id(linked.id)
+                    }
                     let layout = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 16)) : AnyLayout(VStackLayout(spacing: 14))
                     layout {
                         FocusControl(compact: false, task: linked, minutes: model.prefs.focusMinutes)

@@ -245,8 +245,14 @@ struct AgentComposer: View {
                 ScrollView {
                     VStack(spacing: 4) {
                         if let id = draft.taskID {
-                            attached(model.enabled(.tasks) ? model.item(WorkItem.self, id: id)?.title : nil, symbol: "checklist") {
-                                draft.taskID = nil
+                            HStack(spacing: 8) {
+                                attached(model.enabled(.tasks) ? model.item(WorkItem.self, id: id)?.title : nil, symbol: "checklist") {
+                                    draft.taskID = nil
+                                }
+                                if offersBriefing, let work = model.item(WorkItem.self, id: id),
+                                   model.hasBefore(work, moment: .agent) {
+                                    BeforeAgentCue(task: work).id(id)
+                                }
                             }
                         }
                         ForEach(draft.noteIDs, id: \.self) { id in
