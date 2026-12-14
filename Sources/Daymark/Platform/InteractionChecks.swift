@@ -22,6 +22,7 @@ struct InteractionChecks {
         try await dashboard(pack)
         try await checkUndo(pack)
         try await capture()
+        try await firstTaskChecks()
         try layouts()
         model.prefs = everyday
         try incoming(pack)

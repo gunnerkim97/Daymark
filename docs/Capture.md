@@ -9,6 +9,14 @@ Review the proof tomorrow at 3pm for 45 minutes due Friday #print
 
 Both lines plan work for tomorrow at 15:00, reserve 45 minutes and set a separate Friday deadline. Check the actual dates in the card. Near the end of the week, Friday might be earlier than tomorrow. Type a specific date or `next Friday` for the following week.
 
+## On an empty Today card
+
+Enter a plain title and press **Return** to add it for today. Choose **Undo** to remove it. If Daymark recognizes shortcuts, the card shows the date, time and other details it can fit. Press **Return** to review the full draft before saving. Choose **Keep as title** to save a phrase such as “Discuss Friday” literally for today.
+
+When a draft starts here, a tag or duration on its own keeps the task on today’s list. An explicit date wins. A deadline without a start date goes to Inbox. Pasting several lines opens list review on Return and preserves checklist indentation.
+
+## New task shortcuts
+
 | Key | Action |
 | --- | --- |
 | **Return** | Save the task. |

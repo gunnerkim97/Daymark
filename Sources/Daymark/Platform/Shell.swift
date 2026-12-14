@@ -95,6 +95,7 @@ struct Shell: View {
                 case .divide(let task): TaskDivisionSheet(task)
                 case .fit(let day, let projectID): TaskFitSheet(day: day, projectID: projectID)
                 case .capture: QuickCapture()
+                case .todayCapture(let text): QuickCapture(initial: text, fromToday: true)
                 case .meeting(let draft): MeetingEditor(draft: draft)
                 case .views: TaskViewManager()
                 case .selection(let text): QuickCapture(initial: text)

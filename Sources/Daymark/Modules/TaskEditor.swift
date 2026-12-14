@@ -7,23 +7,41 @@ struct QuickCapture: View {
     var onDetails: ((WorkItem, String?) -> Void)?
     @State private var text = ""
     @State private var literal = false
-    @State private var today = false
+    private let fromToday: Bool
+    @State private var todayOverride: Bool?
     @State private var saveError: String?
     @FocusState private var focused: Bool
-    init(onClose: (() -> Void)? = nil, onDetails: ((WorkItem, String?) -> Void)? = nil, initial: String = "") {
+    init(onClose: (() -> Void)? = nil, onDetails: ((WorkItem, String?) -> Void)? = nil, initial: String = "",
+         fromToday: Bool = false) {
+        self.fromToday = fromToday
         self.onClose = onClose
         self.onDetails = onDetails
         _text = State(initialValue: initial)
     }
-    var parsed: TaskCapture {
+    private var draft: TaskCapture {
         var result = TaskCapture(literal ? "" : text, now: model.now)
         if literal { result.task.title = text.trimmingCharacters(in: .whitespacesAndNewlines) }
         result.assignProject(from: model.projects, fallback: model.activeProjectID)
-        if today { result.task.day = Calendar.current.startOfDay(for: model.now) }
         return result
     }
+
+    // An explicit day or a deadline takes precedence over the Today
+    // card's default. Honour a manual toggle until the draft is closed.
+    private func plansToday(_ capture: TaskCapture) -> Bool {
+        todayOverride ?? (fromToday && capture.task.day == nil && capture.task.deadline == nil)
+    }
+
+    private func prepared(_ capture: TaskCapture) -> TaskCapture {
+        var result = capture
+        if plansToday(result) { result.task.day = Calendar.current.startOfDay(for: model.now) }
+        return result
+    }
+    private var parsed: TaskCapture { prepared(draft) }
+
     var body: some View {
-        let result = parsed
+        let base = draft
+        let today = plansToday(base)
+        let result = prepared(base)
         let item = result.task
         let problem = result.problem()
         VStack(alignment: .leading, spacing: 18) {
@@ -60,7 +78,7 @@ struct QuickCapture: View {
             }
             Divider()
             HStack {
-                Toggle("Today", isOn: $today).toggleStyle(.button)
+                Toggle("Today", isOn: Binding(get: { today }, set: { todayOverride = $0 })).toggleStyle(.button)
                 if onClose == nil {
                     Button("Add a list…") { model.modal = .batch(model.activeProjectID, text) }
                         .help("Paste multiple tasks or a checklist")

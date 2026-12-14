@@ -398,6 +398,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_WATCH_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).watchChecks()
             }
+            if env["DAYMARK_FIRST_TASK_CHECKS"] == "1" {
+                try await InteractionChecks(window: window, model: model).firstTaskChecks()
+            }
             if env["DAYMARK_MEMORY_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).memoryChecks()
             }

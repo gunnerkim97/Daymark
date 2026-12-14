@@ -272,6 +272,18 @@ enum RenderFixtures {
             return (AnyView(SearchActionPanel(hit: target, back: {})), .zero)
         case "finder": return (AnyView(CommandPalette(initial: "interview")), .zero)
         case "findTags": return (AnyView(CommandPalette(initial: "#journal")), .zero)
+        case "firstPlan", "firstShort", "firstList", "firstSimple", "firstProblem", "firstBlank":
+            let text: String
+            switch name {
+            case "firstPlan": text = "Proof tomorrow at 3pm 45m +Studio #print"
+            case "firstShort": text = "교정본 검토 내일 오후 3시 45m #인쇄"
+            case "firstList": text = "Prepare board\n  - Review the label\nSend to Mina"
+            case "firstSimple": text = "Bring proof"
+            case "firstProblem": text = "Read 2027-02-31"
+            default: text = ""
+            }
+            let card = FirstTask(initial: text).padding(18)
+            return (AnyView(card), NSSize(width: name == "firstPlan" ? 620 : 270, height: 236))
         case "captureKorean": return (AnyView(QuickCapture(initial: "표지 검토 매주 월요일 오후 3시 45m 금요일까지 #원고 +\"Field journal\" !!")), .zero)
         case "capture": return (AnyView(QuickCapture(initial: "검토 Review the proof tomorrow 09:45 45m #print #writing +Studio !!")), .zero)
         case "blank": return (AnyView(QuickCapture()), .zero)

@@ -52,12 +52,14 @@ enum Modal: Identifiable {
     case projectPlan(AgentRun?)
     case recall(String, note: UUID? = nil, task: UUID? = nil, project: UUID? = nil)
     case divide(WorkItem), fit(Date, UUID?), meeting(MeetingDraft), views, selection(String), selectedNote(Note)
+    case todayCapture(String)
     case copyReminders(UUID?)
     case batch(UUID?, String), triage(UUID?), templates([WorkItem], UUID?), team(UUID?)
     var id: String {
         switch self {
         case .task(let item, _, _): return "task-\(item.id)"
         case .capture: return "capture"
+        case .todayCapture: return "todayCapture"
         case .moduleBrowser: return "moduleBrowser"
         case .paper: return "paper"
         case .mcpTools: return "mcpTools"

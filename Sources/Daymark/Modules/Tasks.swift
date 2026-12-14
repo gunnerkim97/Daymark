@@ -497,58 +497,7 @@ struct TasksWidget: View {
     }
 }
 
-private struct FirstTask: View {
-    @EnvironmentObject var model: Workspace
-    @State private var title = ""
-    @FocusState private var focused: Bool
-    var body: some View {
-        GeometryReader { proxy in
-            let wide = proxy.size.width >= 420
-            HStack(spacing: wide ? 28 : 0) {
-                VStack(alignment: .leading, spacing: wide ? 16 : 12) {
-                    Text(model.tasks.isEmpty ? "Start with one thing" : "A clear day")
-                        .font(.system(size: wide ? 22 : 18, weight: .semibold)).tracking(-0.45)
-                    HStack(spacing: 8) {
-                        Image(systemName: "circle").font(.system(size: 16)).foregroundStyle(.mutedInk)
-                        TextField("What’s on your mind?", text: $title).textFieldStyle(.plain)
-                            .focused($focused).onSubmit(add)
-                        if !title.isEmpty {
-                            Button(action: add) { Image(systemName: "arrow.up.circle.fill").font(.title3).foregroundStyle(.brand) }
-                                .buttonStyle(.plain).accessibilityLabel("Add for today")
-                        }
-                    }.padding(.horizontal, 12).frame(height: 40)
-                        .background(.canvas, in: RoundedRectangle(cornerRadius: 9))
-                        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(focused ? Color.brand : .line))
-                    HStack(spacing: 16) {
-                        Button { if title.isEmpty { model.newTask(day: model.now) } else { add() } } label: {
-                            Label("Add for today", systemImage: "plus")
-                        }.foregroundStyle(.brand)
-                        if model.tasks.isEmpty && model.items(ExamplePack.self).isEmpty {
-                            Button("Try examples") { model.modal = .examples }.foregroundStyle(.mutedInk)
-                        } else {
-                            Button("View tasks") { model.go(.tasks) }.foregroundStyle(.mutedInk)
-                        }
-                    }.font(.system(size: 12, weight: .medium)).buttonStyle(.plain)
-                }.frame(maxWidth: 425, alignment: .leading)
-                if wide {
-                    Spacer(minLength: 0)
-                    Button { if model.enabled(.planner) { model.go(.planner, date: model.now) } else { model.newTask(day: model.now) } } label: {
-                        CalendarArtwork(date: model.now)
-                    }.buttonStyle(.plain).accessibilityLabel(model.enabled(.planner) ? "Open today in Planner" : "Add for today")
-                }
-            }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        }
-    }
-    private func add() {
-        let text = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
-        var task = WorkItem(title: text)
-        task.day = Calendar.current.startOfDay(for: Date())
-        if model.save(task) { title = ""; model.toast("Added to today") }
-    }
-}
-
-private struct CalendarArtwork: View {
+struct CalendarArtwork: View {
     let date: Date
     var body: some View {
         ZStack {
