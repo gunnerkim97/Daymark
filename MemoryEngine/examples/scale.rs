@@ -168,6 +168,8 @@ fn reads(path: &Path, n: usize) -> Measurements {
             end: node(g, 4),
             project: project(g),
             hops: 4,
+            forward_only: false,
+            exclude: vec![],
         };
         let Output::Path { path } = execute(path, op).unwrap() else {
             unreachable!()

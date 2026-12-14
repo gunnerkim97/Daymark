@@ -9,6 +9,12 @@ struct MemoryTracePage: View {
     @State private var last: MemoryEntity?
     @State private var choosing: Endpoint?
     @State private var bound = 8
+    @State private var trust: MemoryRouteTrust = .any
+    @State private var forward = false
+    @State private var alternate = false
+    @State private var showFilters = false
+
+    private var hasFilters: Bool { trust != .any || forward || alternate }
 
     private enum Endpoint: String { case first = "From", last = "To" }
     init(start: MemoryEntity? = nil, end: MemoryEntity? = nil) {
@@ -24,6 +30,11 @@ struct MemoryTracePage: View {
                     Label("Find a path", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
                         .font(.headline)
                     Spacer()
+                    Button {
+                        showFilters.toggle()
+                    } label: {
+                        Label("Filters", systemImage: hasFilters ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                    }.fixedSize().accessibilityValue(showFilters ? "Expanded" : "Collapsed")
                     Picker("Maximum steps", selection: $bound) {
                         ForEach([1, 2, 4, 8, 16], id: \.self) { steps in
                             Text(steps == 1 ? "Direct only" : "Up to \(steps) steps").tag(steps)
@@ -37,6 +48,17 @@ struct MemoryTracePage: View {
                     }.disabled(first == nil || last == nil || choosing != nil)
                     endpoint(.last, last)
                 }
+                if showFilters {
+                    MemoryRouteFilters(trust: $trust, forward: $forward, alternate: $alternate)
+                } else if hasFilters {
+                    TagFlow {
+                        if trust != .any { InfoTag(trust == .confirmed ? "Confirmed only" : "Sourced", color: .tide) }
+                        if forward { InfoTag("Forward only", symbol: "arrow.right", color: .iris) }
+                        if alternate { InfoTag("Different records", symbol: "rectangle.on.rectangle", color: .memoryInk) }
+                        Button("Reset") { trust = .any; forward = false; alternate = false }
+                            .buttonStyle(.plain).foregroundStyle(.brand).font(.callout)
+                    }
+                }
                 if let choosing {
                     MemoryNameChoices(
                         prompt: choosing == .first ? "Choose a starting point" : "Choose a destination",
@@ -49,10 +71,11 @@ struct MemoryTracePage: View {
                 }
             }.panel()
             if choosing == nil, let first, let last {
-                MemoryTraceResults(from: first.id, to: last.id, bound: bound)
-                    .id("\(first.id)/\(last.id)/\(bound)")
+                MemoryTraceResults(from: first.id, to: last.id, bound: bound, trust: trust,
+                                   forward: forward, alternate: $alternate)
+                    .id("\(first.id)/\(last.id)/\(bound)/\(trust.rawValue)/\(forward)/\(alternate)")
             } else {
-                MemoryNotice("Choose two names to see the shortest chain of current claims. Connections can run in either direction. Each step shows its original wording and evidence.", symbol: "info.circle", color: .memoryInk)
+                MemoryNotice("Choose two names to see the shortest chain of current claims. Use Filters to follow arrows or require confirmed claims. Open any step to read its evidence.", symbol: "info.circle", color: .memoryInk)
             }
         }
         .onChange(of: desk.project) { reset() }

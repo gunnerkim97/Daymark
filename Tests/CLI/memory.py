@@ -42,6 +42,19 @@ def check():
     b = command("memory", "entity", "--name", "Cobalt")["items"][0]["id"]
     path = command("memory", "path", "--start", a, "--end", b)["items"]
     assert len(path) == 2 and path[0]["subject"] == a and path[1]["object"] == b
+    request = ("memory", "path", "--start", a, "--end", b)
+    mixed = command(*request, "--alternate", "true", "--forward", "true")
+    assert mixed["state"] == "found" and mixed["items"][1]["contested"]
+    assert mixed["alternate"]["state"] == "noMatch"
+    assert command(*request, "--trust", "sourced")["state"] == "noMatch"
+    command(*request, "--trust", "invented", fails=True)
+    command("note", "add", "--title", "Spring", "--body", "Quail uses Flax.")
+    command("note", "add", "--title", "Autumn", "--body", "Quail uses Reed.\nReed uses Flax.")
+    q = command("memory", "entity", "--name", "Quail")["items"][0]["id"]
+    f = command("memory", "entity", "--name", "Flax")["items"][0]["id"]
+    pair = command("memory", "path", "--start", q, "--end", f, "--alternate", "true")
+    assert pair["state"] == pair["alternate"]["state"] == "found", pair
+    assert [item["objectName"] for item in pair["alternate"]["items"]] == ["Reed", "Flax"]
     hit = command("memory", "search", "--query", "Mayfair")["items"][0]
     evidence = command("memory", "evidence", "--fact", hit["id"], "--revision", hit["revision"])
     assert any("Mayfair" in item["quote"] and len(item["revision"]) == 64 for item in evidence["items"])
@@ -106,6 +119,11 @@ def check():
                 assert changed["unavailable"] == 1 and changed["context"] == ""
                 assert "Marigold" not in str(changed) and "private replacement" not in str(changed)
                 assert len(invoke("path", start=a, end=b)["items"]) == 2
+                assert invoke("path", start=b, end=a, forward=True)["state"] == "noMatch"
+                assert invoke("path", start=a, end=b, trust="sourced")["state"] == "noMatch"
+                assert invoke("path", start=b, end=a, trust="any")["items"][0]["reversed"]
+                assert invoke("path", start=q, end=f, forward=True, alternate=True) == pair
+                assert call("path", start=a, end=b, trust="unknown")["result"]["isError"]
                 if grant:
                     fields = dict(session=session, subject="Editor", negative="Network timeout", prospective="Try offline")
                     result = invoke("session_end", **fields)

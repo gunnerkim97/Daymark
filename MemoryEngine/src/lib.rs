@@ -77,6 +77,10 @@ pub enum Operation {
         project: String,
         #[serde(default = "path_limit")]
         hops: usize,
+        #[serde(default)]
+        forward_only: bool,
+        #[serde(default)]
+        exclude: Vec<String>,
     },
     Project {
         fields: Vec<Field>,
@@ -278,8 +282,13 @@ impl Operation {
                 end,
                 project,
                 hops,
+                exclude,
+                ..
             } => {
-                for name in [start, end] {
+                if exclude.len() > 1024 {
+                    return Err(Error("At most 1024 relationships can be excluded."));
+                }
+                for name in exclude.iter().chain([&*start, &*end]) {
                     require_id(name)?;
                 }
                 require_project(project)?;

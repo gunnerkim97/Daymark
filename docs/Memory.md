@@ -67,6 +67,8 @@ A meeting note, a summary and a follow-up can all repeat a single estimate. In *
 
 Choose **Find a path** from the Memory view menu, or use the path icon beside a name in **Evidence**. Pick the start and destination. A prefix matches current names and aliases. Return chooses a unique match. Use **Direct only** for a single relationship or allow up to 2, 4, 8 or 16 steps. The swap button reverses the search. Use the project selector to keep every step within one project.
 
+Choose [Filters](MemoryRoutes.md) to follow arrows forward or require sourced or confirmed claims. **Compare paths** searches for a second chain that shares no relationships or records with the first. Separate records can still be copies.
+
 For example, add “Mina prefers warm white” and “Harbor portraits uses cotton paper” alongside “Harbor portraits has owner Mina” in the same scope. Find the path from warm white to cotton paper. It first leads back to Mina, then to Harbor portraits, then to the paper. Each arrow preserves the original direction. **Read upward** marks steps followed in reverse.
 
 The Rust engine follows current relationships in order of distance. It does not use text similarity to invent missing steps. A shortest path can include a disputed claim, a proposal or a denial. Check the badges and open any step to read its evidence. **Timeline** shows the history of that name. A path offers a way to explore the records. It cannot prove that the two endpoints are directly related.

@@ -115,6 +115,9 @@ fn invalid_requests_fail_without_echo_or_mutation() {
         json!({"op":"search","hops":5}),
         json!({"op":"path","hops":0,"start":"a","end":"b"}),
         json!({"op":"path","hops":17,"start":"a","end":"b"}),
+        json!({"op":"path","start":"a","end":"b","exclude": [""]}),
+        json!({"op":"path","start":"a","end":"b","exclude": vec!["z";1025]}),
+        json!({"op":"path","start":"a","end":"b","forward_only":"true"}),
         json!({"op":"neighbors","limit":101,"id":"e"}),
         json!({"op":"search","limit":501}),
         json!({"op":"search","vector":[0.0,0.0]}),
@@ -172,6 +175,43 @@ fn incremental_replace_delete_and_replay() {
     a["vectors"] = json!([[1., 0., 0.]]);
     s.send(json!({"op":"apply","upsert":[a]}));
     s.counts(1, 2, 1);
+}
+
+#[test]
+fn directed_paths_reroute_after_rejections_without_changing_the_graph() {
+    let s = Scratch::new();
+    let nodes = [
+        edge("1", "B", "A", "p", "one"),
+        edge("2", "A", "B", "p", "two"),
+        edge("3", "A", "C", "p", "three"),
+        edge("4", "C", "B", "p", "four"),
+        edge("5", "A", "B", "other", "five"),
+    ];
+    s.send(json!({"op":"apply","upsert":nodes}));
+    let ask = |a: &str, b: &str, skip: Vec<&str>| {
+        s.send(json!({
+            "op":"path","project":"p","start":a,"end":b,"forward_only":true,"exclude":skip
+        }))["path"]
+            .clone()
+    };
+    assert_eq!(ask("A", "B", vec![]), json!(["2"]));
+    assert_eq!(ask("B", "A", vec!["2"]), json!(["1"]));
+    assert_eq!(ask("A", "B", vec!["2", "missing", "2"]), json!(["3", "4"]));
+    assert_eq!(ask("A", "B", vec!["2", "3"]), json!([]));
+    assert_eq!(ask("B", "C", vec!["1"]), json!([]));
+    assert_eq!(
+        s.send(json!({"op":"path","project":"p","start":"A","end":"B","exclude":["1","2"]}))["path"],
+        json!(["3", "4"])
+    );
+    assert_eq!(
+        s.send(json!({"op":"path","project":"p","start":"A","end":"B"}))["path"],
+        json!(["1"])
+    );
+    s.send(json!({"op":"apply","remove":["2"]}));
+    assert_eq!(ask("A", "B", vec![]), json!(["3", "4"]));
+    s.send(json!({"op":"compact"}));
+    assert_eq!(ask("A", "B", vec![]), json!(["3", "4"]));
+    assert_eq!(ask("B", "A", vec![]), json!(["1"]));
 }
 
 #[test]

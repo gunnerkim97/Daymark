@@ -28,9 +28,12 @@ extension Command {
                     [Field("name", "An exact name or alias.", required: true), project]),
             Command("memory triples", "Inspect a sourced relationship by ID or list active triples for an entity.", .read,
                     [fact, entity, project, category, filter] + page),
-            Command("memory path", "Find a short undirected route. Each returned triple keeps its original direction.", .read,
+            Command("memory path", "Find a short path of current claims. Check each link. A path cannot establish a new fact.", .read,
                     [Field("start", "Start entity ID.", required: true), Field("end", "Destination entity ID.", required: true),
-                     Field("hops", "Maximum links, default 8.", .integer, bounds: 1...16), project]),
+                     Field("hops", "Maximum links, default 8.", .integer, bounds: 1...16), project,
+                     Field("trust", "Sourced accepts confirmed and source statements. Confirmed requires confirmation. Both omit disputed and denied links.", options: MemoryRouteTrust.allCases.map(\.rawValue)),
+                     Field("forward", "Follow subject to object only.", .boolean),
+                     Field("alternate", "Try a second path with different claims and records. Copies can still exist. A limited state means the search is incomplete.", .boolean)]),
             Command("memory evidence", "Fetch original quotes, locations and source digests for one relationship.", .read,
                     [requiredFact, Field("revision", "Require this version of the relationship."), project] + page),
             Command("memory timeline", "Browse current and historical relationships by recording date.", .read,
@@ -190,8 +193,26 @@ extension DaymarkAPI {
             }
             return ["items": rows]
         case "memory path":
-            let path = try memory.path(from: p.string("start"), to: p.string("end"), project: project, hops: p.integer("hops", 8))
-            return ["items": path.map(MemoryWire.triple)]
+            let start = p.string("start"), end = p.string("end"), hops = p.integer("hops", 8)
+            guard p.has("trust") || p.has("forward") || p.has("alternate") else {
+                let path = try memory.path(from: start, to: end, project: project, hops: hops)
+                return ["items": path.map(MemoryWire.triple)]
+            }
+            let trust = MemoryRouteTrust(rawValue: p.string("trust")) ?? .any
+            let routes = try memory.routes(from: start, to: end, project: project, hops: hops,
+                                           trust: trust, forward: p.flag("forward"), alternate: p.flag("alternate"))
+            func encode(_ route: MemoryRoute) -> Object {
+                let items = route.steps.map { step -> Object in
+                    var row = MemoryWire.triple(step.fact)
+                    row["reversed"] = step.reversed
+                    row["contested"] = step.contested
+                    return row
+                }
+                return ["items": items, "state": route.state.rawValue, "skipped": route.skipped]
+            }
+            var response = encode(routes.primary)
+            if let other = routes.alternate { response["alternate"] = encode(other) }
+            return response
         case "memory contradictions":
             let values = try memory.contradictions(project: project, limit: limit + 1, offset: offset)
             return MemoryWire.page(values, limit: limit, offset: offset) { value in

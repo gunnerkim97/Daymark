@@ -458,6 +458,12 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_FIRST_TASK_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).firstTaskChecks()
             }
+            if env["DAYMARK_ROUTE_CHECKS"] == "1" {
+                try await InteractionChecks(window: window, model: model).memoryRouteChecks(in: out)
+                try FileManager.default.removeItem(at: model.db.url.deletingLastPathComponent())
+                print("Memory route checks passed.")
+                exit(0)
+            }
             if env["DAYMARK_MEMORY_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).memoryChecks()
             }

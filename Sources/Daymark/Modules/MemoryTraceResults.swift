@@ -7,8 +7,13 @@ struct MemoryTraceResults: View {
     let from: String
     let to: String
     let bound: Int
-    @State private var steps: [MemoryPathStep]?
+    @State private var routes: MemoryRoutes?
     @State private var failure: String?
+    @State private var second = false
+    @State private var refresh = UUID()
+    let trust: MemoryRouteTrust
+    let forward: Bool
+    @Binding var alternate: Bool
 
     private func warning(_ steps: [MemoryPathStep]) -> String? {
         var flags = [String]()
@@ -21,43 +26,115 @@ struct MemoryTraceResults: View {
 
     var body: some View {
         Group {
-            if let failure { MemoryNotice(failure) }
-            else if let steps {
-                if let start = steps.first {
-                    VStack(alignment: .leading, spacing: 14) {
-                        HStack {
-                            Text("Shortest path").font(.headline)
-                            Spacer()
-                            InfoTag(steps.count == 1 ? "1 step" : "\(steps.count) steps", color: .memoryInk)
-                        }
-                        if let warning = warning(steps) { MemoryNotice(warning) }
-                        VStack(spacing: 0) {
-                            MemoryTraceStop(entity: start.from, number: 1)
-                            ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
-                                MemoryTraceLink(step: step) { desk.inspect(step.fact) }
-                                MemoryTraceStop(entity: step.to, number: index + 2)
-                            }
-                        }
-                        Text("Arrows follow the original claims. The path shows how the names are connected. It cannot establish a new fact between them.")
-                            .font(.callout).foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
-                    }.panel()
-                } else {
-                    EmptyPanel("No path in this scope", symbol: "point.3.connected.trianglepath.dotted",
-                               message: bound < 16 ? "Try allowing more steps or check the project filter and approved sources." : "Check the project filter and approved sources.")
-                        .frame(minHeight: 186).panel()
-                }
+            if let failure {
+                MemoryNotice(failure)
+                Button("Try again") { refresh = UUID() }
+            } else if let routes {
+                result(routes)
             } else {
                 ProgressView("Following current relationships").frame(maxWidth: .infinity, minHeight: 156)
             }
         }
-        .task(id: desk.project) {
-            steps = nil
+        .task(id: "\(desk.project?.uuidString ?? "workspace")/\(refresh)") {
+            routes = nil
             failure = nil
             let scope = desk.project, start = from, end = to, hops = bound
+            let level = trust, directed = forward, compare = alternate
             do {
-                steps = try await model.memoryJob { try $0.trace(from: start, to: end, project: scope, hops: hops) }
+                let found = try await model.memoryJob {
+                    try $0.routes(from: start, to: end, project: scope, hops: hops, trust: level,
+                                  forward: directed, alternate: compare)
+                }
+                try Task.checkCancellation()
+                second = false
+                routes = found
+                if let deadline = found.nextTransition {
+                    while deadline > Date() {
+                        try await Task.sleep(for: .seconds(min(300, max(0.05, deadline.timeIntervalSinceNow))))
+                    }
+                    try Task.checkCancellation()
+                    routes = nil
+                    refresh = UUID()
+                }
             } catch { if !Task.isCancelled { failure = error.localizedDescription } }
         }
+    }
+
+    @ViewBuilder private func result(_ routes: MemoryRoutes) -> some View {
+        switch routes.primary.state {
+        case .limited:
+            MemoryNotice("The search reached its review limit. A path may still exist. Try fewer steps, a smaller project or a different filter.")
+        case .noMatch:
+            EmptyPanel("No matching path", symbol: "point.3.connected.trianglepath.dotted",
+                       message: "Check the direction, allowed claims, maximum steps and project. Only current relationships from approved sources are included.")
+                .frame(minHeight: 186).panel()
+        case .found:
+            let selected = second ? routes.alternate ?? routes.primary : routes.primary
+            let steps = selected.steps
+            if let start = steps.first {
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack {
+                        Text(second ? "Different records" : "Shortest path").font(.headline)
+                        Spacer()
+                        if !alternate {
+                            Button("Compare paths") { alternate = true }
+                                .help("Check for a second path that shares no claims or source records with this one")
+                        }
+                        InfoTag(steps.count == 1 ? "1 step" : "\(steps.count) steps", color: .memoryInk)
+                    }
+                    if let other = routes.alternate {
+                        comparison(first: routes.primary, other: other)
+                    }
+                    if let warning = warning(steps) { MemoryNotice(warning) }
+                    VStack(spacing: 0) {
+                        MemoryTraceStop(entity: start.from, number: 1)
+                        ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
+                            MemoryTraceLink(step: step) { desk.inspect(step.fact) }
+                            MemoryTraceStop(entity: step.to, number: index + 2)
+                        }
+                    }
+                    Text("Arrows follow the original claims. A path cannot establish a new fact between the two names.")
+                        .font(.callout).foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
+                }.panel()
+            }
+        }
+    }
+
+    @ViewBuilder private func comparison(first: MemoryRoute, other: MemoryRoute) -> some View {
+        switch other.state {
+        case .noMatch:
+            MemoryNotice("No second path with separate records was found for this route and these filters.",
+                         symbol: "doc.on.doc", color: .memoryInk)
+        case .limited:
+            MemoryNotice("The second search reached its review limit. A route with separate records may still exist.")
+        case .found:
+            VStack(alignment: .leading, spacing: 8) {
+                choice(first, label: "First", active: false)
+                choice(other, label: "Second", active: true)
+                Text("The paths share no claims or source records. One record could still be a copy of another.")
+                    .foregroundStyle(.mutedInk).font(.callout).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func choice(_ route: MemoryRoute, label: String, active: Bool) -> some View {
+        let middle = route.steps.dropLast().map(\.to.name)
+        let names = middle.isEmpty ? "Direct" : "Via " + middle.formatted(.list(type: .and))
+        return Button {
+            second = active
+        } label: {
+            HStack(spacing: 9) {
+                Image(systemName: second == active ? "checkmark.circle.fill" : "circle")
+                    .frame(width: 17).foregroundStyle(second == active ? Color.memoryInk : .mutedInk)
+                Text(label).fontWeight(.medium).frame(width: 55, alignment: .leading)
+                Text(verbatim: names).lineLimit(2).multilineTextAlignment(.leading).help(names)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(route.steps.count.formatted()).monospacedDigit().frame(width: 24, alignment: .trailing)
+                Text(route.steps.count == 1 ? "step" : "steps").frame(width: 37, alignment: .leading)
+                    .foregroundStyle(.mutedInk)
+            }.font(.callout).padding(9).background(.memoryInk.opacity(second == active ? 0.095 : 0.035),
+                                                    in: RoundedRectangle(cornerRadius: 9)).contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityAddTraits(second == active ? .isSelected : [])
     }
 }
 
@@ -122,9 +199,10 @@ struct MemoryTraceLink: View {
                         Text(fact.evidence.first?.title ?? "Evidence").font(.caption).lineLimit(1)
                             .foregroundStyle(.mutedInk)
                         Spacer(minLength: 0)
-                        Text(fact.evidenceCount == 1 ? "1 source" : "\(fact.evidenceCount.formatted()) sources")
-                            .font(.callout.weight(.medium)).monospacedDigit()
-                            .foregroundStyle(.memoryInk).fixedSize()
+                        HStack(spacing: 5) {
+                            Text(fact.evidenceCount.formatted()).monospacedDigit()
+                            Text(fact.evidenceCount == 1 ? "source" : "sources").frame(width: 49, alignment: .leading)
+                        }.font(.callout.weight(.medium)).foregroundStyle(.memoryInk).fixedSize()
                     }
                 }.padding(12).background(.memoryInk.opacity(0.055), in: RoundedRectangle(cornerRadius: 11))
                     .contentShape(Rectangle())

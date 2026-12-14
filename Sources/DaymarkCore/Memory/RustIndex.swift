@@ -107,6 +107,8 @@ struct RustIndex: Sendable {
         var start: String?
         var end: String?
         var fields: [RustMapField]?
+        var forward_only: Bool?
+        var exclude: [String]?
     }
 
     private func send<T: Decodable>(_ request: Request, _ type: T.Type) throws -> T {
@@ -141,7 +143,9 @@ struct RustIndex: Sendable {
     func neighbors(_ id: String, project: String? = nil, limit: Int = 20) throws -> [MemoryHit] {
         try send(Request(op: "neighbors", root: directory.path, project: project, limit: limit, id: id), Matches.self).hits
     }
-    func path(_ start: String, _ end: String, project: String? = nil, hops: Int = 8) throws -> [String] {
-        try send(Request(op: "path", root: directory.path, project: project, hops: hops, start: start, end: end), Path.self).path
+    func path(_ start: String, _ end: String, project: String? = nil, hops: Int = 8,
+              forward: Bool = false, excluding skip: Set<String> = []) throws -> [String] {
+        try send(Request(op: "path", root: directory.path, project: project, hops: hops, start: start, end: end,
+                         forward_only: forward ? true : nil, exclude: skip.isEmpty ? nil : skip.sorted()), Path.self).path
     }
 }

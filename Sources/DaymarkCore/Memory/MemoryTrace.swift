@@ -82,25 +82,6 @@ extension MemoryService {
     /// All names, original claims and conflict flags come from one authorized
     /// index generation. Never reuse the text of an older endpoint selection.
     public func trace(from start: String, to end: String, project: UUID? = nil, hops: Int = 8) throws -> [MemoryPathStep] {
-        guard start != end else { throw DaymarkError("Choose two different names.") }
-        guard (1...16).contains(hops) else { throw DaymarkError("Choose between 1 and 16 steps.") }
-        return try withIndex { store, scope, _ in
-            let project = try scope.selected(project)
-            let ids = try store.index.path(start, end, project: project?.uuidString, hops: hops)
-            guard !ids.isEmpty else { return [] }
-            let route = try store.facts(ids, project: project)
-            var steps = [MemoryPathStep]()
-            var current = start
-            let now = Date()
-            for fact in route {
-                guard fact.active(at: now), current == fact.subject.id || current == fact.object.id else { return [] }
-                let step = MemoryPathStep(fact: fact, reversed: fact.subject.id != current,
-                                          contested: try store.conflicts(fact))
-                steps.append(step)
-                current = step.to.id
-            }
-            guard steps.count == ids.count, current == end else { return [] }
-            return steps
-        }
+        try routes(from: start, to: end, project: project, hops: hops).primary.steps
     }
 }

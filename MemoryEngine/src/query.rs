@@ -39,10 +39,13 @@ pub(crate) fn read(view: &View<'_>, op: Operation) -> Result<Output> {
             end,
             hops,
             project,
+            forward_only,
+            exclude,
         } => {
             let scope = view.scope(&project);
+            let skip = exclude.iter().map(String::as_str).collect();
             Ok(Output::Path {
-                path: path(&scope, &start, &end, hops)?,
+                path: path(&scope, &start, &end, hops, forward_only, &skip)?,
             })
         }
         _ => Err(CORRUPT),
@@ -444,7 +447,14 @@ fn activate<'a>(
     }
 }
 
-fn path<'a>(scope: &Scope<'a>, start: &'a str, end: &'a str, hops: usize) -> Result<Vec<String>> {
+fn path<'a>(
+    scope: &Scope<'a>,
+    start: &'a str,
+    end: &'a str,
+    hops: usize,
+    forward_only: bool,
+    exclude: &HashSet<&str>,
+) -> Result<Vec<String>> {
     if start == end {
         return Ok(vec![]);
     }
@@ -462,6 +472,13 @@ fn path<'a>(scope: &Scope<'a>, start: &'a str, end: &'a str, hops: usize) -> Res
                 return false;
             }
             if (literal && other != end) || other == start || visited.contains_key(other) {
+                return true;
+            }
+            // Filter before marking the endpoint. A parallel edge with the
+            // right direction or a later, longer path may still be usable.
+            if (forward_only && scope.seeds(edge).0 != node)
+                || (!exclude.is_empty() && exclude.contains(scope.id(edge)))
+            {
                 return true;
             }
             visited.insert(other, (node, edge));
