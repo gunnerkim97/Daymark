@@ -40,6 +40,8 @@ These observations are consistent with a cost for bringing mapped pages into mem
 
 ## Reproduce
 
+To verify both saved reports offline without installing a model, run `python3 -B scripts/memory/check_sweeps.py`. It checks the order of the recorded timing rows, recomputes the aggregates and compares the reported accuracy. It cannot recover individual result IDs or recompute cosines from counters alone. Add `--replay PATH` to check a new run for the same workload and accuracy.
+
 Run on macOS with the English sentence model installed. Keep the same reference directory for the initial encoding and subsequent runs. The optional repeat setting writes a separate report.
 
 ```sh
