@@ -12,7 +12,20 @@ struct ArchiveSettings: View {
     @State private var message: String?
     @State private var resultURL: URL?
 
+    @State private var backupBusy = false
+    @State private var checkExport: URL?
+
     var body: some View {
+        VStack(alignment: .leading, spacing: 15) {
+            BackupSettings(saving: $backupBusy, checkExport: $checkExport,
+                           export: prepareExport, open: { open(.json) },
+                           review: { load($0, format: $1.format, reviewed: $1) })
+                .disabled(working)
+            archive.disabled(backupBusy)
+        }
+    }
+
+    private var archive: some View {
         VStack(alignment: .leading, spacing: 13) {
             HStack {
                 Text("Import & export").font(.headline)
@@ -44,6 +57,9 @@ struct ArchiveSettings: View {
                     Label(message, systemImage: "checkmark.circle.fill").foregroundStyle(.good).lineLimit(3)
                     Spacer()
                     if let resultURL {
+                        if resultURL.pathExtension.lowercased() == "json" {
+                            Button("Verify file") { checkExport = resultURL }.disabled(working)
+                        }
                         Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([resultURL]) }
                     }
                 }
@@ -110,6 +126,10 @@ struct ArchiveSettings: View {
             ? "Choose a trusted Daymark backup saved from Settings."
             : format == .csv ? "Choose a UTF-8 CSV with a title, task or name column." : "Choose an exported Daymark workspace."
         guard panel.runModal() == .OK, let url = panel.url else { return }
+        load(url, format: format)
+    }
+
+    private func load(_ url: URL, format: ArchiveFormat, reviewed: BackupReport? = nil) {
         selectedFile = url.lastPathComponent
         working = true
         message = nil
@@ -120,6 +140,7 @@ struct ArchiveSettings: View {
             do {
                 plan = try await Task.detached(priority: .userInitiated) {
                     let reader = try Database(url: dbURL)
+                    if let reviewed { return try BackupFiles.preview(url, reviewed: reviewed, in: reader) }
                     return try ArchiveIO.preview(file: url, format: format, in: reader)
                 }.value
             } catch { model.report(error) }
@@ -182,10 +203,8 @@ struct ArchiveSettings: View {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         exportPlan = nil
         let dbURL = model.db.url
-        let workspace = dbURL.resolvingSymlinksInPath().path
-        guard ![workspace, workspace + "-shm", workspace + "-wal"].contains(url.resolvingSymlinksInPath().path) else {
-            model.report(DaymarkError("Choose a location separate from the working database.")); return
-        }
+        do { try BackupFiles.checkLocation(url, separateFrom: dbURL) }
+        catch { model.report(error); return }
         working = true
         message = nil
         resultURL = nil
@@ -358,7 +377,7 @@ struct ArchiveReview: View {
             }
         }
         if preview.ignoredRunLinks > 0 {
-            Text("Imported projects skip links to agent runs. Your local links stay unchanged.")
+            Text("Imported records skip links to agent runs. Your local links stay unchanged.")
                 .foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
         }
         if preview.skippedTimers > 0 {

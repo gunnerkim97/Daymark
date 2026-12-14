@@ -213,6 +213,9 @@ enum RenderFixtures {
         case "guideAgents": return (AnyView(FieldGuide(initial: .agents)), .zero)
         case "guidePlanning": return (AnyView(FieldGuide(initial: .planning)), .zero)
         case "meeting": return (AnyView(MeetingEditor(draft: MeetingDraft())), .zero)
+        case "backup", "backupReport", "backupChecklist", "backupScope", "backupChanges":
+            return BackupFixture.pane(name, model: model, size: pageSize)
+        case "citeReview", "citeDraft", "citeEvidence": return citationPane(name, model: model)
         case "searchActions", "noteActions", "workerActions":
             let data = WorkspaceSearch(tasks: model.tasks, notes: notes, runs: runs)
             let kind: WorkspaceSearch.Kind = name == "noteActions" ? .note : name == "workerActions" ? .run : .task

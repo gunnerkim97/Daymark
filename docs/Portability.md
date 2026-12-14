@@ -1,6 +1,6 @@
 # Move and recover Daymark data
 
-Open **Settings → Data & tools**. Use **Workspace JSON** to move your work to another Mac. Choose **Project folder** to keep readable copies of your work outside Daymark. Choose **Tasks CSV** for a spreadsheet or a list from another planner. To recover deleted content from a Daymark SQLite file, choose **Recover…**.
+Open **Settings → Data & tools**. For a move between Macs, follow the [backup and transfer checklist](Backups.md). Use **Workspace JSON** to move your work to another Mac. Choose **Project folder** to keep readable copies of your work outside Daymark. Choose **Tasks CSV** for a spreadsheet or a list from another planner. To recover deleted content from a Daymark SQLite file, choose **Recover…**.
 
 | Format | What travels |
 | --- | --- |
@@ -43,7 +43,7 @@ The index opens your project files. Task entries link to selected notes, and eac
 
 The import runs in one transaction. If the backup or an insert fails, your existing records stay unchanged. If another window or tool changes the workspace after preview, reopen the import to refresh the counts. Repeat imports preserve local edits. Recovery only adds missing records and cannot undo an edit or remove existing records. When you import an older project or recover one from SQLite, Daymark ignores incoming agent run IDs. A link already present on a local project stays intact.
 
-Always create SQLite copies with **Save backup…**. Copying an open database in Finder can miss recent changes. Daymark reads a private temporary copy of the selected backup, checks its schema and leaves the selected file untouched.
+Choose **Verify file…** for a [trial restore](Backups.md#what-verification-covers) in an isolated workspace. Always create SQLite copies with **Save backup…**. Copying an open database in Finder can miss recent changes. Daymark reads a private temporary copy of the selected backup, checks its schema and leaves the selected file untouched.
 
 ## Bring in a task list
 
@@ -80,4 +80,4 @@ Daymark exports `tags` and `steps` as JSON arrays so punctuation and step IDs su
 
 Scheduled days, deadlines and reflection dates stay on the same calendar day across time zones. A scheduled 09:30 stays at 09:30 local time. Creation, completion and focus timestamps are instants. Use whole-second ISO 8601 with a zone, such as `2027-03-12T00:30:00Z`, in `created_at` and `completed_at`.
 
-Workspace JSON uses `format` set to `daymark.workspace` and `version` set to `1`. Files created before `taskViews`, `taskTemplates`, `playbooks`, `workingHours` and `briefings` were added still open. Older Daymark builds may ignore these four sections. Import files can contain up to 50,000 records and 64 MiB. CSV supports up to 100 columns and 8 MiB per cell. Daymark checks the whole file before preview. Correct any invalid fields or duplicate IDs and try again. For larger workspaces, **Save backup…** still creates a full database copy. The same import limits apply to selective recovery.
+Workspace JSON uses `format` set to `daymark.workspace` and `version` set to `1`. Files created before `taskViews`, `taskTemplates`, `playbooks`, `workingHours` and `briefings` were added still open. Older Daymark builds may ignore these sections. Import files can contain up to 50,000 records and 64 MiB. CSV supports up to 100 columns and 8 MiB per cell. Daymark checks the whole file before preview. Correct any invalid fields or duplicate IDs and try again. For larger workspaces, **Save backup…** still creates a full database copy. The same import limits apply to selective recovery.

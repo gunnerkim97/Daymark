@@ -1,0 +1,119 @@
+import Foundation
+import CryptoKit
+import SQLite3
+
+/// Full backups contain more than the import allowlist. The receipt uses a
+/// fixed vocabulary. Neither a custom record kind nor a filename can leak into it.
+public enum BackupCategory: String, CaseIterable, Codable, Sendable {
+    case tasks, projects, notes, research, reflections, focus, briefings, hours
+    case views, templates, playbooks, connections, runs, routines, usage, preferences, layouts, other
+
+    public var portable: ArchiveSection? {
+        switch self {
+        case .tasks: return .tasks
+        case .projects: return .projects
+        case .notes: return .notes
+        case .research: return .research
+        case .reflections: return .reflections
+        case .focus: return .focus
+        case .briefings: return .briefings
+        case .hours: return .hours
+        case .views: return .views
+        case .templates: return .templates
+        case .playbooks: return .playbooks
+        case .connections, .runs, .routines, .usage, .preferences, .layouts, .other: return nil
+        }
+    }
+
+    init(kind: String) {
+        switch kind {
+        case WorkItem.kind: self = .tasks
+        case Project.kind: self = .projects
+        case Note.kind: self = .notes
+        case ResearchQuestion.kind: self = .research
+        case DailyRecord.kind: self = .reflections
+        case FocusSession.kind: self = .focus
+        case BriefPlan.kind: self = .briefings
+        case WorkHours.kind: self = .hours
+        case TaskViewRule.kind: self = .views
+        case TriageTemplate.kind: self = .templates
+        case Playbook.kind: self = .playbooks
+        case "agentProfile", "teamMember": self = .connections
+        case "agentRun", "agentHookCursor", "workerSummary": self = .runs
+        case "routine", "routineRun", "readingReceipt": self = .routines
+        case "meterTarget", "usageImport": self = .usage
+        case "preferences": self = .preferences
+        case "dashboardLayout": self = .layouts
+        default: self = .other
+        }
+    }
+}
+
+extension SHA256.Digest {
+    var backupHex: String { map { String(format: "%02x", $0) }.joined() }
+}
+
+struct BackupInventory: Codable, Sendable {
+    struct Entry: Codable, Equatable, Sendable {
+        let count: Int
+        let digest: String
+    }
+    let entries: [BackupCategory: Entry]
+
+    /// Only read our own workspace or a snapshot we have just generated.
+    /// User-selected SQLite files always pass through ArchiveBackup first.
+    static func scan(_ file: URL, copy: Bool) throws -> BackupInventory {
+        let failure = DaymarkError("Daymark could not read the database. Check its location and try again.")
+        var raw: OpaquePointer?
+        let path = copy ? file.absoluteString + "?mode=ro&immutable=1" : file.path
+        let flags = SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX | (copy ? SQLITE_OPEN_URI : 0)
+        let status = sqlite3_open_v2(path, &raw, flags, nil)
+        defer { if let raw { sqlite3_close_v2(raw) } }
+        guard status == SQLITE_OK, let handle = raw else { throw failure }
+        sqlite3_busy_timeout(handle, 3000)
+        let setup = "PRAGMA trusted_schema = OFF; PRAGMA query_only = ON;"
+        guard sqlite3_exec(handle, setup, nil, nil, nil) == SQLITE_OK else { throw failure }
+        if copy { try checkIntegrity(handle) }
+
+        // A single ordered statement sees one SQLite snapshot. Hash the actual
+        // bytes so edits with unchanged record counts also appear in the report.
+        var statement: OpaquePointer?
+        let sql = "SELECT kind,id,json FROM records ORDER BY kind,id"
+        guard sqlite3_prepare_v2(handle, sql, -1, &statement, nil) == SQLITE_OK, let statement else {
+            throw failure
+        }
+        defer { sqlite3_finalize(statement) }
+        var hashes = [BackupCategory: SHA256]()
+        var counts = [BackupCategory: Int]()
+        while true {
+            try Task.checkCancellation()
+            let status = sqlite3_step(statement)
+            if status == SQLITE_DONE { break }
+            guard status == SQLITE_ROW, let key = sqlite3_column_text(statement, 0) else { throw failure }
+            let group = BackupCategory(kind: String(cString: key))
+            counts[group, default: 0] += 1
+            var hash = hashes[group] ?? SHA256()
+            for column in 0...Int32(2) {
+                guard let bytes = sqlite3_column_blob(statement, column) else { throw failure }
+                let count = sqlite3_column_bytes(statement, column)
+                withUnsafeBytes(of: count.bigEndian) { hash.update(bufferPointer: $0) }
+                hash.update(bufferPointer: UnsafeRawBufferPointer(start: bytes, count: Int(count)))
+            }
+            hashes[group] = hash
+        }
+        return BackupInventory(entries: Dictionary(uniqueKeysWithValues: hashes.map { key, hash in
+            (key, Entry(count: counts[key, default: 0], digest: hash.finalize().backupHex))
+        }))
+    }
+
+    /// With a one-error limit, SQLite returns exactly one 'ok' row on success.
+    static func checkIntegrity(_ handle: OpaquePointer) throws {
+        let failure = DaymarkError("The SQLite integrity check failed. Try another complete Daymark backup.")
+        var raw: OpaquePointer?
+        guard sqlite3_prepare_v2(handle, "PRAGMA integrity_check(1)", -1, &raw, nil) == SQLITE_OK,
+              let statement = raw else { throw failure }
+        defer { sqlite3_finalize(statement) }
+        guard sqlite3_step(statement) == SQLITE_ROW, let result = sqlite3_column_text(statement, 0),
+              String(cString: result) == "ok", sqlite3_step(statement) == SQLITE_DONE else { throw failure }
+    }
+}

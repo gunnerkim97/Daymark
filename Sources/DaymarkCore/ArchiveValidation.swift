@@ -99,6 +99,7 @@ extension ArchiveContent {
         for (index, row) in questions.enumerated() {
             let sources = Set(row.sourceIDs)
             guard validTitle(row.title, limit: 300), validDate(row.createdAt), validDate(row.updatedAt),
+                  row.bibliography?.valid(for: row.synthesisID) != false,
                   sources.count <= ResearchService.sourceLimit, sources.count == row.sourceIDs.count,
                   row.reviewedIDs.isSubset(of: sources), row.highlights.count <= 300,
                   Set(row.highlights.map(\.id)).count == row.highlights.count,

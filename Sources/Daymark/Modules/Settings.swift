@@ -113,14 +113,11 @@ struct SettingsPage: View {
     }
     var data: some View {
         VStack(alignment: .leading, spacing: 15) {
+            ArchiveSettings()
             VStack(alignment: .leading, spacing: 12) {
                 Text("Local workspace").font(.headline)
                 Text(model.db.url.path).font(.system(size: 12, design: .monospaced)).textSelection(.enabled)
-                Text("The backup includes tasks, notes, agent history, routines and settings. API keys stay in Keychain.").foregroundStyle(.mutedInk)
-                HStack {
-                    Button("Save backup…") { backup() }
-                    Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([model.db.url]) }
-                }
+                Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([model.db.url]) }
                 Divider()
                 if let pack = model.items(ExamplePack.self).first {
                     Button("Remove sample project…", role: .destructive) { confirm = true }
@@ -129,7 +126,6 @@ struct SettingsPage: View {
                         }
                 } else { Button("Try a sample project…") { model.modal = .examples } }
             }.frame(maxWidth: .infinity, alignment: .leading).panel()
-            ArchiveSettings()
             VStack(alignment: .leading, spacing: 12) {
                 Text("Agent access").font(.headline)
                 Text("Add this configuration to an MCP client to read your workspace. Only connect trusted clients. The tool runs locally over standard input and output.").foregroundStyle(.mutedInk)
@@ -152,13 +148,6 @@ struct SettingsPage: View {
         let object: [String: Any] = ["mcpServers": ["daymark": ["command": tool, "args": ["mcp"]]]]
         guard let bytes = try? JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted,.sortedKeys,.withoutEscapingSlashes]) else { return "" }
         return String(decoding: bytes, as: UTF8.self)
-    }
-    func backup() {
-        let panel = NSSavePanel()
-        panel.nameFieldStringValue = "Daymark-\(Date().formatted(.iso8601.year().month().day())).sqlite"
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        do { try model.db.backup(to: url); model.toast("Backup saved") }
-        catch { model.report(error) }
     }
 }
 

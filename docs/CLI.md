@@ -96,6 +96,7 @@ Every MCP tool is named after a CLI command. For example, `task list` becomes `d
 | `plan day`, `plan preview`, `plan apply` | Read blocks and conflicts, then propose and commit a schedule. See [Planner](Planner.md). |
 | `note list`, `note show`, `note add`, `note update`, `note promote` | Search and edit notes or turn one into a task. Use `--task`, `--source` and `--links` to preserve context. |
 | `meeting add`, `meeting update`, `meeting action`, `meeting preview`, `meeting apply` | Capture [meeting decisions and follow-ups](Meetings.md). Review matches before creating or attaching any tasks. |
+| `research citations`, `research answer` | [Review a draft’s source numbers](Citations.md) or inspect a previous answer. Include the returned draft digest to guard against stale sources when saving. |
 | `graph audit`, `graph review`, `graph resolve` | [Review written links](LinkReview.md) and the proposed destinations. Resolving one choice requires a fresh digest and write permission. |
 | `connection history`, `connection models`, `connection attempts` | [Compare connections](ConnectionHistory.md) or inspect past attempts by model, task, role and period. Read-only. |
 | `graph recall`, `graph passage` | [Search passages and verify citations](Recall.md). Include linked context only when requested. |

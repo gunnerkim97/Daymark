@@ -22,6 +22,8 @@ Only **Load preview** and **Search Crossref** fetch remote content within this i
 - With Library and Agents enabled, **Ask an agent** opens a draft. It suggests up to six sources, favoring those marked read. Remove anything unnecessary, check the destination and use **Preview request** before running. Review any proposed citations against the originals. **Use draft** copies a completed researcher response into an editable answer.
 - For local tools, run `daymarkctl research list`, then `daymarkctl research show --id <uuid>`. See each command’s `--help` for adding a question, attaching notes, marking a source read, highlighting a passage or saving an answer. Attaching a note never fetches a URL.
 
+Follow [Check the references in an answer](Citations.md) to revise citations, compare edited sources and review number changes before saving.
+
 ## Retention
 
 Detaching a source removes its highlights from that question. Deleting a question removes the question and its highlights while leaving all notes and tasks in place. A saved answer retains the passages included in it. Turning the module off hides its page and widget and preserves the records.

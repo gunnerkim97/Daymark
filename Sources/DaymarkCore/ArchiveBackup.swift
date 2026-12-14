@@ -42,10 +42,11 @@ enum ArchiveBackup {
         let schema = String(cString: ddl).lowercased().filter { !$0.isWhitespace }
         guard schema == "createtablerecords(seqintegerprimarykeyautoincrement,kindtextnotnull,idtextnotnull,jsontextnotnull,unique(kind,id))"
         else { throw invalid }
+        try BackupInventory.checkIntegrity(handle)
         let rows = try statement("""
         SELECT kind,id,json FROM records NOT INDEXED
         WHERE kind IN ('project','task','note','reflection','focus','researchQuestion',
-                       'taskView','taskTemplate','workHours','briefPlan') ORDER BY seq DESC
+                       'taskView','taskTemplate','playbook','workHours','briefPlan') ORDER BY seq DESC
         """)
         defer { sqlite3_finalize(rows) }
         let decoder = ArchiveIO.archiveDecoder()

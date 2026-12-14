@@ -8,11 +8,10 @@ struct ResearchDesk: View {
     let edit: () -> Void
     let delete: () -> Void
     @State private var collecting = false
-    @State private var writing = false
+    @State private var draft: ResearchDraft?
     @State private var composing = false
     @State private var removeSource: UUID?
     @State private var reading: Note?
-    @State private var answerDraft = ""
     @State private var expanded = false
     private var answer: Note? { question.synthesisID.flatMap { notes[$0] } }
     private var available: [Note] { question.sourceIDs.compactMap { notes[$0] } }
@@ -35,7 +34,7 @@ struct ResearchDesk: View {
             }.frame(maxWidth: 790, alignment: .leading).frame(maxWidth: .infinity).padding(20)
         }.frame(maxWidth: .infinity, maxHeight: .infinity).panel(padding: 0)
             .sheet(isPresented: $collecting) { ResearchImport(question: question) }
-            .sheet(isPresented: $writing) { ResearchAnswer(question: question, text: answerDraft) }
+            .sheet(item: $draft) { ResearchAnswer(draft: $0) }
             .sheet(item: $reading) { note in
                 ResearchReader(questionID: question.id, source: note, isSource: question.sourceIDs.contains(note.id))
             }
@@ -72,9 +71,8 @@ struct ResearchDesk: View {
             if !available.isEmpty {
                 HStack(spacing: 8) {
                     Button(answer == nil ? "Write answer" : "New revision", systemImage: "square.and.pencil") {
-                        answerDraft = answer?.body.components(separatedBy: "\n\n## Sources\n\n").first?
-                            .components(separatedBy: "\n\n## Highlights\n\n").first ?? ""
-                        writing = true
+                        do { draft = try ResearchDraft(question: question, notes: notes, answer: answer) }
+                        catch { model.report(error) }
                     }.buttonStyle(.borderedProminent)
                     if model.enabled(.agents) && model.enabled(.library) {
                         Button("Ask an agent", systemImage: "bubble.left") { composing = true }
@@ -237,67 +235,12 @@ struct ResearchDesk: View {
                     }.buttonStyle(.plain)
                     if run.status == .completed && !run.output.isEmpty {
                         Button("Use draft") {
-                            answerDraft = run.output + "\n\nDrafted with " + run.agent + (run.model.isEmpty ? "" : " using " + run.model)
-                            writing = true
+                            do { draft = try ResearchDraft(question: question, notes: notes, run: run) }
+                            catch { model.report(error) }
                         }
                     }
                 }
             }
         }
-    }
-}
-
-struct ResearchAnswer: View {
-    @EnvironmentObject private var model: Workspace
-    @Environment(\.dismiss) private var dismiss
-    let question: ResearchQuestion
-    @State var text: String
-    @State private var include = true
-    @State private var problem: String?
-    @State private var discard = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 13) {
-            Text("Write an answer").font(.title2.bold())
-            Text(question.title).lineLimit(2).fontWeight(.medium)
-            TextEditor(text: $text).font(.system(size: 14)).scrollContentBackground(.hidden)
-                .frame(height: 150).padding(9).background(.paper, in: RoundedRectangle(cornerRadius: 9))
-                .accessibilityLabel("Your answer")
-            if !question.highlights.isEmpty { Toggle("Append highlights with source numbers", isOn: $include) }
-            Text("A new Library note will include these references and links. Earlier versions stay in your Library.")
-                .font(.system(size: 12)).foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(Array(question.sourceIDs.enumerated()), id: \.element) { index, id in
-                        let note = model.item(Note.self, id: id)
-                        HStack {
-                            Text("[\(index + 1)]").monospacedDigit().foregroundStyle(.mutedInk)
-                            Text(note?.title ?? "Source removed").lineLimit(1)
-                            Spacer()
-                            Button("Cite") { text += " [\(index + 1)]" }.buttonStyle(.plain).foregroundStyle(.brand).disabled(note == nil)
-                        }
-                    }
-                }
-            }.frame(maxHeight: 90)
-            if let problem { Text(problem).foregroundStyle(.coral).lineLimit(3) }
-            HStack {
-                Spacer()
-                Button("Cancel") {
-                    if text.isEmpty { dismiss() } else { discard = true }
-                }.keyboardShortcut(.cancelAction)
-                Button("Save answer") {
-                    do {
-                        try ResearchService(database: model.db).synthesize(text, for: question, includeHighlights: include)
-                        model.reload()
-                        dismiss()
-                        model.toast("Answer saved to Library")
-                    } catch { problem = error.localizedDescription }
-                }.keyboardShortcut(.defaultAction).disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
-        }.padding(24).frame(width: 530)
-            .confirmationDialog("Discard this answer?", isPresented: $discard) {
-                Button("Discard", role: .destructive) { dismiss() }
-                Button("Keep writing", role: .cancel) {}
-            }
     }
 }

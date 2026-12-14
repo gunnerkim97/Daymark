@@ -34,7 +34,7 @@ Use the sliders on **Dashboard** to drag, resize and hide widgets. **Choose widg
 
 - [Library](docs/Library.md) links notes by ID or a unique `[[title]]`. [Review unresolved links](docs/LinkReview.md) and preview exactly where the reference will go. Explore incoming and outgoing links and suggestions from shared tags. Keep a [decision log](docs/Decisions.md) with evidence, review dates and prior versions. Import a Markdown collection or export notes for another editor.
 - [Prepare a timed agenda](docs/MeetingPrep.md) from a question, open tasks and selected readings. [Meeting notes](docs/Meetings.md) keep decisions, owners and due dates together. Review the follow-ups and choose which to turn into tasks or link to existing work.
-- [Research](docs/Research.md) keeps a question, source list and verbatim highlights together. Import selected PDF pages, paste material, fetch an article or search Crossref. Each saved answer is a new Library note with a reference list.
+- [Research](docs/Research.md) keeps a question, source list and verbatim highlights together. Import selected PDF pages, paste material, fetch an article or search Crossref. [Review citations](docs/Citations.md) against their saved sources. Each answer is a new Library note with a reference list.
 - [Routines](docs/Routines.md) can create a morning plan or evening review, collect feed items and GitHub stars, or run an approved model prompt. Review scheduled articles and repositories in the [Reading list](docs/ReadingQueue.md). The optional background helper only runs non-model jobs. Model schedules require the app to be open.
 
 The [workspace map](docs/WorkspaceMap.md) traces the links between projects, tasks, decisions, research, agents and routines. Use [Recall](docs/Recall.md) to find and verify exact passages across notes. Follow [Note paths](docs/MemoryPaths.md) between two ideas in Library. Review each connection before including those notes in an agent request.
@@ -71,7 +71,7 @@ The [MCP server](docs/CLI.md) uses standard input and output. Default access is 
 
 ## Keep a copy
 
-The workspace is stored at `~/Library/Application Support/Daymark/Daymark.sqlite`. Use **Settings → Data & tools → Save backup** for a consistent SQLite copy. Use [Workspace JSON, Tasks CSV or selective recovery](docs/Portability.md) to move content or recover missing records. A portable export contains a subset of the complete workspace. Backups and exports are readable files. Keep them private and outside your source repository.
+The workspace is stored at `~/Library/Application Support/Daymark/Daymark.sqlite`. Use **Settings → Data & tools → Save backup** for a consistent SQLite copy. [Verify a backup](docs/Backups.md), compare checksums or see which records have changed since you saved it. Use [Workspace JSON, Tasks CSV or selective recovery](docs/Portability.md) to move content or recover missing records. A portable export contains a subset of the complete workspace. Backups and exports are readable files. Keep them private and outside your source repository.
 
 ## Build from source
 

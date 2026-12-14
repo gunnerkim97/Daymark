@@ -15,8 +15,12 @@ extension Command {
                     [.id,.version,source,Field("reviewed", "Defaults to true.", .boolean)]),
             Command("research highlight", "Save a unique verbatim passage found in a linked note with a separate comment.", .write,
                     [.id,.version,source,Field("quote","Exact source passage.", required: true),Field("comment","Optional comment.")]),
+            Command("research citations", "Check numbered references in a draft or the latest answer. Excerpts are opt-in.", .read,
+                    [.id, Field("answer", "Draft text, otherwise inspect the current saved answer."),
+                     Field("excerpts", "Include a short passage surrounding each reference.", .boolean)] + Field.paging),
             Command("research answer", "Save a new synthesis note with source links and citations.", .write,
                     [.id,.version,Field("answer","Answer text. Number sources in the same order as research show.", required: true),
+                     Field("digest", "Optional digest from research citations. Checks the draft, question and source versions."),
                      Field("highlights","Include highlighted passages. Defaults to true.", .boolean)])
         ]
     }
@@ -52,6 +56,9 @@ extension DaymarkAPI {
             }
             return try input.page(rows) { try result($0, details: false) }
         }
+        if name == "research citations" {
+            return try inspectCitations(input, question: fetch(ResearchQuestion.self, input.id()))
+        }
         if name == "research show" { return try result(fetch(ResearchQuestion.self, input.id()), details: true) }
         return try db.transaction {
             let id = name == "research add"
@@ -73,6 +80,12 @@ extension DaymarkAPI {
                 }
                 try service.highlight(note, in: question, range: NSRange(match, in: note.body), comment: input.string("comment"))
             case "research answer":
+                if input.has("digest") {
+                    let inspection = try inspectCitations(input, question: question)
+                    guard let digest = inspection["digest"] as? String, input.string("digest") == digest else {
+                        throw DaymarkError("The answer or its sources changed. Check the citations again.")
+                    }
+                }
                 try service.synthesize(input.string("answer"), for: question, includeHighlights: input.flag("highlights", true))
             default: throw DaymarkError("Unknown research action.")
             }

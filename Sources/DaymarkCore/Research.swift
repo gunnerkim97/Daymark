@@ -10,6 +10,7 @@ public struct ResearchQuestion: Record {
     public var reviewedIDs = Set<UUID>()
     public var highlights = [ResearchHighlight]()
     public var synthesisID: UUID?
+    public internal(set) var bibliography: ResearchBibliography?
     public var createdAt = Date()
     public var updatedAt = Date()
 
@@ -200,18 +201,33 @@ public struct ResearchService: Sendable {
 
     /// Each revision is a new note so edits in Library can never be overwritten by a fresh answer.
     @discardableResult
-    public func synthesize(_ text: String, for question: ResearchQuestion, includeHighlights: Bool = true) throws -> Note {
+    public func synthesize(_ text: String, for question: ResearchQuestion, includeHighlights: Bool = true,
+                           reviewedSources: [UUID: String]? = nil) throws -> Note {
         var answer = Note(title: "Answer to “" + question.title + "”")
         try change(question) { record in
             let response = text.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !response.isEmpty, response.utf8.count <= ResearchSources.maxTextBytes else {
                 throw DaymarkError("Enter a short answer before saving.")
             }
+            let citations = ResearchCitations(response)
+            guard !citations.overflow else { throw DaymarkError("Use up to 2,000 numbered references in one answer.") }
+            guard citations.marks.allSatisfy({ citations.resolve($0, in: record) != nil }) else {
+                throw DaymarkError("Resolve unknown source numbers before saving this answer.")
+            }
+            let used = Set(citations.marks.compactMap { citations.resolve($0, in: record) })
+            var notes: [UUID: Note] = [:]
             var parts = [response]
             var references: [String] = []
             var passages: [String] = []
             for (index, id) in record.sourceIDs.enumerated() {
                 let source = try database.get(Note.self, id: id)
+                notes[id] = source
+                if let reviewedSources, reviewedSources[id] != source.map(ResearchBibliography.fingerprint) {
+                    throw DaymarkError("A source changed while you were writing. Review the references again.")
+                }
+                if used.contains(id), source == nil {
+                    throw DaymarkError("A cited source is missing. Choose a different source or remove its citation.")
+                }
                 let highlights = record.highlights.filter { $0.sourceID == id }
                 // A source deleted outside Research must never renumber citations in a draft.
                 let number = index + 1
@@ -247,6 +263,8 @@ public struct ResearchService: Sendable {
             if let taskID = record.taskID, try database.get(WorkItem.self, id: taskID) != nil { answer.taskID = taskID }
             try LibraryDocuments.save(answer, replacing: nil, in: database)
             record.synthesisID = answer.id
+            record.bibliography = ResearchBibliography(answer: answer, response: response,
+                                                       order: record.sourceIDs, notes: notes)
         }
         return answer
     }
