@@ -94,7 +94,7 @@ unzip -n ../Delivery/Daymark-ideas.zip -d .audit
 git status -sb
 ~~~
 
-Start with **README.md**, **docs/Development.md** and **AGENTS.md**. The queue is in **.audit/Ideas.md**. The clone's origin points to a local file. Nothing was published. To read the source without Git, unzip **Delivery/Daymark-source.zip** into a separate folder.
+Start with **README.md**, **docs/Development.md** and **AGENTS.md**. See **docs/AgentStart.md** for the first coding session with a new account. The queue is in **.audit/Ideas.md**. The clone's origin points to a local file. Nothing was published. To read the source without Git, unzip **Delivery/Daymark-source.zip** into a separate folder.
 
 ## 한국어 안내
 

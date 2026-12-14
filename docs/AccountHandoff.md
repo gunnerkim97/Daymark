@@ -47,6 +47,8 @@ git status -sb
 
 If you kept just the bundle and the ideas archive together, omit the two `Delivery/` prefixes. Open `.audit/Ideas.md` for the development queue. Read the latest [development log](Development.md) and [contributor instructions](../AGENTS.md). Install Swift 6 with the macOS SDK, Rust 1.89 or newer with Cargo, and Python 3.9 or later. The first build needs cached Rust dependencies or network access. Run `make build` and `make check`. In a logged-in Mac session also run `scripts/check-ui.sh`, `scripts/check-changes.sh` and `scripts/check-delivery.sh`. See [packaging](../README.md#build-from-source) for a universal disk image and optional Apple silicon helper.
 
+To resume with a different signed-in coding client, use [Start with the new account](AgentStart.md). It includes a local rehearsal and read-only configuration previews.
+
 ## Make another local transfer
 
 Review the committed history, [ideas folder](Development.md) and packaged artifacts before sharing anything. Private data in tracked files or old commits will travel with the bundle. Start with clean `main` and the corresponding local outputs in `dist`. Generate the [offline tour](OfflineGuide.md#regenerate-the-file) and run the steps below. The optional helper needs [verified cached inputs](research/local-qwen.md) or a download. Omit `DAYMARK_QWEN=1` on both commands for a build without the helper.
