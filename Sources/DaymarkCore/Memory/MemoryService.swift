@@ -130,13 +130,18 @@ public struct MemoryService: Sendable {
                     }
                     var rules = try MemoryRules(database, store: catalog)
                     let owners = MemoryNoteOwners()
-                    func project(_ keys: Set<MemorySourceKey>) throws {
+                    func project(_ keys: Set<MemorySourceKey>, initial: Bool = false) throws {
                         for key in keys {
                             try Task.checkCancellation()
-                            try catalog.replace(key, in: database, scope: scope, rules: rules, owners: owners, affected: &touched)
+                            try catalog.replace(key, in: database, scope: scope, rules: rules, owners: owners,
+                                                initial: initial, affected: &touched)
                         }
                     }
-                    try project(sources)
+                    // The first pass after wipe cannot replace old rows. A
+                    // second pass for changed aliases still needs to do so.
+                    let bulk = reset && sources.count >= 8_192
+                    if bulk { try catalog.deferLookupIndexes() }
+                    try project(sources, initial: reset)
                     // Resolve rules only after all changed raw names are known.
                     // No intermediate state escapes this catalog transaction.
                     if !sources.isEmpty, !rules.involved.isEmpty {
@@ -146,25 +151,35 @@ public struct MemoryService: Sendable {
                         sources.formUnion(users)
                     }
                     var toAdd = [RustFact](), toRemove = [String]()
+                    // Projection sends text only. Bound the batch by both size and
+                    // count to avoid repeatedly remapping thousands of tiny frames.
+                    var payloadBytes = 0
                     func submit() throws {
                         try catalog.index.apply(upsert: toAdd, remove: toRemove)
                         toAdd.removeAll(keepingCapacity: true)
                         toRemove.removeAll(keepingCapacity: true)
+                        payloadBytes = 0
                     }
                     for id in touched.sorted() {
                         try Task.checkCancellation()
-                        if let edge = try catalog.update(id, rules: rules, at: now, settings: scope.policy.embedding) {
+                        if let edge = try catalog.update(id, rules: rules, at: now, settings: scope.policy.embedding, initial: reset) {
+                            // JSON escapes add at most six bytes per input byte.
+                            // Leave space for keys and the final record below the
+                            // 64 MiB wire limit. Vectors are submitted separately.
+                            payloadBytes += edge.text.utf8.count + edge.predicate.utf8.count + edge.subject.utf8.count
+                            payloadBytes += edge.id.utf8.count + edge.object.utf8.count + edge.project.utf8.count + 128
                             toAdd.append(edge)
                         } else {
-                            toRemove.append(id)
+                            if !reset { toRemove.append(id); truncate = true }
                         }
-                        if toAdd.count + toRemove.count >= 320 { try submit() }
+                        if toAdd.count + toRemove.count >= 8_192 || payloadBytes >= 4_194_304 { try submit() }
                     }
                     try submit()
                     if !touched.isEmpty && !reset {
                         try catalog.db.memoryQuery("DELETE FROM embeddings WHERE NOT EXISTS (SELECT 1 FROM representations r WHERE r.key=embeddings.key)")
                     }
-                    if reset || truncate || !toRemove.isEmpty || touched.count >= 2_000 {
+                    if bulk { try catalog.restoreLookupIndexes() }
+                    if truncate || touched.count >= 2_000 {
                         try catalog.index.compact()
                     }
                     let stats = try catalog.index.stats()

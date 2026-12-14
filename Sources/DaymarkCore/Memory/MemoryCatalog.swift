@@ -48,7 +48,6 @@ struct MemoryCatalog: Sendable {
             ) WITHOUT ROWID;
             CREATE INDEX IF NOT EXISTS catalogSources ON catalog(kind,record);
             CREATE TABLE IF NOT EXISTS dependencies (origin TEXT, target TEXT, PRIMARY KEY(origin,target)) WITHOUT ROWID;
-            CREATE INDEX IF NOT EXISTS backLinks ON dependencies(target,origin);
             CREATE TABLE IF NOT EXISTS aliasInputs (
                 origin TEXT, entity TEXT, project TEXT, source TEXT, kind TEXT, name TEXT,
                 PRIMARY KEY(origin, entity)
@@ -66,17 +65,9 @@ struct MemoryCatalog: Sendable {
                 category TEXT NOT NULL, trust TEXT NOT NULL, updated REAL NOT NULL, active INTEGER NOT NULL,
                 changeAt REAL, pending INTEGER NOT NULL, supportSize INTEGER NOT NULL, body TEXT NOT NULL
             );
-            CREATE INDEX IF NOT EXISTS endpoints ON facts(subject, project, predicate, active, object, negated, exclusive, updated, id);
-            CREATE INDEX IF NOT EXISTS summary ON facts(active,project,trust,pending,changeAt,supportSize);
-            CREATE INDEX IF NOT EXISTS reversed ON facts(object, project, active);
-            CREATE INDEX IF NOT EXISTS history ON facts(updated DESC, id);
-            CREATE INDEX IF NOT EXISTS inProject ON facts(project, updated DESC, id);
-            CREATE INDEX IF NOT EXISTS transitions ON facts(changeAt) WHERE changeAt IS NOT NULL;
-            CREATE INDEX IF NOT EXISTS waiting ON facts(pending, updated DESC) WHERE pending = 1;
             CREATE TABLE IF NOT EXISTS names (
                 fact TEXT, entity TEXT, spelling TEXT, project TEXT, PRIMARY KEY(fact, entity, spelling)
             ) WITHOUT ROWID;
-            CREATE INDEX IF NOT EXISTS exactName ON names(spelling,project,entity);
             CREATE TABLE IF NOT EXISTS embeddings (key TEXT PRIMARY KEY, floats TEXT NOT NULL) WITHOUT ROWID;
             CREATE TABLE IF NOT EXISTS representations (fact TEXT, slot INTEGER, key TEXT, PRIMARY KEY(fact, slot)) WITHOUT ROWID;
             CREATE INDEX IF NOT EXISTS inUse ON representations(key);
@@ -86,7 +77,42 @@ struct MemoryCatalog: Sendable {
             CREATE INDEX IF NOT EXISTS recent ON receipts(time DESC);
             CREATE TABLE IF NOT EXISTS retrieved (receipt TEXT, fact TEXT, PRIMARY KEY(receipt,fact)) WITHOUT ROWID;
             CREATE INDEX IF NOT EXISTS popularity ON retrieved(fact);
+        \(Self.lookupIndexes)
+        """)
+    }
+
+    // Build lookup indexes in one ordered pass for a large, empty
+    // catalog. Keep constraints and indexes needed by projection online.
+    // Both schema changes are inside the same IMMEDIATE transaction as
+    // projection. Cancellation or a crash rolls the whole transaction back.
+    private static let lookupIndexes = """
+            CREATE INDEX IF NOT EXISTS endpoints ON facts(subject, project, predicate, active, object, negated, exclusive, updated, id);
+            CREATE INDEX IF NOT EXISTS summary ON facts(active,project,trust,pending,changeAt,supportSize);
+            CREATE INDEX IF NOT EXISTS reversed ON facts(object, project, active);
+            CREATE INDEX IF NOT EXISTS history ON facts(updated DESC, id);
+            CREATE INDEX IF NOT EXISTS inProject ON facts(project, updated DESC, id);
+            CREATE INDEX IF NOT EXISTS transitions ON facts(changeAt) WHERE changeAt IS NOT NULL;
+            CREATE INDEX IF NOT EXISTS waiting ON facts(pending, updated DESC) WHERE pending = 1;
+            CREATE INDEX IF NOT EXISTS exactName ON names(spelling,project,entity);
+            CREATE INDEX IF NOT EXISTS backLinks ON dependencies(target,origin);
+            """
+
+    func deferLookupIndexes() throws {
+        try db.memorySchema("""
+            DROP INDEX endpoints;
+            DROP INDEX summary;
+            DROP INDEX reversed;
+            DROP INDEX history;
+            DROP INDEX inProject;
+            DROP INDEX transitions;
+            DROP INDEX waiting;
+            DROP INDEX exactName;
+            DROP INDEX backLinks;
             """)
+    }
+
+    func restoreLookupIndexes() throws {
+        try db.memorySchema(Self.lookupIndexes)
     }
 
     func read<T: Decodable>(_ type: T.Type, _ sql: String, _ params: [String] = []) throws -> [T] {
@@ -164,12 +190,14 @@ struct MemoryCatalog: Sendable {
     /// Recompute exactly the occurrences touched by a source. Dependencies
     /// point directly at every underlying record read by an adapter.
     func replace(_ key: MemorySourceKey, in workspace: Database, scope: MemoryScope,
-                 rules: MemoryRules, owners: MemoryNoteOwners, affected: inout Set<String>) throws {
-        affected.formUnion(try values("SELECT fact FROM observations WHERE origin=?", [key.key]))
-        try db.memoryQuery("DELETE FROM observations WHERE origin=?", [key.key])
-        try db.memoryQuery("DELETE FROM dependencies WHERE origin=?", [key.key])
-        if !rules.involved.isEmpty {
-            try db.memoryQuery("DELETE FROM aliasInputs WHERE origin=?", [key.key])
+                 rules: MemoryRules, owners: MemoryNoteOwners, initial: Bool, affected: inout Set<String>) throws {
+        if !initial {
+            affected.formUnion(try values("SELECT fact FROM observations WHERE origin=?", [key.key]))
+            try db.memoryQuery("DELETE FROM observations WHERE origin=?", [key.key])
+            try db.memoryQuery("DELETE FROM dependencies WHERE origin=?", [key.key])
+            if !rules.involved.isEmpty {
+                try db.memoryQuery("DELETE FROM aliasInputs WHERE origin=?", [key.key])
+            }
         }
         guard let raw = try workspace.memoryRow(key) else {
             try db.memoryQuery("DELETE FROM catalog WHERE origin=?", [key.key])
@@ -213,10 +241,13 @@ struct MemoryCatalog: Sendable {
 
     /// Only current claims have a path in the live graph. The historical
     /// ledger is available explicitly by ID and through the timeline.
-    func update(_ id: String, rules: MemoryRules, at now: Date, settings: MemoryEmbeddingSettings) throws -> RustFact? {
+    func update(_ id: String, rules: MemoryRules, at now: Date,
+                settings: MemoryEmbeddingSettings, initial: Bool) throws -> RustFact? {
         let items = try read(MemoryObservation.self, "SELECT body FROM observations WHERE fact=?", [id])
-        try db.memoryQuery("DELETE FROM names WHERE fact=?", [id])
-        try db.memoryQuery("DELETE FROM representations WHERE fact=?", [id])
+        if !initial {
+            try db.memoryQuery("DELETE FROM names WHERE fact=?", [id])
+            try db.memoryQuery("DELETE FROM representations WHERE fact=?", [id])
+        }
         guard let fact = rules.combine(items) else {
             try db.memoryQuery("DELETE FROM facts WHERE id=?", [id])
             return nil

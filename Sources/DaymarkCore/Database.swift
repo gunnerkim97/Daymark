@@ -17,6 +17,9 @@ public final class Database: @unchecked Sendable {
     private var depth = 0
     private var writes: Int64 = 0
     private let connectionID = UUID()
+    // Only memoryQuery opts in. Statements are removed while borrowed, so a
+    // nested callback can run the identical SQL without resetting its caller.
+    private var memoryStatements = [String: OpaquePointer]()
     private let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
     public init(url: URL = Database.defaultURL, busyTimeoutMilliseconds: Int32 = 3000) throws {
@@ -48,7 +51,10 @@ public final class Database: @unchecked Sendable {
         """)
     }
 
-    deinit { sqlite3_close_v2(handle) }
+    deinit {
+        for statement in memoryStatements.values { sqlite3_finalize(statement) }
+        sqlite3_close_v2(handle)
+    }
 
     public static func encoder() -> JSONEncoder {
         let encoder = JSONEncoder()
@@ -67,10 +73,29 @@ public final class Database: @unchecked Sendable {
         guard sqlite3_exec(handle, sql, nil, nil, nil) == SQLITE_OK else { throw error }
     }
 
-    private func query(_ sql: String, _ params: [String] = [], _ read: (OpaquePointer) throws -> Void = { _ in }) throws {
-        var statement: OpaquePointer?
-        guard sqlite3_prepare_v2(handle, sql, -1, &statement, nil) == SQLITE_OK, let statement else { throw error }
-        defer { sqlite3_finalize(statement) }
+    private func query(_ sql: String, _ params: [String] = [], reusable: Bool = false,
+                       _ read: (OpaquePointer) throws -> Void = { _ in }) throws {
+        let cache = reusable && sql.utf8.count <= 4_096
+        let statement: OpaquePointer
+        if cache, let available = memoryStatements.removeValue(forKey: sql) {
+            statement = available
+        } else {
+            var handleSQL: OpaquePointer?
+            let flags: UInt32 = cache ? UInt32(SQLITE_PREPARE_PERSISTENT) : 0
+            guard sqlite3_prepare_v3(handle, sql, -1, flags, &handleSQL, nil) == SQLITE_OK,
+                  let owned = handleSQL else { throw error }
+            statement = owned
+        }
+        defer {
+            // Reset the cursor before returning to the transaction. No query
+            // argument, row lock or prior error may survive reuse.
+            if cache, memoryStatements.count < 80, memoryStatements[sql] == nil,
+               sqlite3_reset(statement) == SQLITE_OK, sqlite3_clear_bindings(statement) == SQLITE_OK {
+                memoryStatements[sql] = statement
+            } else {
+                sqlite3_finalize(statement)
+            }
+        }
         for (i, value) in params.enumerated() {
             guard sqlite3_bind_text(statement, Int32(i + 1), value, -1, transient) == SQLITE_OK else { throw error }
         }
@@ -267,7 +292,7 @@ extension Database {
     func memoryQuery(_ sql: String, _ values: [String] = [], _ read: (OpaquePointer) throws -> Void = { _ in }) throws {
         lock.lock()
         defer { lock.unlock() }
-        try query(sql, values, read)
+        try query(sql, values, reusable: true, read)
     }
 
     func memorySchema(_ sql: String) throws {

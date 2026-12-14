@@ -74,3 +74,13 @@ scripts/memory/study.sh scale 100000
 ```
 
 The optional server studies use a fresh loopback port and stop their own server on completion. The launcher checks the Qwen3 weights digest. The E5 runner uses its verified local model and tokenizer. Check the printed number of vector queries and any fallback reports before recording results. The release study reran all four retrieval paths, the text development set and a 1,000-record smoke test. The larger scale runs used the same Swift study linked directly to the release library before the command wrapper was added.
+
+### Follow-up on initial indexing
+
+After the additional source-permission rules in `55cb6ab`, two release runs with 10,000 synthetic records took 8.650 s and 7.756 s to build the index. Repeating those runs with the changes below took 5.972 s and 5.897 s. Maximum resident memory rose from about 140–143 MiB to 186–188 MiB. These runs were on the same Mac with other builds in progress. Fixture UUIDs, dates and machine load vary. No vectors were requested.
+
+The 100,000-source run produced 212,000 relationships and 189,629 nodes in 104.317 s. The catalog occupied 819.77 MB and the Rust index 84.74 MB. The process reached 529 MiB resident. A first briefing took 1.225 s. Warm median and p95 time were 92 and 110 ms for KestrelPilot, 100 and 150 ms for planning notes, and 86 and 134 ms for 표지판. One edit updated a single source and three facts in 2.502 s. Statistics took 359 ms. Initial construction improved in this run, while warm timings and memory use merit more work. The separate million-edge measurement in [the engine study](MemoryEngine.md) covers Rust alone.
+
+The catalog reuses at most 80 prepared statements on a connection. Borrowing removes the statement from the pool until its cursor and bindings are cleared. The first pass on an empty catalog skips obsolete-row cleanup. For an empty build with at least 8,192 sources, nine secondary indexes are created after the rows, within the same transaction. Constraints and lookups required during the import stay live. Non-vector Rust updates are grouped by both record count and input size. Changes that remove a live row trigger compaction even after a batch is flushed.
+
+A forced interruption after clearing the Rust index and deferring SQL indexes rolled back the catalog data and schema. The next reader observed the generation mismatch and rebuilt the missing Rust view from the workspace. This test establishes recovery of current sources. Derived receipts and cached embeddings can be discarded during the rebuild.
