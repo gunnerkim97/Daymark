@@ -4,7 +4,7 @@ The bundled `daymarkctl` executable uses the same Swift services and local SQLit
 
 ## First read
 
-For an installed app, use the executable in its bundle. From a checkout, use `swift build --product daymarkctl` and replace the first line below with `DM="$(swift build --show-bin-path)/daymarkctl"`.
+For an installed app, use the executable in its bundle. From a checkout, run `make build` to include the Rust memory library and replace the first line below with `DM="$(swift build --show-bin-path)/daymarkctl"`.
 
 ```sh
 DM="/Applications/Daymark.app/Contents/MacOS/daymarkctl"
@@ -24,15 +24,22 @@ The following example exercises the capture and scheduling workflow in a tempora
 
 ```sh
 (
-  export DAYMARK_DATABASE="$(mktemp -d)/demo.sqlite"
+  folder="$(mktemp -d)" || exit 1
+  export DAYMARK_DATABASE="$folder/demo.sqlite"
   "$DM" task add --title "Proof the catalogue" --day tomorrow --duration 45 --priority 2
   "$DM" task add --title "Meet the printer" --day tomorrow --time 10:00 --duration 30
   "$DM" plan preview --day tomorrow --start 09:00 --end 12:00 --gap 10
+  # To test an approval, review the preview and its digest before proceeding.
+  printf 'Paste the approved digest or press Return to skip saving. '
+  IFS= read -r digest
+  if [ -n "$digest" ]; then
+    "$DM" plan apply --day tomorrow --start 09:00 --end 12:00 --gap 10 --digest "$digest"
+  fi
   "$DM" plan day --day tomorrow
 )
 ```
 
-A preview leaves the records untouched. After reviewing it, rerun the same arguments with `plan apply` and `--digest` set to the returned digest, in the same database. A changed proposal requires a fresh review. Both tools use local task records. Calendar availability obtained by the desktop app remains private to that app.
+A preview leaves the records untouched. The optional approval happens inside the same temporary workspace. Once the closing parenthesis runs, the shell returns to its ordinary workspace. A changed proposal needs a fresh preview and review. Both tools use local task records. Calendar availability obtained by the desktop app remains private to that app.
 
 ## MCP configuration
 
