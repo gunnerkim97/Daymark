@@ -128,14 +128,7 @@ struct MemoryContent: View {
                         MemoryIntroduction()
                     } else {
                         if let message = failure ?? shelf.message { warning(message) }
-                        if let count = shelf.progress {
-                            HStack {
-                                ProgressView().controlSize(.small)
-                                Text("Building semantic search")
-                                Spacer()
-                                Text("\(count.formatted()) left").monospacedDigit()
-                            }.font(.callout).foregroundStyle(.mutedInk)
-                        }
+                        MemoryIndexActivity(shelf: shelf)
                         destination
                     }
                 }.padding(.bottom, 28)
@@ -151,7 +144,7 @@ struct MemoryContent: View {
         .task(id: "\(desk.project?.uuidString ?? "all")-\(shelf.revision)") {
             scoped = nil
             failure = nil
-            guard enabled, let project = desk.project else { return }
+            guard enabled, let project = desk.project, shelf.overview != nil || !shelf.updating else { return }
             do {
                 let value = try await model.memoryJob { try MemoryOverview($0, project: project) }
                 if !Task.isCancelled { scoped = value }
@@ -183,7 +176,7 @@ struct MemoryContent: View {
         switch desk.page {
         case .overview:
             if let overview { MemoryHome(overview: overview) }
-            else if shelf.updating || failure == nil && shelf.message == nil {
+            else if shelf.indexing == nil, shelf.updating || failure == nil && shelf.message == nil {
                 ProgressView("Checking your sources").frame(maxWidth: .infinity, minHeight: 230)
             }
         case .find: MemorySearch()

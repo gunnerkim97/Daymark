@@ -35,6 +35,21 @@ public struct MemoryEmbedder: Sendable {
             return try await EmbeddingTransport.embed(texts, use: use, service: settings.service, secrets: secrets)
         }
         guard let model = settings.provider.appleModel else { throw MemoryEmbeddingError.missingAssets }
+        if use == .passage && texts.count > 2 {
+            // Release the shared Apple model between small groups. An
+            // interactive query need not queue behind all 32 passages.
+            // Each group opens the intended model again on the actor in
+            // case that query used the other language.
+            var result = [[Float]]()
+            result.reserveCapacity(texts.count)
+            for start in stride(from: 0, to: texts.count, by: 2) {
+                try Task.checkCancellation()
+                let batch = Array(texts[start..<min(start + 2, texts.count)])
+                result += try await AppleEmbeddingEngine.shared.embed(batch, model: model)
+            }
+            try Task.checkCancellation()
+            return result
+        }
         return try await AppleEmbeddingEngine.shared.embed(texts, model: model)
     }
 

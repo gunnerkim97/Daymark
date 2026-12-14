@@ -77,6 +77,10 @@ The Rust engine follows current relationships in order of distance. It does not 
 
 In a selected project, open **Agent history → Review priorities** to compare two versions of a possible handoff. Use [Briefing priorities](MemoryPriorities.md) to raise or lower the rank of eligible evidence in later project sessions. You can try the order before saving.
 
+## Watch an update
+
+[Follow indexing progress](MemoryIndexing.md) in Memory or its widget. Pausing automatic embeddings leaves text search and source withdrawal available.
+
 ## Control the cost
 
 Choose a [local or compatible embedding model](Embeddings.md) in the **Embeddings** tab. Apple assets must be installed. For cross-language searches use one multilingual model for both languages. Daymark does not bundle the optional model weights. A server can receive passages and queries. Review the destination and exact text before sending. Automatic server indexing requires an explicitly approved loopback service with no saved credential. A server running on this Mac may still store or forward its input.

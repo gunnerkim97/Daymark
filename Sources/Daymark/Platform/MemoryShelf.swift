@@ -77,6 +77,11 @@ final class MemoryShelf: ObservableObject {
     @Published private(set) var updating = false
     @Published private(set) var progress: Int?
     @Published private(set) var revision: Int64 = 0
+    @Published private(set) var indexing: MemoryIndexProgress?
+    @Published private(set) var embeddingsPaused = false
+    @Published private(set) var initialPending = 0
+    private var resumeBatches = 0
+    private var checkedSources = false
     private var worker: Task<Void, Never>?
     private var epoch = UUID()
     private var applied: UUID?
@@ -85,6 +90,43 @@ final class MemoryShelf: ObservableObject {
     private var cleared = false
 
     deinit { worker?.cancel() }
+
+    /// Stops automatic follow-up batches in this app process. The current
+    /// batch can finish. User-triggered search, explicit review of a server
+    /// batch, and ordinary source synchronization are independent.
+    func pauseEmbeddings() {
+        guard wasOn, !embeddingsPaused else { return }
+        embeddingsPaused = true
+        resumeBatches = 0
+    }
+
+    func resumeEmbeddings(_ url: URL, policy: MemoryPolicy?, enabled: Bool) {
+        guard embeddingsPaused, wasOn, enabled, policy?.enabled == true else { return }
+        embeddingsPaused = false
+        resumeBatches = 4
+        if updating, applied == policy?.revision {
+            refreshQueued = true
+        } else {
+            schedule(url, policy: policy, enabled: enabled, scheduled: false)
+        }
+    }
+
+    private func mayEmbed(_ token: UUID) -> Bool {
+        wasOn && epoch == token && !embeddingsPaused && !refreshQueued
+    }
+
+    private func useResumePriority(_ value: MemoryVectorBatch, _ token: UUID) -> Bool {
+        guard token == epoch, !embeddingsPaused, resumeBatches > 0,
+              value.settings.provider == .appleEnglish || value.settings.provider == .appleKorean else { return false }
+        resumeBatches -= 1
+        return true
+    }
+
+    private func receive(_ value: MemoryIndexProgress, _ token: UUID) {
+        guard epoch == token, updating, !checkedSources,
+              value.sequence > (indexing?.sequence ?? 0), value.elapsed >= 0.45 else { return }
+        indexing = value
+    }
 
     func schedule(_ url: URL, policy: MemoryPolicy?, enabled: Bool, scheduled: Bool, rebuild: Bool = false) {
         let active = enabled && policy?.enabled == true
@@ -104,11 +146,16 @@ final class MemoryShelf: ObservableObject {
         let token = UUID()
         epoch = token
         worker?.cancel()
+        checkedSources = false
+        indexing = nil
+        if !active || applied != policy?.revision { resumeBatches = 0 }
+        if !active { embeddingsPaused = false }
+        progress = nil
+        initialPending = 0
         if !active || policy?.embedding.provider != .localQwen { LocalQwen.unload() }
         if !scheduled || !active || applied != policy?.revision {
             overview = nil
             message = nil
-            progress = nil
             revision &+= 1
         }
         wasOn = active
@@ -124,12 +171,15 @@ final class MemoryShelf: ObservableObject {
             return
         }
         cleared = false
+        let observer: MemoryIndexProgress.Observer = { [weak self] item in
+            Task { @MainActor in self?.receive(item, token) }
+        }
         let background = Task.detached(priority: .utility) { [weak self] in
             do {
                 if !rebuild && !scheduled { try await Task.sleep(for: .milliseconds(180)) }
                 let db = try Database(url: url)
                 let service = MemoryService(database: db)
-                let report = try service.synchronize(rebuild: rebuild)
+                let report = try service.synchronize(rebuild: rebuild, progress: observer)
                 let first = try MemoryOverview(service)
                 try Task.checkCancellation()
                 guard await self?.publish(first, token, running: report.pendingEmbeddings > 0,
@@ -139,8 +189,20 @@ final class MemoryShelf: ObservableObject {
                 while remaining > 0 {
                     try Task.checkCancellation()
                     guard await self?.resumeQueued(token, url: url, policy: policy) == false else { return }
-                    guard let batch = try service.prepareVectors(), !batch.requiresReview else { break }
-                    let step = try await service.embed(batch)
+                    guard await self?.mayEmbed(token) == true,
+                          let batch = try service.prepareVectors(), !batch.requiresReview,
+                          await self?.mayEmbed(token) == true else { break }
+                    // A person explicitly resumed indexing. Give only the
+                    // first four Apple batches normal scheduling priority.
+                    let step: MemoryVectorProgress
+                    if await self?.useResumePriority(batch, token) == true {
+                        let resumed = Task.detached(priority: .medium) { try await service.embed(batch) }
+                        step = try await withTaskCancellationHandler {
+                            try await resumed.value
+                        } onCancel: { resumed.cancel() }
+                    } else {
+                        step = try await service.embed(batch)
+                    }
                     remaining = step.remaining
                     if last.duration(to: .now) >= .milliseconds(750) {
                         await self?.update(remaining, token)
@@ -173,14 +235,18 @@ final class MemoryShelf: ObservableObject {
     private func publish(_ overview: MemoryOverview, _ token: UUID, running: Bool,
                          url: URL, policy: MemoryPolicy?) -> Bool {
         guard !resumeQueued(token, url: url, policy: policy) else { return false }
+        checkedSources = true
+        indexing = nil
         if self.overview != overview {
             self.overview = overview
             revision &+= 1
         }
-        updating = running
-        progress = running ? overview.stats.pendingVectors : nil
+        if running { initialPending = overview.stats.pendingVectors }
+        else { resumeBatches = 0 }
+        updating = running && !embeddingsPaused
+        progress = updating ? overview.stats.pendingVectors : nil
         message = nil
-        return true
+        return !embeddingsPaused
     }
 
     private func update(_ count: Int, _ token: UUID) {
@@ -191,7 +257,9 @@ final class MemoryShelf: ObservableObject {
     private func fail(_ details: String, _ token: UUID, keepOverview: Bool) {
         guard token == epoch else { return }
         if !keepOverview, overview != nil { overview = nil; revision &+= 1 }
+        resumeBatches = 0
         message = details
+        indexing = nil
         updating = false
         progress = nil
     }

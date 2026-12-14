@@ -28,6 +28,17 @@ private struct MemoryWidgetBody: View {
             } else if let value = shelf.overview {
                 if glance { short(value.stats) }
                 else { regular(value) }
+            } else if let status = shelf.indexing {
+                Button { model.go(.memory) } label: {
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text(status.phase.label).font(.callout.weight(.medium))
+                        if let total = status.total, total > 0 {
+                            ProgressView(value: Double(status.processed), total: Double(total)).tint(.memoryInk)
+                            Text("\(status.processed.formatted()) of \(total.formatted())")
+                                .font(.caption).monospacedDigit().foregroundStyle(.mutedInk)
+                        }
+                    }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                }.buttonStyle(.plain).help("Open Memory to see this update")
             } else if shelf.updating {
                 ProgressView("Checking sources").controlSize(.small)
             } else {

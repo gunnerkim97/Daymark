@@ -66,15 +66,19 @@ public struct MemoryService: Sendable {
     }
 
     @discardableResult
-    public func synchronize(rebuild: Bool = false) throws -> MemorySyncReport {
+    public func synchronize(rebuild: Bool = false,
+                            progress: MemoryIndexProgress.Observer? = nil) throws -> MemorySyncReport {
         // This maintenance report contains metrics for the entire workspace.
         try requireDesktop()
         _ = try MemoryScope(database, access: access)
-        return try synchronize(catalog: MemoryCatalog(database), rebuild: rebuild)
+        let observer = progress.map { MemoryIndexReporter($0) }
+        return try synchronize(catalog: MemoryCatalog(database), rebuild: rebuild, observer: observer)
     }
 
-    private func synchronize(catalog: MemoryCatalog, rebuild: Bool) throws -> MemorySyncReport {
+    private func synchronize(catalog: MemoryCatalog, rebuild: Bool,
+                             observer: MemoryIndexReporter? = nil) throws -> MemorySyncReport {
         for _ in 0..<3 {
+            observer?.begin()
             var truncate = false
             let (scan, report) = try catalog.db.transaction {
                 try database.memoryRead {
@@ -155,11 +159,16 @@ public struct MemoryService: Sendable {
                         }
                     }
                     let owners = MemoryNoteOwners()
-                    func project(_ keys: Set<MemorySourceKey>, initial: Bool = false) throws {
+                    func project(_ keys: Set<MemorySourceKey>, initial: Bool = false,
+                                 phase: MemoryIndexProgress.Phase = .records) throws {
+                        if !keys.isEmpty { observer?.send(phase, total: keys.count) }
+                        var finished = 0
                         for key in keys {
                             try Task.checkCancellation()
                             try catalog.replace(key, in: database, scope: scope, rules: rules, owners: owners,
                                                 initial: initial, trackTotals: !reset && !upgradeTotals, affected: &touched)
+                            finished += 1
+                            observer?.send(phase, completed: finished, total: keys.count)
                         }
                     }
                     // The first pass after wipe cannot replace old rows. A
@@ -170,12 +179,14 @@ public struct MemoryService: Sendable {
                     // Resolve rules only after all changed raw names are known.
                     // No intermediate state escapes this catalog transaction.
                     if !sources.isEmpty, !rules.involved.isEmpty {
+                        observer?.send(.names)
                         let changed = try rules.refresh(in: catalog)
                         let users = try catalog.aliasSources(for: changed)
-                        try project(users)
+                        try project(users, phase: .names)
                         sources.formUnion(users)
                     }
                     if reset || upgradeTotals {
+                        observer?.send(.totals)
                         try catalog.recountSources()
                     } else if !sources.isEmpty {
                         try catalog.db.memoryQuery("DELETE FROM sourceTotals WHERE sources=0")
@@ -190,6 +201,8 @@ public struct MemoryService: Sendable {
                         toRemove.removeAll(keepingCapacity: true)
                         payloadBytes = 0
                     }
+                    if !touched.isEmpty { observer?.send(.relationships, total: touched.count) }
+                    var linked = 0
                     for id in touched.sorted() {
                         try Task.checkCancellation()
                         if let edge = try catalog.update(id, rules: rules, at: now, settings: scope.policy.embedding, initial: reset) {
@@ -203,17 +216,24 @@ public struct MemoryService: Sendable {
                             if !reset { toRemove.append(id); truncate = true }
                         }
                         if toAdd.count + toRemove.count >= 8_192 || payloadBytes >= 4_194_304 { try submit() }
+                        linked += 1
+                        observer?.send(.relationships, completed: linked, total: touched.count)
                     }
                     try submit()
                     if !touched.isEmpty && !reset {
                         try catalog.db.memoryQuery("DELETE FROM embeddings WHERE NOT EXISTS (SELECT 1 FROM representations r WHERE r.key=embeddings.key)")
                     }
-                    if bulk { try catalog.restoreLookupIndexes() }
+                    if bulk {
+                        observer?.send(.lookups)
+                        try catalog.restoreLookupIndexes()
+                    }
                     // Reuse current postings or re-analyze older frames.
                     // Preserve embeddings and compatible receipts.
                     if updateTerms || truncate || touched.count >= 2_000 {
+                        observer?.send(.compacting)
                         try catalog.index.compact()
                     }
+                    observer?.send(.verifying)
                     let stats = try catalog.index.stats()
                     let next = try catalog.values("SELECT min(changeAt) FROM facts").first
                         .flatMap { Double($0) }.map { Date(timeIntervalSince1970: $0) }
