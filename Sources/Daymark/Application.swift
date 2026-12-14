@@ -499,7 +499,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 try WatchFixture.install(model, long: env["DAYMARK_LONG"] == "1")
             }
             if env["DAYMARK_MEMORY_FIXTURE"] == "1" {
-                try await MemoryFixture.install(model, long: env["DAYMARK_LONG"] == "1")
+                try await MemoryFixture.install(model, long: env["DAYMARK_LONG"] == "1", changes: pageNames.contains("memoryChanges"))
             }
             if env["DAYMARK_STYLES"] == "1" { try RenderFixtures.widgetStyles(model) }
             if let sizes = env["DAYMARK_SIZES"] { try RenderFixtures.widgetSizes(sizes, model: model) }

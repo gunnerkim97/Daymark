@@ -3,7 +3,7 @@ import DaymarkCore
 import SwiftUI
 
 @MainActor enum MemoryFixture {
-    static func install(_ model: Workspace, long: Bool) async throws {
+    static func install(_ model: Workspace, long: Bool, changes: Bool = false) async throws {
         guard model.isPreview else { throw DaymarkError("Memory fixtures need a preview.") }
         let db = model.db
         let service = MemoryService(database: db)
@@ -34,7 +34,7 @@ import SwiftUI
         for query in ["Harbor portraits", "Mina", "Print review"] {
             _ = try await service.retrieve(.init(query, project: project.id, budget: .compact, session: query == "Mina"))
         }
-        if ProcessInfo.processInfo.environment["DAYMARK_PAGES"]?.split(separator: ",").contains("memoryChanges") == true {
+        if changes {
             _ = try await changedReceipt(model, long: long)
         }
         model.reload()
