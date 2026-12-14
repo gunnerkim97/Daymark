@@ -224,6 +224,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         _ = add(edit, "Paste", "v", #selector(NSText.paste(_:)), responder: true)
         _ = add(edit, "Select All", "a", #selector(NSText.selectAll(_:)), responder: true)
         let view = menu("View")
+        _ = add(view, "Browse Modules…", "u", #selector(browseModules), [.shift,.command])
         _ = add(view, "Back", "[", #selector(back))
         _ = add(view, "Toggle Sidebar", "s", #selector(sidebar), [.command,.control])
         view.addItem(.separator())
@@ -286,6 +287,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
     @objc func project() { if ready && (model.enabled(.tasks) || model.enabled(.projects)) { model.modal = .project(Project(name: "")) } }
     @objc func settings() { if ready { model.go(.settings) } }
     @objc func search() { if ready { model.modal = .search } }
+    @objc func browseModules() { if ready { model.modal = .moduleBrowser } }
     @objc func guide() { if ready { model.modal = .guide } }
     @objc func shortcuts() { if ready { model.modal = .shortcuts } }
     @objc func sidebar() { if ready { model.sidebarCollapsed.toggle() } }

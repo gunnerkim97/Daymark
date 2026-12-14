@@ -1,5 +1,15 @@
 # Daymark on macOS
 
+## Find a module
+
+Click the Daymark symbol or press **⇧⌘U**. Search by name or by what you want to do, such as “schedule” or “check in”. Press Return to open the highlighted card. Use the Plan and Workspace tabs to narrow the list.
+
+![Two columns of searchable module cards with favorite controls](images/modules.png)
+
+Choose a star or use the contextual menu on a page in navigation. The **Favorites** tab lets you move a page earlier or later with the arrow buttons. Favorites come right after Dashboard in both layouts. The compact bar keeps the current module visible and offers an ellipsis to open the full list. Number shortcuts and the widget grid keep their own order.
+
+Use **Manage modules** for disabled features. Turn a favorite back on to restore it to its saved place.
+
 See [Focus](Focus.md) for task steps, break timers and session notes.
 
 ## Today in the menu bar

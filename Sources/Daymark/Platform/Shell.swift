@@ -99,6 +99,7 @@ struct Shell: View {
                 case .project(let project): ProjectEditor(initial: project, existing: model.projects.contains { $0.id == project.id })
                 case .examples: ExampleSheet()
                 case .shortcuts: ShortcutSheet()
+                case .moduleBrowser: ModuleBrowser()
                 case .paper(let date): PaperPlanSheet(day: date)
                 case .guide: FieldGuide()
                 case .board: WidgetEditor()
@@ -122,8 +123,8 @@ struct Shell: View {
 struct Sidebar: View {
     @EnvironmentObject var model: Workspace
     var compact = false
-    private let primary = ModuleID.allCases.filter { !$0.workspaceSection && $0 != .settings }
-    private let secondary = ModuleID.features.filter(\.workspaceSection)
+    private var primary: [ModuleID] { ModuleRoute(model.prefs).primary }
+    private var secondary: [ModuleID] { ModuleRoute(model.prefs).secondary }
     var body: some View {
         VStack(spacing: 0) {
             HStack {
@@ -131,14 +132,20 @@ struct Sidebar: View {
                 IconButton("Hide sidebar", "sidebar.left") { model.sidebarCollapsed = true }
             }.frame(height: 40)
             HStack(spacing: 10) {
-                DaymarkSymbol(size: compact ? 24 : 28)
-                Text("Daymark").font(.system(size: compact ? 16 : 18, weight: .semibold)).tracking(-0.45)
-                Spacer()
+                Button { model.modal = .moduleBrowser } label: {
+                    HStack(spacing: 9) {
+                        DaymarkSymbol(size: compact ? 24 : 28)
+                        Text("Daymark").font(.system(size: compact ? 16 : 18, weight: .semibold)).tracking(-0.45)
+                        Spacer(minLength: 0)
+                        Image(systemName: "square.grid.3x3").font(.system(size: 13)).foregroundStyle(.mutedInk)
+                            .frame(width: 19).padding(.trailing, 9)
+                    }.contentShape(Rectangle())
+                }.buttonStyle(.plain).help("Browse modules (⇧⌘U)").accessibilityLabel("Browse modules")
             }.padding(.leading, 10).padding(.top, compact ? 3 : 7).padding(.bottom, compact ? 7 : 23)
             ScrollViewReader { proxy in
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: compact ? 1 : 3) {
-                        ForEach(primary.filter(model.enabled)) { item in NavigationRow(module: item, compact: compact).id(item) }
+                        ForEach(primary) { item in NavigationRow(module: item, compact: compact).id(item) }
                         if secondary.contains(where: model.enabled) {
                             label("Workspace")
                             ForEach(secondary.filter(model.enabled)) { item in NavigationRow(module: item, compact: compact).id(item) }
@@ -278,6 +285,7 @@ struct NavigationRow: View {
                 .contentShape(Rectangle())
         }.buttonStyle(.plain).onHover { hovered = $0 }
             .help(module.navigationHelp).accessibilityAddTraits(selected ? .isSelected : [])
+            .contextMenu { FavoriteMenu(module: module) }
     }
 }
 
@@ -295,39 +303,44 @@ struct TopNavigation: View {
     }
 
     var body: some View {
-        let visible = ModuleID.allCases.filter { $0 != .settings && model.enabled($0) }
-        let plan = visible.filter { !$0.workspaceSection }
-        let work = visible.filter(\.workspaceSection)
+        let route = ModuleRoute(model.prefs)
         GeometryReader { frame in
-            let groups = [plan, work, [.settings]].filter { !$0.isEmpty }
+            let groups = [route.primary, route.secondary, [.settings]].filter { !$0.isEmpty }
             let items = groups.flatMap { $0 }
             let gaps = CGFloat(groups.count - 1)
-            // Window buttons, brand mark, right inset, separators and two-point item gaps.
             let free = frame.size.width - 136 - 11 * gaps - CGFloat(items.count + groups.count - 1) * 2
             let layout = [Form.inline, .stacked].first { style in
                 items.reduce(CGFloat.zero) { $0 + style.width($1.title) } <= free
             } ?? .icons
+            let overflow = CGFloat(items.count) * Form.icons.width("") > free
             HStack(spacing: 2) {
-                DaymarkSymbol(size: 25).padding(.trailing, 9)
-                if CGFloat(items.count) * Form.icons.width("") > free {
-                    NavigationMenu()
-                    Spacer()
-                    Text(model.page.title).font(.headline)
+                Button { model.modal = .moduleBrowser } label: { DaymarkSymbol(size: 25) }
+                    .buttonStyle(.plain).padding(.trailing, 9)
+                    .accessibilityLabel("Browse modules").help("Browse modules (⇧⌘U)")
+                if overflow {
+                    ForEach(route.compactTabs(frame.size.width, active: model.page)) { module in
+                        tab(module, layout: .icons)
+                    }
+                    separator
+                    IconButton("All modules (⇧⌘U)", "ellipsis.circle") { model.modal = .moduleBrowser }
+                    tab(.settings, layout: .icons).frame(width: 31)
                 } else {
-                ForEach(items) { module in
-                    if module == .settings && free > CGFloat(items.count) * 132 {
-                        Spacer(minLength: 0)
+                    ForEach(items) { module in
+                        if module == .settings && free > CGFloat(items.count) * 132 { Spacer(minLength: 0) }
+                        if module != items.first && (module == route.secondary.first || module == .settings) {
+                            separator
+                        }
+                        tab(module, layout: layout)
                     }
-                    if module != items.first && (module == work.first || module == .settings) {
-                        Rectangle().fill(.line).frame(width: 1, height: 22).padding(.horizontal, 5)
-                    }
-                    tab(module, layout: layout)
-                }
                 }
             }.padding(.leading, 88).padding(.trailing, 14).frame(height: 52)
         }
         .frame(height: 52)
         .overlay(alignment: .bottom) { Rectangle().fill(.line).frame(height: 0.7) }
+    }
+
+    private var separator: some View {
+        Rectangle().fill(.line).frame(width: 1, height: 22).padding(.horizontal, 5)
     }
 
     private func tab(_ module: ModuleID, layout: Form) -> some View {
@@ -356,6 +369,7 @@ struct TopNavigation: View {
         }
         .buttonStyle(.plain).foregroundStyle(selected ? Color.brand : .mutedInk)
         .help(module.navigationHelp).accessibilityLabel(module.title).accessibilityAddTraits(selected ? .isSelected : [])
+        .contextMenu { FavoriteMenu(module: module) }
         .onHover { inside in
             if inside { hovered = module } else if hovered == module { hovered = nil }
         }
@@ -366,6 +380,7 @@ struct NavigationMenu: View {
     @EnvironmentObject var model: Workspace
     var body: some View {
         Menu {
+            Button("Browse modules…", systemImage: "square.grid.3x3") { model.modal = .moduleBrowser }
             Section("Plan") { pages(false) }
             Section("Workspace") { pages(true) }
             Divider()

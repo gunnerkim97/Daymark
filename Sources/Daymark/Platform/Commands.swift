@@ -97,6 +97,11 @@ struct CommandPalette: View {
                 model.modal = .paper(model.selectedDate ?? model.now)
             })
         }
+        if matches("Browse modules all modules gallery favorite navigation pin") {
+            results.append(Entry(id: "moduleBrowser", label: "Browse modules", detail: "⇧⌘U", symbol: "square.grid.3x3") {
+                model.modal = .moduleBrowser
+            })
+        }
         if matches("Daymark Guide help learn examples") {
             results.append(Entry(id: "guide", label: "Daymark Guide", detail: "⇧⌘/", symbol: "book") {
                 model.modal = .guide
@@ -512,10 +517,10 @@ struct ShortcutSheet: View {
         ("Capture a task","⌘ N"),("Search and jump","⌘ K"),("Actions for a search result","⌘ J"),("Open Settings","⌘ ,"),
         ("New meeting note","⇧ ⌘ M"),("Add a list of tasks","⇧ ⌘ L"),("Triage tasks","⇧ ⌘ I"),("Task templates","⇧ ⌘ T"),("What fits?","⇧ ⌘ F"),
         ("Mini Focus","⇧ ⌘ 0"),("Go back","⌘ ["),("Go to a page","⌘ 1 – 9"),("Show or hide the sidebar","⌃ ⌘ S"),
-        ("Recall passages","⇧ ⌘ R"),("Daymark Guide","⇧ ⌘ /"),("Undo the last offered change","⌘ Z"),("Close a sheet","Esc")
+        ("Recall passages","⇧ ⌘ R"),("Browse modules","⇧ ⌘ U"),("Daymark Guide","⇧ ⌘ /"),("Undo the last offered change","⌘ Z"),("Close a sheet","Esc")
     ]
     var body: some View {
-        VStack(alignment: .leading, spacing: 11) {
+        VStack(alignment: .leading, spacing: 9) {
             Text("Keyboard shortcuts").font(.title2.bold())
             ForEach(shortcuts, id: \.0) { pair in
                 HStack { Text(pair.0); Spacer(); Text(pair.1).font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary) }

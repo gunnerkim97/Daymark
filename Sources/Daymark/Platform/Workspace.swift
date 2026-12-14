@@ -28,6 +28,7 @@ struct Preferences: Record {
     var showTips = true
     var showMenuBar: Bool?
     var showAgentMenuBar: Bool?
+    var favoriteModules: [ModuleID]?
     var widgets: [ModuleID] {
         let sorted = order + ModuleID.features.filter { !order.contains($0) }
         return sorted.filter { !hiddenWidgets.contains($0) && !disabled.contains($0) }
@@ -36,6 +37,7 @@ struct Preferences: Record {
 
 enum Modal: Identifiable {
     case task(WorkItem, isNew: Bool, projectName: String? = nil), capture, search, project(Project), examples, shortcuts, guide, board
+    case moduleBrowser
     case paper(Date)
     case handoff(UUID?)
     case playbooks(UUID?)
@@ -49,6 +51,7 @@ enum Modal: Identifiable {
         switch self {
         case .task(let item, _, _): return "task-\(item.id)"
         case .capture: return "capture"
+        case .moduleBrowser: return "moduleBrowser"
         case .paper: return "paper"
         case .handoff: return "handoff"
         case .search: return "search"

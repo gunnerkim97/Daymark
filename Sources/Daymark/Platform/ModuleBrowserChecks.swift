@@ -1,0 +1,67 @@
+#if DEBUG
+import AppKit
+import SwiftUI
+import DaymarkCore
+
+extension InteractionChecks {
+    func moduleBrowserChecks() async throws {
+        guard model.isPreview, window is SnapshotWindow else { throw DaymarkError("Expected a hidden fixture.") }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let db = try Database(url: folder.appendingPathComponent("modules.sqlite"))
+        let local = Workspace(database: db)
+        let read = try Database(url: db.url)
+        let board = local.prefs.widgets
+        local.prefs.bookmark(.goals)
+        local.prefs.bookmark(.agents)
+        local.prefs.moveFavorite(.agents, by: -1)
+        let saved = try read.all(Preferences.self).first
+        try expect(saved?.favorites == [.agents,.goals], "Favorite order persists after another connection opens")
+        local.prefs.disabled.insert(.agents)
+        try expect(ModuleRoute(local.prefs).all.firstIndex(of: .goals) == 1 &&
+                   !ModuleRoute(local.prefs).all.contains(.agents), "Disabled favorites do not take a slot")
+        local.prefs.disabled.remove(.agents)
+        let route = ModuleRoute(local.prefs)
+        try expect(route.primary.prefix(3).elementsEqual([.dashboard,.agents,.goals]) && route.all.count == Set(route.all).count,
+                   "Enabling a module restores its saved rank without duplicating a destination")
+        try expect(board == local.prefs.widgets, "Favorites never move dashboard widgets")
+        for width: CGFloat in [610, 630, 733, 890, 1200] {
+            let valid = route.all.allSatisfy { active in
+                let tabs = route.compactTabs(width, active: active)
+                return tabs.contains(active) && Set(tabs).count == tabs.count && tabs.first == .dashboard
+                    && tabs.dropFirst().first == .agents
+            }
+            try expect(valid, "Condensed navigation keeps Favorites and the selected tab at \(Int(width)) points")
+        }
+
+        func present<V: View>(_ content: V) async throws -> SnapshotWindow {
+            let view = NSHostingView(rootView: content.environmentObject(local).foregroundStyle(.ink))
+            let panel = SnapshotWindow(contentRect: NSRect(origin: .zero, size: view.fittingSize),
+                                       styleMask: [.borderless], backing: .buffered, defer: false)
+            panel.isReleasedWhenClosed = false
+            panel.alphaValue = 0
+            panel.workspace = local
+            panel.contentView = view
+            panel.setFrameOrigin(NSPoint(x: -13100, y: -13100))
+            panel.orderBack(nil)
+            try await Task.sleep(for: .milliseconds(440))
+            return panel
+        }
+        local.go(.workspaceMap)
+        let bar = try await present(TopNavigation().frame(width: 610, height: 52))
+        defer { bar.orderOut(nil) }
+        try await click(bar, x: 171, y: 26)
+        try expect(local.page == .agents, "The first favorite opens from the 610-point bar")
+        try await click(bar, x: 101, y: 26)
+        guard case .moduleBrowser = local.modal else { throw DaymarkError("Expected a module browser.") }
+        try expect(local.page == .agents, "Opening the module browser keeps the current page")
+        bar.orderOut(nil)
+        let picker = try await present(ModuleBrowser())
+        defer { picker.orderOut(nil) }
+        try await click(picker, x: 250, y: 505 - 124)
+        try expect(local.prefs.favorites == [.agents,.goals,.tasks], "A gallery star saves a favorite without opening it")
+        try await click(picker, x: 102, y: 505 - 153)
+        try expect(local.page == .tasks && local.modal == nil, "A gallery card opens the chosen module")
+    }
+}
+#endif
