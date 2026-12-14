@@ -176,7 +176,7 @@ struct Command {
         return Parameters(values: result)
     }
 
-    static var all: [Command] { workspace + tasks + taskViews + batch + library + meetings + planner + agents + routines + research + recall + division + projectPlans + briefing + workerReports + paths + rescheduling + decisions + workspaceMap + readingQueue + playbooks + answerComparisons + connectionHistory + habits + handoff + people + goals + canvases + proposals + proofs + tableTools + rehearsal + deskTools + shows + questionTools + fileClaims + listening + transformTools + writingTools + memoryTools + workshopTools + dispatchTools + updateTools + [Command("watchlist status", "Count accessible Watchlist sources, saved versions and pending changes. No text or links.", .read)] }
+    static var all: [Command] { workspace + tasks + taskViews + batch + library + meetings + planner + agents + routines + research + recall + division + projectPlans + briefing + workerReports + paths + rescheduling + decisions + workspaceMap + readingQueue + playbooks + answerComparisons + connectionHistory + habits + handoff + people + goals + canvases + proposals + proofs + tableTools + rehearsal + deskTools + shows + questionTools + fileClaims + listening + transformTools + writingTools + memoryTools + workshopTools + dispatchTools + updateTools + paperReturnTools + [Command("watchlist status", "Count accessible Watchlist sources, saved versions and pending changes. No text or links.", .read)] }
 }
 
 struct Parameters {
@@ -256,6 +256,7 @@ struct DaymarkAPI {
         switch command.split(separator: " ").first {
         case "updates": return try Wire.object(DecisionUpdateService(database: db).sharedCounts())
         case "dispatch": return try Wire.object(ErrandService(database: db).counts())
+        case "paper": return try Wire.object(PaperReturnService(database: db).sharedTotals())
         case "watchlist": return try Wire.object(WatchStatus(database: db))
         case "memory": return try await memory(command, input)
         case "view": return try view(command, input)

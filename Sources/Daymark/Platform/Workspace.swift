@@ -90,6 +90,7 @@ enum Modal: Identifiable {
 }
 enum PageSection: Equatable {
     case workshopStep(WorkshopStage), workshopHistory, workshopNew
+    case paperPending, paperConfirmed, paperBatch(UUID), newPaper
     case citation(UUID)
     case transformPaste, transformSample, transformTable(UUID, UUID)
     case tableFinding(UUID, String?)

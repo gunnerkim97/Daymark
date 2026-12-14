@@ -63,6 +63,7 @@ extension BackupCategory {
         case .memory: return "Memory sources, rules and permissions"
         case .updates: return "Decision participants and recorded conversations"
         case .dispatch: return "Trips, stops and reservation links"
+        case .paperReturn: return "Printed checklists, sharing and confirmation history"
         case .watchlist: return "Watchlist snapshots, links and reviews"
         case .workshop: return "Workshop recipes and batch history"
         case .listeningFiles: return "Audio references and captions"

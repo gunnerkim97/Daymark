@@ -4,6 +4,7 @@ import SwiftUI
 /// Style keys are stable across saved layouts. Unrecognized values are left
 /// alone so older clients can still display and rearrange the rest of a board.
 enum DashboardStyle: String, Sendable, Identifiable {
+    case paperReceipts
     case standard, progress, month, usage, decisions, reading, estimates
     case memoryHistory, watchTasks
     case workshopResults, claimOwners, dispatchTrips, updateReplies
@@ -13,6 +14,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
 
     func title(for module: ModuleID) -> String {
         switch self {
+        case .paperReceipts: return "Paper receipts"
         case .standard: return module.widgetTitle
         case .progress: return "Task board"
         case .month: return "Month"
@@ -44,6 +46,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
 
     func explanation(for module: ModuleID) -> String {
         switch self {
+        case .paperReceipts: return "See tasks confirmed from printed checklists and open the group that changed them."
         case .standard:
             switch module {
             case .tasks: return "See today’s plan, check off tasks and add to your day."
@@ -78,6 +81,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
     @MainActor @ViewBuilder
     func content(for module: ModuleID) -> some View {
         switch self {
+        case .paperReceipts: PaperReturnWidget(history: true)
         case .standard: module.widget
         case .workshopResults: WorkshopResultsWidget()
         case .claimOwners: FileClaimWidget(owners: true)
@@ -102,6 +106,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
         case .progress: model.go(.tasks, section: .progressBoard)
         case .updateReplies: model.go(.updates, section: .updatesWaiting)
         case .dispatchTrips: model.go(.dispatch, section: .dispatchTrips)
+        case .paperReceipts: model.go(.paperReturn, section: .paperConfirmed)
         case .watchTasks: model.go(.watchlist, section: .watchTasks)
         case .workshopResults: model.go(.workshop, section: .workshopHistory)
         case .claimOwners: model.go(.claims, section: .claims(.owners))
@@ -120,6 +125,7 @@ extension BoardItem {
     var styles: [DashboardStyle] {
         guard !isPin else { return [.standard] }
         switch module {
+        case .paperReturn: return [.standard, .paperReceipts]
         case .tasks: return [.standard, .progress]
         case .planner: return [.standard, .month]
         case .agents: return [.standard, .usage]
@@ -149,6 +155,7 @@ extension Preferences {
             || (item.module == .watchlist && disabled.contains(.tasks))
             || (item.module == .updates && disabled.contains(.library))
             || (item.module == .workshop && !disabled.isDisjoint(with: [.library, .tasks]))
+            || (item.module == .paperReturn && disabled.contains(.tasks))
             || (item.module == .review && !disabled.isDisjoint(with: [.tasks, .focus])) {
             return [.standard]
         }

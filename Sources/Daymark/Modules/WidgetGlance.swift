@@ -25,6 +25,7 @@ struct WidgetGlance: View {
         case .updates: DecisionUpdatesWidget(glance: true)
         case .dispatch: DispatchPlanWidget(glance: true)
         case .watchlist: WatchlistWidget(glance: true)
+        case .paperReturn: PaperReturnWidget(glance: true)
         case .diary:
             let day = model.now
             let key = DiaryDay.key(day)

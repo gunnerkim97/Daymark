@@ -29,6 +29,7 @@ struct TaskSelectionBar: View {
     @Binding var selected: Set<UUID>
     let close: () -> Void
     @State private var edit: Change?
+    @State private var checklist: PaperReturnSelection?
     @State private var date = Date()
     @State private var newTags = ""
 
@@ -89,6 +90,7 @@ struct TaskSelectionBar: View {
                     Button("Set deadline…", systemImage: "calendar.badge.clock") { date = model.now; edit = .deadline }
                     Button("Clear deadline") { apply(.deadline(nil)) }.disabled(!rows.contains { $0.deadline != nil })
                     Divider()
+                    PaperReturnAction(rows: rows, selected: selected) { checklist = $0 }
                     Button("Save as template…", systemImage: "square.on.square") {
                         model.modal = .templates(rows, model.activeProjectID)
                     }
@@ -104,6 +106,9 @@ struct TaskSelectionBar: View {
                 }
             }.disabled(count == 0)
         }.padding(.horizontal, 12).frame(minHeight: 42).background(.wash, in: RoundedRectangle(cornerRadius: 10))
+        .sheet(item: $checklist) { selection in
+            PaperReturnComposer(day: selection.day, initial: selection.tasks)
+        }
         .popover(item: $edit, arrowEdge: .bottom) { change in
             VStack(alignment: .leading, spacing: 14) {
                 HStack {

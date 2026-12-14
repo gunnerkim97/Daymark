@@ -44,6 +44,13 @@ struct PaperPlanSheet: View {
                 Image(systemName: "doc.richtext").foregroundStyle(.brand)
                 Text("Print a plan").font(.title3.weight(.semibold))
                 Spacer()
+                if saved == nil, model.canUsePaper {
+                    Button("Make a scannable checklist", systemImage: "doc.viewfinder") {
+                        dismiss()
+                        model.go(.paperReturn, date: first, section: .newPaper)
+                    }.font(.callout).buttonStyle(.plain).foregroundStyle(.brand)
+                        .help("Choose tasks for a separate sheet you can scan in Paper return")
+                }
                 if let saved { InfoTag(saved, symbol: "checkmark", color: .good).frame(maxWidth: 240) }
             }
             HStack(alignment: .top, spacing: 18) {

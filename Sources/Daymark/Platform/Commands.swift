@@ -295,6 +295,12 @@ struct CommandPalette: View {
                 model.modal = .paper(model.selectedDate ?? model.now)
             })
         }
+        if !request.text.isEmpty, model.canUsePaper,
+           matches("Paper return new checklist print PDF scan photo checkboxes offline field") {
+            results.append(Entry(id: "paperReturnNew", label: "New paper checklist", detail: "Paper return", symbol: "doc.viewfinder") {
+                model.go(.paperReturn, date: model.selectedDate ?? model.now, section: .newPaper)
+            })
+        }
         if matches("Browse modules all modules gallery favorite navigation pin") {
             results.append(Entry(id: "moduleBrowser", label: "Browse modules", detail: "⇧⌘U", symbol: "square.grid.3x3") {
                 model.modal = .moduleBrowser

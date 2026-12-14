@@ -37,6 +37,7 @@ struct Shell: View {
             case .drafts, .packs: 1120
             case .writing: 1380
             case .diary, .watchlist, .dispatch, .updates: 1200
+            case .paperReturn: 1060
             case .briefing: 1160
             default: .infinity
             }

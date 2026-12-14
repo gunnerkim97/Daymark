@@ -36,6 +36,8 @@ Use the version returned for that day. In JSON input, the optional `tasks` array
 
 Choose the printer in **Briefing** or find **Print a plan** with **⌘K**. Pick a start date and one or seven days. Select A4 or US Letter and choose lines or a dot grid. Use the magnifier to read the proof. Use the arrows to review every page before choosing **Print…** or **Save PDF…**.
 
+For a checklist you can scan back in, open [Paper return](PaperReturn.md) from this sheet. Choose up to twelve task titles. You can review each mark and its completion time after you scan the page.
+
 ![A daily plan with an intention and three priorities](images/print-plan.png)
 
 The proof and exported file use the same PDF. Long titles and intentions can end with an ellipsis. Each day starts on a fresh page. Busy schedules continue on additional pages. Plans over 200 pages need a shorter range.

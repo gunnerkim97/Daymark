@@ -406,6 +406,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 print("Memory extraction interaction checks passed.")
                 exit(0)
             }
+            if env["DAYMARK_PAPER_RETURN_CHECKS"] == "1" {
+                try await InteractionChecks(window: window, model: model).paperReturnChecks()
+            }
             if env["DAYMARK_BENCH_NAV"] == "1" {
                 try await NavigationBench(model: model, window: window).run()
                 exit(0)
@@ -555,6 +558,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_MEMORY_FIXTURE"] == "1" {
                 try await MemoryFixture.install(model, long: env["DAYMARK_LONG"] == "1", changes: pageNames.contains("memoryChanges"))
             }
+            if env["DAYMARK_PAPER_FIXTURE"] == "1" {
+                try PaperReturnFixture.install(model, long: env["DAYMARK_LONG"] == "1")
+            }
             if env["DAYMARK_STYLES"] == "1" { try RenderFixtures.widgetStyles(model) }
             if let sizes = env["DAYMARK_SIZES"] { try RenderFixtures.widgetSizes(sizes, model: model) }
             #endif
@@ -578,6 +584,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 case "watchReview", "watchBaseline", "watchFile", "watchTasks", "watchPending", "watchAdded", "watchCitation": "watchlist"
                 case "workshopNotes", "workshopActions", "workshopRoutes", "workshopReview", "workshopHistory",
                      "workshopWidgets", "workshopGlance", "workshopTall", "workshopLarge", "workshopWide": "workshop"
+                case "paperReturnDetail", "paperReturnHistory": "paperReturn"
                 case "packDetail", "packAnswer": "packs"
                 case "listeningClip": "listening"
                 case "transformIntro", "transformInput", "transformResults", "transformWarning", "transformColumns", "transformIdentical": "transforms"
@@ -635,6 +642,10 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 } else if m == .watchlist {
                     #if DEBUG
                     WatchFixture.route(name, model: model)
+                    #endif
+                } else if m == .paperReturn {
+                    #if DEBUG
+                    PaperReturnFixture.route(name, model: model)
                     #endif
                 } else if m == .writing {
                     #if DEBUG

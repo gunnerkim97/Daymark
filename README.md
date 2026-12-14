@@ -48,7 +48,7 @@ Save a [desk](docs/Desks.md) for a project. Pair a note, task or other starting 
 
 A new dashboard has eight widgets. Open the layout menu to try **Everyday**, **At a glance**, **Weekly check-in** or **All widgets**. New modules appear in the chooser and leave saved arrangements intact.
 
-Use the sliders on **Dashboard** to drag, [resize](docs/WidgetSizes.md) and hide widgets. **Choose widgets** also offers up and down controls. Eighteen modules have [two views](docs/WidgetStyles.md) you can stack or place separately. [Pin a task, saved view, project, note or research question](docs/Pins.md) to follow a live record. The layout menu saves arrangements by name. Switching layouts leaves module switches alone.
+Use the sliders on **Dashboard** to drag, [resize](docs/WidgetSizes.md) and hide widgets. **Choose widgets** also offers up and down controls. Nineteen modules have [two views](docs/WidgetStyles.md) you can stack or place separately. [Pin a task, saved view, project, note or research question](docs/Pins.md) to follow a live record. The layout menu saves arrangements by name. Switching layouts leaves module switches alone.
 
 Click the Daymark symbol or press **⇧⌘U** to [browse modules](docs/Mac.md#find-a-module). Search by purpose, star your favorites and put them in the order you use them.
 
@@ -84,6 +84,8 @@ In [Canvas](docs/Canvas.md), start from a project or an empty board. Move live c
 The [workspace map](docs/WorkspaceMap.md) traces the links between projects, tasks, decisions, research, agents and routines. Use [Recall](docs/Recall.md) to find and verify exact passages across notes. Follow [Note paths](docs/MemoryPaths.md) between two ideas in Library. Review each connection before including those notes in an agent request.
 
 ## Pick up a project again
+
+Take [a checklist on paper](docs/PaperReturn.md), then review the scanned boxes beside your tasks. Pick a completion time for each group of marks and check the next dates for repeating tasks.
 
 Use [Watchlist](docs/Watchlist.md) to compare versions of a brief or Library note, follow affected citations and turn a change into a task. Only copies you select are saved.
 

@@ -25,6 +25,7 @@ To keep both views, choose **Tall** or **Large**. To place them separately, sele
 | Planner | Schedule | **[Month](Planner.md)** underlines days with time blocks, flexible tasks or open deadlines. The warning symbol marks an overlap. Use the arrows to browse and select any date, including an empty one, to open it in Planner. At wide widths, Days to review puts overlaps first, followed by deadlines. |
 | Dispatch | Next stop | **[Trips](Dispatch.md)** opens a saved itinerary by its departure date. The total opens the searchable trip list. |
 | Decision updates | To tell | **[Waiting for replies](DecisionUpdates.md)** opens the decisions whose latest version has been shared without acknowledgment. |
+| Paper return | Printed checklists | **[Paper receipts](PaperReturn.md)** opens the exact group of tasks confirmed from a paper sheet. |
 | Agents | Live runs | **[Model usage](Usage.md)** compares the three largest shares of reported tokens in the last seven local days. Choose a model to expand its runs. The heading opens the full model breakdown. The total opens Activity. |
 | Library | Recent notes | **[Decisions](Decisions.md)** shows the latest version per topic. Choose Review due for current decisions due today or earlier. Open a choice to see its evidence and history. |
 | Routines | Schedules | **[Reading list](ReadingQueue.md)** shows unread entries from local digests. Feeds and Stars filter the unread entries by source. Select a title to read the saved excerpt. The separate checkmark marks that occurrence read and offers Undo. |

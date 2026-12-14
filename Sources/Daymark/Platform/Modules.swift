@@ -2,19 +2,20 @@ import SwiftUI
 import DaymarkCore
 
 enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
-    case dashboard, tasks, planner, focus, review, library, research, agents, routines, projects, briefing, workspaceMap, forecast, habits, goals, canvas, people, proposals, proofs, tables, rehearsal, desks, show, questions, drafts, listening, transforms, writing, packs, diary, memory, watchlist, workshop, claims, dispatch, updates, settings
+    case dashboard, tasks, planner, focus, review, library, research, agents, routines, projects, briefing, workspaceMap, forecast, habits, goals, canvas, people, proposals, proofs, tables, rehearsal, desks, show, questions, drafts, listening, transforms, writing, packs, diary, memory, watchlist, workshop, claims, dispatch, updates, paperReturn, settings
     var id: String { rawValue }
     static var features: [ModuleID] { allCases.filter(\.optional) }
     var optional: Bool { self != .dashboard && self != .settings }
     var workspaceSection: Bool {
         switch self {
-        case .library, .research, .agents, .routines, .projects, .workspaceMap, .canvas, .people, .proposals, .proofs, .tables, .rehearsal, .desks, .show, .questions, .drafts, .listening, .transforms, .writing, .packs, .diary, .memory, .watchlist, .workshop, .claims, .dispatch, .updates: return true
+        case .library, .research, .agents, .routines, .projects, .workspaceMap, .canvas, .people, .proposals, .proofs, .tables, .rehearsal, .desks, .show, .questions, .drafts, .listening, .transforms, .writing, .packs, .diary, .memory, .watchlist, .workshop, .claims, .dispatch, .updates, .paperReturn: return true
         default: return false
         }
     }
     var spec: (String, String, Color, String) {
         switch self {
         case .dashboard: return ("Dashboard", "square.grid.2x2", .brand, "Your widgets at a glance.")
+        case .paperReturn: return ("Paper return", "doc.viewfinder", .tide, "Print a checklist and review the marks on a photo or scan before completing tasks.")
         case .tasks: return ("Tasks", "checklist", .brand, "Capture ideas, group tasks by project and turn a big job into a checklist.")
         case .planner: return ("Planner", "calendar", .coral, "Time-block work by hand or preview a schedule that fits your day.")
         case .focus: return ("Focus", "timer", .iris, "Start a quiet work session with a task and keep a log of your time.")
@@ -73,6 +74,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
     @MainActor @ViewBuilder var page: some View {
         switch self {
         case .dashboard: DashboardPage()
+        case .paperReturn: PaperReturnPage()
         case .tasks: TaskModule()
         case .planner: PlannerPage()
         case .focus: FocusPage()
@@ -113,6 +115,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
     }
     @MainActor @ViewBuilder var widget: some View {
         switch self {
+        case .paperReturn: PaperReturnWidget()
         case .tasks: TasksWidget()
         case .planner: PlannerWidget()
         case .focus: FocusWidget()
