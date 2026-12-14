@@ -4,17 +4,22 @@ import DaymarkCore
 
 struct MeterUsage: View {
     let runs: [AgentRun]
-    @State private var insights = false
+    private enum Mode: String, CaseIterable {
+        case activity = "Activity", insights = "Insights", files = "Session files"
+    }
+    @State private var mode = Mode.activity
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Picker("Usage view", selection: $insights) {
-                Text("Activity").tag(false)
-                Text("Insights").tag(true)
+            Picker("Usage view", selection: $mode) {
+                ForEach(Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
             }
             .labelsHidden().pickerStyle(.segmented).fixedSize()
-            if insights { MeterInsights(runs: runs) }
-            else { AgentUsagePage(runs: runs) }
+            switch mode {
+            case .activity: AgentUsagePage(runs: runs)
+            case .insights: MeterInsights(runs: runs)
+            case .files: UsageImportPage()
+            }
         }
     }
 }

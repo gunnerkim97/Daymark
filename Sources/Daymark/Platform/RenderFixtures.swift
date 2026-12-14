@@ -129,6 +129,7 @@ enum RenderFixtures {
         case "templates": return (AnyView(TriageTemplates(seed: [seed])), .zero)
         case "composer": return (AnyView(AgentComposer(draft: composed)), .zero)
         case "gemini": return (AnyView(AgentConnectionEditor(profile: AgentProfile(provider: .geminiCLI, model: "gemini-4-neon")) { _ in }), .zero)
+        case "sessionFiles": return (AnyView(UsageImportPage().padding(22).background(.canvas)), pageSize)
         case "usage": return (AnyView(AgentUsagePage(runs: runs).padding(22).background(.canvas)), pageSize)
         case "routineEditor": return (AnyView(RoutineEditor(RoutineAction.dayPlan.template) { _ in }), .zero)
         case "portability": return (AnyView(ArchiveSettings().padding(22).background(.canvas)), pageSize)

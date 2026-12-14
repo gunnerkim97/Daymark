@@ -2,6 +2,8 @@
 
 Open **Agents → Usage**. **Activity** shows days, models and individual attempts. Choose **Insights** to compare two periods, see which measurements are missing and set a personal target for a connection.
 
+[Session files](UsageImport.md) lets you import measured totals from selected Codex CLI, Claude Code and Gemini CLI recordings. This report stays separate so a run recorded in both places cannot inflate Activity or Insights.
+
 ## Compare routes
 
 Choose **Last 7 days** or **Last 30 days**. The current period includes today so far. The previous period covers the same number of full calendar days immediately before it. Both use the run’s creation time in your current time zone. A run belongs to one day even if it finishes on another. Retries and follow-ups count separately.
