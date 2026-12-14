@@ -6,7 +6,7 @@ struct WidgetEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State private var adding = false
     @State private var styling: BoardItem?
-    @State private var styleUndo: UUID?
+    @State private var widgetUndo: UUID?
     @State private var highlighted: BoardItem?
     private var canPin: Bool { BoardItem.supported.contains(where: model.enabled) }
 
@@ -19,7 +19,7 @@ struct WidgetEditor: View {
                 Button("Pin from workspace…", systemImage: "pin") { adding = true }
                     .disabled(!canPin)
             }
-            Text("Drag to rearrange. Wide widgets use two columns when space allows.")
+            Text("Drag to rearrange. Preview sizes or use the plus button to add a second view.")
                 .foregroundStyle(.mutedInk).font(.callout)
             ScrollViewReader { proxy in
                 ScrollView {
@@ -37,8 +37,8 @@ struct WidgetEditor: View {
             }
             HStack {
                 Button("Reset layout") { model.chooseDashboard(.standard) }
-                if let styleUndo, model.notice?.id == styleUndo {
-                    Button("Undo style") { model.undoNotice() }.keyboardShortcut("z")
+                if let widgetUndo, model.notice?.id == widgetUndo {
+                    Button("Undo") { model.undoNotice() }.keyboardShortcut("z")
                 }
                 Spacer()
                 let visible = model.prefs.visibleBoard.count
@@ -46,8 +46,11 @@ struct WidgetEditor: View {
                 Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
             }
         }.padding(22).frame(width: 564)
+            .onChange(of: model.notice?.id) { _, id in
+                if model.notice?.undo != nil { widgetUndo = id }
+            }
             .sheet(item: $styling) { item in
-                WidgetStyleEditor(item, in: model.prefs) { styleUndo = $0 }
+                WidgetStyleEditor(item, in: model.prefs) { widgetUndo = $0 }
             }
             .sheet(isPresented: $adding) {
                 PinChooser { item in
@@ -70,18 +73,18 @@ struct WidgetEditorRow: View {
 
     var body: some View {
         let title = item.title(in: model)
-        let enabled = model.enabled(item.module)
+        let enabled = model.prefs.available(item)
         let active = model.prefs.shown(item)
-        let offersStyles = model.prefs.styles(item).count > 1
+        let offersStyles = item.styles.count > 1
         let fallback = enabled ? "Unavailable \(item.noun.lowercased())" : item.module.title
         HStack(spacing: 8) {
             Image(systemName: "line.3.horizontal").foregroundStyle(.mutedInk)
-            Image(systemName: item.symbol).foregroundStyle(enabled ? item.color : .mutedInk).frame(width: 20)
+            Image(systemName: item.symbol(for: model.prefs.style(item))).foregroundStyle(enabled ? item.color : .mutedInk).frame(width: 20)
             VStack(alignment: .leading, spacing: 3) {
                 Text(offersStyles ? item.module.title : title ?? fallback)
                     .fontWeight(.medium).lineLimit(1)
                 if offersStyles {
-                    Text(model.prefs.style(item).choice(for: item.module))
+                    Text(enabled ? model.prefs.style(item).choice(for: item.module) : "Unavailable")
                         .font(.system(size: 11.5)).foregroundStyle(.mutedInk).lineLimit(1)
                 } else if item.isPin {
                     Label("Pinned " + item.noun.lowercased(), systemImage: "pin.fill")
@@ -89,23 +92,23 @@ struct WidgetEditorRow: View {
                 }
             }
             Spacer(minLength: 0)
-            if !enabled {
+            if !model.enabled(item.module) {
                 Button("Enable \(item.module.title)") { model.prefs.disabled.remove(item.module) }
+            } else if !enabled {
+                Text(item.module == .routines ? "Needs Library" : "Needs Tasks and Focus")
+                    .font(.callout).foregroundStyle(.mutedInk)
             } else if title != nil {
-                if offersStyles {
-                    Button("Style…", action: editStyle)
-                        .buttonStyle(.plain).font(.system(size: 12, weight: .medium)).foregroundStyle(.brand)
-                        .fixedSize().accessibilityLabel("Change \(item.module.title) widget style")
-                        .help("Preview styles for \(item.module.title)")
-                }
-                Picker("Width of \(title ?? item.noun)", selection: Binding(get: { model.prefs.wide(item) }, set: { wide in
-                    if model.enabled(item.module), model.prefs.wide(item) != wide { model.prefs.widthToggle(item) }
+                Button("Preview…", action: editStyle)
+                    .buttonStyle(.plain).font(.system(size: 12, weight: .medium)).foregroundStyle(.brand)
+                    .frame(width: 65).accessibilityLabel("Preview \(title ?? item.noun) widget sizes")
+                    .help("Preview sizes for \(title ?? item.noun)")
+                Picker("Size of \(title ?? item.noun)", selection: Binding(get: { model.prefs.size(item) }, set: { size in
+                    model.resizeWidget(item, to: size)
                 })) {
-                    Text("Compact").tag(false)
-                    Text("Wide").tag(true)
+                    ForEach(model.prefs.sizes(item)) { size in Text(size.title).tag(size) }
                 }
-                .pickerStyle(.segmented).controlSize(.small).labelsHidden().frame(width: 126)
-                .help("Wide uses two columns when space allows")
+                .pickerStyle(.menu).controlSize(.small).labelsHidden().frame(width: 89)
+                .help("Wide and Large use two columns when space allows")
                 IconButton("Move \(title ?? item.noun) earlier", "chevron.up") { model.moveWidget(item, by: -1, all: true) }.disabled(first)
                 IconButton("Move \(title ?? item.noun) later", "chevron.down") { model.moveWidget(item, by: 1, all: true) }.disabled(last)
                 Toggle("Show \(title ?? item.noun)", isOn: Binding(get: { active }, set: { model.prefs.show(item, visible: $0) }))
@@ -113,6 +116,10 @@ struct WidgetEditorRow: View {
             }
             if item.isPin {
                 IconButton("Unpin from this layout", "pin.slash") { model.adjustPin(item, add: false) }
+            } else if item.isCompanion {
+                IconButton("Remove second widget", "minus.circle") { model.changeCompanion(item.module, add: false) }
+            } else if let label = model.prefs.companionAction(item) {
+                IconButton(label, "plus.square.on.square") { model.changeCompanion(item.module, add: true) }
             } else { Color.clear.frame(width: 28, height: 1) }
         }.padding(.horizontal, 10).frame(height: 49)
             .background(.paper, in: RoundedRectangle(cornerRadius: 10))

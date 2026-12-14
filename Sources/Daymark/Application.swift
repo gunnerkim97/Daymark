@@ -383,6 +383,10 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_LISTENING_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).listeningChecks()
             }
+            if env["DAYMARK_SIZE_CHECKS"] == "1" {
+                try await InteractionChecks(window: window, model: model).widgetStyleChecks()
+                print("Widget checks passed.")
+            }
             if env["DAYMARK_INTERACTIONS"] == "1" {
                 try await InteractionChecks(window: window, model: model).run()
             }
@@ -480,6 +484,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 try PackFixtures.install(model, long: env["DAYMARK_LONG"] == "1")
             }
             if env["DAYMARK_STYLES"] == "1" { try RenderFixtures.widgetStyles(model) }
+            if let sizes = env["DAYMARK_SIZES"] { try RenderFixtures.widgetSizes(sizes, model: model) }
             #endif
             for name in pageNames {
                 #if DEBUG

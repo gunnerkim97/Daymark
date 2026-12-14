@@ -1,6 +1,6 @@
 # Live cards on the dashboard
 
-In Dashboard, open **Choose widgets** and select **Pin from workspace**. Choose a category and find a record. A pinned card starts at the front. Drag it into place or use the two arrows in the editor. Choose **Compact** or **Wide** to change how much space it can use. On a narrow Mac window the card fits in a single column.
+In Dashboard, open **Choose widgets** and select **Pin from workspace**. Choose a category and find a record. A pinned card starts at the front. Drag it into place or use the two arrows in the editor. Choose **Preview…** to see the [available sizes](WidgetSizes.md). On a narrow Mac window the card fits in a single column.
 
 | Pin | What the card shows | Action |
 | --- | --- | --- |
@@ -16,7 +16,7 @@ The card follows the original record. For example, make a saved view for short, 
 
 ## Save different arrangements
 
-Save a named layout after placing your cards. Each layout keeps its own pins, widths, order and visibility. Switching layouts leaves the original records and module settings alone. Save changes to a named layout again if you want to keep them.
+Save a named layout after placing your cards. Each layout keeps its own pins, sizes, order and visibility. Switching layouts leaves the original records and module settings alone. Save changes to a named layout again if you want to keep them.
 
 * Hide a card to keep its position for later. The main widget and individual pins have separate visibility controls.
 * Unpin a card to remove it from the current arrangement. The original record stays in the workspace.

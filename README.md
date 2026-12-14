@@ -40,7 +40,9 @@ Pin [saved task views](docs/TaskViews.md) such as short errands or upcoming dead
 
 Save a [desk](docs/Desks.md) for a project. Pair a note, task or other starting point with a dashboard layout, local documents and websites. Review the selection each time you return.
 
-A new dashboard has eight widgets. Open the layout menu to choose **Everyday**, **Team**, **Studio**, **Study** or **All widgets**. New modules appear in the chooser and leave saved arrangements intact.\n\nUse the sliders on **Dashboard** to drag, resize and hide widgets. **Choose widgets** also offers up and down controls. Preview [six alternate widget styles](docs/WidgetStyles.md) including a month calendar, a task board and model usage. [Pin a task, saved view, project, note or research question](docs/Pins.md) to keep live details on the dashboard. The layout menu saves arrangements by name and offers starting points for planning, reading or checking on delegated work. Changing a layout leaves module switches alone.
+A new dashboard has eight widgets. Open the layout menu to try **Everyday**, **At a glance**, **Weekly check-in** or **All widgets**. New modules appear in the chooser and leave saved arrangements intact.
+
+Use the sliders on **Dashboard** to drag, [resize](docs/WidgetSizes.md) and hide widgets. **Choose widgets** also offers up and down controls. Twelve modules have [two views](docs/WidgetStyles.md) you can stack or place separately. [Pin a task, saved view, project, note or research question](docs/Pins.md) to follow a live record. The layout menu saves arrangements by name. Switching layouts leaves module switches alone.
 
 Click the Daymark symbol or press **⇧⌘U** to [browse modules](docs/Mac.md#find-a-module). Search by purpose, star your favorites and put them in the order you use them.
 

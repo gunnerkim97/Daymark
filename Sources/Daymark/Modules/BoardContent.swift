@@ -4,6 +4,7 @@ import DaymarkCore
 struct BoardContent: View {
     @EnvironmentObject private var model: Workspace
     let item: BoardItem
+    var previewStyle: DashboardStyle?
 
     var body: some View {
         if let id = item.target {
@@ -29,17 +30,19 @@ struct BoardContent: View {
                 default: EmptyView()
                 }
             }
-        } else { model.prefs.style(item).content(for: item.module) }
+        } else { (previewStyle ?? model.prefs.style(item)).content(for: item.module) }
     }
 }
 
 private struct BoardTaskList: View {
     @EnvironmentObject private var model: Workspace
     let view: TaskViewRule
+    @State private var cache = TaskListCache()
 
     var body: some View {
-        let matches = view.filter(model.tasks, projects: model.projects, now: model.now).sorted(by: WorkItem.plannedOrder)
-        let minutes = matches.lazy.filter { !$0.isDone }.reduce(0) { $0 + $1.duration }
+        let result = cache.read(in: model, scope: .all, view: view)
+        let matches = result.items
+        let minutes = result.remaining
         VStack(alignment: .leading, spacing: 0) {
             Button { model.go(.tasks, id: view.id) } label: {
                 HStack(spacing: 6) {

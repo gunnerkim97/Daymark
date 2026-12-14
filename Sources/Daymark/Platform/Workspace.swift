@@ -21,6 +21,7 @@ struct Preferences: Record {
     var wideWidgets: Set<ModuleID> = [.tasks]
     var pins: [WidgetPin]?
     var widgetStyles: [String: String]?
+    var widgetSizes: [String: String]?
     var order = ModuleID.features
     var focusMinutes = 25
     var dailyMinutes = 360

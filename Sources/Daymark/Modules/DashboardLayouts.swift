@@ -12,6 +12,7 @@ struct DashboardLayout: Record {
     var hidden: Set<ModuleID>
     var pins: [WidgetPin]?
     var widgetStyles: [String: String]?
+    var widgetSizes: [String: String]?
 
     init(name: String, from prefs: Preferences) {
         self.name = name
@@ -20,16 +21,21 @@ struct DashboardLayout: Record {
         hidden = prefs.hiddenWidgets
         pins = prefs.pins
         widgetStyles = prefs.widgetStyles
+        widgetSizes = prefs.widgetSizes
     }
 
-    init(name: String, widgets: [ModuleID], wide: Set<ModuleID>, styles: [ModuleID: DashboardStyle] = [:]) {
+    init(name: String, widgets: [ModuleID], wide: Set<ModuleID>, styles: [ModuleID: DashboardStyle] = [:],
+         sizes: [ModuleID: WidgetSize] = [:]) {
         self.name = name
         order = widgets + ModuleID.features.filter { !widgets.contains($0) }
-        self.wide = wide
         hidden = Set(ModuleID.features).subtracting(widgets)
         var preferences = Preferences()
         for (module, style) in styles { preferences.setStyle(style, for: BoardItem(module)) }
         widgetStyles = preferences.widgetStyles
+        preferences.wideWidgets = wide
+        for (module, size) in sizes { preferences.setSize(size, for: BoardItem(module)) }
+        self.wide = preferences.wideWidgets
+        widgetSizes = preferences.widgetSizes
     }
 
     func applying(to prefs: Preferences) -> Preferences {
@@ -39,6 +45,7 @@ struct DashboardLayout: Record {
         copy.wideWidgets = wide.intersection(copy.order)
         copy.pins = pins
         copy.widgetStyles = widgetStyles
+        copy.widgetSizes = widgetSizes
         copy.hiddenWidgets = hidden.intersection(copy.order).union(Set(copy.order).subtracting(order))
         return copy
     }
@@ -50,6 +57,14 @@ struct DashboardLayout: Record {
         Self(name: "Check on work", widgets: [.agents, .tasks, .routines, .review], wide: [.agents]),
         Self(name: "Board and calendar", widgets: [.tasks, .planner, .agents, .focus, .review],
              wide: [.tasks], styles: [.tasks: .progress, .planner: .month, .agents: .usage]),
+        Self(name: "At a glance", widgets: [.tasks, .planner, .focus, .review, .habits, .agents],
+             wide: [], sizes: [.tasks: .glance, .planner: .glance, .focus: .glance,
+                               .review: .glance, .habits: .glance, .agents: .glance]),
+        Self(name: "Plan and focus", widgets: [.tasks, .planner, .focus, .habits, .review, .agents],
+             wide: [], sizes: [.tasks: .tall, .focus: .glance, .habits: .glance, .agents: .glance]),
+        Self(name: "Weekly check-in", widgets: [.habits, .goals, .forecast, .projects, .focus, .review], wide: [],
+             styles: [.habits: .habitHistory, .goals: .measures, .forecast: .openings,
+                      .projects: .milestones, .focus: .sessionNotes]),
         Self(name: "Everyday", widgets: Preferences.firstBoard, wide: [.tasks]),
         Self(name: "Study", widgets: [.library, .research, .rehearsal, .listening, .focus], wide: [.library]),
         Self(name: "Team", widgets: [.agents, .questions, .proposals, .routines, .projects], wide: [.agents]),
@@ -111,7 +126,7 @@ extension Workspace {
             guard let self else { return }
             guard self.prefs.order == next.order, self.prefs.hiddenWidgets == next.hiddenWidgets,
                   self.prefs.wideWidgets == next.wideWidgets, self.prefs.pins == next.pins,
-                  self.prefs.widgetStyles == next.widgetStyles else {
+                  self.prefs.widgetStyles == next.widgetStyles, self.prefs.widgetSizes == next.widgetSizes else {
                 self.toast("Keep your more recent layout changes")
                 return
             }
@@ -280,21 +295,26 @@ private struct LayoutDiagram: View {
     let columns: Int
     var body: some View {
         let items = preferences.visibleBoard
-        let grid = WidgetGrid(width: Double(columns) * 286 - 16, spans: items.map { preferences.wide($0) ? 2 : 1 }, expandLast: items.last == BoardItem(.projects))
-        Grid(alignment: .leading, horizontalSpacing: 4, verticalSpacing: 4) {
-            ForEach(grid.rows.indices.prefix(4), id: \.self) { row in
-                GridRow {
-                    ForEach(grid.rows[row]) { slot in
-                        let module = items[slot.index]
-                        RoundedRectangle(cornerRadius: 4)
-                            .fill(module.color.opacity(0.13))
-                            .overlay { Image(systemName: module.symbol).foregroundStyle(module.color).font(.system(size: 10)) }
-                            .gridCellColumns(slot.span)
-                    }
-                    let spare = columns - grid.rows[row].reduce(0) { $0 + $1.span }
-                    if spare > 0 { Color.clear.gridCellColumns(spare) }
+        let width = Double(columns) * 286 - 16
+        let grid = preferences.mosaic(width: width, items: items)
+        let limit = min(8 * WidgetMosaic.pitch - WidgetMosaic.gap, grid.height)
+        GeometryReader { area in
+            let x = area.size.width / width
+            let y = area.size.height / max(1, limit)
+            ZStack(alignment: .topLeading) {
+                ForEach(grid.bands.flatMap(\.tiles).filter { $0.row < 8 }) { tile in
+                    let module = items[tile.index]
+                    let height = min(tile.size.height, limit - grid.y(tile)) * y
+                    RoundedRectangle(cornerRadius: min(4, height * 0.26))
+                        .fill(module.color.opacity(0.13))
+                        .overlay {
+                            Image(systemName: module.symbol).foregroundStyle(module.color)
+                                .font(.system(size: min(11, height * 0.7)))
+                        }
+                        .frame(width: grid.width(tile) * x, height: height)
+                        .offset(x: grid.x(tile) * x, y: grid.y(tile) * y)
                 }
-            }
+            }.frame(width: area.size.width, height: area.size.height, alignment: .topLeading)
         }.accessibilityHidden(true)
     }
 }

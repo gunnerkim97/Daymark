@@ -67,9 +67,9 @@ struct SettingsPage: View {
                             .saturation(model.enabled(m) ? 1 : 0)
                             .opacity(model.enabled(m) ? 1 : 0.58)
                         HStack {
-                            let pins = model.prefs.visibleBoard.filter { $0.module == m && $0.isPin }.count
+                            let extras = model.prefs.visibleBoard.filter { $0.module == m && !$0.isMain }.count
                             if model.enabled(m) {
-                                Toggle(pins > 0 ? "Main widget" : "Dashboard", isOn: Binding(get: { !model.prefs.hiddenWidgets.contains(m) }, set: { visible in
+                                Toggle(extras > 0 ? "Main widget" : "Dashboard", isOn: Binding(get: { !model.prefs.hiddenWidgets.contains(m) }, set: { visible in
                                     if visible { model.prefs.hiddenWidgets.remove(m) } else { model.prefs.hiddenWidgets.insert(m) }
                                 }))
                             } else {
@@ -77,10 +77,10 @@ struct SettingsPage: View {
                                     .foregroundStyle(.mutedInk).help("Turning this module back on restores your widget choices.")
                             }
                             Spacer()
-                            if pins > 0 {
+                            if extras > 0 {
                                 Button { model.modal = .board } label: {
-                                    InfoTag("\(pins)", symbol: "pin.fill", color: m.color, dense: true)
-                                }.buttonStyle(.plain).help("Manage pinned widgets")
+                                    InfoTag("\(extras)", symbol: "square.stack", color: m.color, dense: true)
+                                }.buttonStyle(.plain).help("Manage additional widgets")
                             }
                             Button("Open", systemImage: "arrow.up.right") { model.go(m) }.buttonStyle(.plain).foregroundStyle(.brand)
                         }.disabled(!model.enabled(m))

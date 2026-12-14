@@ -158,7 +158,8 @@ struct Sidebar: View {
                     HStack(spacing: 9) {
                         DaymarkSymbol(size: compact ? 24 : 28)
                         Text("Daymark").font(.system(size: compact ? 16 : 18, weight: .semibold)).tracking(-0.45)
-                        Spacer(minLength: 0)
+                            .lineLimit(1).minimumScaleFactor(0.9)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         Image(systemName: "square.grid.3x3").font(.system(size: 13)).foregroundStyle(.mutedInk)
                             .frame(width: 16).padding(.trailing, 10)
                     }.contentShape(Rectangle())

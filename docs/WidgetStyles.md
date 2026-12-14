@@ -8,14 +8,14 @@ A widget can show a different part of the same module. For example, keep a month
 
 ## Preview a change
 
-1. In Dashboard, select **Edit widgets** in the toolbar. Choose the stacked cards icon on a card, or press **⌘E** and select **Style…** next to a module. You can also Control-click a widget title and choose **Change style…**.
-2. Choose a style and try **Compact** or **Wide**. The preview uses your workspace. Its controls are inert, so a click in the preview cannot complete work, open a site or mark a headline read.
+1. In Dashboard, select **Edit widgets** in the toolbar. Choose the size button on a card or press **⌘E** and select **Preview…** next to a module. You can also Control-click a widget title and choose **Preview sizes…**.
+2. Choose a view and try the available [sizes](WidgetSizes.md). The preview uses your workspace. Its controls are inert, so a click in the preview cannot complete work, open a site or mark a headline read.
 3. Keep **Show on dashboard** checked to use the widget now. Choose **Apply** or press Return. Escape discards the draft.
-4. Use **Undo style** in Edit widgets or the dashboard's **Undo** while the offer is visible. To switch back later, choose the first style.
+4. Use **Undo** in Edit widgets or the dashboard while the offer is visible. To switch back later, choose the first view.
 
-![Preview the Task board style at wide width](images/widget-style-preview.png)
+![Preview sizes and widget views](images/widget-size-choices.png)
 
-A wide widget requests two columns. The actual width follows the available grid. A single-column window still shows the same card. For keyboard access, **Settings → Modules → Edit widgets…** includes buttons for style, width and position.
+To keep both views, choose **Tall** or **Large**. To place them separately, select the plus button on the module’s row in **Choose widgets**. For keyboard access, **Settings → Modules → Edit widgets…** includes controls for preview, size, position and visibility.
 
 ## What to choose
 
@@ -27,6 +27,12 @@ A wide widget requests two columns. The actual width follows the available grid.
 | Library | Recent notes | **[Decisions](Decisions.md)** shows the latest version per topic. Choose Review due for current decisions due today or earlier. Open a choice to see its evidence and history. |
 | Routines | Schedules | **[Reading list](ReadingQueue.md)** shows unread entries from local digests. Feeds and Stars filter the unread entries by source. Select a title to read the saved excerpt. The separate checkmark marks that occurrence read and offers Undo. |
 | Review | Last 7 days | **[Estimates](TimeEstimates.md)** compares estimates with logged time on completed tasks with a recording. The badge shows coverage. Select either bar to inspect the time log. |
+| Focus | Focus | **Session notes** lets you add or revisit a note from a finished work session. Breaks stay out of the list. |
+| Habits | Habits | **Habit history** opens the selected day for a habit. A check marks a goal met and a half circle means progress. |
+| Goals | Goals | **Goal measures** compares the first active goal’s current values with their targets. |
+| Forecast | Forecast | **Longest openings** compares each day’s total free time with the longest continuous opening. |
+| Projects | Projects | **Milestones** opens the chosen project at an upcoming or overdue checkpoint. |
+| Research | Research | **Highlights** shows recent passages and opens the source or its question if the source is gone. |
 
 Decisions and Reading list show up to three matches. The widget title always opens the full page. Reading list requires Library. Estimates requires Tasks and Focus. If a related module is turned off, the card falls back to its first style until the module is enabled again.
 
@@ -34,7 +40,7 @@ The model chart includes only Daymark runs. A metered run supplied both input an
 
 ## Keep a layout for later
 
-Open **Dashboard layouts** and choose **Save layout as…**. A named layout remembers styles, positions, widths, visibility and [pinned cards](Pins.md). Try **Board and calendar** for a starting point with progress, the month and model usage. Changing a main widget leaves its individual pins alone.
+Open **Dashboard layouts** and choose **Save layout as…**. A named layout remembers both views, positions, sizes, visibility and [pinned cards](Pins.md). Try **Board and calendar** for a starting point with progress, the month and model usage. Changing a main widget leaves its individual pins alone.
 
 The current layout and named layouts live in the local database. A [full database backup](Portability.md) preserves them. Widget style preferences store only module and style keys. They contain no copies of task titles, article text or model output.
 

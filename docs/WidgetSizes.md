@@ -1,0 +1,51 @@
+# Resize a Dashboard widget
+
+Use a small Focus timer beside your plan, or keep Today and the Task board in a single tall card. The widgets live inside Daymark’s Dashboard.
+
+![Daymark Dashboard showing Today and the Task board together, a compact timer and a week of activity](images/widget-sizes.png)
+
+Control-click a widget title and choose **Size** for a quick change. To try several options, choose **Preview sizes…**. You can also open **Edit widgets** from the toolbar and select the current size on a card.
+
+![The Tasks widget editor with five sizes, a choice of two views and an inert preview](images/widget-size-choices.png)
+
+The preview uses your local records. You can click inside it without starting a timer or completing a task. Choose **Zoom in** to inspect a tall preview. Press Return to apply the change or Escape to keep the current layout.
+
+| Size | How much space it asks for | A way to use it |
+|---|---|---|
+| Glance | One column, half height | Pause Focus, open a particular day, or check off the next task. |
+| Standard | One column | See a list or chart and its controls. |
+| Wide | Two columns | Read longer titles, browse additional records or compare more time columns. |
+| Tall | One column, double height | Use both views from a module, one above the other. |
+| Large | Two columns, double height | Keep the two views together with room for more detail. |
+
+The grid fits one to four columns. A pair of Glance cards can sit beside one Standard card. When your window is narrow, Wide and Large fit into one column. A card can grow across spare space at the end of a row. Daymark keeps the order you chose.
+
+## Use both views separately
+
+Twelve modules have [two views](WidgetStyles.md). For example, put a Glance timer at the top of the dashboard and keep **Session notes** beside the work you’re writing about.
+
+1. In **Choose widgets**, select the plus button on the Focus row. You can also Control-click the Focus title and choose **Add Session notes widget**. On a Tall or Large card, choose **Split into two widgets**.
+2. Move either widget with the arrows or by dragging it. Set each size and visibility separately. If you want to hide the timer but keep session notes, turn off only the timer’s switch.
+3. To combine the views again, Control-click either title and choose **Combine both views** followed by **Tall** or **Large**. The main widget keeps its place. To keep only the main view, use the minus button on the second row.
+
+The second view shares the original records. Removing it leaves the records intact. Disabling a module hides all its views and pins. Reading list also needs Library, and Estimates needs both Tasks and Focus. Daymark remembers the layout while a dependency is off.
+
+## Save your arrangement
+
+From **Dashboard layouts**, try **At a glance** for a small set of controls, **Plan and focus** for a combined task card or **Weekly check-in** for habit history, measures and openings. Use **Save layout as…** to keep a named arrangement. You can restore the earlier layout with **Undo** while the offer is visible.
+
+A [pinned card](Pins.md) has its own size and position. A saved task view can show additional matches, a project can show milestones, a note can show connections and a research question can show highlights. A single task uses Glance, Standard or Wide.
+
+## How the design works
+
+The [WidgetKit foundations example](https://developer.apple.com/videos/play/wwdc2026/277/) uses one data source to show a longer reading schedule as space grows. Daymark uses the same idea for a habit’s seven-day history and a forecast’s daily openings. The [responsive layouts guide](https://developer.android.com/develop/ui/views/appwidgets/layouts) informed the small set of named sizes. [Things’ configurable list widgets](https://culturedcode.com/things/support/articles/2803567) informed the ability to keep separate task views together.
+
+For contributors, [the platform guide](Platform.md) describes the grid and capability checks. Use the offscreen renderer with disposable data to review a change.
+
+~~~sh
+DAYMARK_SIZES=mixed DAYMARK_STYLES=1 DAYMARK_RUNS=1 DAYMARK_PAGES=dashboard,habits,goals,people scripts/preview.sh sizes 1220 1000
+DAYMARK_SIZES=detail DAYMARK_DARK=1 DAYMARK_LAYOUT=horizontal DAYMARK_PAGES=dashboard,habits,goals scripts/preview.sh details 1110 1300
+DAYMARK_SIZES=glance DAYMARK_EMPTY=1 DAYMARK_PAGES=dashboard scripts/preview.sh glance 610 555
+DAYMARK_SIZES=split DAYMARK_STYLES=1 DAYMARK_LONG=1 DAYMARK_PAGES=dashboard,widgets scripts/preview.sh split 1220 1000
+DAYMARK_SIZE_CHECKS=1 DAYMARK_RUNS=1 DAYMARK_PAGES=dashboard scripts/preview.sh size-checks 1220 1000
+~~~

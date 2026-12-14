@@ -31,8 +31,8 @@ The shell owns the title, horizontal margins, navigation and space for the page.
 | --- | --- |
 | Window | Minimum 610 × 555 pt. Automatic navigation becomes horizontal below 880 pt. A forced sidebar fits from 735 pt. |
 | Page | Margins of 17, 24 or 30 pt according to available width. Test at around 520 pt of content width in sidebar mode. |
-| Widget | The shell supplies heading, link, paper surface and 18 pt insets. The content area is 200 pt high. Test at widths of 234, 300, 530 and 950 pt. |
-| Grid | One to four columns, 270 pt target minimum and 16 pt gaps. Preserve reading order. A wide widget asks for two columns. |
+| Widget | The shell supplies heading, link, paper surface and 18 pt insets. The content area is 56.5 pt high for Glance, 200 pt for Standard and Wide, and 487 pt for Tall and Large. Test at widths of 234, 300, 530 and 950 pt. |
+| Grid | One to four columns, 270 pt target minimum and 16 pt gaps. Preserve reading order. Wide and Large request two columns. Two Glance cards and one gutter equal a Standard card. |
 | Type | System text near 13 pt, 15 pt semibold group headings, 12 pt for secondary labels. Use monospaced digits for changing numbers. |
 | Color | `.ink`, `.mutedInk`, `.line`, `.canvas`, `.paper` and `.wash` handle neutrals. Use `.brand` for actions. Convey status with a label or symbol as well as color. |
 
@@ -65,6 +65,14 @@ scripts/benchmark.sh 10000
 ```
 
 The native tools require a logged-in Mac session. They create isolated fixtures and offscreen windows. Inspect images in `.audit/`. Verify the exact linked day, filter, selection and count after a click. Test long names, Korean input, empty data, real errors, reduced motion, keyboard-only use and disabled neighbors. The synthetic benchmark reports specific operation timings. It does not measure screen drawing or model latency. Read [the release steps](../README.md#build-from-source) before packaging.
+
+## Widget sizes and alternate views
+
+A [widget size](WidgetSizes.md) describes the preferred footprint. The single source of truth for supported sizes is `Preferences.sizes`. New modules begin with Standard and Wide. For a Glance action, add the module to `BoardItem.supportsGlance` and the matching branch in `WidgetGlance`. Verify that each count or row opens the same filter or record as the page. A second DashboardStyle also enables Tall and Large, which display both views. Register the alternate view, title, symbol, explanation, Glance behavior and navigation in the widget files.
+
+WidgetMosaic preserves the existing grid whenever all cards share a height. With mixed heights it places each card into the first shortest column and chooses widths that fit without internal gaps. The rendered dashboard and saved layout diagrams share the same placement. Test both sides of the 556, 842 and 1128 pt content widths.
+
+The existing width fields cover Standard and Wide. Optional `widgetSizes` stores the other choices by stable card identifier. Optional companion markers let a module’s other view occupy its own position. Module switches and disabled dependencies control what can appear. Both are preserved in the local database and full backups. No widget settings are included in content exports.
 
 ## Pinning records
 

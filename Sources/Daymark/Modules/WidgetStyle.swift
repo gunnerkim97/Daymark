@@ -5,6 +5,7 @@ import SwiftUI
 /// alone so older clients can still display and rearrange the rest of a board.
 enum DashboardStyle: String, Sendable, Identifiable {
     case standard, progress, month, usage, decisions, reading, estimates
+    case sessionNotes, habitHistory, measures, openings, milestones, highlights
 
     var id: String { rawValue }
 
@@ -17,6 +18,12 @@ enum DashboardStyle: String, Sendable, Identifiable {
         case .decisions: return "Decisions"
         case .reading: return "Reading list"
         case .estimates: return "Estimates"
+        case .sessionNotes: return "Session notes"
+        case .habitHistory: return "Habit history"
+        case .measures: return "Goal measures"
+        case .openings: return "Longest openings"
+        case .milestones: return "Milestones"
+        case .highlights: return "Highlights"
         }
     }
 
@@ -43,6 +50,12 @@ enum DashboardStyle: String, Sendable, Identifiable {
         case .usage: return "Compare reported tokens by model and inspect the runs behind each total."
         case .decisions: return "Follow the latest choice for each topic or focus on reviews that are due."
         case .reading: return "Catch up on unread headlines and starred repositories from saved digests."
+        case .sessionNotes: return "Add a note to a finished session or check where you left off."
+        case .habitHistory: return "Open a check-in from the last seven days, including days with no entry."
+        case .measures: return "Compare each measure with its target for the first active goal."
+        case .openings: return "Check the longest free interval and total open time each day for the next week."
+        case .milestones: return "Open a project on the date of an unfinished milestone."
+        case .highlights: return "Revisit a recent quote in its research source."
         case .estimates: return "Compare estimates with logged time for tasks finished in the last 7 days."
         }
     }
@@ -57,6 +70,8 @@ enum DashboardStyle: String, Sendable, Identifiable {
         case .decisions: DecisionWidget()
         case .reading: ReadingWidget()
         case .estimates: EstimateWidget()
+        case .sessionNotes, .habitHistory, .measures, .openings, .milestones, .highlights:
+            WidgetDetail(item: BoardItem(module))
         }
     }
 
@@ -68,6 +83,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
         case .decisions: model.openDecisions()
         case .reading: model.go(.routines, section: .readingQueue)
         case .estimates: model.go(.review, section: .reviewTime)
+        case .sessionNotes, .habitHistory, .measures, .openings, .milestones, .highlights: model.go(module)
         case .standard, .month: model.go(module, date: [.tasks, .planner].contains(module) ? model.now : nil)
         }
     }
@@ -83,6 +99,12 @@ extension BoardItem {
         case .library: return [.standard, .decisions]
         case .routines: return [.standard, .reading]
         case .review: return [.standard, .estimates]
+        case .focus: return [.standard, .sessionNotes]
+        case .habits: return [.standard, .habitHistory]
+        case .goals: return [.standard, .measures]
+        case .forecast: return [.standard, .openings]
+        case .projects: return [.standard, .milestones]
+        case .research: return [.standard, .highlights]
         default: return [.standard]
         }
     }
@@ -98,13 +120,16 @@ extension Preferences {
     }
 
     func style(_ item: BoardItem) -> DashboardStyle {
-        guard !item.isPin, let value = widgetStyles?[item.module.rawValue],
-              let style = DashboardStyle(rawValue: value), styles(item).contains(style) else { return .standard }
-        return style
+        guard !item.isPin else { return .standard }
+        let options = styles(item)
+        let saved = widgetStyles?[item.module.rawValue].flatMap(DashboardStyle.init)
+        let primary = saved.flatMap { options.contains($0) ? $0 : nil } ?? .standard
+        if item.isCompanion { return options.first { $0 != primary } ?? .standard }
+        return primary
     }
 
     mutating func setStyle(_ style: DashboardStyle, for item: BoardItem) {
-        guard item.styles.count > 1, item.styles.contains(style) else { return }
+        guard item.isMain, item.styles.count > 1, item.styles.contains(style) else { return }
         var values = widgetStyles ?? [:]
         values[item.module.rawValue] = style == .standard ? nil : style.rawValue
         widgetStyles = values.isEmpty ? nil : values
@@ -116,20 +141,26 @@ extension Preferences {
 struct WidgetAppearance: Equatable {
     let item: BoardItem
     var style: DashboardStyle
-    var wide: Bool
+    var size: WidgetSize
     var visible: Bool
+    let hasCompanion: Bool
+    var wide: Bool {
+        get { size.columns == 2 }
+        set { if newValue != wide { size = size.togglingWidth } }
+    }
 
     init(_ item: BoardItem, in prefs: Preferences) {
         self.item = item
         style = prefs.style(item)
-        wide = prefs.wide(item)
+        size = prefs.size(item)
+        hasCompanion = prefs.hasCompanion(item)
         visible = prefs.shown(item)
     }
 
     func applying(to prefs: Preferences) -> Preferences {
         var updated = prefs
         if prefs.style(item) != style { updated.setStyle(style, for: item) }
-        if updated.wide(item) != wide { updated.widthToggle(item) }
+        if updated.size(item) != size { updated.setSize(size, for: item) }
         updated.show(item, visible: visible)
         return updated
     }
@@ -153,7 +184,8 @@ extension Workspace {
         try db.transaction {
             let item = next.item
             let current = try db.get(Preferences.self, id: prefs.id) ?? prefs
-            guard item == previous.item, current.styles(item).count > 1, current.styles(item).contains(next.style),
+            guard item == previous.item, current.board.contains(item), current.available(item),
+                  current.styleChoices(item).contains(next.style), current.sizes(item).contains(next.size),
                   WidgetAppearance(item, in: current) == previous else {
                 throw DaymarkError("This widget has changed. Reopen the editor to see the latest version.")
             }

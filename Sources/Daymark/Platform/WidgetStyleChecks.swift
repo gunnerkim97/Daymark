@@ -40,6 +40,7 @@ extension InteractionChecks {
         try await checkDecisionClicks(workspace)
         try await checkReadingClicks(workspace, second: second)
         try await checkEstimateClicks(workspace, task: tasks[6])
+        try await widgetSizeChecks()
     }
 
     private func checkStylePersistence(_ local: Workspace, second: Database) throws {
@@ -159,7 +160,7 @@ extension InteractionChecks {
         return run
     }
 
-    private func stylePanel<Content: View>(_ content: Content, in workspace: Workspace) async throws -> SnapshotWindow {
+    func stylePanel<Content: View>(_ content: Content, in workspace: Workspace) async throws -> SnapshotWindow {
         let host = NSHostingView(rootView: content.environmentObject(workspace)
             .environment(\.openURL, OpenURLAction { _ in .discarded })
             .foregroundStyle(.ink).tint(.brand).background(.canvas))
@@ -182,7 +183,7 @@ extension InteractionChecks {
         let row = WidgetEditorRow(item: task, first: true, last: false, highlight: false) { selection = task }
         let options = try await stylePanel(row.frame(width: 500), in: local)
         defer { options.orderOut(nil) }
-        try await click(options, x: 160, y: 25)
+        try await click(options, x: 201, y: 25)
         try expect(selection == task, "The style button stays clickable in a draggable widget row")
         options.orderOut(nil)
         for apply in [false, true] {
@@ -191,8 +192,8 @@ extension InteractionChecks {
             let panel = try await stylePanel(editor, in: local)
             defer { panel.orderOut(nil) }
             let top = panel.frame.height
-            try await click(panel, x: 135, y: top - 69)
-            try await click(panel, x: 422, y: top - 34)
+            try await click(panel, x: 496, y: top - 34)
+            try await click(panel, x: 177, y: top - 86)
             try await click(panel, x: 153, y: top - 250)
             try expect(try second.get(Preferences.self, id: baseline.id) == baseline &&
                        second.all(WorkItem.self).filter(\.isDone).count == 1 && local.modal == nil,

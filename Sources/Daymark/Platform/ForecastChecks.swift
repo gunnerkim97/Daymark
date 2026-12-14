@@ -54,10 +54,20 @@ extension InteractionChecks {
         let small = try await host(ForecastPage(), width: 576, height: 460)
         defer { small.orderOut(nil) }
         try await click(small, x: 82, y: 271)
+        let reviewedAt = local.now
+        let revision = local.revision
         try await click(small, x: 495, y: 116)
+        // ForecastTrial rechecks the clock before handing off an opening.
+        // A minute boundary invalidates the first preview even on a quiet Mac.
+        if local.now != reviewedAt, local.revision == revision {
+            try expect(local.modal == nil && (try read.all(WorkItem.self)) == [item],
+                       "The changed clock blocks an outdated opening without a write")
+            try await Task.sleep(for: .milliseconds(400))
+            try await click(small, x: 495, y: 116)
+        }
         guard case .task(let draft, let isNew, _) = local.modal else { throw DaymarkError("The trial did not open a draft.") }
         try expect(isNew && draft.duration == 30 && draft.day != nil && draft.minute != nil &&
-                   draft.deadline == planner.addingDays(6, to: today), "A compact forecast draft keeps the reviewed time, duration and deadline")
+                   draft.deadline == planner.addingDays(6, to: local.now), "A compact forecast draft keeps the reviewed time, duration and deadline")
         local.modal = nil
         try expect(try read.all(WorkItem.self) == [item], "A forecast is read-only until the task editor saves")
         local.prefs.disabled.insert(.tasks)

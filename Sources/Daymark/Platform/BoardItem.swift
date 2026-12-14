@@ -8,18 +8,32 @@ struct BoardItem: Identifiable, Equatable, Hashable, Codable, Sendable {
     let target: UUID?
     private enum TargetType: String, Codable, Sendable { case singleTask }
     private let type: TargetType?
+    private let companion: Bool?
+    var isCompanion: Bool { target == nil && companion == true }
+    var isMain: Bool { !isPin && !isCompanion }
     var singleTask: Bool { module == .tasks && type == .singleTask }
     init(taskID: UUID) {
         module = .tasks
         target = taskID
         type = .singleTask
+        companion = nil
     }
     init(_ module: ModuleID, _ target: UUID? = nil) {
         self.module = module
         self.target = target
         type = nil
+        companion = nil
     }
-    var id: String { target.map { module.rawValue + (singleTask ? "-task-" : "-") + $0.uuidString } ?? module.rawValue }
+    init(companionFor module: ModuleID) {
+        self.module = module
+        target = nil
+        type = nil
+        companion = true
+    }
+    var id: String {
+        if isCompanion { return module.rawValue + "-companion" }
+        return target.map { module.rawValue + (singleTask ? "-task-" : "-") + $0.uuidString } ?? module.rawValue
+    }
     var isPin: Bool { target != nil }
     var symbol: String {
         guard isPin else { return module.symbol }
@@ -44,7 +58,9 @@ struct BoardItem: Identifiable, Equatable, Hashable, Codable, Sendable {
     }
 
     @MainActor func title(in model: Workspace) -> String? {
-        guard let target else { return model.prefs.style(self).title(for: module) }
+        guard let target else {
+            return model.prefs.style(self).cardTitle(for: module, size: model.prefs.size(self))
+        }
         guard model.enabled(module) else { return nil }
         switch module {
         case .tasks: return singleTask ? model.dependencies.items[target]?.title : model.taskView(id: target)?.name
@@ -78,28 +94,29 @@ extension Preferences {
         var seen = Set<BoardItem>()
         var items = (order + ModuleID.features).filter(\.optional).map { BoardItem($0) }.filter { seen.insert($0).inserted }
         for pin in (pins ?? []).sorted(by: { $0.position < $1.position }) {
-            guard pin.item.isPin, BoardItem.supported.contains(pin.item.module), seen.insert(pin.item).inserted else { continue }
+            let valid = pin.item.isCompanion ? pin.item.styles.count > 1 :
+                pin.item.isPin && BoardItem.supported.contains(pin.item.module)
+            guard valid, seen.insert(pin.item).inserted else { continue }
             items.insert(pin.item, at: max(0, min(items.count, pin.position)))
         }
         return items
     }
     var visibleBoard: [BoardItem] {
-        board.filter { !disabled.contains($0.module) && shown($0) }
+        board.filter { available($0) && shown($0) }
     }
     func wide(_ item: BoardItem) -> Bool {
-        if !item.isPin { return wideWidgets.contains(item.module) }
+        if item.isMain { return wideWidgets.contains(item.module) }
         return pins?.first(where: { $0.item == item })?.wide == true
     }
     func shown(_ item: BoardItem) -> Bool {
-        if !item.isPin { return !hiddenWidgets.contains(item.module) }
+        if item.isMain { return !hiddenWidgets.contains(item.module) }
         return pins?.first(where: { $0.item == item })?.hidden == false
     }
     mutating func widthToggle(_ item: BoardItem) {
-        if !item.isPin { changeWidth(item.module) }
-        else if let index = pins?.firstIndex(where: { $0.item == item }) { pins?[index].wide.toggle() }
+        setSize(size(item).togglingWidth, for: item)
     }
     mutating func show(_ item: BoardItem, visible: Bool) {
-        if !item.isPin {
+        if item.isMain {
             if visible { hiddenWidgets.remove(item.module) }
             else { hiddenWidgets.insert(item.module) }
         } else if let index = pins?.firstIndex(where: { $0.item == item }) {
@@ -107,10 +124,10 @@ extension Preferences {
         }
     }
     mutating func arrange(_ items: [BoardItem]) {
-        order = items.filter { !$0.isPin }.map(\.module)
+        order = items.filter(\.isMain).map(\.module)
         let old = pins ?? []
         let personal: [WidgetPin] = items.enumerated().compactMap { index, item in
-            guard item.isPin else { return nil }
+            guard !item.isMain else { return nil }
             var pin = old.first(where: { $0.item == item }) ?? WidgetPin(item: item, position: index)
             pin.position = index
             return pin
@@ -134,6 +151,7 @@ extension Preferences {
     }
     mutating func unpin(_ item: BoardItem) {
         guard item.isPin else { return }
+        clearSize(of: item)
         arrange(board.filter { $0 != item })
     }
 }

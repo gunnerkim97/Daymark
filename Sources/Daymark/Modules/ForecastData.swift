@@ -5,11 +5,13 @@ import DaymarkCore
 /// edits and view resizing don't rerun the planner. A stale result cannot
 /// replace an updated calendar or a fresher set of tasks.
 struct ForecastData<Content: View>: View {
+    @Environment(\.widgetPreviewOnly) private var previewOnly
     @EnvironmentObject private var model: Workspace
     @AppStorage(PlannerPreference.start) private var start = 540
     @AppStorage(PlannerPreference.end) private var end = 1020
     @AppStorage(PlannerPreference.gap) private var gap = 0
     let count: Int
+    var glance = false
     @ViewBuilder var content: (WorkloadForecast) -> Content
     private struct Input: Equatable {
         let tasks: UUID?
@@ -34,7 +36,11 @@ struct ForecastData<Content: View>: View {
                           gap: min(1440, max(0, gap)), fallback: PlannerPreference.hours(start: start, end: end),
                           ready: ready)
         Group {
-            if !ready {
+            if !ready && glance {
+                GlanceRecord("Calendar availability", detail: availability.status, symbol: "calendar", color: .amber) {
+                    model.go(.settings, section: .calendars)
+                }
+            } else if !ready {
                 VStack(alignment: .leading, spacing: 8) {
                     Label("Calendar availability", systemImage: "calendar").font(.headline)
                     Text(availability.status).foregroundStyle(.mutedInk).lineLimit(3)
@@ -45,13 +51,14 @@ struct ForecastData<Content: View>: View {
             } else if let cached, cached.0 == input {
                 content(cached.1)
             } else if let issue {
-                Text(issue).foregroundStyle(.coral)
+                Text(issue).foregroundStyle(.coral).lineLimit(glance ? 3 : nil).help(issue)
             } else {
                 ProgressView("Checking openings").controlSize(.small)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .onChange(of: last, initial: true) {
+            guard !previewOnly else { return }
             availability.load(around: today)
             if !Calendar.current.isDate(today, equalTo: last, toGranularity: .month) {
                 availability.load(around: last)
