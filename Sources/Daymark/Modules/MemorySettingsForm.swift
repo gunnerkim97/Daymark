@@ -177,6 +177,10 @@ struct MemorySettingsForm: View {
         do {
             if draft.enabled {
                 try draft.embedding.validate(profiles: profiles)
+                if draft.embedding.provider == .localQwen && LocalQwen.status != .installed {
+                    section = .model
+                    throw DaymarkError("Install Qwen3 or choose another embedding model before saving.")
+                }
                 if draft.allowTools, let id = draft.toolProjectID, !availableProjects.contains(where: { $0.id == id }) {
                     throw DaymarkError("Choose an available project in Agents & tools, or turn off tool access.")
                 }

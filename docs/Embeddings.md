@@ -8,13 +8,25 @@ An embedding lets Daymark retrieve a passage when you remember its meaning but h
 | --- | --- | --- |
 | Apple English | Latin-script material on a Mac with the language asset installed | Apple Natural Language on this Mac |
 | Apple Korean | Passages containing Hangul, including text with English names | A separate Apple model on this Mac |
+| Qwen3 on this Mac | One English and Korean index, including cross-language questions | A private helper on Apple silicon, launched when needed |
 | Qwen3 via llama.cpp | Searching between Korean and English on Apple silicon | A dedicated model server you start |
 | Multilingual E5 example | Bilingual search with a smaller vector index | An optional ONNX Runtime server you start |
 | Off | Text search alone | No new embeddings |
 
 Apple English is the default. The editor checks for installed Apple assets without downloading anything. The two Apple models use different coordinate systems even when their vector sizes match. Apple English skips Hangul. Apple Korean requires Hangul and permits Latin and Han characters alongside it. Symbol-only titles and incompatible scripts stay available to text search.
 
-For bilingual work, **Qwen3 via llama.cpp** gave the strongest first-place results on our small [English and Korean evaluation](research/embeddings.md). Results varied with the direction of translation. The model and the server are optional downloads, separate from Daymark.
+For bilingual work, **Qwen3 via llama.cpp** gave the strongest first-place results on our small [English and Korean evaluation](research/embeddings.md). Results varied with the direction of translation. The [offline helper study](research/local-qwen.md) tests the same weights with no server running.
+
+## Use Qwen3 on this Mac
+
+1. On an Apple silicon Mac with the helper build, open **Memory → Settings → Embeddings** and select **Qwen3 on this Mac**. The standard English and Korean Apple options still work independently.
+2. Choose **Download** and review the confirmation. The model comes from the [pinned Qwen repository](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF/tree/370f27d7550e0def9b39c1f16d3fbaa13aa67728). Its hosts can see your IP address. No Daymark records or credentials are sent. Keep the tab open and allow at least 1.3 GB free for the download and verified copy. Alternatively choose **Choose GGUF** and select the official Q8_0 file. Either route checks the file size and SHA-256 digest.
+3. Try **Test offline** to run two example queries. First use can take a minute on a busy Mac. Subsequent requests can reuse the loaded model.
+4. Select **Sources** to check what Memory can index. Save the settings. Changing models starts a fresh index. Text search works while embeddings are being prepared.
+
+The model lives under `~/Library/Application Support/Daymark/Models` and is shared by your Daymark workspaces. Installing and removing it take effect even if you cancel the settings sheet. **Remove model** deletes the installed copy. It leaves the original GGUF and the workspace intact. Select **Off** and save in each workspace to clear its cached vectors. Already running clients can finish a request. New requests check the file before use. If verification fails, check the managed file before installing a new copy.
+
+The helper processes text and returns vectors over private pipes. It has no HTTP listener or model account. An Intel Mac, an unpackaged Swift build or a package built without the helper can use the Apple or server choices. If the model is missing or other clients occupy the available memory slots, search can fall back to words and graph links. Check the receipt for the actual method.
 
 ## Connect a server
 

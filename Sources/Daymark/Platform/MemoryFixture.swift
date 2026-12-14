@@ -56,6 +56,10 @@ import SwiftUI
         case "memoryPair":
             return (AnyView(WidgetBody(item: BoardItem(.memory), style: .standard, size: .tall).padding(16)), NSSize(width: 320, height: 519))
         case "memoryCopies": panel = .copies(nil)
+        case "memoryQwen":
+            let card = MemoryEmbeddingsEditor(settings: .constant(.init(provider: .localQwen))).padding(18)
+                .frame(width: 510, height: 440, alignment: .top)
+            return (AnyView(card), NSSize(width: 510, height: 440))
         case "memorySetup": panel = .settings
         case "memoryAdd": panel = .entry
         case "memoryImport": panel = .files

@@ -104,6 +104,7 @@ final class MemoryShelf: ObservableObject {
         let token = UUID()
         epoch = token
         worker?.cancel()
+        if !active || policy?.embedding.provider != .localQwen { LocalQwen.unload() }
         if !scheduled || !active || applied != policy?.revision {
             overview = nil
             message = nil
@@ -154,7 +155,7 @@ final class MemoryShelf: ObservableObject {
             } catch is CancellationError { return }
             catch {
                 if !Task.isCancelled, await self?.resumeQueued(token, url: url, policy: policy) == false {
-                    await self?.fail(error.localizedDescription, token)
+                    await self?.fail(error.localizedDescription, token, keepOverview: error is LocalQwenError)
                 }
             }
         }
@@ -187,9 +188,9 @@ final class MemoryShelf: ObservableObject {
         progress = count
     }
 
-    private func fail(_ details: String, _ token: UUID) {
+    private func fail(_ details: String, _ token: UUID, keepOverview: Bool) {
         guard token == epoch else { return }
-        if overview != nil { overview = nil; revision &+= 1 }
+        if !keepOverview, overview != nil { overview = nil; revision &+= 1 }
         message = details
         updating = false
         progress = nil

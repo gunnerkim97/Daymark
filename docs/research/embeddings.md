@@ -41,7 +41,7 @@ The model receives only the selected input, but that text may contain sensitive 
 
 ### Software notices and provenance
 
-The Daymark client uses Apple system frameworks. Optional components remain external. The table records tested inputs and license sources for anyone reviewing distribution. A different checkpoint, quantization or server build needs its own review.
+The Daymark client uses Apple system frameworks. The [optional local Qwen3 package](local-qwen.md) adds a signed helper and llama.cpp libraries. Weight files, Python and model servers remain external. The table records tested inputs and license sources for anyone reviewing distribution. A different checkpoint, quantization or server build needs its own review.
 
 | Component | Version or revision | License and notice location |
 | --- | --- | --- |

@@ -35,6 +35,7 @@ struct MemoryEmbeddingsEditor: View {
             }
             switch settings.provider {
             case .appleEnglish, .appleKorean: apple
+            case .localQwen: MemoryLocalQwen()
             case .server: server
             case .off: hint("Use text search without generating new vectors.")
             }
@@ -75,8 +76,8 @@ struct MemoryEmbeddingsEditor: View {
             hint("This Apple model is missing. Daymark can still search by text. Choose another model to add semantic results.")
         } else {
             hint(settings.provider == .appleEnglish
-                 ? "For Latin-script text. Choose a multilingual server to search Korean passages in English."
-                 : "For text containing Hangul. Choose a multilingual server to search English passages in Korean.")
+                 ? "For Latin-script text. Choose Qwen3 or a multilingual server to search Korean passages in English."
+                 : "For text containing Hangul. Choose Qwen3 or a multilingual server to search English passages in Korean.")
         }
         if let status = appleStatus {
             Divider()

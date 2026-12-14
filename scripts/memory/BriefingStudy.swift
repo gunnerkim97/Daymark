@@ -49,11 +49,26 @@ private struct Metrics {
     static func main() async throws {
         let arguments = CommandLine.arguments
         guard arguments.count == 4, let port = UInt16(arguments[1]),
-              ["text", "apple", "quality", "llama"].contains(arguments[3]),
-              (port == 0) == ["text", "apple"].contains(arguments[3]) else {
+              ["text", "apple", "quality", "llama", "local"].contains(arguments[3]),
+              (port == 0) == ["text", "apple", "local"].contains(arguments[3]) else {
             throw DaymarkError("Use scripts/memory/study.sh to select an isolated fixture and encoder.")
         }
         let fixture = arguments[2], mode = arguments[3]
+        if mode == "local" {
+            let env = ProcessInfo.processInfo.environment
+            guard let raw = env["DAYMARK_MODEL_STUDY_FILE"], let temporary = env["DAYMARK_MODEL_STUDY_ROOT"],
+                  let binary = Bundle.main.executableURL else { throw DaymarkError("Missing isolated model setup.") }
+            let root = URL(fileURLWithPath: temporary, isDirectory: true).resolvingSymlinksInPath()
+            let expected = root.appendingPathComponent("home/Library/Application Support/Daymark/Models", isDirectory: true)
+            guard root.lastPathComponent.hasPrefix("memory-study."),
+                  binary.resolvingSymlinksInPath().path.hasPrefix(root.path + "/Study.app/Contents/MacOS/"),
+                  expected.path == LocalQwen.modelFolder.resolvingSymlinksInPath().path,
+                  LocalQwen.status == .notInstalled else {
+                throw DaymarkError("Refusing to install outside an empty, isolated model study.")
+            }
+            let source = URL(fileURLWithPath: raw).resolvingSymlinksInPath()
+            try await LocalQwen.install(from: source, progress: { _ in })
+        }
         var overall = Metrics()
         let contents = try Data(contentsOf: URL(fileURLWithPath: fixture))
         let pairs = try JSONDecoder().decode([Pair].self, from: contents)
@@ -67,6 +82,7 @@ private struct Metrics {
             policy.enabled = true
             policy.embedding = .init(provider: language == "ko" ? .appleKorean : .appleEnglish)
             if mode == "text" { policy.embedding = .init(provider: .off) }
+            if mode == "local" { policy.embedding = .init(provider: .localQwen) }
             if port != 0 {
                 policy.embedding = .init(provider: .server, service: mode == "llama" ? .qwen3 : .multilingualE5)
                 policy.embedding.service.endpoint = "http://127.0.0.1:\(port)/v1"
@@ -104,7 +120,8 @@ private struct Metrics {
             }
         }
         overall.printResult("Overall")
-        if port != 0 && overall.semantic != overall.n {
+        if mode == "local" { try await LocalQwen.remove() }
+        if (port != 0 || mode == "local") && overall.semantic != overall.n {
             throw DaymarkError("The named server did not encode all study queries. Do not report this as a semantic score.")
         }
     }

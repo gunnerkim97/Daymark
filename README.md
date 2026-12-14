@@ -48,6 +48,8 @@ Click the Daymark symbol or press **⇧⌘U** to [browse modules](docs/Mac.md#fi
 
 **Settings → Modules** explains each feature and controls its navigation and dashboard visibility. Turning a module off preserves its records. Other modules and authorized tools can still use shared records. Turn off **Routines** to stop future scheduled checks. Use **Appearance** for system, light or dark colors and automatic, sidebar or horizontal navigation. [This Mac](docs/Mac.md) contains the global capture shortcut, optional Today menu, agent activity indicator, login and background options. The packaged app supports selected text from other apps and local links to records.
 
+For bilingual Memory search, choose [Qwen3 on this Mac](docs/Embeddings.md#use-qwen3-on-this-mac) on Apple silicon in a package with the optional helper. The 639 MB model requires a separate download or verified file import. Inference works offline.
+
 ## Keep the evidence with the work
 
 - [Library](docs/Library.md) links notes by ID or a unique `[[title]]`. [Review unresolved links](docs/LinkReview.md) and preview exactly where the reference will go. Explore incoming and outgoing links and suggestions from shared tags. Keep a [decision log](docs/Decisions.md) with evidence, review dates and prior versions. Import a Markdown collection or export notes for another editor.
@@ -126,6 +128,8 @@ make build
 make check
 make package
 ```
+
+To include the optional Apple silicon embedding helper, run `DAYMARK_QWEN=1 make package`. This downloads a pinned llama.cpp build and headers. [Build details and notices](docs/research/local-qwen.md) explain how to reuse verified files offline.
 
 Packaging produces `dist/Daymark.app`, a universal disk image and a SHA-256 checksum. `ARCHS=arm64 make package` builds for Apple silicon only. For Developer ID distribution, set `DAYMARK_SIGN_IDENTITY` to your signing identity and `DAYMARK_NOTARY_PROFILE` to a configured notarytool profile. The default local build never submits a file to Apple.
 

@@ -28,6 +28,9 @@ public struct MemoryEmbedder: Sendable {
             guard settings.accepts(text) else { throw MemoryEmbeddingError.unsupportedLanguage(index: index) }
         }
 
+        if settings.provider == .localQwen {
+            return try await QwenSupervisor.shared.embed(texts, use: use)
+        }
         if settings.usesNetwork {
             return try await EmbeddingTransport.embed(texts, use: use, service: settings.service, secrets: secrets)
         }

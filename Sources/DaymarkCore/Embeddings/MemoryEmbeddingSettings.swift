@@ -2,12 +2,13 @@ import Foundation
 import CryptoKit
 
 public enum MemoryEmbeddingProvider: String, CaseIterable, Codable, Sendable {
-    case appleEnglish, appleKorean, server, off
+    case appleEnglish, appleKorean, localQwen, server, off
 
     public var title: String {
         switch self {
         case .appleEnglish: return "Apple English"
         case .appleKorean: return "Apple Korean"
+        case .localQwen: return "Qwen3 on this Mac"
         case .server: return "Compatible server"
         case .off: return "Off"
         }
@@ -157,6 +158,8 @@ public struct MemoryEmbeddingSettings: Codable, Equatable, Sendable {
         switch provider {
         case .appleEnglish, .appleKorean:
             namespace = provider.rawValue + "." + (provider.appleModel?.cacheNamespace ?? "unavailable")
+        case .localQwen:
+            namespace = LocalQwen.identity
         case .server:
             namespace = service.cacheNamespace
         case .off:
@@ -171,7 +174,8 @@ public struct MemoryEmbeddingSettings: Codable, Equatable, Sendable {
     public var isLoopback: Bool { usesNetwork && (try? EmbeddingEndpoint(service.endpoint).isLoopback) == true }
 
     public var dimension: Int? {
-        usesNetwork ? service.dimension : provider.appleModel?.dimension
+        if provider == .localQwen { return 1024 }
+        return usesNetwork ? service.dimension : provider.appleModel?.dimension
     }
 
     /// Cheap script guard before batching. This does not claim to identify
@@ -180,7 +184,7 @@ public struct MemoryEmbeddingSettings: Codable, Equatable, Sendable {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
         switch provider {
         case .off: return false
-        case .server: return true
+        case .server, .localQwen: return true
         case .appleEnglish, .appleKorean: return provider.acceptsScript(of: text)
         }
     }

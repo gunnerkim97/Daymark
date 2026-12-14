@@ -26,6 +26,9 @@ for arch in $arches; do
         cp "$bin/$executable" "$stage/binary-$executable.$arch"
     done
 done
+if [[ "${DAYMARK_QWEN:-0}" == 1 && " $arches " == *" arm64 "* ]]; then
+    scripts/embeddings/native/build-helper.sh "$app/Contents"
+fi
 identity="${DAYMARK_SIGN_IDENTITY:--}"
 args=(--force --sign "$identity")
 if [[ "$identity" != "-" ]]; then

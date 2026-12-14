@@ -215,7 +215,9 @@ extension MemoryService {
                     vector = try await MemoryEmbedder(settings: settings).embed([request.query], use: .query).first
                 } catch is CancellationError { throw CancellationError() }
                 catch {
-                    fallback = (error as? MemoryEmbeddingError)?.errorDescription ?? "The embedding model was unavailable"
+                    fallback = (error as? MemoryEmbeddingError)?.errorDescription
+                        ?? (error as? LocalQwenError)?.errorDescription
+                        ?? "The embedding model was unavailable"
                 }
             }
         }
