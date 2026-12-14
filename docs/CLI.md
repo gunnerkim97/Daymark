@@ -87,6 +87,7 @@ Every MCP tool is named after a CLI command. For example, `task list` becomes `d
 | `project list`, `project add`, `project update` | Group tasks, set colors and archive projects. |
 | `batch preview`, `batch apply` | Convert [a list of tasks](Batch.md) from plain text or Markdown. Reuse the reviewed digest. |
 | `split preview`, `split apply` | [Divide one task](TaskDivision.md) into sessions, optionally placing each one into a free time slot. |
+| `plan options`, `plan place` | [Compare openings for one task](TimeOptions.md) and book a reviewed suggestion by digest. Excludes Apple Calendar. |
 | `plan forecast` | [Check open time](Forecast.md) after upcoming deadlines or try a new duration. Read-only. Excludes Apple Calendar. |
 | `plan fit`, `plan reserve` | Find an opening and [choose one task](WhatFits.md). Repeat the options, task ID and reviewed digest to reserve it. |
 | `plan capacity` | Return free intervals, protected breaks and remaining minutes by date. |
@@ -95,6 +96,8 @@ Every MCP tool is named after a CLI command. For example, `task list` becomes `d
 | `plan day`, `plan preview`, `plan apply` | Read blocks and conflicts, then propose and commit a schedule. See [Planner](Planner.md). |
 | `note list`, `note show`, `note add`, `note update`, `note promote` | Search and edit notes or turn one into a task. Use `--task`, `--source` and `--links` to preserve context. |
 | `meeting add`, `meeting update`, `meeting action`, `meeting preview`, `meeting apply` | Capture [meeting decisions and follow-ups](Meetings.md). Review matches before creating or attaching any tasks. |
+| `graph audit`, `graph review`, `graph resolve` | [Review written links](LinkReview.md) and the proposed destinations. Resolving one choice requires a fresh digest and write permission. |
+| `connection history`, `connection models`, `connection attempts` | [Compare connections](ConnectionHistory.md) or inspect past attempts by model, task, role and period. Read-only. |
 | `graph recall`, `graph passage` | [Search passages and verify citations](Recall.md). Include linked context only when requested. |
 | `graph path`, `graph cluster` | Follow [note paths](MemoryPaths.md) and inspect the shared tasks and tags behind optional suggestions. |
 | `graph related`, `graph context` | Inspect relationships or retrieve excerpts around a task, note or query. See [Library](Library.md). |

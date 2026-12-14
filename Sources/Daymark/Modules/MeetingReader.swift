@@ -81,7 +81,7 @@ struct MeetingReader: View {
 
     private func reading(_ text: String) -> some View {
         ReadingView(text: text, resolve: { title in
-            index?.resolve(title: title).flatMap { $0 == note.id ? nil : $0 }
+            index?.resolve(title: title, from: note.id)
         }, select: { id in
             if let select { select(id) } else { model.go(.library, id: id) }
         })

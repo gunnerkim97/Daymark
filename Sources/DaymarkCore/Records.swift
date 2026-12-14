@@ -102,6 +102,9 @@ public struct Note: Record {
     public var sourceURL: String?
     public var taskID: UUID?
     public var links: [UUID] = []
+    /// Optional overrides for written [[titles]] in this note only. An absent target
+    /// remains unresolved so a different note cannot inherit a deliberate choice.
+    public internal(set) var referenceChoices: [String: UUID]?
     public var tags: [String] = []
     public var origin = "Personal"
     public var createdAt = Date()

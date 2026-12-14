@@ -25,10 +25,16 @@ public struct ReadingSpan: Sendable, Equatable {
     }
 
     public static func parse(_ input: String) -> [ReadingSpan] {
+        parse(input, written: { _, _ in })
+    }
+
+    static func parse(_ input: String, written: (String, NSRange) -> Void) -> [ReadingSpan] {
         let literal = [ReadingSpan(text: input)]
+        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace,
+                                                              appliesSourcePositionAttributes: input.contains("[["))
         guard input.utf8.count < 16_384,
               input.utf8.lazy.filter({ [42, 58, 60, 61, 91, 95, 96, 126].contains($0) }).prefix(257).count <= 256,
-              let parsed = try? AttributedString(markdown: input, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))
+              let parsed = try? AttributedString(markdown: input, options: options)
         else { return literal }
 
         var spans = [ReadingSpan]()
@@ -45,14 +51,18 @@ public struct ReadingSpan: Sendable, Equatable {
             } else if intent.contains(.code) || (!text.contains("[[") && !text.contains("==")) {
                 spans.append(ReadingSpan(text: text, intent: intent))
             } else {
+                let source = run.markdownSourcePosition.flatMap { Range($0, in: input) }
+                let positions = WrittenLink.positions(in: input, source: source, rendered: text)
                 var last = text.startIndex
                 for match in special.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
                     guard let range = Range(match.range, in: text), range.lowerBound >= last else { continue }
                     if range.lowerBound > last {
                         spans.append(ReadingSpan(text: String(text[last..<range.lowerBound]), intent: intent))
                     }
-                    if let name = Range(match.range(at: 1), in: text) {
-                        spans.append(ReadingSpan(text: String(text[range]), intent: intent, destination: .note(String(text[name]))))
+                    if let name = Range(match.range(at: 1), in: text), let position = positions[match.range] {
+                        let title = String(text[name])
+                        written(title, position)
+                        spans.append(ReadingSpan(text: String(text[range]), intent: intent, destination: .note(title)))
                     } else if let highlight = Range(match.range(at: 2), in: text) {
                         spans.append(ReadingSpan(text: String(text[highlight]), intent: intent, highlighted: true))
                     } else {

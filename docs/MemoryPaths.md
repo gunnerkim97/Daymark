@@ -1,6 +1,6 @@
 # Follow a connection across notes
 
-In **Library**, choose **Paths** to start from the current note. This view works locally and uses the same saved links and unique written references as [Map](Library.md). It can trace connections through more than one note.
+In **Library**, choose **Paths** to start from the current note. This view works locally and uses the same saved links and resolved written references as [Map](Library.md). It can trace connections through more than one note.
 
 ## Try it with the sample project
 
@@ -17,7 +17,7 @@ The overview draws up to three neighbors and three of their connections. **List*
 | What you see | How Daymark knows |
 | --- | --- |
 | Links to or linked from | A saved link connects the two note IDs. The arrow indicates its direction. |
-| Mentions in text or mentioned by | A written reference such as `[[Paper and binding]]` resolves to one title in the Library. An ambiguous title gives no connection. |
+| Mentions in text or mentioned by | A written reference such as `[[Paper and binding]]` has a unique match or a destination chosen in [Link review](LinkReview.md). |
 | Linked both ways | The notes point to one another through saved links, written references or both. |
 | Suggested | A dashed amber line identifies a shared tag or the same surviving task. A shared tag does not prove that one note cites another. |
 

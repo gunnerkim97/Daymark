@@ -31,7 +31,7 @@ extension Command {
                 .note, .task, .query, Field("limit", "Maximum excerpts. Default 6.", .integer, bounds: 1...16),
                 Field("characters", "Shared text budget. Default 4000.", .integer, bounds: 1...32000)
             ])
-        ]
+        ] + references
     }
 }
 
@@ -39,6 +39,7 @@ extension DaymarkAPI {
     func library(_ name: String, _ p: Parameters) throws -> Object {
         if name == "graph recall" || name == "graph passage" { return try recall(name, p) }
         switch name {
+        case "graph audit", "graph review", "graph resolve": return try references(name, p)
         case "note list":
             let task = try p.optionalID("task")
             let index = LibraryIndex(notes: try db.all(Note.self).filter { note in task.map(note.relatedTaskIDs.contains) ?? true })
@@ -46,6 +47,7 @@ extension DaymarkAPI {
             return try p.page(matches) { note in
                 var record = try noteData(note)
                 record["body"] = nil
+                record["referenceChoices"] = nil
                 record["digest"] = nil
                 record["meeting"] = nil
                 if let meeting = note.displayMeeting {

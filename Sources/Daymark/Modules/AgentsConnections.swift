@@ -41,14 +41,33 @@ struct AgentProviderMenu: View {
 }
 
 struct AgentConnections: View {
+    @EnvironmentObject private var model: Workspace
+    @State private var history = false
     let profiles: [AgentProfile]
     let edit: (AgentProfile) -> Void
 
     var body: some View {
+        if history {
+            ConnectionHistoryPage { history = false }
+        } else {
+            settings
+        }
+    }
+
+    private var settings: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                if !profiles.isEmpty {
+                if !profiles.isEmpty || model.items(AgentRun.self).contains(where: { $0.provider != .external && $0.profileID != nil }) {
                     VStack(spacing: 11) {
+                    HStack {
+                        Text(profiles.isEmpty ? "Past connections" : "Saved connections")
+                            .font(.system(size: 15, weight: .semibold))
+                        Spacer(minLength: 8)
+                        Button("History", systemImage: "chart.bar.xaxis") {
+                            if model.enabled(.agents) { history = true }
+                        }.help("Compare outcomes and typical times by connection and model")
+                    }
+                    if !profiles.isEmpty { Divider() }
                     ForEach(profiles) { profile in
                         if profile.id != profiles.first?.id { Divider() }
                         let category = AgentProviderGroup.allCases.first(where: { $0.providers.contains(profile.provider) }) ?? .api

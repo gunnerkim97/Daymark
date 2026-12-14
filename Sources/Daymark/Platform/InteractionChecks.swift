@@ -41,6 +41,9 @@ struct InteractionChecks {
         try await miniFocusChecks()
         try await fieldGuideChecks()
         try await forecastChecks()
+        try await connectionHistoryChecks()
+        try await referenceChecks()
+        try await timeOptionsChecks()
         try await meetingPrepChecks()
         try await timeEstimateChecks()
         try await answerComparisonChecks()
@@ -391,8 +394,15 @@ struct InteractionChecks {
             panel.setFrameOrigin(NSPoint(x: -13100, y: -13100))
             panel.orderBack(nil)
             defer { panel.orderOut(nil) }
-            try await Task.sleep(for: .milliseconds(420))
+            // Let the main window finish changing pages and lay out the
+            // isolated card before sending its single synthetic click.
+            try await Task.sleep(for: .milliseconds(620))
+            host.layoutSubtreeIfNeeded()
+            panel.displayIfNeeded()
             try await click(panel, x: 65, y: 242)
+            if model.page != item.module || model.selection != item.target {
+                print("Expected \(item.module) and target, got \(model.page), size \(host.bounds.size), matched target \(model.selection == item.target)")
+            }
             if item.singleTask { try expect(model.location.section == .taskMap, "Task pin opens its dependency map") }
             try expect(model.page == item.module && model.selection == item.target, "Open pinned \(item.noun.lowercased()) from dashboard")
         }

@@ -24,7 +24,7 @@ Words match inside longer words. Search ignores case, diacritics and width diffe
 
 A direct phrase match ranks ahead of a looser group of words. Compact matches, title agreement and recently edited notes help order similar results. A card marked **Title** cites the title itself. Up to three passages per note keep a long document from filling the whole list. Narrow the search to one note for up to 256 passages. The count reflects these limits. The reader can show a longer excerpt than the card.
 
-**Linked context** starts off. It adds up to six opening passages from direct links, backlinks and unambiguous written references around the current page of matches. The direction label names the matched note. With a single note selected, linked context can reach a neighboring note. Task, project and tag restrictions continue to apply to every added passage. Neither shared tags nor a common task create a citation. [Note paths](MemoryPaths.md) can explain longer connections.
+**Linked context** starts off. It adds up to six opening passages from direct links, backlinks and written references resolved by title or [explicit choice](LinkReview.md) around the current page of matches. The direction label names the matched note. With a single note selected, linked context can reach a neighboring note. Task, project and tag restrictions continue to apply to every added passage. Neither shared tags nor a common task create a citation. [Note paths](MemoryPaths.md) can explain longer connections.
 
 ## Read from the CLI or MCP
 

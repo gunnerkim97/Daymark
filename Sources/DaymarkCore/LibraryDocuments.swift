@@ -45,6 +45,7 @@ public enum LibraryDocuments {
                 }
             }
             var item = note
+            item.discardAbsentChoices()
             item.title = note.title.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !item.title.isEmpty else { throw DaymarkError("Enter a title.") }
             if let raw = note.sourceURL, raw != original?.sourceURL, website(raw) == nil {
@@ -142,7 +143,7 @@ public enum LibraryDocuments {
             }
             fields["body"] = String(body[end.upperBound...])
             let json = try JSONSerialization.data(withJSONObject: fields)
-            guard let note = try? Database.decoder().decode(Note.self, from: json),
+            guard let note = try? Database.decoder().decode(Note.self, from: json), note.validReferenceChoices,
                   !note.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw invalid }
             return note
         }

@@ -76,7 +76,12 @@ extension Command {
             Field("endingAt", "Select an opening by its end minute, as returned by plan fit.", .integer, bounds: 1...1440),
             Field("shortest", "Prefer shorter tasks.", .boolean)
         ]
+        let alternatives: [Field] = [.id, .day, Field("days", "Calendar days. Default 7.", .integer, bounds: 1...31)]
+            + Array(fields.dropFirst(2).prefix(4))
         return [
+            Command("plan options", "Compare openings for one task. Excludes Apple Calendar.", .read, alternatives + Field.paging),
+            Command("plan place", "Book a specific suggested start. Repeat plan options arguments and its opening digest. Excludes Apple Calendar.", .write,
+                    alternatives + [Field("digest", "Digest of the suggested start to book.", required: true)]),
             Command("plan fit", "Suggest ready tasks for a free opening. Excludes Apple Calendar.", .read, selection),
             Command("plan reserve", "Book one reviewed plan fit suggestion. Repeat the same options and provide the task UUID and digest.", .write,
                     [.id, Field("digest", "Digest for the chosen fit.", required: true)] + selection),
@@ -275,11 +280,13 @@ extension DaymarkAPI {
         if hours != nil && (p.has("start") || p.has("end")) {
             throw DaymarkError("A saved work week is active. Omit start and end, or turn it off in Planner.")
         }
-        let request = try PlannerRequest(day: date, days: p.integer("days", name == "plan forecast" ? 7 : 1),
+        let alternative = name == "plan options" || name == "plan place"
+        let request = try PlannerRequest(day: date, days: p.integer("days", alternative || name == "plan forecast" ? 7 : 1),
             start: p.minute("start", fallback: "09:00"), end: p.minute("end", fallback: "17:00", midnight: true),
             gap: p.integer("gap"), skipWeekends: p.flag("skipWeekends"), includeBacklog: p.flag("includeBacklog", true),
             excluded: Set(p.ids("excluded")), workHours: hours)
         guard request.valid else { throw DaymarkError("Use working hours with a start earlier than the end.") }
+        if alternative { return try timeOptions(name, p, request: request, tasks: tasks) }
         if name == "plan forecast" { return try forecast(p, request: request, tasks: tasks) }
         if name == "plan fit" || name == "plan reserve" {
             return try fit(name, p, request: request, tasks: tasks)

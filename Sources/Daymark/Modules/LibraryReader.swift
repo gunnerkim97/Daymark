@@ -13,6 +13,7 @@ struct LibraryReader: View {
     let searchTag: (String) -> Void
     let export: () -> Void
     @State private var expanded = false
+    @State private var reviewingLinks = false
 
     var body: some View {
         let related = index.related(to: note.id)
@@ -43,7 +44,7 @@ struct LibraryReader: View {
                         LibraryDigest(digest: digest)
                     } else if !note.body.isEmpty {
                         ReadingView(text: note.body, resolve: { title in
-                            index.resolve(title: title).flatMap { $0 == note.id ? nil : $0 }
+                            index.resolve(title: title, from: note.id)
                         }, select: select)
                     }
                     if let url = LibraryDocuments.website(note.sourceURL) {
@@ -69,6 +70,7 @@ struct LibraryReader: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).panel(padding: 0)
         .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
         .id(map)
+        .sheet(isPresented: $reviewingLinks) { ReferenceDesk(source: note.id, open: select) }
     }
 
     private var header: some View {
@@ -96,6 +98,7 @@ struct LibraryReader: View {
                         model.modal = .decision(DecisionDraft(evidence: [note]))
                     }
                     Button("New linked note…", systemImage: "link.badge.plus") { draft = LibraryDraft(linking: note.id) }
+                    Button("Review written links…", systemImage: "link") { reviewingLinks = true }
                     Button("Find passages in this note…", systemImage: "text.quote") {
                         model.modal = .recall("", note: note.id)
                     }
@@ -165,7 +168,20 @@ struct LibraryReader: View {
                     .font(.system(size: 12, weight: .medium)).buttonStyle(.plain).foregroundStyle(.brand)
                     .frame(minHeight: 28)
             }
-            if connections.isEmpty {
+            let unresolved = index.unresolvedCount(for: note.id)
+            if unresolved > 0 {
+                Button { reviewingLinks = true } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "link").foregroundStyle(.amber)
+                        Text(unresolved == 1 ? "1 unresolved title" : "\(unresolved) unresolved titles")
+                            .fontWeight(.medium).lineLimit(1)
+                        Spacer(minLength: 2)
+                        Text("Review").foregroundStyle(.brand)
+                        Image(systemName: "chevron.right").imageScale(.small).foregroundStyle(.brand)
+                    }.padding(10).background(.amber.opacity(0.08), in: RoundedRectangle(cornerRadius: 9))
+                        .contentShape(Rectangle())
+                }.buttonStyle(.plain).help("Review the destinations of written links in this note")
+            } else if connections.isEmpty {
                 Text("Link to another note in the editor, or type [[its title]] in your text.")
                     .font(.system(size: 13)).foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
             }

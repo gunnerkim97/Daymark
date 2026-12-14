@@ -218,6 +218,29 @@ enum RenderFixtures {
         case "captureKorean": return (AnyView(QuickCapture(initial: "표지 검토 매주 월요일 오후 3시 45m 금요일까지 #원고 +\"Field journal\" !!")), .zero)
         case "capture": return (AnyView(QuickCapture(initial: "검토 Review the proof tomorrow 09:45 45m #print #writing +Studio !!")), .zero)
         case "blank": return (AnyView(QuickCapture()), .zero)
+        case "connectionHistory", "connectionDetails":
+            return ConnectionReportFixture.pane(name, model: model, size: pageSize)
+        case "linkReview", "linkChoice", "linkPreview":
+            return ReferenceFixture.pane(name, model: model)
+        case "timeOptions", "timeBlocked":
+            guard model.isPreview else { return nil }
+            let tomorrow = Planner().addingDays(1, to: model.now)
+            var draft = WorkItem(title: "Choose the final photos for the opening spread")
+            draft.day = tomorrow
+            draft.minute = 595
+            draft.duration = name == "timeBlocked" ? 540 : 45
+            draft.deadline = Planner().addingDays(4, to: tomorrow)
+            for (minute, length) in [(575, 30), (720, 60), (860, 70)] {
+                var item = WorkItem(title: "Studio visit")
+                item.day = tomorrow
+                item.minute = minute
+                item.duration = length
+                try? model.db.storeTask(item)
+            }
+            model.reload()
+            return (AnyView(TimeOptionsSheet(task: draft, now: model.now) { _, _ in }), .zero)
+        case "timeConflict":
+            return (AnyView(QuickCapture(initial: "Choose the final photos today 10:15 45m #press +Studio !")), .zero)
         case "editor": return (AnyView(TaskEditor(initial: seed, isNew: false)), .zero)
         case "manyTags":
             var task = seed
@@ -281,6 +304,10 @@ enum RenderFixtures {
         window.orderBack(nil)
         defer { window.orderOut(nil) }
         try await Task.sleep(for: .milliseconds(410))
+        if size == .zero, host.fittingSize != resolved {
+            window.setContentSize(host.fittingSize)
+            try await Task.sleep(for: .milliseconds(140))
+        }
         host.layoutSubtreeIfNeeded()
         host.displayIfNeeded()
         guard let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { throw DaymarkError("Unable to capture pane") }

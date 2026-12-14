@@ -35,6 +35,7 @@ struct LibraryPage: View {
     @State private var filter = LibraryFilter.all
     @State private var map = false
     @State private var paths = false
+    @State private var reviewingLinks = false
     @State private var showDetails = false
     @State private var draft: LibraryDraft?
     @State private var pendingTask: Note?
@@ -121,6 +122,12 @@ struct LibraryPage: View {
                 select(id, clearSearch: true)
             }.environmentObject(model)
         }
+        .sheet(isPresented: $reviewingLinks) {
+            ReferenceDesk { id in
+                map = false
+                select(id, clearSearch: true)
+            }
+        }
         .sheet(isPresented: $paths) {
             MemoryPaths(startID: selected?.id) { id in
                 map = false
@@ -195,6 +202,8 @@ struct LibraryPage: View {
                     Button("Decision log", systemImage: "checkmark.seal") { model.openDecisions() }
                     Button("New decision…", systemImage: "square.and.pencil") { model.modal = .decision(DecisionDraft()) }
                     Divider()
+                    Button("Link review…", systemImage: "link") { reviewingLinks = true }
+                        .disabled(index.notes.isEmpty)
                     Button("Recall passages…", systemImage: "text.quote") { model.modal = .recall(query) }
                     Button("New meeting note…", systemImage: "person.2") { model.modal = .meeting(MeetingDraft()) }
                     Divider()
@@ -206,7 +215,7 @@ struct LibraryPage: View {
                         .frame(width: 28, height: 28)
                 }
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                .help("Decisions, Recall, meeting notes, import and export").accessibilityLabel("Library actions")
+                .help("Decisions, Link review, Recall, meeting notes, import and export").accessibilityLabel("Library actions")
             }
             Button("New note", systemImage: "plus") { draft = LibraryDraft() }
                 .buttonStyle(.borderedProminent).fixedSize()

@@ -36,7 +36,7 @@ struct QuickCapture: View {
                 CaptureExamplesButton()
             }
             TextField("What needs doing?", text: $text, axis: .vertical)
-                .lineLimit(1...3)
+                .lineLimit(1...3).fixedSize(horizontal: false, vertical: true)
                 .textFieldStyle(.plain).font(.system(size: 21, weight: .medium)).focused($focused)
                 .onSubmit { commit(parsed) }
             if let warning = saveError ?? problem {
@@ -107,6 +107,9 @@ struct QuickCapture: View {
                 Label("Planned after the deadline", systemImage: "exclamationmark.triangle")
                     .font(.callout).foregroundStyle(.amber)
             }
+            if model.enabled(.planner), model.enabled(.tasks), task.minute != nil, task.day != nil {
+                CaptureScheduleNotice(task: task) { commit(parsed, edit: true) }
+            }
             if !task.tags.isEmpty || project != nil || result.projectName != nil {
                 TagFlow {
                     if let project { InfoTag(project.name, symbol: "folder.fill", color: .project(project.tint)) }
@@ -169,6 +172,11 @@ struct TaskEditor: View {
     @State private var pendingTag = ""
     @State private var nextStep = ""
     @State private var editingRepeat = false
+    @State private var findingTime = false
+    @State private var chosenTime: SuggestedTime?
+    @AppStorage(PlannerPreference.start) private var workStart = 540
+    @AppStorage(PlannerPreference.end) private var workEnd = 1020
+    @AppStorage(PlannerPreference.gap) private var workGap = 0
     @State private var confirmDelete = false
     @State private var conflict = false
     @State private var localError: String?
@@ -227,6 +235,17 @@ struct TaskEditor: View {
             }
         }.padding(24).frame(width: 565)
             .onAppear { titleFocus = isNew }
+            .sheet(isPresented: $findingTime) {
+                TimeOptionsSheet(task: item, now: model.now) { day, minute in
+                    item.day = day
+                    item.minute = minute
+                    chosenTime = SuggestedTime(item: item)
+                    localError = nil
+                }
+            }
+            .onChange(of: SuggestedTime(item: item)) { _, value in
+                if let chosenTime, chosenTime != value { self.chosenTime = nil; localError = nil }
+            }
             .sheet(isPresented: $editingRepeat) {
                 RecurrenceEditor(item: item, now: model.now) { item = $0 }
                     .foregroundStyle(.ink).tint(.brand)
@@ -248,6 +267,10 @@ struct TaskEditor: View {
             HStack(spacing: 9) {
                 optionalDate("Plan for", date: $item.day)
                 Spacer(minLength: 0)
+                if !item.isDone && model.enabled(.tasks) && model.enabled(.planner) {
+                    Button("Find a time…", systemImage: "clock.badge.checkmark") { findingTime = true }
+                        .help("See available times in your work week")
+                }
                 Button("Today") { item.day = Calendar.current.startOfDay(for: model.now) }
                 Button("Tomorrow") { item.day = Planner().addingDays(1, to: model.now) }
             }
@@ -292,10 +315,11 @@ struct TaskEditor: View {
             if item.reminder != nil && !model.prefs.alerts && item.minute != nil {
                 Button("Enable notifications to receive reminders") { model.requestAlerts() }.buttonStyle(.plain).foregroundStyle(.brand)
             }
-            let warnings = Planner().warnings(for: item, tasks: model.planningTasks)
-                + [Planner().hoursWarning(for: item, workHours: model.weeklyHours)].compactMap { $0 }
-            ForEach(Array(warnings.enumerated()), id: \.offset) { _, warning in
-                Label(warning, systemImage: "exclamationmark.triangle").foregroundStyle(.amber).font(.caption)
+            let warnings = Planner().warnings(for: item, tasks: model.planningTasks, workHours: model.weeklyHours)
+            if !warnings.isEmpty {
+                ScheduleWarnings(warnings: warnings)
+            } else if chosenTime != nil {
+                InfoTag("Opening selected", symbol: "checkmark.circle", color: .tide)
             }
         }
     }
@@ -421,6 +445,10 @@ struct TaskEditor: View {
                 }
                 if let day = item.day, let minute = item.minute, Planner().date(on: day, minute: minute) == nil {
                     throw DaymarkError("The clock skips this time. Choose another start time.")
+                }
+                if let chosenTime, chosenTime == SuggestedTime(item: item) {
+                    let hours = PlannerPreference.hours(start: workStart, end: workEnd)
+                    try chosenTime.validate(item, in: model, hours: hours, gap: min(1440, max(workGap, 0)))
                 }
                 if addingProject {
                     let name = newProject.trimmingCharacters(in: .whitespacesAndNewlines)

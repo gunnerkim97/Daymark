@@ -76,7 +76,7 @@ extension ArchiveContent {
             try TaskDependencies(tasks).checkForCycles()
         }
         for (index, row) in notes.enumerated() {
-            guard validTitle(row.title), validSite(row.sourceURL), validTags(row.tags),
+            guard validTitle(row.title), validSite(row.sourceURL), validTags(row.tags), row.validReferenceChoices,
                   row.digest == nil || row.displayDigest != nil,
                   row.meeting == nil || row.displayMeeting != nil,
                   row.decision?.valid(in: row) != false, validDate(row.decision?.reviewOn),

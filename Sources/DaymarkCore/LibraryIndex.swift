@@ -33,6 +33,8 @@ public struct LibraryIndex: Sendable {
     private let tasks: [UUID: [UUID]]
     private let outgoing: [UUID: Set<UUID>]
     private let incoming: [UUID: Set<UUID>]
+    private let unresolved: [UUID: Int]
+    private let written: [UUID: [String: UUID]]
 
     /// Construct a read-only snapshot. No model call, network access or persistence side effect.
     public init(notes records: [Note]) {
@@ -49,13 +51,18 @@ public struct LibraryIndex: Sendable {
         }
 
         var outgoing = [UUID: Set<UUID>](), incoming = [UUID: Set<UUID>]()
+        var unresolved = [UUID: Int]()
+        var written = [UUID: [String: UUID]]()
         for note in notes {
             var destinations = Set(note.links.filter { byID[$0] != nil })
-            for title in Self.references(in: note.body) {
-                if let matches = titles[Self.key(title)], matches.count == 1, let match = matches.first {
-                    destinations.insert(match)
-                }
+            var missing = Set<String>()
+            WrittenLink.scan(note.body) { match in
+                if let id = Self.resolve(match.key, source: note, titles: titles, byID: byID) {
+                    destinations.insert(id)
+                    written[note.id, default: [:]][match.key] = id
+                } else { missing.insert(match.key) }
             }
+            if !missing.isEmpty { unresolved[note.id] = missing.count }
             destinations.remove(note.id)
             outgoing[note.id] = destinations
             for destination in destinations { incoming[destination, default: []].insert(note.id) }
@@ -67,6 +74,8 @@ public struct LibraryIndex: Sendable {
         self.tasks = tasks
         self.outgoing = outgoing
         self.incoming = incoming
+        self.unresolved = unresolved
+        self.written = written
     }
 
     public func note(_ id: UUID) -> Note? { byID[id] }
@@ -77,6 +86,20 @@ public struct LibraryIndex: Sendable {
         return matches.first
     }
 
+    public func resolve(title: String, from sourceID: UUID) -> UUID? {
+        written[sourceID]?[Self.key(title)]
+    }
+
+    static func resolve(_ key: String, source: Note, titles: [String: [UUID]], byID: [UUID: Note]) -> UUID? {
+        if let choice = source.referenceChoices?[key] {
+            return choice != source.id && byID[choice] != nil ? choice : nil
+        }
+        guard let matches = titles[key], matches.count == 1, let id = matches.first, id != source.id else { return nil }
+        return id
+    }
+
+    public func unresolvedCount(for id: UUID) -> Int { unresolved[id] ?? 0 }
+
     public func linkedCount(for id: UUID) -> Int {
         (outgoing[id] ?? []).union(incoming[id] ?? []).count
     }
@@ -86,10 +109,16 @@ public struct LibraryIndex: Sendable {
         guard let root = byID[id] else { return [] }
         let out = outgoing[id] ?? [], back = incoming[id] ?? []
         let stored = Set(root.links)
+        let chosen = root.referenceChoices.map { Set($0.values) } ?? []
         var results: [LibraryConnection] = []
         func append(_ ids: Set<UUID>, _ kind: LibraryConnection.Kind, _ reason: String) {
             for other in ids.compactMap({ byID[$0] }).sorted(by: Self.recentFirst) {
                 var label = reason
+                if kind == .reference && chosen.contains(other.id) {
+                    label = "Chosen for a written link"
+                } else if kind == .mentionedBy && other.referenceChoices?.values.contains(root.id) == true {
+                    label = "Chosen by this note"
+                }
                 if kind == .link || kind == .backlink || kind == .reciprocal {
                     if root.decision?.previousID == other.id { label = "Previous decision" }
                     else if other.decision?.previousID == root.id { label = "Later decision" }
@@ -205,23 +234,13 @@ public struct LibraryIndex: Sendable {
         snippet(body, terms: terms(in: query), length: length)
     }
 
-    private static func key(_ raw: String) -> String {
+    static func key(_ raw: String) -> String {
         raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
     }
 
-    private static func recentFirst(_ a: Note, _ b: Note) -> Bool {
+    static func recentFirst(_ a: Note, _ b: Note) -> Bool {
         if a.updatedAt != b.updatedAt { return a.updatedAt > b.updatedAt }
         return a.id.uuidString < b.id.uuidString
-    }
-
-    private static let brackets = try! NSRegularExpression(pattern: #"\[\[([^\[\]\r\n]{1,512})\]\]"#)
-
-    private static func references(in body: String) -> [String] {
-        guard body.contains("[[") else { return [] }
-        return brackets.matches(in: body, range: NSRange(body.startIndex..., in: body)).compactMap {
-            guard let range = Range($0.range(at: 1), in: body) else { return nil }
-            return String(body[range])
-        }
     }
 
     private static let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]

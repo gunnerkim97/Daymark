@@ -41,6 +41,7 @@ struct ArchiveReferences: Sendable {
             reference(.notes, .projects, note.meeting?.preparation?.projectID)
             for taskID in note.relatedTaskIDs { reference(.notes, .tasks, taskID) }
             var links = Set(note.links)
+            if let choices = note.referenceChoices { links.formUnion(choices.values) }
             if let decision = note.decision {
                 if let id = decision.previousID { links.insert(id) }
                 if let id = decision.replacedBy { links.insert(id) }
