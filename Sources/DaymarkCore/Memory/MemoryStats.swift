@@ -58,7 +58,7 @@ extension MemoryService {
             let vectors = try scoped ? store.count("""
                 SELECT count(*) FROM representations r JOIN facts f ON r.fact=f.id WHERE f.project=?
                 """, args) : raw.vectors
-            let sources = try store.count("SELECT count(*) FROM catalog WHERE occurrences>0" + suffix, args)
+            let sources = try store.sourceTotals(project: project).sources
             let evidence = try store.count("""
                 SELECT COALESCE(sum(supportSize),0) FROM facts INDEXED BY summary WHERE active=1
                 """ + suffix, args)

@@ -19,6 +19,7 @@ struct MemoryCatalog: Sendable {
         let affected: Int
         let indexed: Int
         var terms: Int? = MemoryCatalog.lexicalVersion
+        var totals: Int? = MemoryCatalog.totalsVersion
     }
 
     static func directory(_ workspace: Database) -> URL {
@@ -49,6 +50,9 @@ struct MemoryCatalog: Sendable {
             CREATE TABLE IF NOT EXISTS catalog (
                 origin TEXT PRIMARY KEY, kind TEXT NOT NULL, record TEXT NOT NULL,
                 revision TEXT NOT NULL, title TEXT NOT NULL, occurrences INTEGER NOT NULL, project TEXT NOT NULL, sourceBytes INTEGER NOT NULL
+            ) WITHOUT ROWID;
+            CREATE TABLE IF NOT EXISTS sourceTotals (
+                project TEXT PRIMARY KEY, sources INTEGER NOT NULL CHECK(sources>=0), bytes INTEGER NOT NULL CHECK(bytes>=0)
             ) WITHOUT ROWID;
             CREATE INDEX IF NOT EXISTS catalogSources ON catalog(kind,record);
             CREATE TABLE IF NOT EXISTS dependencies (origin TEXT, target TEXT, PRIMARY KEY(origin,target)) WITHOUT ROWID;
@@ -163,6 +167,7 @@ struct MemoryCatalog: Sendable {
         try db.memorySchema("""
             DELETE FROM checkpoint;
             DELETE FROM catalog;
+            DELETE FROM sourceTotals;
             DELETE FROM dependencies;
             DELETE FROM aliasInputs;
             DELETE FROM observations;
@@ -194,7 +199,9 @@ struct MemoryCatalog: Sendable {
     /// Recompute exactly the occurrences touched by a source. Dependencies
     /// point directly at every underlying record read by an adapter.
     func replace(_ key: MemorySourceKey, in workspace: Database, scope: MemoryScope,
-                 rules: MemoryRules, owners: MemoryNoteOwners, initial: Bool, affected: inout Set<String>) throws {
+                 rules: MemoryRules, owners: MemoryNoteOwners, initial: Bool,
+                 trackTotals: Bool, affected: inout Set<String>) throws {
+        if trackTotals { try subtractSource(key.key) }
         if !initial {
             affected.formUnion(try values("SELECT fact FROM observations WHERE origin=?", [key.key]))
             try db.memoryQuery("DELETE FROM observations WHERE origin=?", [key.key])
@@ -214,6 +221,9 @@ struct MemoryCatalog: Sendable {
             try db.memoryQuery("INSERT OR IGNORE INTO dependencies VALUES (?,?)", [key.key, source])
         }
         var recorded = Set<String>()
+        var locations = Set<String>()
+        var sourceBytes = 0
+        var occurrences = 0
         for item in observations {
             if rules.forgotSource(item, origin: key) { continue }
             if !rules.involved.isEmpty {
@@ -227,20 +237,27 @@ struct MemoryCatalog: Sendable {
             }
             let row = rules.adjusted(item)
             let id = row.factID
+            // Older forget decisions can lack original source pairs.
+            guard rules.resolutions[id]?.choice != .forget else { continue }
+            occurrences += 1
+            if locations.insert(item.evidence.location).inserted {
+                sourceBytes += item.evidence.quote.utf8.count + 1
+            }
             try db.memoryQuery("INSERT OR REPLACE INTO observations VALUES (?,?,?,?)",
                                [row.id, key.key, id, json(row)])
             affected.insert(id)
         }
-        var seen = Set<String>()
-        var sourceBytes = 0
-        for item in observations where seen.insert(item.evidence.location).inserted {
-            sourceBytes += item.evidence.quote.utf8.count + 1
+        // A key still participates in change tracking after the last
+        // eligible claim disappears. Its catalog row needs no source text.
+        let visible = occurrences > 0 ? projection : nil
+        let project = visible?.project?.uuidString ?? ""
+        if let visible {
+            sourceBytes += visible.title.utf8.count + 1
+            if trackTotals { try addSource(project: project, bytes: sourceBytes) }
         }
-        if sourceBytes > 0 { sourceBytes += (projection?.title.utf8.count ?? 0) + 1 }
         try db.memoryQuery("INSERT OR REPLACE INTO catalog VALUES (?,?,?,?,?,?,?,?)",
-                           [key.key, key.kind, key.id.uuidString, projection?.revision ?? "",
-                            projection?.title ?? "", String(observations.count),
-                            projection?.project?.uuidString ?? "", String(sourceBytes)])
+                           [key.key, key.kind, key.id.uuidString, visible?.revision ?? "",
+                            visible?.title ?? "", String(occurrences), project, String(sourceBytes)])
     }
 
     /// Only current claims have a path in the live graph. The historical

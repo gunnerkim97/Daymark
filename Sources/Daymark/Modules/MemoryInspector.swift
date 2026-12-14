@@ -8,7 +8,7 @@ struct MemoryInspector: View {
         var label: String { rawValue.capitalized }
         var explanation: String {
             switch self {
-            case .forget: "This relationship will stay hidden even if its sources are reindexed. The originals stay in their own modules. This action cannot be undone here."
+            case .forget: "This hides the relationship after reindexing. Its words can still appear in a separate passage or another claim. To hide a whole record, use Exclude source on its citation. You cannot undo Forget here."
             case .reject: "The claim will leave current results and remain in the timeline. A new version of the evidence will need a separate review."
             case .confirm: "This marks the current version as confirmed by you. The original evidence and how it was extracted remain visible."
             }
@@ -24,6 +24,7 @@ struct MemoryInspector: View {
     @State private var failure: String?
     @State private var busy = false
     @State private var choice: Change?
+    @State private var exclusion: MemoryAccessChange?
     @State private var correction = false
     @State private var replacement = ""
     @State private var reason = ""
@@ -76,6 +77,7 @@ struct MemoryInspector: View {
             }
         } message: { decision in Text(decision.explanation) }
         .task(id: "\(id)-\(model.revision)-\(shelf.revision)-\(offset)") { await load() }
+        .modifier(MemoryAccessConfirmation(change: $exclusion, busy: $busy, error: $failure, completion: { dismiss() }))
         .sheet(item: $extraction) { source in
             MemoryExtractionSheet(fact: source) {
                 model.toast("Saved suggestions for review")
@@ -151,6 +153,14 @@ struct MemoryInspector: View {
                         Text(item.title).fontWeight(.semibold).lineLimit(2).textSelection(.enabled)
                         Spacer()
                         Button("Source") { related = .source(item.source) }
+                        if let policy = model.memoryPolicy {
+                            Button("Exclude source…") {
+                                let detail = item.source.kind == Project.kind ?
+                                    "Memory will exclude this project and its assigned records. Originals stay in their own modules." :
+                                    "Memory will exclude this entire record and claims that depend on it. Other sources may still contain the same information."
+                                exclusion = .init(title: "Exclude this source?", detail: detail, policy: policy.excluding(item.source))
+                            }.help("Stop using this record in Memory")
+                        }
                     }
                     Text(verbatim: item.quote).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(11)

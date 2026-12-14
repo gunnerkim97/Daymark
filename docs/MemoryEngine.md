@@ -264,3 +264,11 @@ The [initial implementation](../MemoryEngine/benchmarks/fields-first.json) could
 Term version 2 adds a whole posting for an ASCII label of up to 320 bytes that contains letters and digits with internal hyphens or underscores. The analyzer folds case and width, so a full-width label and a Korean particle attached to the end still match. It also keeps component words for ordinary prose. A standalone code looks up the complete posting. Swift verifies the spelling against the current readable fact after retrieval, including vector and neighborhood candidates. See [the crowded-label study](MemoryValidation.md).
 
 An older compatible checkpoint has no term version. The first synchronization repacks its live facts through the Rust analyzer and records the new generation and term version. It retains the original source records, embeddings and receipt history. A changed access policy or an inconsistent generation still requires the normal rebuild. An interrupted repack is subject to the same generation check.
+
+### Source totals and forgotten evidence
+
+A small table in the derived SQLite catalog holds eligible source counts and excerpt bytes by project, including a bucket for unassigned records. The budget calculation sums these totals. Initial indexing groups the catalog once. A later edit subtracts the earlier project contribution and adds the current one inside the transaction that replaces the source. This covers moving a task between projects and moving its linked notes.
+
+A forgotten relationship stops contributing to the source count and baseline. Two observations at the same location count their shared passage once until both are forgotten. A source with no remaining observations keeps a key for change detection and no title, revision, project or excerpt bytes. This leaves the authored record available to its original module. Excluding the source is the control for removing every claim and passage that relies on it.
+
+Earlier catalogs get a one-time recount. If the workspace has a forget decision and the checkpoint predates these totals, Daymark reprojects authorized records and clears derived receipts and vectors. This avoids carrying earlier counts into a new baseline. The [tests](../Tests/DaymarkCoreTests/MemorySourceTotalsTests.swift) cover migration, dependent notes, unfiling, rollback and partial removal.

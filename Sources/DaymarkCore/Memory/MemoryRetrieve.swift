@@ -95,9 +95,7 @@ extension MemoryCatalog {
     }
 
     func baseline(_ project: UUID?) throws -> Int {
-        var sql = "SELECT coalesce(sum(sourceBytes),0) FROM catalog"
-        if project != nil { sql += " WHERE project=?" }
-        return try MemoryContext.estimate(count(sql, project.map { [$0.uuidString] } ?? []))
+        try MemoryContext.estimate(sourceTotals(project: project).bytes)
     }
 
     /// A broad handoff can recover one verified constraint and one completed

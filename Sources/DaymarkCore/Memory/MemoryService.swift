@@ -48,7 +48,7 @@ public struct MemoryService: Sendable {
             do {
                 let read: () throws -> T = {
                     guard let state = try catalog.state(), state.scan == scan,
-                          state.terms == MemoryCatalog.lexicalVersion,
+                          state.terms == MemoryCatalog.lexicalVersion, state.totals == MemoryCatalog.totalsVersion,
                           state.nextChange.map({ $0 > Date() }) ?? true,
                           try catalog.index.stats().generation == state.generation else { throw MemoryRetry.changed }
                     let result = try body(catalog, scope, scan)
@@ -82,7 +82,12 @@ public struct MemoryService: Sendable {
                     let saved = try catalog.state()
                     let earlier = try? catalog.index.stats()
                     let now = Date()
-                    let reset = rebuild || scan.requiresRebuild(from: saved?.scan)
+                    let upgradeTotals = saved?.totals != MemoryCatalog.totalsVersion
+                    // Previous builds counted forgotten passages in a source's
+                    // byte estimate. Reproject only affected old catalogs.
+                    let needsFiltering = try upgradeTotals && saved != nil &&
+                        database.all(MemoryResolution.self).contains { $0.choice == .forget }
+                    let reset = needsFiltering || rebuild || scan.requiresRebuild(from: saved?.scan)
                         || saved?.generation != earlier?.generation || earlier == nil
                     let updateTerms = !reset && saved?.terms != MemoryCatalog.lexicalVersion
                     if reset {
@@ -136,7 +141,7 @@ public struct MemoryService: Sendable {
                         for key in keys {
                             try Task.checkCancellation()
                             try catalog.replace(key, in: database, scope: scope, rules: rules, owners: owners,
-                                                initial: initial, affected: &touched)
+                                                initial: initial, trackTotals: !reset && !upgradeTotals, affected: &touched)
                         }
                     }
                     // The first pass after wipe cannot replace old rows. A
@@ -151,6 +156,11 @@ public struct MemoryService: Sendable {
                         let users = try catalog.aliasSources(for: changed)
                         try project(users)
                         sources.formUnion(users)
+                    }
+                    if reset || upgradeTotals {
+                        try catalog.recountSources()
+                    } else if !sources.isEmpty {
+                        try catalog.db.memoryQuery("DELETE FROM sourceTotals WHERE sources=0")
                     }
                     var toAdd = [RustFact](), toRemove = [String]()
                     // Projection sends text only. Bound the batch by both size and
@@ -189,7 +199,7 @@ public struct MemoryService: Sendable {
                     let stats = try catalog.index.stats()
                     let next = try catalog.values("SELECT min(changeAt) FROM facts").first
                         .flatMap { Double($0) }.map { Date(timeIntervalSince1970: $0) }
-                    if reset || updateTerms || previous != scan || !touched.isEmpty {
+                    if reset || updateTerms || upgradeTotals || previous != scan || !touched.isEmpty {
                         try catalog.save(.init(scan: scan, generation: stats.generation, nextChange: next,
                                                synced: now, affected: sources.count, indexed: touched.count))
                     }

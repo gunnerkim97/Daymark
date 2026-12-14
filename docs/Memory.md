@@ -10,7 +10,7 @@ Find a decision by what it was about, see the exact words behind it and decide w
 4. Search for `Harbor portraits`. Open a result to see its source, method, review state and validity. Choose **Why this result?** to inspect the ranking. Selecting **Exact context** shows the text assembled for a briefing.
 5. Add the Memory widget in the Dashboard editor. Its smaller Glance opens conflicts first, then pending reviews, then sources. The other sizes offer separate count targets and recent relationships.
 
-You can delete the two practice entries under **Sources**. **Forget** hides a relationship from the index even after a rebuild. It preserves the source. **Delete entry** removes an authored memory record. **Delete copy** removes a file snapshot saved in Daymark. It leaves the original on disk.
+You can delete the two practice entries under **Sources**. **Forget** hides a relationship from the index even after a rebuild. An original quotation may still appear as a separate passage. In the evidence window, use **Exclude source…** beside a citation to stop indexing the entire record. If other records have the same words, check those sources separately. **Delete entry** removes an authored memory record. **Delete copy** removes a file snapshot saved in Daymark. It leaves the original on disk.
 
 ## Choose what is visible
 
