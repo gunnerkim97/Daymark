@@ -35,6 +35,11 @@ extension InteractionChecks {
             try await click(widget, x: 46, y: 179)
             try expect(local.location == Location(page: .proofs, id: proof.id, section: .proofIssue(pin.id)), "Verify opens the first unchecked revision at \(width) points")
             try await click(widget, x: width - 45, y: 180)
+            let previousVisit = local.pageVisit
+            let historyCount = local.history.count
+            local.go(.proofs, id: proof.id, section: .proofIssue(third.id))
+            try expect(previousVisit != local.pageVisit && local.history.count == historyCount,
+                       "Reopening a selected pin restores that marker without a duplicate history entry")
             try expect(local.location == Location(page: .proofs, id: proof.id, section: .proofIssue(third.id)), "Open issues selects the open pin at \(width) points")
             try await click(widget, x: 83, y: 132)
             try expect(local.location.section == .proofIssue(pin.id), "The first row opens its precise issue")

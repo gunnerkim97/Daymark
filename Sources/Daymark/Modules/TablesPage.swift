@@ -23,7 +23,7 @@ struct TablesPage: View {
                 }.frame(maxWidth: .infinity).padding(.vertical, 46).panel()
             }
         }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .onChange(of: model.location, initial: true) { _, state in selected = state.id }
+            .onChange(of: model.pageVisit, initial: true) { _, visit in selected = visit.location.id }
             .sheet(isPresented: $creating) { TableImport { selected = $0 } }
     }
 }
@@ -95,7 +95,8 @@ private struct TableAnalysis: View {
             }
         }
         .task(id: request) { await calculate(version, spec: query) }
-        .onChange(of: model.location, initial: true) { _, state in
+        .onChange(of: model.pageVisit, initial: true) { _, visit in
+            let state = visit.location
             if state.id == book.id, case .tableFinding(let id, let key) = state.section,
                let value = book.findings.first(where: { $0.id == id }) {
                 load(value, key: key)

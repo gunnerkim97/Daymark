@@ -109,14 +109,20 @@ struct TableShareSheet: View {
                             .font(.callout).foregroundStyle(.mutedInk)
                     }
                     Divider()
-                    VStack(alignment: .leading, spacing: 5) {
+                    Grid(alignment: .trailingFirstTextBaseline, horizontalSpacing: 16, verticalSpacing: 5) {
                         ForEach(finding.marks) { mark in
-                            HStack {
-                                Text(verbatim: mark.key).fixedSize(horizontal: false, vertical: true)
-                                Spacer()
-                                Text("\(mark.count) rows").foregroundStyle(.mutedInk)
+                            GridRow {
+                                Text(verbatim: mark.key)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .gridColumnAlignment(.leading)
+                                Text(mark.count == 1 ? "1 row" : "\(mark.count) rows")
+                                    .monospacedDigit().foregroundStyle(.mutedInk).fixedSize()
                                 Text(mark.value).monospacedDigit().fontWeight(.semibold)
-                            }
+                                    .lineLimit(1).minimumScaleFactor(0.8)
+                                    .frame(minWidth: 44, alignment: .trailing)
+                                    .help(mark.value)
+                            }.accessibilityElement(children: .combine)
                         }
                     }
                 }

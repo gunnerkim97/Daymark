@@ -99,10 +99,10 @@ struct SidebarDisclosure: View {
                 Text(group.title).font(.system(size: 12, weight: .semibold)).lineLimit(1)
                 Spacer(minLength: 0)
                 Image(systemName: folded ? "chevron.right" : "chevron.down")
-                    .font(.system(size: 9, weight: .bold)).frame(width: 13, height: 12)
+                    .font(.system(size: 9, weight: .bold)).frame(width: 16, height: 12)
             }
             .foregroundStyle(hovered ? Color.ink : .mutedInk)
-            .padding(.horizontal, 11)
+            .padding(.horizontal, 10)
             .frame(height: compact ? 27 : 35)
             .background(hovered ? Color.mutedInk.opacity(0.075) : .clear, in: RoundedRectangle(cornerRadius: 8))
             .contentShape(Rectangle())

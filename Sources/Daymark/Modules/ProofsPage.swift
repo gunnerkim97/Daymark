@@ -67,7 +67,8 @@ struct ProofsPage: View {
                 }
             } else { welcome }
         }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .onChange(of: model.location, initial: true) { _, route in
+            .onChange(of: model.pageVisit, initial: true) { _, visit in
+                let route = visit.location
                 selected = route.id
                 if case .proofIssue(let id) = route.section { pin = id } else { pin = nil }
                 displayed = nil

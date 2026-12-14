@@ -69,10 +69,11 @@ struct PaperDocument {
     }
 
     func preview(_ index: Int, scale: CGFloat) -> NSImage? {
-        guard pages.indices.contains(index), let page = PDFDocument(data: bytes)?.page(at: index) else { return nil }
+        guard pages.indices.contains(index), let pdf = PDFDocument(data: bytes),
+              let page = pdf.page(at: index) else { return nil }
         let size = style.stock.points
         let requested = NSSize(width: size.width * scale, height: size.height * scale)
-        return page.thumbnail(of: requested, for: .mediaBox)
+        return withExtendedLifetime(pdf) { page.thumbnail(of: requested, for: .mediaBox) }
     }
 }
 

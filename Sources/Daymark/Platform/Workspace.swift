@@ -110,6 +110,10 @@ struct Location: Equatable {
     var date: Date?
     var section = PageSection.main
 }
+struct PageVisit: Equatable {
+    var location: Location
+    var repeatID: UUID?
+}
 struct Notice: Identifiable {
     let id = UUID()
     let message: String
@@ -146,6 +150,8 @@ final class Workspace: ObservableObject {
             } catch { report(error) }
         }
     }
+    @Published private var repeatID: UUID?
+    var pageVisit: PageVisit { PageVisit(location: location, repeatID: repeatID) }
     @Published private(set) var revision = 0
     @Published private(set) var history: [Location] = []
     @Published var editingDashboard = false
@@ -331,6 +337,13 @@ final class Workspace: ObservableObject {
         guard enabled(module) else { toast("Enable \(module.title) in Settings first."); return }
         modal = nil
         let next = Location(page: module, id: id, date: date, section: section)
+        // Local marker or chart selection can move without a history entry.
+        // Following the same saved reference must restore its exact target.
+        if location == next, (module == .proofs || module == .tables), id != nil {
+            repeatID = UUID()
+            editingDashboard = false
+            return
+        }
         // Following the same clip after scrubbing should seek again
         // without adding another copy of the page to Back history.
         if module == .listening, location.page == module, location.id == id,

@@ -16,16 +16,15 @@ struct SavedViewLink: View {
         let active = model.page == .tasks && model.selection == rule.id
         let issue = rule.issue(projects: model.projects)
         Button { model.go(.tasks, id: rule.id) } label: {
-            HStack(spacing: 7) {
+            HStack(spacing: 10) {
                 Image(systemName: rule.taskViewSymbol).font(.system(size: 13)).frame(width: 19)
                     .foregroundStyle(rule.taskViewTint)
                 Text(rule.name).lineLimit(1).truncationMode(.middle)
                 Spacer(minLength: 0)
                 if issue == nil {
-                    Text(count.map(String.init) ?? "…")
-                        .font(.system(size: 12)).monospacedDigit().foregroundStyle(.mutedInk)
+                    SidebarValue(count.map(String.init) ?? "…")
                 } else {
-                    Image(systemName: "exclamationmark.triangle").foregroundStyle(.amber)
+                    Image(systemName: "exclamationmark.triangle").foregroundStyle(.amber).frame(width: 16)
                 }
             }.frame(height: 32).padding(.horizontal, 10)
                 .background(active ? Color.brand.opacity(0.1) : hover ? Color.mutedInk.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 8))

@@ -125,6 +125,20 @@ struct Shell: View {
     }
 }
 
+/// All trailing sidebar symbols share one vertical axis 18 pt from the
+/// edge of the row. Count digits grow toward the label, never past the axis.
+struct SidebarValue: View {
+    let value: String
+    init(_ value: String) { self.value = value }
+    var body: some View {
+        Text(verbatim: value)
+            .font(.system(size: 12, weight: .medium).monospacedDigit())
+            .foregroundStyle(.mutedInk).lineLimit(1).fixedSize()
+            .frame(minWidth: 12, alignment: .trailing)
+            .padding(.trailing, 4)
+    }
+}
+
 struct Sidebar: View {
     @EnvironmentObject var model: Workspace
     var compact = false
@@ -136,7 +150,7 @@ struct Sidebar: View {
                 Spacer()
                 if !sections.isEmpty { SidebarDisplayMenu() }
                 IconButton("Hide sidebar", "sidebar.left") { model.sidebarCollapsed = true }
-            }.frame(height: 40)
+            }.frame(height: 40).padding(.trailing, 4)
             HStack(spacing: 10) {
                 Button { model.modal = .moduleBrowser } label: {
                     HStack(spacing: 9) {
@@ -144,7 +158,7 @@ struct Sidebar: View {
                         Text("Daymark").font(.system(size: compact ? 16 : 18, weight: .semibold)).tracking(-0.45)
                         Spacer(minLength: 0)
                         Image(systemName: "square.grid.3x3").font(.system(size: 13)).foregroundStyle(.mutedInk)
-                            .frame(width: 19).padding(.trailing, 9)
+                            .frame(width: 16).padding(.trailing, 10)
                     }.contentShape(Rectangle())
                 }.buttonStyle(.plain).help("Browse modules (⇧⌘U)").accessibilityLabel("Browse modules")
             }.padding(.leading, 10).padding(.top, compact ? 3 : 7).padding(.bottom, compact ? 7 : 23)
@@ -167,7 +181,7 @@ struct Sidebar: View {
                                     label("Saved views")
                                     Spacer()
                                     IconButton("Manage views", "rectangle.stack") { model.modal = .views }.padding(.top, 13)
-                                }.padding(.trailing, 2)
+                                }.padding(.trailing, 4)
                                 ForEach(pinned) { view in SavedViewLink(rule: view).id(view.id) }
                             }
                         }
@@ -176,7 +190,7 @@ struct Sidebar: View {
                                 label("Active projects")
                                 Spacer()
                                 IconButton("New project", "plus") { model.modal = .project(Project(name: "")) }.padding(.top, 13)
-                            }
+                            }.padding(.trailing, 4)
                             ForEach(model.projects.filter { !$0.archived }) { project in
                                 ProjectLink(project: project).id(project.id)
                             }
@@ -229,7 +243,7 @@ struct Sidebar: View {
 
     private func label(_ text: String) -> some View {
         Text(text).font(.system(size: 12, weight: .medium)).foregroundStyle(.mutedInk)
-            .padding(.leading, 12).padding(.top, compact ? 12 : 20).padding(.bottom, 6)
+            .padding(.leading, 10).padding(.top, compact ? 12 : 20).padding(.bottom, 6)
     }
 }
 
@@ -241,12 +255,12 @@ struct ProjectLink: View {
         let destination: ModuleID = model.enabled(.tasks) ? .tasks : .projects
         let selected = model.page == destination && model.selection == project.id
         Button { model.go(destination, id: project.id) } label: {
-            HStack(spacing: 7) {
+            HStack(spacing: 10) {
                 Circle().fill(Color.project(project.tint)).frame(width: 8, height: 8).frame(width: 19)
                 Text(project.name).lineLimit(1).help(project.name)
                 Spacer(minLength: 0)
                 let count = model.openTaskCount(in: project.id)
-                if count > 0 { Text("\(count)").font(.system(size: 12)).monospacedDigit().foregroundStyle(.mutedInk) }
+                if count > 0 { SidebarValue(String(count)) }
             }.frame(height: 32).padding(.horizontal, 10)
                 .background(selected ? Color.brand.opacity(0.1) : hovered ? Color.mutedInk.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 8))
                 .contentShape(Rectangle())
@@ -289,7 +303,7 @@ struct NavigationRow: View {
                 Spacer(minLength: 0)
                 if module == .tasks {
                     let count = model.openTaskCount()
-                    if count > 0 { Text("\(count)").font(.system(size: 12, weight: .medium)).monospacedDigit().foregroundStyle(.mutedInk) }
+                    if count > 0 { SidebarValue(String(count)) }
                 }
             }.padding(.horizontal, 10).frame(height: compact ? 27 : 35)
                 .foregroundStyle(selected ? Color.brand : .ink)

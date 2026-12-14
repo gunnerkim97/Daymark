@@ -2,6 +2,8 @@
 
 Choose **Map** from the sidebar or the top bar. It joins six kinds of work with saved relationships. It works offline. [Design notes](research/workspace-map.md) explain why it starts with a small neighborhood.
 
+![Links from a selected task to its project, research, notes and a worker](images/workspace-map.png)
+
 ## Follow a connection
 
 1. Choose **Find item**, type part of a title and press Return. You can also choose **Show connections** from a record’s action menu. The widget opens its displayed starting point or a specific neighbor.
