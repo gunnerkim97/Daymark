@@ -53,24 +53,50 @@ struct FieldGuide: View {
                 }.frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 HStack(spacing: 0) {
-                    sidebar(topics).frame(width: 151).background(.sidebar)
+                    VStack(spacing: 0) {
+                        ScrollViewReader { proxy in
+                            ScrollView { sidebar(topics) }
+                                .onChange(of: selection, initial: true) { proxy.scrollTo(selection) }
+                                .onChange(of: topics) { proxy.scrollTo(selection) }
+                        }
+                        Divider()
+                        navigation(topics)
+                    }.frame(width: 165).background(.sidebar)
                     Divider()
                     detail(selection).id(selection)
                 }
             }
         }
         .onChange(of: search) { _, _ in
-            if !matches.contains(selection), let first = matches.first { selection = first }
+            let results = matches
+            if let first = results.first, !results.contains(selection) || first.hasName(search) {
+                selection = first
+            }
         }
-        .frame(width: 580, height: 508).foregroundStyle(.ink)
+        .frame(width: 594, height: 508).foregroundStyle(.ink)
         .background(.canvas).tint(.brand)
+    }
+
+    private func navigation(_ topics: [FieldGuideTopic]) -> some View {
+        let position = topics.firstIndex(of: selection) ?? 0
+        return HStack(spacing: 8) {
+            IconButton("Previous guide", "chevron.up") { move(in: topics, by: -1) }
+                .disabled(position == 0)
+            Text("\(position + 1) of \(topics.count)")
+                .font(.callout).monospacedDigit().foregroundStyle(.mutedInk)
+            IconButton("Next guide", "chevron.down") { move(in: topics, by: 1) }
+                .disabled(position == topics.count - 1)
+        }.frame(height: 54)
     }
 
     private func sidebar(_ topics: [FieldGuideTopic]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if search.isEmpty {
-                section("Plan", topics: [.capture, .planning, .projects, .focus])
-                section("Explore", topics: [.library, .research, .agents, .routines])
+                section("Plan", topics: [.capture, .board, .planning, .briefing, .forecast, .projects])
+                section("Work", topics: [.focus, .review])
+                section("Explore", topics: [.library, .meetings, .research, .map])
+                section("Delegate", topics: [.agents, .playbooks, .compare])
+                section("Collect", topics: [.routines, .reading])
                 section("Workspace", topics: [.dashboard, .recovery])
             } else {
                 section(topics.count == 1 ? "1 match" : "\(topics.count) matches", topics: topics)
@@ -87,13 +113,13 @@ struct FieldGuide: View {
                 GuideRow(topic: topic, active: selection == topic) {
                     selection = topic
                     searching = false
-                }
+                }.id(topic)
             }
         }.padding(.top, 13)
     }
 
     private func detail(_ topic: FieldGuideTopic) -> some View {
-        let enabled = model.enabled(topic.module)
+        let blocked = topic.unavailable(in: model)
         return VStack(alignment: .leading, spacing: 0) {
             Text(topic.title).font(.system(size: 20, weight: .semibold))
                 .tracking(-0.4).accessibilityAddTraits(.isHeader)
@@ -118,18 +144,18 @@ struct FieldGuide: View {
             Spacer(minLength: 8)
             Divider()
             HStack(spacing: 8) {
-                if enabled {
+                if let blocked {
+                    InfoTag("\(blocked.title) is off", symbol: "power", color: .amber)
+                } else {
                     Label("Examples stay in this guide", systemImage: "hand.raised")
                         .font(.system(size: 11.5)).foregroundStyle(.mutedInk)
-                } else {
-                    InfoTag("\(topic.module.title) is off", symbol: "power", color: .amber)
                 }
                 Spacer(minLength: 0)
                 Button {
                     topic.open(in: model)
                 } label: {
                     HStack(spacing: 6) {
-                        Text(enabled ? topic.openTitle : "Open Modules")
+                        Text(blocked == nil ? topic.openTitle : "Open Modules")
                         Image(systemName: "arrow.up.right").imageScale(.small)
                     }
                 }.buttonStyle(.borderedProminent)

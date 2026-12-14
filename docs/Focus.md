@@ -8,7 +8,7 @@ Choose **Window → Mini Focus** or press **⇧⌘0**. The small window button i
 
 ![Mini Focus showing one active timer, one step, a progress count and timer controls](images/mini-focus.png)
 
-- Check the next open step and use **Undo** in that same row if needed. **Finish** saves elapsed work and leaves the task open.
+- Check the next open step and use **Undo** in that same row if needed. **End focus** saves elapsed work and leaves the task open.
 - The inward arrows hide the title and step for a timer-only view. Use the outward arrows to restore them. Pause and resume from either size.
 - The arrow in a square returns to the full Focus page. With no timer running, choose a duration and start work or use the cup for a five-minute break.
 - Only one timer runs across Daymark, the menu bar, the floating panel and the CLI. You can switch between them without resetting it.

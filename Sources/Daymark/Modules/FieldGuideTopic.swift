@@ -4,7 +4,9 @@ import DaymarkCore
 /// The examples are disposable. These destinations are the only transitions
 /// from an example into a person's workspace.
 enum FieldGuideTopic: String, CaseIterable, Identifiable {
-    case capture, planning, projects, focus, library, research, agents, routines, dashboard, recovery
+    case capture, board, planning, briefing, forecast, projects, focus, review
+    case library, meetings, research, map
+    case agents, playbooks, compare, routines, reading, dashboard, recovery
 
     struct Step {
         let title: String
@@ -18,14 +20,18 @@ enum FieldGuideTopic: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var module: ModuleID {
         switch self {
-        case .capture: return .tasks
+        case .capture, .board: return .tasks
         case .planning: return .planner
+        case .briefing: return .briefing
+        case .forecast: return .forecast
+        case .review: return .review
+        case .map: return .workspaceMap
         case .projects: return .projects
         case .focus: return .focus
-        case .library: return .library
+        case .library, .meetings: return .library
         case .research: return .research
-        case .agents: return .agents
-        case .routines: return .routines
+        case .agents, .playbooks, .compare: return .agents
+        case .routines, .reading: return .routines
         case .dashboard: return .dashboard
         case .recovery: return .settings
         }
@@ -34,17 +40,41 @@ enum FieldGuideTopic: String, CaseIterable, Identifiable {
     var name: String {
         switch self {
         case .capture: return "Capture"
+        case .board: return "Task board"
+        case .meetings: return "Meetings"
+        case .playbooks: return "Playbooks"
+        case .compare: return "Compare"
+        case .reading: return "Reading list"
         case .recovery: return "Backups"
         default: return module.title
         }
     }
 
-    var symbol: String { self == .recovery ? "externaldrive" : module.symbol }
+    var symbol: String {
+        switch self {
+        case .recovery: return "externaldrive"
+        case .board: return "rectangle.split.3x1"
+        case .meetings: return "person.2"
+        case .playbooks: return "text.book.closed"
+        case .compare: return "square.split.2x1"
+        case .reading: return "book"
+        default: return module.symbol
+        }
+    }
 
     var title: String {
         switch self {
         case .capture: return "Capture a task"
+        case .board: return "Move work through the board"
+        case .meetings: return "Prepare a meeting"
+        case .playbooks: return "Reuse a prompt"
+        case .compare: return "Compare agent answers"
+        case .reading: return "Keep an article for later"
         case .planning: return "Find a time that fits"
+        case .briefing: return "Choose what needs attention"
+        case .forecast: return "Test a new commitment"
+        case .review: return "Look back at a day"
+        case .map: return "Follow a connection"
         case .projects: return "Protect a milestone"
         case .focus: return "Make time for one task"
         case .library: return "Connect two notes"
@@ -62,6 +92,42 @@ enum FieldGuideTopic: String, CaseIterable, Identifiable {
             Step("Start with ⌘N", "Type a title, a day and a time. Add a duration like 45m or a tag like #print."),
             Step("Check the preview", "Press Return to add the task or ⌘Return to edit details. Use ⇧⌘L to paste a whole list.")
         ]
+        case .board: return [
+            Step("Open Board in Tasks", "Use the board button or search for Task board with ⌘K. Choose a project or a saved view to narrow the work."),
+            Step("Move one card", "Drag it or use its Move to menu. Progress keeps the scheduled day. Schedule changes when the task is planned.")
+        ]
+        case .meetings: return [
+            Step("Start with ⇧⌘M", "Choose Prepare agenda. Enter a question, set a length and select any work or reading to discuss."),
+            Step("Review the agenda", "Choose Use agenda to edit the draft. Save the meeting to Library. Review tasks separately to create follow-ups.")
+        ]
+        case .playbooks: return [
+            Step("Choose a starter", "In New run, open Playbooks. Fill in the inputs and check each highlighted value in the preview."),
+            Step("Check the draft", "Use in draft prepares editable text. Check the connection, attached material and full request before choosing Run.")
+        ]
+        case .compare: return [
+            Step("Open Status in Agents", "Choose Compare for two or more completed answers to one task. Select passages to read side by side."),
+            Step("Find a phrase with ⌘F", "Highlights show matching words. Comparing is local. Synthesize asks you to review a separate model request.")
+        ]
+        case .reading: return [
+            Step("Collect a digest", "Set up a feed or GitHub stars in Routines. The Reading tab lists the articles and repositories in saved digests."),
+            Step("Choose what to keep", "Save to Library stores an excerpt and link. Mark read changes just this occurrence. You can also draft a task.")
+        ]
+        case .briefing: return [
+            Step("Set up the day", "Choose Edit and write one intention. Pick up to three open tasks. Saving priorities leaves their schedules in place."),
+            Step("Check Needs attention", "Mark an alert as reviewed for this day. The original task stays open. Find the alert again under Reviewed.")
+        ]
+        case .forecast: return [
+            Step("Look ahead 7 or 14 days", "Open time accounts for bookings and suggested work. Check Needs review for tasks without a slot."),
+            Step("Choose Try a task", "Set a length and deadline. Look for one continuous opening. Draft task lets you check the details before saving.")
+        ]
+        case .review: return [
+            Step("Select a day in Last 7 days", "Completed tasks count on the day you checked them off. Unfinished work stays on its planned day."),
+            Step("Decide what comes next", "Choose Reflect to write a highlight and next step. Carry forward lets you review which open tasks to move.")
+        ]
+        case .map: return [
+            Step("Start with Find item", "Search for a project, task or note. Select a nearby card to explore its links. The back arrow retraces your steps."),
+            Step("Find a route", "Choose Find route and select another item. The shortest path can pass through tasks, notes or projects.")
+        ]
         case .planning: return [
             Step("Set your hours", "In Planner, open Plan and choose Working hours. Set the days you work and add breaks."),
             Step("Review before applying", "Deselect tasks to skip, then apply the plan. Press ⌘Z while the Undo notice is visible to reverse it.")
@@ -71,7 +137,7 @@ enum FieldGuideTopic: String, CaseIterable, Identifiable {
             Step("Review the At risk list", "Look for work planned too late. Moving the task keeps its deadline and the milestone date.")
         ]
         case .focus: return [
-            Step("Choose a task or Open focus", "Set a length and press Start. Click the menu bar timer to pause, resume or finish."),
+            Step("Choose a task or Open focus", "Start the clock, then press ⇧⌘0 for Mini Focus. Pause or resume the timer above another app."),
             Step("Look back in Review", "Select a day to see finished sessions and completed tasks. Write a reflection or move unfinished work.")
         ]
         case .library: return [
@@ -96,7 +162,7 @@ enum FieldGuideTopic: String, CaseIterable, Identifiable {
         ]
         case .recovery: return [
             Step("Choose the right file", "In Data & tools, Save backup copies the full database. Use Workspace JSON to move your work to another Mac."),
-            Step("Recover selected content", "Review the import before saving. Recovery skips settings, agents and routines. Keep your files private.")
+            Step("Recover selected content", "Review the import before saving. Recovery skips settings, agent runs and routines. Keep your files private.")
         ]
         }
     }
@@ -105,6 +171,15 @@ enum FieldGuideTopic: String, CaseIterable, Identifiable {
     private var keywords: String {
         switch self {
         case .capture: return "quick add inbox project steps checklist triage paste priority repeat tags template duration"
+        case .board: return "tasks kanban progress in progress hold stage move column lane done status drag"
+        case .meetings: return "agenda preparation calendar notes actions decision question project follow-up"
+        case .playbooks: return "agent reusable prompt templates inputs instructions role draft"
+        case .compare: return "comparison synthesis worker team answers replies highlights results"
+        case .reading: return "reading queue articles feeds saved unread read mark GitHub headlines"
+        case .briefing: return "daily priorities intention alert reviewed needs attention"
+        case .forecast: return "capacity workload deadline open time trial try a task longest slot"
+        case .review: return "weekly day week finished completed carry forward reflect reflection last 7 days"
+        case .map: return "workspace graph route links connections neighbors relationships find item"
         case .planning: return "calendar Apple busy availability find free block schedule exceptions weekly break lunch"
         case .projects: return "deadline dates target due tasks timeline slipping"
         case .focus: return "timer work break sessions carry forward reflection history review"
@@ -121,32 +196,59 @@ enum FieldGuideTopic: String, CaseIterable, Identifiable {
         }
     }
 
+    func hasName(_ text: String) -> Bool {
+        name.localizedCaseInsensitiveCompare(text.trimmingCharacters(in: .whitespacesAndNewlines)) == .orderedSame
+    }
+
     static func matches(_ text: String) -> [Self] {
         let terms = text.split(whereSeparator: \.isWhitespace).map(String.init)
         if terms.isEmpty { return allCases }
-        return allCases.filter { topic in
+        var results = allCases.filter { topic in
             let words = [topic.name, topic.title, topic.module.title, topic.keywords] +
                 topic.steps.flatMap { [$0.title, $0.body] }
             let haystack = words.joined(separator: " ")
             return terms.allSatisfy { haystack.localizedCaseInsensitiveContains($0) }
         }
+        // A direct search for “Map” or “Review” should lead to its own page
+        // while still offering matches in the wording of other guides.
+        if let index = results.firstIndex(where: { $0.hasName(text) }), index > 0 {
+            let named = results.remove(at: index)
+            results.insert(named, at: 0)
+        }
+        return results
     }
 
     var openTitle: String {
         switch self {
         case .agents: return "Open Connections"
+        case .board: return "Open Board"
+        case .meetings: return "New meeting"
+        case .playbooks: return "Open Playbooks"
+        case .compare: return "Open Status"
+        case .reading: return "Open Reading"
         case .recovery: return "Open Data & tools"
         default: return "Open \(module.title)"
         }
     }
 
+    @MainActor func unavailable(in model: Workspace) -> ModuleID? {
+        if !model.enabled(module) { return module }
+        if self == .reading && !model.enabled(.library) { return .library }
+        return nil
+    }
+
     @MainActor func open(in model: Workspace) {
-        guard model.enabled(module) else {
+        guard unavailable(in: model) == nil else {
             model.go(.settings, section: .modules)
             return
         }
         switch self {
         case .agents: model.go(.agents, section: .connections)
+        case .board: model.go(.tasks, section: .progressBoard)
+        case .meetings: model.modal = .meeting(MeetingDraft())
+        case .playbooks: model.modal = .playbooks(nil)
+        case .compare: model.go(.agents, section: .workerStatus)
+        case .reading: model.go(.routines, section: .readingQueue)
         case .recovery: model.go(.settings, section: .dataTools)
         default: model.go(module)
         }

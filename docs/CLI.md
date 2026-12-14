@@ -87,6 +87,7 @@ Every MCP tool is named after a CLI command. For example, `task list` becomes `d
 | `project list`, `project add`, `project update` | Group tasks, set colors and archive projects. |
 | `batch preview`, `batch apply` | Convert [a list of tasks](Batch.md) from plain text or Markdown. Reuse the reviewed digest. |
 | `split preview`, `split apply` | [Divide one task](TaskDivision.md) into sessions, optionally placing each one into a free time slot. |
+| `plan forecast` | [Check open time](Forecast.md) after upcoming deadlines or try a new duration. Read-only. Excludes Apple Calendar. |
 | `plan fit`, `plan reserve` | Find an opening and [choose one task](WhatFits.md). Repeat the options, task ID and reviewed digest to reserve it. |
 | `plan capacity` | Return free intervals, protected breaks and remaining minutes by date. |
 | `outline preview`, `outline apply` | Review a [project outline](ProjectPlans.md) from text or a completed agent run. Apply the same inputs with the preview digest to create the project and linked tasks together. |

@@ -2,7 +2,7 @@ import SwiftUI
 import DaymarkCore
 
 enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
-    case dashboard, tasks, planner, focus, review, library, research, agents, routines, projects, briefing, workspaceMap, settings
+    case dashboard, tasks, planner, focus, review, library, research, agents, routines, projects, briefing, workspaceMap, forecast, settings
     var id: String { rawValue }
     static var features: [ModuleID] { allCases.filter(\.optional) }
     var optional: Bool { self != .dashboard && self != .settings }
@@ -25,6 +25,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .routines: return ("Routines", "arrow.triangle.2.circlepath", .amber, "Schedule digests, check feeds and collect new GitHub stars.")
         case .projects: return ("Projects", "chart.bar.doc.horizontal", .tide, "See work across projects, set milestones and spot tasks at risk of missing them.")
         case .briefing: return ("Briefing", "sunrise", .amber, "Choose three priorities and review deadlines, blocked tasks and requests from agents.")
+        case .forecast: return ("Forecast", "chart.bar.xaxis.ascending", .tide, "See open time after upcoming work and test whether a new task fits before its deadline.")
         case .workspaceMap: return ("Map", "point.3.connected.trianglepath.dotted", .tide, "Trace a task back to its sources, decisions, projects and agent runs. Explore one connection at a time.")
         case .settings: return ("Settings", "gearshape", .mutedInk, "Make Daymark your own.")
         }
@@ -56,6 +57,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .routines: RoutinesPage()
         case .projects: ProjectsPage()
         case .briefing: BriefingPage()
+        case .forecast: ForecastPage()
         case .workspaceMap: WorkspaceMapPage()
         case .settings: SettingsPage()
         }
@@ -71,6 +73,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .agents: AgentsWidget()
         case .routines: RoutinesWidget()
         case .briefing: BriefWidget()
+        case .forecast: ForecastWidget()
         case .workspaceMap: WorkspaceMapWidget()
         case .projects: ProjectsWidget()
         default: EmptyView()

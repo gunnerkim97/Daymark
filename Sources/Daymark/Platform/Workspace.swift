@@ -70,6 +70,7 @@ enum Modal: Identifiable {
 enum PageSection: Equatable {
     case citation(UUID)
     case mapItem(WorkReference)
+    case forecastTrial, forecastConcerns
     case progressBoard, readingQueue, decisionLog, taskMap, reviewTime, reviewFocus, workerStatus, agentTeam, agentUsage
     case main, inbox, activeAgents, waitingAgents, connections, latestFailures, enabledSchedules, pausedSchedules, thisMac, modules, dataTools, appearance, calendars
 }

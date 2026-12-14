@@ -28,14 +28,14 @@ struct Shell: View {
             case .settings: 960
             case .focus: 1060
             case .review: 1380
-            case .workspaceMap: 1370
+            case .workspaceMap, .forecast: 1370
             case .briefing: 1160
             default: .infinity
             }
             let contentWidth = min(width - 2 * margin, limit)
             HStack(spacing: 0) {
                 if sidebar {
-                    Sidebar(compact: size.height < 660).frame(width: left - 1)
+                    Sidebar(compact: size.height < 693).frame(width: left - 1)
                     Rectangle().fill(.line).frame(width: 1)
                 }
                 VStack(spacing: 0) {
@@ -275,7 +275,7 @@ struct TopNavigation: View {
     private enum Form {
         case inline, stacked, icons
         func width(_ title: String) -> CGFloat {
-            if self == .icons { return 31 }
+            if self == .icons { return 29 }
             let font = NSFont.systemFont(ofSize: self == .inline ? 12 : 11.5, weight: .semibold)
             let measured = (title as NSString).size(withAttributes: [.font: font]).width
             return ceil(measured) + (self == .inline ? 39 : 10)

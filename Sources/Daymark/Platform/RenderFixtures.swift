@@ -180,6 +180,17 @@ enum RenderFixtures {
         case "fitToday": return (AnyView(TaskFitSheet(day: model.now)), .zero)
         case "shortcuts": return (AnyView(ShortcutSheet()), .zero)
         case "recall": return (AnyView(RecallSheet(initial: "ferry", includeLinks: true)), .zero)
+        case "guideBriefing": return (AnyView(FieldGuide(initial: .briefing)), .zero)
+        case "guideForecast": return (AnyView(FieldGuide(initial: .forecast)), .zero)
+        case "guideReview": return (AnyView(FieldGuide(initial: .review)), .zero)
+        case "guideMap": return (AnyView(FieldGuide(initial: .map)), .zero)
+        case "guideBoard": return (AnyView(FieldGuide(initial: .board)), .zero)
+        case "guideMeetings": return (AnyView(FieldGuide(initial: .meetings)), .zero)
+        case "guideCompare": return (AnyView(FieldGuide(initial: .compare)), .zero)
+        case "guideBooks": return (AnyView(FieldGuide(initial: .playbooks)), .zero)
+        case "guideRead": return (AnyView(FieldGuide(initial: .reading)), .zero)
+        case "guideRecovery": return (AnyView(FieldGuide(initial: .recovery)), .zero)
+        case "guideFocus": return (AnyView(FieldGuide(initial: .focus)), .zero)
         case "guide": return (AnyView(FieldGuide()), .zero)
         case "workerEditor":
             if let worker = WorkerStatus.list(runs, summaries: []).first(where: { $0.source.status == .blocked }) {

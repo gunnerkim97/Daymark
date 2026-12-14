@@ -10,7 +10,16 @@ struct GuideExample: View {
     @ViewBuilder var body: some View {
         switch topic {
         case .capture: GuideCapture()
+        case .board: GuideBoard()
+        case .meetings: GuideMeetings()
+        case .playbooks: GuidePlaybooks()
+        case .compare: GuideCompare()
+        case .reading: GuideReading()
         case .planning: GuidePlanning()
+        case .briefing: GuideBriefing()
+        case .forecast: GuideForecast()
+        case .review: GuideReview()
+        case .map: GuideMap()
         case .projects: GuideProjects()
         case .focus: GuideFocus()
         case .library: GuideLibrary()

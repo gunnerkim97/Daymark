@@ -141,6 +141,11 @@ struct CommandPalette: View {
                 model.modal = .projectPlan(nil)
             })
         }
+        if model.enabled(.forecast) && !text.isEmpty && matches("Try a new task forecast capacity workload deadline") {
+            results.append(Entry(id: "forecastTrial", label: "Try a new task", detail: "Forecast", symbol: "timer") {
+                model.go(.forecast, section: .forecastTrial)
+            })
+        }
         if model.enabled(.focus) && !text.isEmpty && matches("Mini Focus floating timer") {
             results.append(Entry(id: "miniFocus", label: "Mini Focus", detail: "⇧⌘0", symbol: "pip.enter") {
                 model.showMiniFocus?(model.currentSession?.taskID)

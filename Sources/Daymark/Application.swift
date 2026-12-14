@@ -376,6 +376,11 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 try ReadingQueueDemo.install(model)
             }
             #endif
+            #if DEBUG
+            if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { ["forecastTrial", "forecastReview", "forecastWeek"].contains($0) }) {
+                try RenderFixtures.installForecast(model)
+            }
+            #endif
             for name in pageNames {
                 #if DEBUG
                 if let (pane, size) = RenderFixtures.pane(name, model: model, width: width, height: height) {
@@ -389,6 +394,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 case "decisions": "library"
                 case "answer", "workerStatus": "agents"
                 case "arrange": "dashboard"
+                case "forecastTrial", "forecastReview", "forecastWeek": "forecast"
                 case "estimates": "review"
                 case "reading": "routines"
                 default: name
@@ -403,7 +409,10 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                     destination = try TaskViewStore(database: model.db).save(rule).id
                     model.reload()
                 }
-                if name == "estimates" {
+                if name == "forecastTrial" || name == "forecastReview" || name == "forecastWeek" {
+                    model.go(.forecast, date: Planner().addingDays(1, to: model.now),
+                             section: name == "forecastReview" ? .forecastConcerns : name == "forecastTrial" ? .forecastTrial : .main)
+                } else if name == "estimates" {
                     #if DEBUG
                     if env["DAYMARK_EMPTY"] != "1" { try RenderFixtures.timeEstimates(model) }
                     #endif

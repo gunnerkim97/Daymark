@@ -39,6 +39,8 @@ struct InteractionChecks {
         try await readingQueueChecks()
         try await playbookChecks()
         try await miniFocusChecks()
+        try await fieldGuideChecks()
+        try await forecastChecks()
         try await meetingPrepChecks()
         try await timeEstimateChecks()
         try await answerComparisonChecks()
@@ -175,8 +177,9 @@ struct InteractionChecks {
             ("Workspace map heading",963,983,{ model.page == .workspaceMap }),
             ("Briefing heading",631,983,{ model.page == .briefing }),
             ("Briefing sidebar",65,306,{ model.page == .briefing }),
-            ("Workspace map sidebar",65,578,{ model.page == .workspaceMap }),
-            ("Project sidebar",65,660,{ model.page == .tasks && model.selection == pack.projectIDs.first })
+            ("Forecast sidebar",65,344,{ model.page == .forecast }),
+            ("Workspace map sidebar",65,616,{ model.page == .workspaceMap }),
+            ("Project sidebar",65,696,{ model.page == .tasks && model.selection == pack.projectIDs.first })
         ]
         for (name, x, y, valid) in tests {
             model.go(.dashboard)

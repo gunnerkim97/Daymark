@@ -34,14 +34,11 @@ struct ReadingQueueDetail: View {
                 }
                 if let source = item.source, source != item.article.website?.host { InfoTag(source, color: .mutedInk) }
             }
-            Text(verbatim: item.title).font(.system(size: 22, weight: .semibold))
-                .tracking(-0.35).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
-                .textSelection(.enabled).accessibilityAddTraits(.isHeader)
+            ReadingExcerpt(text: item.title, heading: true)
             if item.article.detail.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Text("No description was supplied.").foregroundStyle(.mutedInk)
             } else {
-                Text(verbatim: item.article.detail).font(.system(size: 14)).lineSpacing(4)
-                    .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+                ReadingExcerpt(text: item.article.detail, heading: false)
             }
             Divider()
             HStack(spacing: 10) {
@@ -159,5 +156,55 @@ struct ReadingQueueDetail: View {
                 model?.write { try ReadingQueueService(database: $0).undo(receipt) }
             }
         } catch { model.reload(); model.report(error) }
+    }
+}
+
+/// A long title can take the entire reading pane. Measure at the rendered
+/// width so translated titles and short, wide text use the same line budget.
+private struct ReadingExcerpt: View {
+    let text: String
+    let heading: Bool
+    @State private var expanded = false
+    @State private var clipped = false
+
+    private var paragraph: some View {
+        Text(verbatim: text)
+            .font(.system(size: heading ? 22 : 14, weight: heading ? .semibold : .regular))
+            .tracking(heading ? -0.35 : 0).lineSpacing(heading ? 2 : 4)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            paragraph.lineLimit(expanded ? nil : (heading ? 3 : 4))
+                .fixedSize(horizontal: false, vertical: true)
+                .textSelection(.enabled)
+                .accessibilityAddTraits(heading ? .isHeader : [])
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background {
+                    if !expanded {
+                        GeometryReader { visible in
+                            paragraph.fixedSize(horizontal: false, vertical: true)
+                                .background {
+                                    GeometryReader { full in
+                                        Color.clear.onChange(of: full.size.height > visible.size.height + 1, initial: true) {
+                                            clipped = full.size.height > visible.size.height + 1
+                                        }
+                                    }
+                                }
+                                .hidden()
+                        }
+                    }
+                }
+            if expanded || clipped {
+                Button {
+                    expanded.toggle()
+                } label: {
+                    let label = heading ? "title" : "description"
+                    Label(expanded ? "Collapse " + label : "Show full " + label,
+                          systemImage: expanded ? "chevron.up" : "chevron.down")
+                }.buttonStyle(.plain).foregroundStyle(.brand)
+                    .font(.system(size: 12.5, weight: .medium))
+            }
+        }
     }
 }

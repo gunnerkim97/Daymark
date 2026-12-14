@@ -180,6 +180,14 @@ struct ModulePreview: View {
                         ctx.fill(Path(roundedRect: CGRect(x: w*x,y: h*y,width: w*width,height: h*height), cornerRadius: 3), with: .color(c.opacity(opacity)))
                     }
                     switch module {
+                    case .forecast:
+                        for i in 0..<7 {
+                            let x = 0.11 + CGFloat(i) * 0.115
+                            let busy = [0.29, 0.47, 0.21, 0.31, 0.12, 0.05, 0.09][i]
+                            bar(x, 0.19, 0.087, 0.63 - busy, 0.83)
+                            bar(x, 0.82 - busy, 0.087, busy, 0.27)
+                            dot(x + 0.043, 0.91, 1.4, 0.55)
+                        }
                     case .workspaceMap:
                         for i in 0..<3 {
                             let y = CGFloat(i)*0.28+0.22

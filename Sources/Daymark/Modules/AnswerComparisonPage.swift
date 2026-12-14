@@ -234,7 +234,8 @@ private struct AnswerCard: View {
             HStack(spacing: 9) {
                 mark
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(name).lineLimit(1).font(.system(size: 15, weight: .semibold)).help(name)
+                    Text(name).lineLimit(1).truncationMode(.middle)
+                        .font(.system(size: 15, weight: .semibold)).help(name)
                     Text(run.role.label).font(.callout).foregroundStyle(.mutedInk)
                 }
                 Spacer(minLength: 0)

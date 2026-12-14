@@ -58,7 +58,7 @@ struct MiniFocus: View {
                     HStack(spacing: 8) {
                         primaryControl(current, task: linked, small: false)
                         if let current {
-                            Button(current.isBreak ? "End break" : "Finish") {
+                            Button(current.isBreak ? "End break" : "End focus") {
                                 guard model.enabled(.focus) else { return }
                                 model.changeFocus(current) { $0.finish() }
                             }.help("End this timer and leave the task unchanged")

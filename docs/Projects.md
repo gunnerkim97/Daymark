@@ -1,6 +1,6 @@
 # Projects
 
-Use **Projects** to compare the next few days across projects. Choose a row to see what is left, inspect milestones and open notes connected to the work. The sidebar shortcuts still open the matching list in **Tasks**.
+Use **Projects** to compare the next few days across projects. Choose a row to see what is left, inspect milestones and open notes connected to the work. Sidebar shortcuts open the matching list in **Tasks**. They remain available when the Projects timeline is off.
 
 ## Read the timeline
 

@@ -1,6 +1,6 @@
 # Task board
 
-Open **Tasks** and choose the board icon, or search for **Task board** with ⌘K. Select a project or a [saved view](TaskViews.md) to focus on a subset of work. The board uses project, view, tag and text filters. It shows all stages in that set. It leaves the list's day tabs behind when you switch views.
+Open **Tasks** and choose Board or the board icon, or search for **Task board** with ⌘K. Select a project or a [saved view](TaskViews.md) to focus on a subset of work. The board uses project, view, tag and text filters. It shows all stages in that set. It leaves the list's day tabs behind when you switch views.
 
 ## Two ways to group work
 
