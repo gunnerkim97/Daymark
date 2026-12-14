@@ -80,6 +80,9 @@ struct MemoryHome: View {
     private var reviewPanel: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Needs attention").font(.headline).padding(.bottom, 3)
+            action("Following", "text.magnifyingglass", model.items(MemoryFollow.self).filter { $0.project == desk.project }.count,
+                   .memoryInk) { desk.open(.following) }
+            Divider()
             action("Unverified claims", "checklist", stats.pendingReview, .iris) { desk.open(.review) }
             Divider()
             action("Conflicting accounts", "arrow.triangle.branch", stats.conflicts, .coral) { desk.open(.conflicts) }

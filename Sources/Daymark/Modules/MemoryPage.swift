@@ -2,13 +2,14 @@ import SwiftUI
 import DaymarkCore
 
 enum MemoryDestination: String, CaseIterable, Identifiable {
-    case overview = "Overview", find = "Search", atlas = "Atlas", trace = "Find a path", timeline = "Timeline"
+    case overview = "Overview", find = "Search", following = "Following", atlas = "Atlas", trace = "Find a path", timeline = "Timeline"
     case review = "Review", conflicts = "Conflicts", log = "Agent history", access = "Sources"
     var id: String { rawValue }
     var symbol: String {
         switch self {
         case .overview: "square.grid.2x2"
         case .find: "magnifyingglass"
+        case .following: "text.magnifyingglass"
         case .atlas: "point.3.connected.trianglepath.dotted"
         case .trace: "point.topleft.down.to.point.bottomright.curvepath"
         case .timeline: "clock"
@@ -43,6 +44,12 @@ enum MemoryPanel: Identifiable {
     @Published var page: MemoryDestination = .overview
     @Published var project: UUID?
     @Published var panel: MemoryPanel?
+    struct FollowDraft {
+        let question: String
+        let category: MemoryClass?
+        let budget: MemoryBudget
+    }
+    var followDraft: FollowDraft?
     @Published var query = ""
     @Published var filter: MemoryFilter = .all
     @Published var category: MemoryClass?
@@ -51,6 +58,7 @@ enum MemoryPanel: Identifiable {
 
     func open(_ page: MemoryDestination) {
         panel = nil
+        if page != .following { followDraft = nil }
         self.page = page
         filter = .all
         category = nil
@@ -163,6 +171,7 @@ struct MemoryContent: View {
                 ProgressView("Checking your sources").frame(maxWidth: .infinity, minHeight: 230)
             }
         case .find: MemorySearch()
+        case .following: MemoryFollowingPage().id(desk.project)
         case .atlas:
             MemoryAtlasHost(revision: shelf.revision)
         case .trace: MemoryTracePage(start: desk.entity).id(desk.focusRequest)

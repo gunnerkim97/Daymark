@@ -12,6 +12,10 @@ Find a decision by what it was about, see the exact words behind it and decide w
 
 You can delete the two practice entries under **Sources**. **Forget** hides a relationship from the index even after a rebuild. An original quotation may still appear as a separate passage. In the evidence window, use **Exclude source…** beside a citation to stop indexing the entire record. If other records have the same words, check those sources separately. **Delete entry** removes an authored memory record. **Delete copy** removes a file snapshot saved in Daymark. It leaves the original on disk.
 
+## Revisit a question
+
+[Following](MemoryFollowing.md) compares current evidence with the results you last accepted. It flags new conflicts and changed claims, and hides passages that left the results. Start in **Following** or choose **Follow this question** from Search.
+
 ## Choose what is visible
 
 Open the menu next to **Add memory**, then choose **Memory settings**. Changes to indexing permissions clear cached vectors and retrieval history. Disabling the Memory module in Settings hides its pages and widgets, blocks memory tools and stops its background worker. Authored records and source choices remain in the workspace.
@@ -46,6 +50,8 @@ A relationship has a subject, a directed predicate and an object. Its evidence i
 Use [Atlas](MemoryAtlas.md) for a neighborhood of connections, semantic neighbors or change over time. The existing **Map** and **Library** views can still navigate record links without enabling Memory. A search can rank results using words and connections while vectors are unavailable. The fallback label explains when semantic search was skipped.
 
 ## Ask about selected results
+
+To revisit a question, choose **Follow this question** and preview what will be saved. [Following](MemoryFollowing.md) checks new and changed evidence locally, including questions with no current matches.
 
 Choose **Ask Memory** to edit your question, select up to eight exact excerpts, and preview a one-time model request. Each returned point has a quote you can check against the original. A literal match cannot establish that the reasoning is sound. See [Ask Memory](MemoryAnswers.md) for what travels, what gets stored and how to test the feature.
 

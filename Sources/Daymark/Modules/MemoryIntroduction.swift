@@ -36,6 +36,7 @@ struct MemoryIntroduction: View {
             Button("Manage saved copies", systemImage: "externaldrive") {
                 desk.panel = .copies(nil)
             }.help("Review or remove copies without enabling Memory")
+            MemoryFollowCleanup()
         }
     }
 

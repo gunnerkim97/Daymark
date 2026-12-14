@@ -82,6 +82,14 @@ struct MemorySearch: View {
                         }.panel(padding: 14)
                     }
                 }
+                HStack(spacing: 8) {
+                    Button("Follow this question", systemImage: "text.magnifyingglass") {
+                        desk.followDraft = .init(question: trimmed, category: desk.category, budget: budget)
+                        desk.open(.following)
+                    }
+                    Spacer()
+                    Button("Following") { desk.open(.following) }.buttonStyle(.link)
+                }
                 MemoryBriefingView(result: result) { fact in desk.inspect(fact) }
             } else if failed == nil && !reviewing && lookup == nil {
                 VStack(alignment: .leading, spacing: 12) {

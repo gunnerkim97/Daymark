@@ -68,7 +68,7 @@ public enum BackupCategory: String, CaseIterable, Codable, Sendable {
         case DispatchPlan.kind: self = .dispatch
         case PaperChecklist.kind, PaperReturnAccess.kind: self = .paperReturn
         case WatchEntry.kind, WatchCopy.kind: self = .watchlist
-        case MemoryPolicy.kind, MemoryResolution.kind, MemoryOriginReview.kind, MemoryEntry.kind, MemoryFile.kind,
+        case MemoryPolicy.kind, MemoryFollow.kind, MemoryResolution.kind, MemoryOriginReview.kind, MemoryEntry.kind, MemoryFile.kind,
              MemoryCollectionLink.kind, MemoryHandoff.kind, MemoryAlias.kind, "agentMemoryGrant": self = .memory
         case ListeningMedia.kind, ListeningCaptions.kind: self = .listeningFiles
         case CanvasBoard.kind: self = .canvases
