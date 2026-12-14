@@ -170,6 +170,10 @@ struct TaskEditor: View {
                     organization
                     Divider()
                     checklist
+                    Divider()
+                    TaskLinkEditor(item: $item) { linked in
+                        save(open: linked)
+                    }
                     links
                 }.padding(3)
             }.frame(minHeight: 325, idealHeight: 418, maxHeight: 455)
@@ -189,6 +193,9 @@ struct TaskEditor: View {
             .confirmationDialog("Delete this task?", isPresented: $confirmDelete) {
                 Button("Delete task", role: .destructive) { model.deleteTask(initial) }
                 Button("Cancel", role: .cancel) {}
+            } message: {
+                let count = model.dependencies.unlocks(item.id).filter { !$0.isDone }.count
+                if count > 0 { Text("This is a prerequisite for \(count) open \(count == 1 ? "task" : "tasks"). They will show a missing link until you remove or replace it.") }
             }
             .alert("This task changed while you were editing", isPresented: $conflict) {
                 Button("Keep editing", role: .cancel) {}
@@ -330,7 +337,7 @@ struct TaskEditor: View {
         let title = nextStep.trimmingCharacters(in: .whitespacesAndNewlines)
         if !title.isEmpty { item.steps.append(Step(title: title)); nextStep = "" }
     }
-    func save(force: Bool = false, toggle: Bool = false, then page: ModuleID? = nil, destination: UUID? = nil) {
+    func save(force: Bool = false, toggle: Bool = false, then page: ModuleID? = nil, destination: UUID? = nil, open link: WorkItem? = nil) {
         addStep()
         item.title = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
         item.tags = TagInput.includingDraft(item.tags, pendingTag)
@@ -340,6 +347,9 @@ struct TaskEditor: View {
             try model.db.transaction {
                 if !isNew, !force, try model.db.get(WorkItem.self, id: item.id) != initial {
                     conflict = true; return
+                }
+                if let day = item.day, let minute = item.minute, Planner().date(on: day, minute: minute) == nil {
+                    throw DaymarkError("The clock skips this time. Choose another start time.")
                 }
                 if addingProject {
                     let name = newProject.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -353,6 +363,15 @@ struct TaskEditor: View {
             }
             guard !conflict else { return }
             model.reload()
+            if let link {
+                if let fresh = model.dependencies.items[link.id] {
+                    model.editTask(fresh)
+                } else {
+                    model.modal = nil
+                    model.toast("Saved changes. The linked task no longer exists.")
+                }
+                return
+            }
             model.modal = nil
             if let page { model.go(page, id: destination ?? item.id) }
         } catch { localError = error.localizedDescription }

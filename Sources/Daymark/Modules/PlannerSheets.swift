@@ -124,10 +124,9 @@ struct PlannerSlotSheet: View {
         item.minute = nil
         item.duration = Int(duration) ?? task.duration
         item.completedAt = nil
-        let occupied = model.planningTasks.filter { $0.id != task.id && $0.minute != nil }
         let request = PlannerRequest(day: date, start: hours.lowerBound, end: hours.upperBound, gap: gap,
                                      includeBacklog: false, workHours: model.weeklyHours)
-        let preview = planner.preview(tasks: occupied + [item], request: request)
+        let preview = planner.opening(for: item, tasks: model.planningTasks, request: request)
         suggestion = nil
         if let start = preview.changes.first?.after.minute,
            let value = planner.date(on: Date(timeIntervalSince1970: 0), minute: start) {

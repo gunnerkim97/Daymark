@@ -48,6 +48,12 @@ public struct WorkItem: Record {
     public var createdAt = Date()
     public var repetition: Repetition = .never
     public var nextID: UUID?
+    /// Optional so packages and archives created before task links remain readable.
+    public var prerequisites: [UUID]?
+    public var waitsFor: [UUID] {
+        get { prerequisites ?? [] }
+        set { prerequisites = newValue.isEmpty ? nil : newValue }
+    }
     public var reminder: Int?
     public var isDone: Bool { completedAt != nil }
     public var start: Date? {

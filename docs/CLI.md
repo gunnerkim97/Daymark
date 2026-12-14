@@ -66,7 +66,7 @@ Every MCP tool is named after a CLI command. For example, `task list` becomes `d
 | Commands | Common use |
 | --- | --- |
 | `workspace today`, `review days` | Check today’s load and active agents, or summarize a period ending on `--day` with `--days`. |
-| `task list`, `task show` | Filter by assigned day, status, project, tag or text. Use `--id` for notes, steps and schedule warnings. |
+| `task list`, `task show` | Filter by assigned day, status, project, tag or text. Use `--status ready` or `--status waiting` for [linked tasks](Dependencies.md). Use `--id` for notes, steps and warnings. |
 | `task add`, `task update`, `task step` | Set a literal title, notes, project, checklist, tags, priority, duration, repeat rule, day, start, deadline or reminder. Use `task step --id TASK --title TEXT` to append or include `--step STEP --done true` to check one step. |
 | `task complete`, `task reopen` | Advance recurring tasks through the same service as the app. |
 | `workspace search` | Search visible text from multiple record types. Use `--query`, optionally `--kind` and `--limit`. Prefix a tag with #. |
@@ -111,6 +111,8 @@ With `batch preview`, supply `text` and optionally a default `project` and `shor
 Capacity slots use minutes since local midnight and exclude the end time. `540` means 09:00 and `1440` means the following midnight. Daymark tasks, including blocks crossing midnight, and any saved work week affect capacity. Omit explicit start and end times when saved hours are on. Apple Calendar is read by the desktop app alone. Check the desktop proposal when busy time from other calendars matters. Preview and apply recheck availability. If a task, working hours or the current minute changes the proposal, obtain a new preview.
 
 ## Agents and progress hooks
+
+The CLI-only `agent hook` adapter can report activity in Gemini CLI, Claude Code and Codex CLI. Use [the setup guide](AgentHooks.md) to review each tool’s JSON and what Daymark retains.
 
 For a new worker, call `agent begin` once and use its returned `id` as `RUN_ID`. Set `TASK_ID` to the related task’s UUID. A higher sequence number replaces the current summary. Replays, older sequences and updates after a terminal state are ignored. Report cumulative usage and leave missing measurements unspecified.
 

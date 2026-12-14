@@ -12,8 +12,12 @@ struct TaskViewPredicate {
     private let query: String
     private let phrase: Bool
 
-    init(_ rule: TaskViewRule, tags: [String], now: Date, calendar: Calendar) {
+    private let completed: Set<UUID>?
+    init(_ rule: TaskViewRule, tasks: [WorkItem], tags: [String], now: Date, calendar: Calendar) {
         self.rule = rule
+        if rule.state == .waiting || rule.state == .ready {
+            completed = Set(tasks.lazy.filter(\.isDone).map(\.id))
+        } else { completed = nil }
         // A midnight offset transition can make a day start at 01:00.
         // Adding one day to that instant would include the first hour of
         // tomorrow, which is why the actual local day boundary matters.
@@ -32,6 +36,11 @@ struct TaskViewPredicate {
 
     func matches(_ task: WorkItem) -> Bool {
         if rule.state == .done && !task.isDone || rule.state == .open && task.isDone { return false }
+        if let completed {
+            guard !task.isDone else { return false }
+            let waiting = task.waitsFor.contains { !completed.contains($0) }
+            if waiting != (rule.state == .waiting) { return false }
+        }
         if rule.unassigned && task.projectID != nil { return false }
         if let id = rule.projectID, id != task.projectID { return false }
         if task.priority < rule.minPriority { return false }

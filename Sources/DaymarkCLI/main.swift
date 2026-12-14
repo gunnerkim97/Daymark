@@ -34,6 +34,7 @@ enum CLI {
           daymarkctl task list --status open --tag studio
           daymarkctl graph context --query 'winter campaign' --characters 2000
           daymarkctl plan preview --day tomorrow --days 3 --gap 10
+          daymarkctl agent hook --provider gemini-cli --template
           daymarkctl agent begin --agent Researcher --title 'Compare the proposals'
           daymarkctl usage report --days 7
         """)
@@ -52,6 +53,10 @@ enum CLI {
     static func run(_ args: [String]) async throws {
         let commands = Command.all
         guard let group = args.first, group != "--help", group != "-h", group != "help" else { help(commands); return }
+        if args.starts(with: ["agent", "hook"]) {
+            AgentHookCLI.run(Array(args.dropFirst(2)))
+            return
+        }
         if group == "mcp" {
             if args.contains("--help") {
                 print("""

@@ -18,6 +18,7 @@ extension Workspace {
 extension TaskViewRule {
     var taskViewSymbol: String {
         if isStarter {
+            if state == .waiting { return "link" }
             if maxMinutes != nil { return "timer" }
             if planned == .unset { return "tray" }
             return "calendar"
@@ -27,6 +28,8 @@ extension TaskViewRule {
 
     var taskViewTint: Color {
         if overdue || due != .any { return .coral }
+        if state == .waiting { return .amber }
+        if state == .ready { return .good }
         if minPriority > 0 { return .amber }
         if maxMinutes != nil { return .tide }
         return .brand
@@ -160,6 +163,8 @@ struct TaskViewConditions: View {
             let title = date == .unset || date == .set ? label : (deadline ? "Due " : "Planned ") + label.lowercased()
             add(title, deadline ? "flag" : "calendar", deadline ? .coral : .brand)
         }
+        if rule.state == .waiting { add("Waiting", "link", .amber) }
+        if rule.state == .ready { add("Ready", "checkmark.circle", .good) }
         if rule.state == .done { add("Done", "checkmark.circle", .good) }
         if rule.state == .all { add("All states", "circle.grid.2x2", .mutedInk) }
         if rule.overdue { add("Overdue", "exclamationmark.triangle", .coral) }

@@ -75,6 +75,13 @@ enum RenderFixtures {
         let composed = AgentRequest(prompt: AgentRole.planner.example, profileID: model.items(AgentProfile.self).first?.id, role: .planner,
                                     taskID: seed.id, noteIDs: Array(notes.prefix(2).map(\.id)))
         switch name {
+        case "prerequisites":
+            var linked = seed
+            linked.waitsFor = Array(model.tasks.filter { $0.id != seed.id }.sorted(by: WorkItem.plannedOrder).prefix(3).map(\.id))
+            return (AnyView(TaskLinkEditor(item: .constant(linked)) { _ in }.padding(20).frame(width: 555)), .zero)
+        case "linkPicker": return (AnyView(TaskLinkPicker(item: seed) { _ in }), .zero)
+        case "connections": return (AnyView(AgentConnections(profiles: [], edit: { _ in }).padding(22).background(.canvas)), pageSize)
+        case "hooks": return (AnyView(AgentHookSetup(previewExecutable: "/Applications/Daymark.app/Contents/MacOS/daymarkctl")), .zero)
         case "guide": return (AnyView(FieldGuide()), .zero)
         case "guideAgents": return (AnyView(FieldGuide(initial: .agents)), .zero)
         case "guidePlanning": return (AnyView(FieldGuide(initial: .planning)), .zero)

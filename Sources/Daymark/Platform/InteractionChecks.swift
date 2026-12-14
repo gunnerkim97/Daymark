@@ -23,6 +23,7 @@ struct InteractionChecks {
         try incoming(pack)
         try await roadmap(pack)
         try await lookup(pack)
+        try await linkChecks()
         print("All native interaction checks passed.")
     }
 
@@ -209,6 +210,32 @@ struct InteractionChecks {
             }
             model.modal = nil
         }
+    }
+
+    private func linkChecks() async throws {
+        guard let first = model.tasks.first(where: { $0.title == "Edit the riverside interview" }),
+              let next = model.tasks.first(where: { $0.id != first.id }) else {
+            throw DaymarkError("Missing task link fixtures")
+        }
+        var chosen: UUID?
+        let host = NSHostingView(rootView: TaskLinkPicker(item: next) { chosen = $0 }
+            .environmentObject(model).foregroundStyle(.ink).tint(.brand).background(.canvas))
+        let panel = SnapshotWindow(contentRect: NSRect(origin: .zero, size: host.fittingSize),
+                                   styleMask: [.borderless], backing: .buffered, defer: false)
+        panel.isReleasedWhenClosed = false
+        panel.alphaValue = 0
+        panel.contentView = host
+        panel.setFrameOrigin(NSPoint(x: -13100, y: -13100))
+        panel.orderBack(nil)
+        defer { panel.orderOut(nil) }
+        try await Task.sleep(for: .milliseconds(520))
+        guard let input = editor(in: host) else { throw DaymarkError("No prerequisite search field") }
+        input.insertText(first.title, replacementRange: NSRange(location: 0, length: 0))
+        try await Task.sleep(for: .milliseconds(12))
+        input.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        try await Task.sleep(for: .milliseconds(440))
+        try expect(chosen == first.id, "Prerequisite picker uses the latest search on quick Return")
+        try expect(model.dependencies.items[next.id] == next, "Picking a prerequisite leaves the saved task alone")
     }
 
     private func capture() async throws {

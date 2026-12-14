@@ -13,6 +13,7 @@ extension Database {
                let nextDate = item.repetition.next(after: item.day ?? now, calendar: calendar) {
                 var next = item
                 next.id = UUID()
+                next.waitsFor = []   // Links belong only to this occurrence.
                 next.completedAt = nil
                 next.createdAt = now
                 next.day = nextDate
@@ -35,7 +36,15 @@ extension Database {
               item.minute.map({ item.day != nil && (0..<1440).contains($0) }) ?? true else {
             throw DaymarkError("Check the task’s time, duration and priority.")
         }
-        try save(item)
+        if item.waitsFor.isEmpty {
+            try save(item)
+        } else {
+            try transaction {
+                let graph = TaskDependencies(try all(WorkItem.self))
+                try graph.validate(change: item)
+                try save(item)
+            }
+        }
     }
 }
 

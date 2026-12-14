@@ -157,6 +157,7 @@ extension Planner {
               !isLate(change.after) else {
             throw DaymarkError("Choose a valid time within the deadline.")
         }
+        try TaskDependencies(tasks).checkTime(change.after, planner: self, now: now)
         var fresh = request
         fresh.now = now
         let days = capacities(tasks: tasks.filter { $0.id != change.id }, request: fresh)

@@ -12,6 +12,8 @@ The Schedule widget and Planner use the same task records and the Mac’s curren
 
 ## Preview a plan
 
+[Task prerequisites](Dependencies.md) set the order for linked work. Use **Plan** to schedule several related tasks. **Find opening** keeps other tasks in place.
+
 **Plan…** proposes slots for one, three or seven calendar days. Set the start, end and minimum gap between blocks. Choose [Working hours](WorkHours.md) for a different schedule each weekday, protected breaks and exceptions. Include undated Inbox tasks or limit the proposal to items already assigned to these days. When using simple hours for a multi-day plan, you can skip weekends. Untick a suggestion to see what else fits. Nothing moves until you apply the plan.
 
 The planner considers open tasks with no start time. It orders them by earliest deadline, then whether they already have a date, then higher priority, earlier scheduled day and finally age. A later day can win a contested slot when its task has an earlier deadline or higher priority. It chooses the earliest free quarter hour for each task. Tasks with dates remain on those dates. It keeps existing blocks fixed, including completed ones, and avoids past starts. It won’t split long tasks or book past a deadline. If a task cannot fit, the preview gives a reason. This is a deterministic first-fit algorithm, so excluding one long task may make room for several shorter ones. No model or network is needed.

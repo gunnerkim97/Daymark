@@ -1,7 +1,7 @@
 import Foundation
 
 public enum TaskViewState: String, CaseIterable, Codable, Sendable {
-    case open, done, all
+    case open, done, all, ready, waiting
 }
 
 /// Planned days and deadlines are independent. "Next seven" starts at
@@ -66,7 +66,9 @@ public struct TaskViewRule: Record {
         var first = starter("03", "Needs a plan")
         first.planned = .unset
         first.minPriority = 2
-        return [minutes, coming, first]
+        var waiting = starter("04", "Waiting")
+        waiting.state = .waiting
+        return [minutes, coming, first, waiting]
     }()
     public var isStarter: Bool { Self.starters.contains { $0.id == id } }
 
@@ -96,7 +98,7 @@ public struct TaskViewRule: Record {
     public func filter(_ tasks: [WorkItem], projects: [Project], now: Date = Date(),
                        calendar: Calendar = .current) -> [WorkItem] {
         guard issue(projects: projects) == nil else { return [] }
-        let predicate = TaskViewPredicate(self, tags: cleanedTags, now: now, calendar: calendar)
+        let predicate = TaskViewPredicate(self, tasks: tasks, tags: cleanedTags, now: now, calendar: calendar)
         return tasks.filter(predicate.matches)
     }
 
@@ -105,7 +107,7 @@ public struct TaskViewRule: Record {
     public func count(_ tasks: [WorkItem], projects: [Project], now: Date = Date(),
                       calendar: Calendar = .current) -> Int {
         guard issue(projects: projects) == nil else { return 0 }
-        let predicate = TaskViewPredicate(self, tags: cleanedTags, now: now, calendar: calendar)
+        let predicate = TaskViewPredicate(self, tasks: tasks, tags: cleanedTags, now: now, calendar: calendar)
         return tasks.reduce(0) { count, task in count + (predicate.matches(task) ? 1 : 0) }
     }
 

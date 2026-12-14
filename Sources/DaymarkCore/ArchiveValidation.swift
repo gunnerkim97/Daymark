@@ -58,6 +58,7 @@ extension ArchiveContent {
                   row.details.utf8.count <= 4_194_304 else { throw issue("project", index) }
         }
         for (index, row) in tasks.enumerated() {
+            try TaskDependencies.validateLinks(of: row)
             guard validTitle(row.title), validTags(row.tags), row.notes.utf8.count <= 4_194_304,
                   validDate(row.day), validDate(row.deadline), validDate(row.completedAt), validDate(row.createdAt),
                   (1...1440).contains(row.duration), (0...3).contains(row.priority),
@@ -65,6 +66,9 @@ extension ArchiveContent {
                   (row.reminder.map { (0...10080).contains($0) } ?? true),
                   row.nextID != row.id, row.steps.count <= 5_000, Set(row.steps.map(\.id)).count == row.steps.count,
                   row.steps.allSatisfy({ validTitle($0.title) }) else { throw issue("task", index) }
+        }
+        if tasks.contains(where: { !$0.waitsFor.isEmpty }) {
+            try TaskDependencies(tasks).checkForCycles()
         }
         for (index, row) in notes.enumerated() {
             guard validTitle(row.title), validSite(row.sourceURL), validTags(row.tags),

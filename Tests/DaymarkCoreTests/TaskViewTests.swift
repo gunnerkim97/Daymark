@@ -202,7 +202,7 @@ final class TaskViewTests: XCTestCase {
     func testStartersAreStableReadOnlyAndValuesAreValidated() throws {
         let db = try database()
         let store = TaskViewStore(database: db)
-        XCTAssertEqual(Set(TaskViewRule.starters.map(\.id)).count, 3)
+        XCTAssertEqual(Set(TaskViewRule.starters.map(\.id)).count, 4)
         for starter in TaskViewRule.starters {
             XCTAssertTrue(starter.isStarter)
             XCTAssertFalse(starter.pinned)

@@ -11,6 +11,7 @@ extension Command {
             Field("deadline", "Inclusive YYYY-MM-DD deadline, today, tomorrow or none."),
             Field("priority", "0 is normal and 3 is highest.", .integer, bounds: 0...3),
             Field("tags", "Replace all tags.", .array),
+            Field("prerequisites", "Replace prior task links with these task UUIDs. Pass an empty list to clear.", .array),
             Field("repeat", "Repeat after completion.", options: Repetition.allCases.map(\.rawValue)),
             Field("reminder", "Minutes before start. Use -1 to remove.", .integer, bounds: -1...10080)
         ]
@@ -20,7 +21,7 @@ extension Command {
         ]
         return [
             Command("task list", "Find tasks by status, assigned date, project, text or tag. Defaults to open tasks.", .read, [
-                Field("status", "Task state.", options: ["open", "done", "all", "overdue", "inbox"]),
+                Field("status", "Task state.", options: ["open", "done", "all", "overdue", "inbox", "ready", "waiting"]),
                 .day, Field("project", "Project UUID."), Field("tag", "Exact tag."), .query
             ] + Field.paging),
             Command("task show", "Get one task with its notes, checklist, version and schedule warnings.", .read, [.id]),
@@ -81,7 +82,13 @@ extension DaymarkAPI {
         result["time"] = task.minute.map { String(format: "%02d:%02d", $0 / 60, $0 % 60) }
         if full {
             let planner = Planner()
-            var warnings = try planner.warnings(for: task, tasks: db.all(WorkItem.self))
+            let all = try db.all(WorkItem.self)
+            let links = TaskDependencies(all)
+            result["waitingOn"] = links.waitingOn(task).map { $0.uuidString }
+            result["missingPrerequisites"] = task.waitsFor.filter { links.items[$0] == nil }.map { $0.uuidString }
+            result["unlocks"] = links.unlocks(task.id).filter { !$0.isDone }.map { $0.id.uuidString }
+            result["blocked"] = links.blocked(task)
+            var warnings = planner.warnings(for: task, tasks: all)
             if let warning = try planner.hoursWarning(for: task, workHours: WorkHours.active(in: db)) {
                 warnings.append(warning)
             }
@@ -103,13 +110,17 @@ extension DaymarkAPI {
             let status = p.string("status", "open")
             let tag = p.string("tag").lowercased()
             let query = p.string("query")
-            let items = try db.all(WorkItem.self).filter { item in
+            let all = try db.all(WorkItem.self)
+            let links = status == "waiting" || status == "ready" ? TaskDependencies(all) : nil
+            let items = all.filter { item in
                 if let day, !item.belongs(to: day) { return false }
                 if let project, item.projectID != project { return false }
                 if !tag.isEmpty && !item.tags.contains(where: { $0.lowercased() == tag }) { return false }
                 if !query.isEmpty && !([item.title, item.notes] + item.tags + item.steps.map(\.title))
                     .contains(where: { $0.localizedCaseInsensitiveContains(query) }) { return false }
                 switch status {
+                case "waiting": return links?.blocked(item) == true
+                case "ready": return !item.isDone && links?.blocked(item) == false
                 case "done": return item.isDone
                 case "overdue": return item.isOverdue()
                 case "inbox": return item.day == nil && !item.isDone
@@ -182,6 +193,7 @@ extension DaymarkAPI {
                     }
                     if p.has("deadline") { item.deadline = p.string("deadline") == "none" ? nil : try p.day("deadline") }
                     if p.has("tags") { item.tags = LibraryDocuments.tags(p.list("tags").joined(separator: ",")) }
+                    if p.has("prerequisites") { item.waitsFor = try p.ids("prerequisites") }
                     if p.has("steps") { item.steps = try p.list("steps").map { Step(title: try stepTitle($0)) } }
                     if let rule = Repetition(rawValue: p.string("repeat")) { item.repetition = rule }
                     if p.has("reminder") { item.reminder = p.integer("reminder") == -1 ? nil : p.integer("reminder") }

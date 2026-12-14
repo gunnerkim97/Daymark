@@ -19,7 +19,7 @@ public final class Database: @unchecked Sendable {
     private let connectionID = UUID()
     private let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
-    public init(url: URL = Database.defaultURL) throws {
+    public init(url: URL = Database.defaultURL, busyTimeoutMilliseconds: Int32 = 3000) throws {
         self.url = url
         let files = FileManager.default
         let dir = url.deletingLastPathComponent()
@@ -34,7 +34,7 @@ public final class Database: @unchecked Sendable {
         }
         self.handle = db
         try files.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
-        sqlite3_busy_timeout(db, 3000)
+        sqlite3_busy_timeout(db, max(0, busyTimeoutMilliseconds))
         try execute("PRAGMA journal_mode = WAL")
         try execute("PRAGMA synchronous = NORMAL")
         try execute("PRAGMA trusted_schema = OFF")

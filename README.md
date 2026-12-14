@@ -15,7 +15,7 @@ The first launch creates an empty workspace. Press **⇧⌘/** to open the [Daym
 ## Plan one day
 
 1. Press **⌘N** and type `Review the proof tomorrow 09:45 45m #print +Studio !!`. Check the preview card. **Return** adds the task. **⌘Return** opens its details. Choose **Keep original text** to preserve every word literally.
-2. Press **⇧⌘L** to [review a pasted list](docs/Batch.md). In **Tasks**, open a task and add steps. The planned day reserves a place in your schedule. A separate deadline tells you when the work is due. Use **⇧⌘I** to [sort the inbox](docs/Triage.md) and **⇧⌘T** to turn a process into a reusable template.
+2. Press **⇧⌘L** to [review a pasted list](docs/Batch.md). In **Tasks**, open a task and add steps or [link prerequisites](docs/Dependencies.md). The planned day reserves a place in your schedule. A separate deadline tells you when the work is due. Use **⇧⌘I** to [sort the inbox](docs/Triage.md) and **⇧⌘T** to turn a process into a reusable template.
 3. Open [Planner](docs/Planner.md) and choose **Plan**. Adjust [working hours, breaks and exceptions](docs/WorkHours.md). Review the proposed blocks and any tasks that did not fit. Apply the plan or drag tasks to a time yourself. [Apple Calendar availability and .ics export](docs/Calendar.md) are optional.
 4. Start **Focus** from a task. The running clock appears in the menu bar. At the end, open **Review** to compare the last seven days, record a reflection and choose unfinished work to carry forward.
 5. Press **⌘K** to find another task, note, research question, routine, project or agent run. Use **⌘[** to go back. Other shortcuts are under **Help → Keyboard Shortcuts**.
@@ -43,7 +43,7 @@ Follow [Note paths](docs/MemoryPaths.md) between two ideas in Library. Review ea
 
 Connect a local server such as **llama.cpp**, **oMLX**, **LM Studio** or **Ollama**. You can also use **OpenAI**, **Anthropic**, **Gemini API** or an OpenAI-compatible provider. For a signed-in coding tool, choose **Codex CLI**, **Claude Code**, **Gemini CLI** or **Antigravity CLI**. Google connections offer editable Neon, Carbon, Hydrogen and Argon model presets. Availability depends on the installed client, account and provider.
 
-Open **Agents → Connections** to get started. Select the task and notes to include and preview the request. Each run has its own status, short summary, original request, [formatted answer](docs/Reading.md) and reported usage. A completed answer can become a Library note, a draft task or selected checklist steps. The **Usage** tab reports Daymark activity and supplied external measurements. Provider-wide quotas and billing remain with the provider.
+Open **Agents → Connections** to get started. You can also follow [terminal sessions](docs/AgentHooks.md) with optional project hooks. Select the task and notes to include and preview the request. Each run has its own status, short summary, original request, [formatted answer](docs/Reading.md) and reported usage. A completed answer can become a Library note, a draft task or selected checklist steps. The **Usage** tab reports Daymark activity and supplied external measurements. Provider-wide quotas and billing remain with the provider.
 
 Read [connection setup and external reporting](docs/Agents.md) before using a real account. Models can incur charges. The local workspace stores prompts and results. API keys are stored separately in Keychain. Signed-in coding tools use their own account configuration.
 

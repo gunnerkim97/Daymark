@@ -11,6 +11,9 @@ Open the **Saved views** menu in Tasks. These starters work immediately, includi
 | Quick wins | Open tasks estimated at 15 minutes or less |
 | Due soon | Open tasks with a deadline today or in the next six days |
 | Needs a plan | Open tasks with medium or high priority and no planned day |
+| Waiting | Open tasks with at least one unfinished or missing [prerequisite](Dependencies.md) |
+
+Select **Ready** as the state to find open tasks with no outstanding prerequisites, including tasks with no links. This filter checks dependencies only. A task scheduled for later can still be ready.
 
 Choose **Customize** to make your own copy of a starter. Choose **New view** to start from your current filters. A temporary search or tag filter can replace an existing condition in this new draft. Set a name, review the matching tasks and choose **Save and open** with **⌘Return**. The count covers every match. The preview shows the first few tasks in plan order. Choose **Show all matches** to see the full list. Remaining time counts only open work.
 

@@ -88,9 +88,11 @@ struct TaskViewEditor: View {
                 Spacer(minLength: 1)
                 Picker("Task state", selection: $rule.state) {
                     Text("Open").tag(TaskViewState.open)
+                    Text("Ready").tag(TaskViewState.ready)
+                    Text("Waiting").tag(TaskViewState.waiting)
                     Text("Done").tag(TaskViewState.done)
                     Text("All").tag(TaskViewState.all)
-                }.labelsHidden().pickerStyle(.segmented)
+                }.labelsHidden().frame(width: 175)
                     .onChange(of: rule.state) { if rule.state == .done { rule.overdue = false } }
             }
             HStack(spacing: 16) {

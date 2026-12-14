@@ -48,7 +48,7 @@ def batch_checks():
 
 def task_view_checks():
     starters = command("view", "list")
-    assert starters["total"] == 3 and all(x["starter"] for x in starters["items"])
+    assert starters["total"] == 4 and all(x["starter"] for x in starters["items"])
     args = ["--tags", "proof", "--maxMinutes", "45", "--planned", "tomorrow"]
     matches = command("view", "preview", *args)
     assert matches["total"] == 1 and matches["remainingMinutes"] == 30
@@ -96,6 +96,26 @@ def meeting_checks():
     assert result["linkedActions"] == 2 and "meeting" not in result
     assert command("graph", "context", "--task", task_id)["items"][0]["id"] == note["id"]
     print("Meeting proposals, explicit matches, stale protection, compact note lists and graph links passed.")
+
+
+def dependency_checks():
+    a = command("task", "add", "--title", "Review the proof")
+    b = command("task", "add", "--json", "-", stdin={"title": "Send the proof", "prerequisites": [a["id"]]})
+    assert b["blocked"] and b["waitingOn"] == [a["id"]]
+    assert command("view", "preview", "--state", "waiting")["total"] == 1
+    assert command("task", "list", "--status", "waiting")["items"][0]["id"] == b["id"]
+    assert command("task", "show", "--id", a["id"])["unlocks"] == [b["id"]]
+    for invalid in [[b["id"]], [a["id"]], ["not a UUID"]]:
+        command("task", "update", "--json", "-", stdin={"id": a["id"], "prerequisites": invalid}, fails=True)
+    command("task", "complete", "--id", a["id"])
+    assert not command("task", "show", "--id", b["id"])["blocked"]
+    assert command("view", "preview", "--state", "waiting")["total"] == 0
+    assert b["id"] in [x["id"] for x in command("task", "list", "--status", "ready")["items"]]
+    command("task", "reopen", "--id", a["id"])
+    assert command("task", "show", "--id", b["id"])["blocked"]
+    changed = command("task", "update", "--json", "-", stdin={"id": b["id"], "prerequisites": []})
+    assert not changed["waitingOn"] and not changed.get("prerequisites")
+    print("Task prerequisites, downstream links, cycle rejection and readiness checks passed.")
 
 
 def task_checks():
@@ -444,5 +464,6 @@ if __name__ == "__main__":
         run(batch_checks)
         run(task_view_checks)
         run(meeting_checks)
+        run(dependency_checks)
         assert not remaining, f"Unregistered CLI checks: {sorted(remaining)}"
     print("All CLI integration checks passed.")

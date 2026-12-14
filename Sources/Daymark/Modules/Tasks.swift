@@ -228,6 +228,10 @@ struct TaskLine: View {
                             Text(task.title).strikethrough(task.isDone).foregroundStyle(task.isDone ? Color.mutedInk : .ink)
                                 .font(.system(size: compact ? 13 : 14, weight: .medium)).lineLimit(compact ? 1 : 2)
                                 .multilineTextAlignment(.leading)
+                            if compact && !task.waitsFor.isEmpty && model.dependencies.blocked(task) {
+                                Image(systemName: "link").font(.caption.bold()).foregroundStyle(.amber)
+                                    .accessibilityLabel("Waiting for another task")
+                            }
                             if task.priority > 0 && !task.isDone && !compact {
                                 Text(String(repeating: "!", count: min(3, task.priority)))
                                     .font(.system(size: 12, weight: .bold)).foregroundStyle(task.priorityTint).fixedSize()
@@ -329,16 +333,18 @@ struct TaskLine: View {
 }
 
 private struct TaskLabels: View {
+    @EnvironmentObject private var model: Workspace
     let task: WorkItem
     let project: Project?
 
     var body: some View {
-        if project != nil || !task.tags.isEmpty || !task.steps.isEmpty || task.repetition != .never {
+        if (!task.waitsFor.isEmpty && !task.isDone) || project != nil || !task.tags.isEmpty || !task.steps.isEmpty || task.repetition != .never {
             ViewThatFits(in: .horizontal) {
                 labels(limit: 3, repeatName: true)
                 if task.tags.count > 1 { labels(limit: 1, repeatName: true) }
                 labels(limit: 0, repeatName: false)
                 HStack(spacing: 5) {
+                    linked(compact: true)
                     if let project {
                         InfoTag(project.name, symbol: "folder.fill", color: .project(project.tint), dense: true)
                     }
@@ -347,6 +353,22 @@ private struct TaskLabels: View {
                     if task.repetition != .never { Image(systemName: "repeat").foregroundStyle(.mutedInk) }
                 }
             }.padding(.top, 2)
+        }
+    }
+
+    @ViewBuilder private func linked(compact: Bool = false) -> some View {
+        if !task.waitsFor.isEmpty && !task.isDone {
+            let graph = model.dependencies
+            let missing = task.waitsFor.contains { graph.items[$0] == nil }
+            let waiting = graph.waitingOn(task)
+            let title = missing ? "Missing link" : waiting.isEmpty ? "Ready" : "Waiting"
+            let hue: Color = missing ? .coral : waiting.isEmpty ? .good : .amber
+            let icon = missing ? "exclamationmark.triangle" : waiting.isEmpty ? "checkmark.circle" : "link"
+            Group {
+                if compact { Image(systemName: icon).foregroundStyle(hue).font(.caption) }
+                else { InfoTag(title, symbol: icon, color: hue, dense: true) }
+            }.accessibilityLabel(title).help(waiting.isEmpty ? "Prerequisites complete" :
+                    waiting.map { graph.items[$0]?.title ?? "Missing task" }.joined(separator: "\n"))
         }
     }
 
@@ -359,6 +381,7 @@ private struct TaskLabels: View {
 
     private func labels(limit: Int, repeatName: Bool) -> some View {
         HStack(spacing: 5) {
+            linked()
             if let project {
                 InfoTag(project.name, symbol: "folder.fill", color: .project(project.tint), dense: true)
             }

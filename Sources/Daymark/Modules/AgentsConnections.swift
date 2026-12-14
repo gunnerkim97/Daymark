@@ -73,6 +73,7 @@ struct AgentConnections: View {
                         group(category.title, category.providers)
                     }
                 }.panel()
+                AgentHookCard()
                 Label("API keys stay in this Mac’s Keychain. Coding tools use their own sign-in.", systemImage: "lock")
                     .foregroundStyle(.mutedInk).font(.system(size: 12))
                     .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 3)

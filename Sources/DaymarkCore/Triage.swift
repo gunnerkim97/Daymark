@@ -139,7 +139,10 @@ public struct Triage: Sendable {
             || database.all(ResearchQuestion.self).contains { linked($0.taskID) }
             || database.all(Routine.self).contains { linked($0.taskID) }
             || database.all(AgentRun.self).contains { linked($0.taskID) }
-            || database.all(WorkItem.self).contains { linked($0.nextID) && allowedRepeats[$0.id] != $0.nextID }
+            || database.all(WorkItem.self).contains { row in
+                (linked(row.nextID) && allowedRepeats[row.id] != row.nextID) ||
+                    (!ids.contains(row.id) && row.waitsFor.contains(where: ids.contains))
+            }
         if hasLink { throw DaymarkError("A generated task has new links. It was kept to protect your work.") }
     }
 }

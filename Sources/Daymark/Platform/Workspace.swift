@@ -111,6 +111,7 @@ final class Workspace: ObservableObject {
     var selectedDate: Date? { location.date }
     var tasks: [WorkItem] { items(WorkItem.self) }
     private var sortedProjects: (version: UUID, values: [Project])?
+    private var dependencyCache: (version: UUID, graph: TaskDependencies)?
     private var openCounts: (version: UUID, values: [UUID?: Int])?
     var projects: [Project] {
         let raw = items(Project.self)
@@ -119,6 +120,14 @@ final class Workspace: ObservableObject {
         let values = raw.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         sortedProjects = (stamp, values)
         return values
+    }
+
+    var dependencies: TaskDependencies {
+        guard let version = stamp(WorkItem.self) else { return TaskDependencies([]) }
+        if let saved = dependencyCache, version == saved.version { return saved.graph }
+        let graph = TaskDependencies(tasks)
+        dependencyCache = (version, graph)
+        return graph
     }
 
     func openTaskCount(in project: UUID? = nil) -> Int {

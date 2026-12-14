@@ -115,6 +115,10 @@ public struct ArchivePreview: Sendable, Identifiable {
 
         draft.projects = compare(.projects, source.projects, local.projects) { $0.name }
         draft.tasks = compare(.tasks, source.tasks, local.tasks) { $0.title }
+        // Individually valid graphs can form a loop when missing tasks are recovered.
+        if draft.tasks.contains(where: { !$0.waitsFor.isEmpty }) {
+            try TaskDependencies(local.tasks + draft.tasks).checkForCycles()
+        }
         draft.notes = compare(.notes, source.notes, local.notes) { $0.title }
         var seenDays = Set(local.reflections.map { Calendar.current.startOfDay(for: $0.day) })
         draft.reflections = compare(.reflections, source.reflections, local.reflections, additionalConflict: {
@@ -157,6 +161,7 @@ public struct ArchivePreview: Sendable, Identifiable {
         for task in draft.tasks {
             reference(.tasks, .projects, task.projectID)
             reference(.tasks, .tasks, task.nextID)
+            for id in task.waitsFor { reference(.tasks, .tasks, id) }
         }
         for note in draft.notes {
             for taskID in note.relatedTaskIDs { reference(.notes, .tasks, taskID) }

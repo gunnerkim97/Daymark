@@ -64,6 +64,18 @@ public struct PlannerPreview: Equatable, Codable, Sendable {
 }
 
 extension Planner {
+    /// Find an opening for one edited task. Other undated and untimed records
+    /// still explain dependencies, even though we must not schedule them here.
+    public func opening(for target: WorkItem, tasks: [WorkItem], request: PlannerRequest) -> PlannerPreview {
+        var request = request
+        var records = tasks.filter { $0.id != target.id }
+        request.excluded = Set(records.lazy.filter { !$0.isDone && $0.minute == nil }.map(\.id))
+        var candidate = target
+        candidate.minute = nil
+        records.append(candidate)
+        return preview(tasks: records, request: request)
+    }
+
     /// Deterministic first-fit planning, in quarter-hour increments. Existing time
     /// blocks stay fixed. A person can exclude a lower-value suggestion and rerun.
     public func preview(tasks: [WorkItem], request: PlannerRequest) -> PlannerPreview {
@@ -86,12 +98,17 @@ extension Planner {
         let maximum = plan.map(\.totalMinutes).max() ?? 0
         var placed: [PlannerChange] = []
         var deferred: [PlannerDeferred] = []
-        for item in candidates {
+        let graph = tasks.contains(where: { !$0.waitsFor.isEmpty }) ? TaskDependencies(tasks) : nil
+        var assignments = [UUID: WorkItem]()
+        for item in TaskDependencies.planningOrder(candidates) {
+            let bounds = graph?.window(for: item, planner: self, assignments: assignments, now: request.now) ?? DependencyWindow()
             let assigned = item.day.map(calendar.startOfDay(for:))
             let deadline = item.deadline.map(calendar.startOfDay(for:)) ?? .distantFuture
             let reason: String?
             if !(1...1440).contains(item.duration) {
                 reason = "Set an estimate between 1 minute and 24 hours."
+            } else if let warning = bounds.problem {
+                reason = warning
             } else if deadline < max(assigned ?? first, today) {
                 reason = "The deadline falls before this plan."
             } else if last <= today || (assigned ?? today) < today {
@@ -118,7 +135,8 @@ extension Planner {
             search: for index in plan.indices {
                 let date = plan[index].date
                 guard date <= deadline, assigned == nil || assigned == date else { continue }
-                for window in available[index] {
+                for interval in available[index] {
+                    guard let window = bounds.clipped(interval, on: date) else { continue }
                     let start = ((window.lowerBound + 14) / 15) * 15
                     let finish = start + item.duration
                     guard finish <= window.upperBound else { continue }
@@ -136,9 +154,14 @@ extension Planner {
                     break search
                 }
             }
-            if let proposal { placed.append(proposal) }
-            else {
-                let reason = deadline < last ? "No opening before the deadline." : "No opening long enough."
+            if let proposal {
+                if graph != nil { assignments[item.id] = proposal.after }
+                placed.append(proposal)
+            } else {
+                let reason: String
+                if bounds.earliest != nil || bounds.latest != nil {
+                    reason = "No opening fits the order of the linked tasks."
+                } else { reason = deadline < last ? "No opening before the deadline." : "No opening long enough." }
                 deferred.append(.init(item: item, reason: reason))
             }
         }
@@ -161,6 +184,10 @@ extension Planner {
     public func warnings(for item: WorkItem, tasks: [WorkItem], workHours: WorkHours? = nil) -> [String] {
         guard let day = item.day else { return [] }
         var warnings = [String]()
+        if !item.waitsFor.isEmpty || tasks.contains(where: { $0.waitsFor.contains(item.id) }) {
+            let bounds = TaskDependencies(tasks).window(for: item, planner: self)
+            if let issue = bounds.conflict ?? (item.minute == nil ? nil : bounds.problem) { warnings.append(issue) }
+        }
         if let warning = hoursWarning(for: item, workHours: workHours) { warnings.append(warning) }
         if isLate(item) { warnings.append("This falls after the deadline.") }
         guard let start = item.minute, (0..<1440).contains(start), (1...1440).contains(item.duration) else {
@@ -203,7 +230,9 @@ extension Planner {
                 // Test the final state, allowing multiple tasks to exchange slots in one transaction.
                 let tasks = try db.all(WorkItem.self).map { updated[$0.id] ?? $0 }
                 var affected = Set<Date>()
+                let graph = tasks.contains(where: { !$0.waitsFor.isEmpty }) ? TaskDependencies(tasks) : nil
                 for item in updated.values {
+                    try graph?.checkTime(item, planner: self)
                     guard !isLate(item) else { throw DaymarkError("“\(item.title)” falls after its deadline.") }
                     if let day = item.day, let minute = item.minute {
                         affected.insert(calendar.startOfDay(for: day))
