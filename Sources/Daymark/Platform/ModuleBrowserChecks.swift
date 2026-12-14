@@ -75,6 +75,35 @@ extension InteractionChecks {
         guard case .moduleBrowser = local.modal else { throw DaymarkError("Expected a module browser.") }
         try expect(local.page == .agents, "Opening the module browser keeps the current page")
         bar.orderOut(nil)
+        let search = try await present(ModuleBrowser())
+        defer { search.orderOut(nil) }
+        func editor(_ view: NSView) -> NSTextView? {
+            if let field = view as? NSTextView { return field }
+            for subview in view.subviews { if let field = editor(subview) { return field } }
+            return nil
+        }
+        guard let root = search.contentView, let input = editor(root) else {
+            throw DaymarkError("Expected module search")
+        }
+        func type(_ text: String) async throws {
+            input.insertText(text, replacementRange: NSRange(location: 0, length: input.string.utf16.count))
+            try await Task.sleep(for: .milliseconds(220))
+        }
+        try await type("task")
+        let arrow = String(UnicodeScalar(NSDownArrowFunctionKey)!)
+        guard let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.function, .numericPad],
+                                            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: search.windowNumber,
+                                            context: nil, characters: arrow, charactersIgnoringModifiers: arrow,
+                                            isARepeat: false, keyCode: 125) else { throw DaymarkError("Expected Down") }
+        search.sendEvent(event)
+        try await Task.sleep(for: .milliseconds(240))
+        try await type("zqxxw")
+        try await type("audio")
+        input.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        try await Task.sleep(for: .milliseconds(390))
+        try expect(local.page == .listening, "A search after zero results resets the selected module for Return")
+        search.orderOut(nil)
+        local.modal = .moduleBrowser
         let picker = try await present(ModuleBrowser())
         defer { picker.orderOut(nil) }
         try await click(picker, x: 250, y: 505 - 124)

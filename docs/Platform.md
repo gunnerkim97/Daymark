@@ -20,7 +20,7 @@ Build both views from one definition of completion, time and status. If a widget
 2. Register both `FeaturePage()` and `FeatureWidget()` in the exhaustive switches. Each is a SwiftUI view with `@EnvironmentObject var model: Workspace`. Keep them in the feature's files under `Sources/Daymark/Modules`.
 3. Add a schematic to `ModulePreview` in Settings. Use the widget's actual visual structure. Check the explanation, on/off state and widget controls in both appearances.
 4. Add routes from the widget, search, menus and related records. Use `model.go(.projects, id: project.id, date: day)` as the pattern. A specific filtered metric can pass a `PageSection`. Observe `model.location` with an initial value so changing the destination on an already visible page also works. A plain title link clears earlier detail selection.
-5. Check `model.enabled(...)` before offering a route or scheduling a side effect. The user can disable the feature or just hide its widget. Saved dashboard arrangements leave feature switches unchanged. Disabling a module preserves data and is independent of MCP permissions.
+5. Check `model.enabled(...)` before offering a route or scheduling a side effect. The user can disable the feature or just hide its widget. Saved dashboard arrangements leave feature switches unchanged. Each new widget remains in the chooser until added. Include it in a relevant starting layout and verify an older two-card board still has exactly two cards after an upgrade. Disabling a module preserves data and is independent of MCP permissions.
 6. Add a short guide and an isolated fixture for a useful empty state, a normal workday and an overloaded one.
 
 ## Visual contract

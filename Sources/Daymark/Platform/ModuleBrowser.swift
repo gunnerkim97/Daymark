@@ -116,10 +116,11 @@ struct ModuleBrowser: View {
                                 Text(value.title).tag(Optional(value))
                             }
                         }
-                    }.labelsHidden().frame(maxWidth: 154, alignment: .leading)
+                    }.labelsHidden().frame(maxWidth: 175, alignment: .leading)
+                } else {
+                    Spacer()
+                    Text(items.count == 1 ? "1 module" : "\(items.count) modules").fixedSize().font(.callout).foregroundStyle(.mutedInk)
                 }
-                Spacer()
-                Text(items.count == 1 ? "1 module" : "\(items.count) modules").fixedSize().font(.callout).foregroundStyle(.mutedInk)
             }
             if items.isEmpty {
                 VStack(spacing: 9) {
@@ -145,7 +146,6 @@ struct ModuleBrowser: View {
                     .onChange(of: selection) { if items.indices.contains(selection) { proxy.scrollTo(items[selection]) } }
                     .onChange(of: items) { old, new in
                         if filter == .pins && Set(old) == Set(new) { return }
-                        selection = 0
                         if let first = items.first { proxy.scrollTo(first, anchor: .top) }
                     }
                 }
@@ -160,6 +160,10 @@ struct ModuleBrowser: View {
             }
         }.padding(18).frame(width: 560, height: 505)
             .foregroundStyle(.ink).background(.canvas).tint(.brand)
+            .onChange(of: items) { old, new in
+                if filter == .pins && Set(old) == Set(new) { return }
+                selection = 0
+            }
             .onAppear { searching = true }
     }
 

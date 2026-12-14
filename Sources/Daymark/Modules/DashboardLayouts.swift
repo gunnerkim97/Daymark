@@ -39,7 +39,7 @@ struct DashboardLayout: Record {
         copy.wideWidgets = wide.intersection(copy.order)
         copy.pins = pins
         copy.widgetStyles = widgetStyles
-        copy.hiddenWidgets = hidden.intersection(copy.order)
+        copy.hiddenWidgets = hidden.intersection(copy.order).union(Set(copy.order).subtracting(order))
         return copy
     }
 
@@ -50,6 +50,10 @@ struct DashboardLayout: Record {
         Self(name: "Check on work", widgets: [.agents, .tasks, .routines, .review], wide: [.agents]),
         Self(name: "Board and calendar", widgets: [.tasks, .planner, .agents, .focus, .review],
              wide: [.tasks], styles: [.tasks: .progress, .planner: .month, .agents: .usage]),
+        Self(name: "Everyday", widgets: Preferences.firstBoard, wide: [.tasks]),
+        Self(name: "Study", widgets: [.library, .research, .rehearsal, .listening, .focus], wide: [.library]),
+        Self(name: "Team", widgets: [.agents, .questions, .proposals, .routines, .projects], wide: [.agents]),
+        Self(name: "Studio", widgets: [.proofs, .canvas, .tables, .show, .desks], wide: [.proofs]),
         standard
     ]
 }

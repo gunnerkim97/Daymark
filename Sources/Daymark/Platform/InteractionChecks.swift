@@ -16,10 +16,14 @@ struct InteractionChecks {
               window.alphaValue == 0, window.frame.maxX < 0, window.frame.maxY < 0,
               window.contentView?.bounds.size == NSSize(width: 1220, height: 1000),
               let pack = model.items(ExamplePack.self).first else { throw DaymarkError("Invalid interaction fixture") }
+        try expect(model.prefs.widgets == Preferences.firstBoard, "A fresh dashboard starts with eight everyday widgets")
+        let everyday = model.prefs
+        model.prefs = DashboardLayout.standard.applying(to: everyday)
         try await dashboard(pack)
         try await checkUndo(pack)
         try await capture()
         try layouts()
+        model.prefs = everyday
         try incoming(pack)
         try await roadmap(pack)
         try await lookup(pack)
@@ -475,6 +479,12 @@ struct InteractionChecks {
         draft.disabled.insert(.agents)
         draft.order.swapAt(0, 1)
         draft.hiddenWidgets.insert(.planner)
+        var earlier = DashboardLayout(name: "Saved before new modules", from: draft)
+        earlier.order = [.tasks, .planner, .focus, .review, .library, .research]
+        earlier.hidden = [.planner, .review, .library, .research]
+        let restored = earlier.applying(to: baseline)
+        try expect(restored.widgets == [.tasks, .focus] && restored.order.count == ModuleID.features.count,
+                   "Old layouts preserve visible items while including every other module in Choose widgets")
         let snapshot = DashboardLayout(name: "Test", from: draft)
         try model.db.save(snapshot)
         guard let decoded = try model.db.get(DashboardLayout.self, id: snapshot.id) else {

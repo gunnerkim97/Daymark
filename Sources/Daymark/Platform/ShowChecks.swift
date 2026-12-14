@@ -22,8 +22,10 @@ extension InteractionChecks {
         local.showFixtureTime = clock.addingTimeInterval(1380)
         local.prefs.order = ModuleID.features.filter { $0 != .show }
         local.reload()
-        try expect(local.prefs.order.contains(.show) && local.prefs.widgets.contains(.show),
-                   "Existing dashboard preferences discover Run of show")
+        try expect(local.prefs.order.contains(.show) && !local.prefs.widgets.contains(.show),
+                   "New widgets enter the chooser without expanding an existing dashboard")
+        local.prefs.hiddenWidgets.remove(.show)
+        try expect(local.prefs.widgets.contains(.show), "Adding Run of show makes it available on the board")
         func host<V: View>(_ view: V) async throws -> SnapshotWindow {
             let host = NSHostingView(rootView: view.environmentObject(local).foregroundStyle(.ink).tint(.brand))
             let panel = SnapshotWindow(contentRect: NSRect(origin: .zero, size: host.fittingSize),
