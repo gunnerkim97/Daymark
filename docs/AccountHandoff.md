@@ -25,6 +25,8 @@ On macOS 14 or newer, run `shasum -a 256 -c Daymark-*.dmg.sha256` in the folder 
 
 Open the disk image and drag **Daymark** to **Applications**. The local build has an ad hoc signature and lacks Apple notarization. If macOS blocks it, build from reviewed source. A new macOS user starts with an empty workspace. Try **Help → Daymark Guide** or **Memory → Try Memory**.
 
+The December 15 local image with SHA-256 `75a1fc13ee3a5351b4e72efe662f9389d882ed342bc42ac545020b64708a8cd9` uses the app sources at `dcf338f`. In **Routines → Reading**, click **Mark read** or **Mark unread**. The source checkout includes a subsequent [shortcut fix](Keyboard.md#get-around) in `0675a2b`. A build from that checkout uses ⌥⌘U to toggle read status and ⇧⌘U to browse modules. The app’s CLI, Rust library and model helper have the same source in both revisions.
+
 ## Move your work
 
 Skip the transfer for an empty workspace. The default database lives at `~/Library/Application Support/Daymark/Daymark.sqlite`.

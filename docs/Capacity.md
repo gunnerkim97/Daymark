@@ -57,7 +57,7 @@ python3 -B "$plan" --project "$PROJECT_ID" --each-mib 4096 --slots 2 --memory-mi
 
 The helper reads the active project’s open tasks, durations and prerequisites. It checks completed prerequisites within that project. It refuses jobs on hold, missing or external prerequisites, inconsistent results and projects outside the 1–50 open task range. Stored durations include defaults. Time already spent, individual deadlines, calendars and other running work are outside this estimate. Use `--stdin` for different memory allocations or remaining time.
 
-The output uses labels such as T1 and T2. Their meaning can change when the list changes. Add `--titles` only to include the project titles or optional `title` fields from standard input. Output files can reveal ordering, durations and dependencies even with names hidden. Store them privately. The report contains no connection to Daymark and stays fixed when a task changes.
+The output uses labels such as T1 and T2. Their meaning can change when the list changes. Add `--titles` only to include task titles from the project or optional `title` fields from standard input. Output files can reveal ordering, durations and dependencies even with names hidden. Store them privately. The report contains no connection to Daymark and stays fixed when a task changes.
 
 ## How to read the result
 

@@ -75,6 +75,8 @@ This local copy includes the Mac software and its development history through `{
 2. On macOS 14 or newer, open `Delivery/{image}` and drag Daymark to Applications. You can use it without an account. This personal build uses ad hoc signing and has no Apple notarization. If macOS blocks it, review and build the source.
 3. Press **⇧⌘/** in the app to practice. To try a question with evidence before adding records, open **Memory → Try Memory**. Sharing indexed information with agents requires separate approval.
 
+When using **Routines → Reading**, choose **Mark read** or **Mark unread** on the article. The included source has a newer keyboard shortcut than the December 15 installer. See **docs/AccountHandoff.md** for build details.
+
 ## Check the transfer
 
 From this directory, `shasum -a 256 -c SHA256SUMS` checks the fifteen other files. A match detects accidental damage. Only open programs from a trusted source.
@@ -110,6 +112,8 @@ Start with **README.md**, **docs/Development.md** and **AGENTS.md**. See **docs/
 **Delivery/Daymark-Memory-Replay.html**에서는 모델을 실행하지 않고도 가상 사례 20개로 실제 측정한 한국어와 영어 검색 순위를 비교할 수 있어요.
 
 **Delivery/Daymark-Capacity.html**에서는 여섯 가지 예시 작업으로 병렬 작업 계획을 비교할 수 있어요. 원하는 완료 시간을 입력하면 필요한 최소 메모리 용량이 표시됩니다. 실제 작업은 실행하지 않아요.
+
+12월 15일 설치본의 **Routines → Reading**에서는 **Mark read** 또는 **Mark unread**를 클릭하세요. 동봉된 소스에는 새 단축키가 적용되어 있어요.
 
 새 계정에서 개발을 이어 갈 때는 폴더 전체를 보관하세요. **Daymark.bundle**에는 Git 기록이, **Daymark-ideas.zip**에는 다음 개발 후보가 들어 있습니다. 개인 작업 공간과 모델 파일은 포함되지 않습니다.
 """
