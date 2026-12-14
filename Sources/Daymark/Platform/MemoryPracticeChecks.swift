@@ -84,6 +84,41 @@ extension InteractionChecks {
         try expect(try policy?.revision == db.get(MemoryPolicy.self, id: MemoryPolicy.singleton)?.revision &&
                    untouched.count == db.all(MemoryEntry.self).count && db.all(MemoryHandoff.self).isEmpty,
                    "The exercise leaves workspace permissions, handoffs and entries alone")
+        // Separate workspace. The exercise above must never see a private record.
+        let privateDB = try Database(url: folder.appendingPathComponent("Approvals.sqlite"))
+        let access = MemoryService(database: privateDB)
+        var prefs = MemoryPolicy()
+        prefs.enabled = true
+        prefs.providers = [.sessions]
+        prefs.embedding = .init(provider: .off)
+        try access.configure(prefs)
+        var run = AgentRun(title: "Compare the two paper stocks", agent: "Demo", provider: .llamaCpp)
+        run.status = .completed
+        run.prompt = run.title + " without losing the pencil lines."
+        run.output = "Try an uncoated sheet.\nCompare the sample in daylight."
+        run.summary = "Suggested an uncoated sheet"
+        try privateDB.save(run)
+        let owner = Workspace(database: privateDB)
+        defer { panel.workspace = local }
+        panel.workspace = owner
+        let bigger = NSSize(width: 592, height: 690)
+        panel.setContentSize(bigger)
+        var requested: MemoryAccessChange?
+        let picker = MemoryPrivatePicker(change: Binding(get: { requested }, set: { requested = $0 }))
+            .environmentObject(owner).environmentObject(desk).foregroundStyle(.ink).tint(.brand)
+            .padding(16).frame(width: bigger.width, height: bigger.height, alignment: .topLeading).background(.canvas)
+        panel.contentView = NSHostingView(rootView: picker)
+        panel.orderBack(nil)
+        try await capture("choices")
+        func choose(_ x: CGFloat, _ y: CGFloat) async throws {
+            try await click(panel, x: x, y: bigger.height - y)
+        }
+        try await choose(440, 169)
+        try await capture("private-preview")
+        try expect(try requested == nil && MemoryPolicy.current(privateDB).approved.isEmpty && access.sources().isEmpty,
+                   "Previewing a private run writes no approval or source")
+        try await choose(502, 169)
+        try await capture("private-allow")
     }
 }
 #endif

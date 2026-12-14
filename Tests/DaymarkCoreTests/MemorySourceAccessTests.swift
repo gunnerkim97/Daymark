@@ -96,4 +96,63 @@ final class MemorySourceAccessTests: XCTestCase {
         }
         XCTAssertEqual(try service.receipts().count, 0)
     }
+
+    func testBeforeApprovingPreviewProjectsExactlyOneVersionWithoutCreatingAnIndex() throws {
+        let service = try opened()
+        let db = service.database
+        var run = AgentRun(title: "Review the grain", agent: "Local", provider: .omlx)
+        run.prompt = "Review the grain. Additional instruction specific to this request."
+        run.output = "Iris uses blue paper.\n작업실에서 포장을 마칩니다."
+        run.summary = "Paper chosen"
+        run.status = .completed
+        try db.save(run)
+        let permission = try XCTUnwrap(service.privateChoices(.sessions).first).permission
+        let policy = try MemoryPolicy.current(db)
+        let existing = FileManager.default.fileExists(atPath: MemoryCatalog.directory(db).path)
+        let view = try service.approvalPreview(permission)
+        XCTAssertEqual(view.title, run.title)
+        XCTAssertEqual(view.passages.map(\.evidence.quote), ["completed", "Iris uses blue paper.", "작업실에서 포장을 마칩니다.", run.summary])
+        XCTAssertTrue(view.passages.allSatisfy { $0.evidence.revision == permission.revision && $0.evidence.source == .init(run) })
+        XCTAssertTrue(view.toolScopeMatches)
+        XCTAssertFalse(view.automaticIndexing)
+        XCTAssertEqual(try MemoryPolicy.current(db).revision, policy.revision)
+        XCTAssertTrue(try MemoryPolicy.current(db).approved.isEmpty)
+        XCTAssertEqual(FileManager.default.fileExists(atPath: MemoryCatalog.directory(db).path), existing)
+        XCTAssertThrowsError(try MemoryService(database: db, access: .assistant).approvalPreview(permission))
+        XCTAssertThrowsError(try MemoryService(database: db, access: .tools).approvalPreview(permission))
+        XCTAssertTrue(try service.sources().isEmpty)
+        try service.configure(policy.allow(permission))
+        let stored = try service.sourceDetail(permission.source)
+        XCTAssertEqual(Set(stored.facts.flatMap(\.evidence).map(\.quote)), Set(view.passages.map(\.evidence.quote)))
+        XCTAssertFalse(String(decoding: try service.export(), as: UTF8.self).contains("Additional instruction"))
+        run.output += "\nAnother reply."
+        try db.save(run)
+        XCTAssertThrowsError(try service.approvalPreview(permission))
+        XCTAssertTrue(try service.sources().isEmpty)
+    }
+
+    func testDiarySourcePreviewHonorsBoundariesAndNeverGrantsClientAccess() throws {
+        let service = try opened(), db = service.database
+        let project = Project(name: "Exhibition")
+        try db.save(project)
+        var policy = try MemoryPolicy.current(db)
+        policy.toolProjectID = project.id
+        try service.configure(policy)
+        var diary = DiaryEntry(day: Date())
+        diary.title = "Evening"
+        diary.text = String(repeating: "가", count: 865) + "\nSecond thought"
+        try db.save(diary)
+        let key = try XCTUnwrap(service.privateChoices(.diary).first?.permission)
+        let view = try service.approvalPreview(key)
+        XCTAssertFalse(view.toolScopeMatches)
+        XCTAssertEqual(view.passages.count, 4)
+        XCTAssertEqual(view.passages[1].evidence.quote.count, 850)
+        XCTAssertEqual(view.passages[2].evidence.quote.count, 15)
+        XCTAssertEqual(view.passages[3].evidence.quote, "Second thought")
+        let disabled = MemoryPermission(source: .init(project), revision: key.revision)
+        XCTAssertThrowsError(try service.approvalPreview(disabled))
+        try db.delete(DiaryEntry.self, id: diary.id)
+        XCTAssertThrowsError(try service.approvalPreview(key))
+        XCTAssertTrue(try MemoryPolicy.current(db).approved.isEmpty)
+    }
 }

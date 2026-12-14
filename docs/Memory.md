@@ -45,6 +45,12 @@ The project selector limits browsing, history, search and export. **Private choi
 
 File inspection accepts selected UTF-8 text and source-code formats. A preview covers at most 120 eligible files or 6 MB, with a 2 MB individual limit. File-name filters, likely-secret checks and symlink rejection are safeguards. They cannot detect every private value. Review the files before importing. Daymark stores copies, so the source directory need not stay mounted.
 
+### Inspect before granting access
+
+Select **Sources → Private choices → Preview** beside a saved day or finished agent run. The preview shows the proposed index title, the current project for assigned work, each source passage and the available tool scope. A long entry can span several pages. A line that also yielded an inferred relationship appears once as evidence. The preview uses the source reader in a temporary permission scope. It does not write to the catalog, compute embeddings, call a service or enable access.
+
+An agent’s title can include the first 90 characters of a prompt. A reply or activity summary may repeat an attachment or a private instruction. Check them before selecting **Allow**. Approval covers the whole saved version. Later changes to settings or related records can affect what is eligible. The preview covers this source, before ranking, consolidation or human corrections. If a required source is unavailable or private, the preview can be empty.
+
 ### When a task changes project
 
 An approval for an agent run tracks both the saved version and its task’s project at approval time. A move to a different project, including a move to or from unassigned work, leaves that run out of new project briefings until you approve it for the new assignment. Replies that depend on it must pass the same checks. An existing approval can become valid again if you move the unchanged task back. Revoke the old approval to prevent that. Earlier releases recorded no project on these permissions. Review and approve those runs again if you still want them in Memory. Your original tasks and replies stay in place.
