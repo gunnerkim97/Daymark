@@ -61,6 +61,12 @@ struct ModuleBrowser: View {
     @FocusState private var searching: Bool
     private enum Category: String, CaseIterable { case all = "All", plan = "Plan", work = "Workspace", pins = "Favorites" }
 
+    private var term: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
+    // Search results use one column. Left and Right remain available to edit
+    // the text while Up and Down can reach every match.
+    private var list: Bool { !term.isEmpty || filter == .pins }
+    private var columns: Int { list ? 1 : 2 }
+
     private var modules: [ModuleID] {
         let route = ModuleRoute(model.prefs)
         let available = ModuleID.features.filter(model.enabled)
@@ -74,7 +80,6 @@ struct ModuleBrowser: View {
         case .plan: input = ordered.filter { !$0.workspaceSection }
         case .pins: input = route.favorites
         }
-        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
         if term.isEmpty { return input }
         return input.filter { $0.title.localizedStandardContains(term) }
             + input.filter { !$0.title.localizedStandardContains(term) && $0.explanation.localizedStandardContains(term) }
@@ -88,17 +93,9 @@ struct ModuleBrowser: View {
                 DaymarkSymbol(size: 26)
                 Text("Modules").font(.system(size: 18, weight: .semibold))
                 Spacer()
-                HStack(spacing: 7) {
-                    Image(systemName: "magnifyingglass").font(.callout).foregroundStyle(.mutedInk)
-                    TextField("Find a module", text: $query).textFieldStyle(.plain).focused($searching)
-                        .onSubmit { openSelected() }
-                        .onKeyPress(.upArrow) { move(-2); return .handled }
-                        .onKeyPress(.downArrow) { move(2); return .handled }
-                        .onKeyPress(.leftArrow) { guard query.isEmpty else { return .ignored }; move(-1); return .handled }
-                        .onKeyPress(.rightArrow) { guard query.isEmpty else { return .ignored }; move(1); return .handled }
-                }.padding(.horizontal, 10).frame(width: 198, height: 30)
-                    .background(.paper, in: RoundedRectangle(cornerRadius: 9))
-                    .overlay(RoundedRectangle(cornerRadius: 9).stroke(.line))
+                CatalogField(prompt: "Find a module", query: $query, focused: $searching,
+                             arrow: navigate, submit: openSelected)
+                    .frame(width: 198)
                 Button("Done") { dismiss() }.keyboardShortcut(.cancelAction)
             }
             HStack {
@@ -119,7 +116,7 @@ struct ModuleBrowser: View {
                     }.labelsHidden().frame(maxWidth: 175, alignment: .leading)
                 } else {
                     Spacer()
-                    Text(items.count == 1 ? "1 module" : "\(items.count) modules").fixedSize().font(.callout).foregroundStyle(.mutedInk)
+                    Text(items.count == 1 ? "1 module" : "\(items.count) modules").monospacedDigit().fixedSize().font(.callout).foregroundStyle(.mutedInk)
                 }
             }
             if items.isEmpty {
@@ -133,12 +130,15 @@ struct ModuleBrowser: View {
             } else {
                 ScrollViewReader { proxy in
                     ScrollView {
-                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: columns), spacing: 10) {
                             ForEach(Array(items.enumerated()), id: \.element) { offset, module in
                                 ModuleTile(module: module, marked: pins.contains(module),
                                            current: searching && offset == selection,
-                                           reordering: filter == .pins && query.isEmpty,
-                                           open: { model.go(module) })
+                                           list: list, reordering: filter == .pins && term.isEmpty,
+                                           move: { delta in
+                                               model.prefs.moveFavorite(module, by: delta)
+                                               selection = modules.firstIndex(of: module) ?? 0
+                                           }, open: { model.go(module) })
                                     .id(module)
                             }
                         }.padding(2)
@@ -152,8 +152,10 @@ struct ModuleBrowser: View {
             }
             Divider()
             HStack(spacing: 8) {
-                Image(systemName: "star.fill").foregroundStyle(.amber)
-                Text(filter == .pins ? "Use the arrows to set the order." : "Favorites appear first in navigation.")
+                Image(systemName: term.isEmpty ? "star.fill" : "arrow.up.arrow.down")
+                    .foregroundStyle(term.isEmpty ? Color.amber : .mutedInk)
+                Text(!term.isEmpty ? "Use ↑ and ↓ to choose. Return opens a module." :
+                     filter == .pins ? "Use the arrows to set the order." : "Favorites appear first in navigation.")
                     .font(.callout).foregroundStyle(.mutedInk)
                 Spacer()
                 Button("Manage modules", systemImage: "gearshape") { model.go(.settings, section: .modules) }
@@ -171,9 +173,19 @@ struct ModuleBrowser: View {
         let values = modules
         if values.indices.contains(selection) { model.go(values[selection]) }
     }
-    private func move(_ step: Int) {
-        guard !modules.isEmpty else { return }
-        selection = min(modules.count - 1, max(0, selection + step))
+    private func navigate(_ key: KeyEquivalent) -> KeyPress.Result {
+        let step: Int
+        switch key {
+        case .upArrow: step = -columns
+        case .downArrow: step = columns
+        case .leftArrow where query.isEmpty && !list: step = -1
+        case .rightArrow where query.isEmpty && !list: step = 1
+        default: return .ignored
+        }
+        let items = modules
+        guard !items.isEmpty else { return .ignored }
+        selection = min(items.count - 1, max(0, selection + step))
+        return .handled
     }
 }
 
@@ -182,7 +194,9 @@ private struct ModuleTile: View {
     let module: ModuleID
     let marked: Bool
     let current: Bool
+    let list: Bool
     let reordering: Bool
+    let move: (Int) -> Void
     let open: () -> Void
     @State private var hover = false
 
@@ -190,29 +204,37 @@ private struct ModuleTile: View {
         let favorites = model.prefs.favorites
         return ZStack(alignment: .topTrailing) {
             Button(action: open) {
-                VStack(alignment: .leading, spacing: 9) {
-                    HStack(spacing: 8) {
-                        Image(systemName: module.symbol).foregroundStyle(module.color).frame(width: 18)
-                        Text(module.title).font(.headline).lineLimit(1)
-                        Spacer()
-                    }.padding(.trailing, reordering ? 82 : 25).frame(height: 22)
-                    HStack(alignment: .top, spacing: 10) {
-                        ModulePreview(module: module).frame(width: 64, height: 52)
-                        Text(module.explanation).font(.system(size: 11.5)).foregroundStyle(.mutedInk)
-                            .lineLimit(4).multilineTextAlignment(.leading)
-                            .frame(maxWidth: .infinity, alignment: .topLeading)
-                    }.frame(height: 56, alignment: .top)
+                Group {
+                    if list {
+                        HStack(spacing: 12) {
+                            ModulePreview(module: module).frame(width: 64, height: 52)
+                            VStack(alignment: .leading, spacing: 5) {
+                                heading
+                                description
+                            }
+                        }
+                    } else {
+                        VStack(alignment: .leading, spacing: 9) {
+                            heading
+                            HStack(alignment: .top, spacing: 10) {
+                                ModulePreview(module: module).frame(width: 64, height: 52)
+                                description
+                            }.frame(height: 56, alignment: .top)
+                        }
+                    }
                 }.padding(.horizontal, 12).padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading)
                     .background(.paper, in: RoundedRectangle(cornerRadius: 13))
                     .overlay(RoundedRectangle(cornerRadius: 13)
                         .stroke(current || hover ? module.color.opacity(0.8) : Color.line.opacity(0.7), lineWidth: current ? 1.5 : 0.7))
                     .contentShape(Rectangle())
             }.buttonStyle(.plain).help(module.explanation).onHover { hover = $0 }
+                .accessibilityLabel(module.title).accessibilityValue(module.explanation)
+                .accessibilityAddTraits(current ? .isSelected : [])
             HStack(spacing: 2) {
                 if reordering {
-                    IconButton("Move \(module.title) earlier", "chevron.left") { model.prefs.moveFavorite(module, by: -1) }
+                    IconButton("Move \(module.title) earlier", "chevron.up") { move(-1) }
                         .disabled(favorites.first == module)
-                    IconButton("Move \(module.title) later", "chevron.right") { model.prefs.moveFavorite(module, by: 1) }
+                    IconButton("Move \(module.title) later", "chevron.down") { move(1) }
                         .disabled(favorites.last == module)
                 }
                 Button { model.prefs.bookmark(module) } label: {
@@ -223,6 +245,18 @@ private struct ModuleTile: View {
                     .help(marked ? "Remove from favorites" : "Add to favorites")
             }.padding(.top, 6).padding(.trailing, 8)
         }
+    }
+    private var heading: some View {
+        HStack(spacing: 8) {
+            Image(systemName: module.symbol).foregroundStyle(module.color).frame(width: 18)
+            Text(module.title).font(.headline).lineLimit(1)
+            Spacer(minLength: 0)
+        }.padding(.trailing, reordering ? 88 : 25).frame(height: 22)
+    }
+    private var description: some View {
+        Text(module.explanation).font(.system(size: list ? 12 : 11.5)).foregroundStyle(.mutedInk)
+            .lineLimit(list ? 3 : 4).multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 }
 

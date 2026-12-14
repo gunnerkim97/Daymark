@@ -222,8 +222,9 @@ private struct WorkshopShelf: View {
             if !narrow {
                 let total = recipe.branches.count + (recipe.includeUnmatched ? 1 : 0)
                 Button { open(recipe, true, .route) } label: {
-                    Text(total == 1 ? "1 route" : "\(total) routes")
-                        .font(.callout.monospacedDigit()).foregroundStyle(.tide).frame(width: 72, alignment: .trailing)
+                    CountWithUnit(total, "route", "routes")
+                        .font(.callout).foregroundStyle(.tide).frame(width: 72, alignment: .trailing)
+                        .contentShape(Rectangle())
                 }.buttonStyle(.plain).help("Inspect the routing rules for \(recipe.name)")
             }
             HStack(spacing: 8) {

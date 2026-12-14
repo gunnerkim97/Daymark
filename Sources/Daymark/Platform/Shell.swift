@@ -139,8 +139,9 @@ struct SidebarValue: View {
         Text(verbatim: value)
             .font(.system(size: 12, weight: .medium).monospacedDigit())
             .foregroundStyle(.mutedInk).lineLimit(1).fixedSize()
-            .frame(minWidth: 12, alignment: .trailing)
-            .padding(.trailing, 4)
+            .frame(minWidth: 8, alignment: .trailing)
+            .padding(.horizontal, 4).padding(.vertical, 2)
+            .background(.paper.opacity(0.7), in: RoundedRectangle(cornerRadius: 5))
     }
 }
 
@@ -172,10 +173,11 @@ struct Sidebar: View {
             }.frame(height: 40).padding(.trailing, 4)
             HStack(spacing: 10) {
                 Button { model.modal = .moduleBrowser } label: {
-                    HStack(spacing: 9) {
-                        DaymarkSymbol(size: compact ? 24 : 28)
-                        Text("Daymark").font(.system(size: compact ? 16 : 18, weight: .semibold)).tracking(-0.45)
-                        Spacer(minLength: 0)
+                    HStack(spacing: 0) {
+                        DaymarkSymbol(size: compact ? 24 : 28).frame(width: 19).padding(.trailing, 10)
+                        Text("Daymark").font(.system(size: compact ? 16 : 18, weight: .semibold))
+                            .tracking(-0.45).lineLimit(1).minimumScaleFactor(0.9)
+                        Spacer(minLength: 4)
                         Image(systemName: "square.grid.3x3").font(.system(size: 13)).foregroundStyle(.mutedInk)
                             .frame(width: 16).padding(.trailing, 10)
                     }.contentShape(Rectangle())
@@ -509,7 +511,7 @@ struct PageTitle: View {
             }
             if model.page == .dashboard {
                 if !model.editingDashboard, model.enabled(.tasks) { HandoffBadge(width: width) }
-                DashboardLayoutsMenu()
+                DashboardLayoutsMenu(width: width)
                 if model.editingDashboard {
                     Button("Done") { model.editingDashboard = false }.buttonStyle(.borderedProminent)
                 } else {

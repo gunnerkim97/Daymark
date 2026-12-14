@@ -32,8 +32,8 @@ struct WorkshopWidget: View {
                                             let count = recipe.branches.count + (recipe.includeUnmatched ? 1 : 0)
                                             InfoTag(recipe.automatic ? "Latest notes" : "Picked notes", color: .tide, dense: true)
                                                 .frame(width: 96, alignment: .leading)
-                                            Text(count == 1 ? "1 route" : "\(count) routes")
-                                                .font(.callout.monospacedDigit()).foregroundStyle(.mutedInk)
+                                            CountWithUnit(count, "route", "routes")
+                                                .font(.callout).foregroundStyle(.mutedInk)
                                                 .frame(width: 60, alignment: .trailing)
                                         }
                                         Image(systemName: "eye").foregroundStyle(.tide)

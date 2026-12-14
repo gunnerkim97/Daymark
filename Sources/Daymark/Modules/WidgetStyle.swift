@@ -41,10 +41,24 @@ enum DashboardStyle: String, Sendable, Identifiable {
     }
 
     func choice(for module: ModuleID) -> String {
-        if self == .standard && module == .agents { return "Live runs" }
-        if self == .standard && module == .updates { return "To tell" }
-        if self == .standard && module == .routines { return "Schedules" }
-        return title(for: module)
+        guard self == .standard else { return title(for: module) }
+        switch module {
+        case .agents: return "Live runs"
+        case .updates: return "To tell"
+        case .routines: return "Schedules"
+        case .focus: return "Timer"
+        case .research: return "Questions"
+        case .projects: return "Progress"
+        case .habits: return "Daily goals"
+        case .goals: return "Progress"
+        case .forecast: return "Free time"
+        case .memory: return "Recent claims"
+        case .watchlist: return "Changes"
+        case .claims: return "Overlaps"
+        case .paperReturn: return "Checklists"
+        case .dispatch: return "Next stop"
+        default: return title(for: module)
+        }
     }
 
     func explanation(for module: ModuleID) -> String {
@@ -162,16 +176,22 @@ extension BoardItem {
 }
 
 extension Preferences {
-    func styles(_ item: BoardItem) -> [DashboardStyle] {
-        if disabled.contains(item.module) || (item.module == .routines && disabled.contains(.library))
-            || (item.module == .before && disabled.contains(.tasks))
-            || (item.module == .watchlist && disabled.contains(.tasks))
-            || (item.module == .updates && disabled.contains(.library))
-            || (item.module == .workshop && !disabled.isDisjoint(with: [.library, .tasks]))
-            || (item.module == .paperReturn && disabled.contains(.tasks))
-            || (item.module == .review && !disabled.isDisjoint(with: [.tasks, .focus])) {
-            return [.standard]
+    /// Both the layout and its editor need to agree on which missing
+    /// modules block a second view.
+    func missingWidgetDependencies(_ module: ModuleID) -> [ModuleID] {
+        let required: [ModuleID]
+        switch module {
+        case .routines, .updates: required = [.library]
+        case .watchlist, .paperReturn, .before: required = [.tasks]
+        case .workshop: required = [.library, .tasks]
+        case .review: required = [.tasks, .focus]
+        default: return []
         }
+        return required.filter(disabled.contains)
+    }
+
+    func styles(_ item: BoardItem) -> [DashboardStyle] {
+        if disabled.contains(item.module) || !missingWidgetDependencies(item.module).isEmpty { return [.standard] }
         return item.styles
     }
 

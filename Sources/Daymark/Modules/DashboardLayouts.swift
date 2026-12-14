@@ -53,7 +53,7 @@ struct DashboardLayout: Record {
     static let standard = Self(name: "All widgets", widgets: ModuleID.features, wide: [.tasks])
     static let starters = [
         Self(name: "Plan the day", widgets: [.planner, .tasks, .focus, .review], wide: [.planner, .tasks]),
-        Self(name: "Read and write", widgets: [.research, .library, .focus, .tasks], wide: [.research, .library]),
+        Self(name: "Read and write", widgets: [.writing, .focus, .library, .research, .tasks], wide: [.writing]),
         Self(name: "Check on work", widgets: [.agents, .tasks, .routines, .review], wide: [.agents]),
         Self(name: "Board and calendar", widgets: [.tasks, .planner, .agents, .focus, .review],
              wide: [.tasks], styles: [.tasks: .progress, .planner: .month, .agents: .usage]),
@@ -82,13 +82,17 @@ struct DashboardLayout: Record {
 }
 
 struct DashboardLayoutsMenu: View {
+    let width: CGFloat
     @EnvironmentObject private var model: Workspace
     @State private var managing = false
     @State private var openingSave = false
+    @State private var previewing = false
     private var saved: [DashboardLayout] { model.items(DashboardLayout.self) }
 
     var body: some View {
         Menu {
+            Button("Preview layouts…", systemImage: "rectangle.3.group") { previewing = true }
+            Divider()
             if !saved.isEmpty {
                 Section("Saved layouts") {
                     ForEach(saved) { layout in button(layout) }
@@ -103,10 +107,15 @@ struct DashboardLayoutsMenu: View {
                 Button("Manage saved layouts…", systemImage: "square.grid.2x2") { managing = true }
             }
         } label: {
-            Image(systemName: "rectangle.3.group").font(.system(size: 15, weight: .medium))
-                .foregroundStyle(.mutedInk).frame(width: 29, height: 28)
+            HStack(spacing: 6) {
+                Image(systemName: "rectangle.3.group").font(.system(size: 15, weight: .medium))
+                if width >= 860 { Text("Layouts").font(.system(size: 13, weight: .medium)) }
+            }.foregroundStyle(.mutedInk).frame(minWidth: 29, minHeight: 28)
         }.menuStyle(.borderlessButton).fixedSize().menuIndicator(.hidden)
             .accessibilityLabel("Dashboard layouts").help("Switch or save dashboard layouts")
+            .sheet(isPresented: $previewing) {
+                LayoutGallery(columns: model.prefs.mosaic(width: width, items: model.prefs.visibleBoard).columns)
+            }
             .sheet(isPresented: $openingSave) { LayoutNaming(existing: nil) }
             .sheet(isPresented: $managing) { LayoutManager() }
     }

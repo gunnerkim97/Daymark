@@ -22,11 +22,13 @@ struct WidgetStyleEditor: View {
 
     private let applied: ((UUID) -> Void)?
 
-    init(_ item: BoardItem, in prefs: Preferences, applied: ((UUID) -> Void)? = nil) {
+    init(_ item: BoardItem, in prefs: Preferences, preview: DashboardStyle? = nil, applied: ((UUID) -> Void)? = nil) {
         self.applied = applied
         let snapshot = WidgetAppearance(item, in: prefs)
         _original = State(initialValue: snapshot)
-        _draft = State(initialValue: snapshot)
+        var choice = snapshot
+        if let preview, prefs.styleChoices(item).contains(preview) { choice.style = preview }
+        _draft = State(initialValue: choice)
     }
 
     var body: some View {

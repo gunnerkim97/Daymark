@@ -73,27 +73,33 @@ private struct WritingStudio: View {
     }
 }
 
+struct ManuscriptArtwork: View {
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 12).fill(Color.writingInk.opacity(0.09))
+                .frame(width: 79, height: 95).rotationEffect(.degrees(-12)).offset(x: -11)
+            VStack(alignment: .leading, spacing: 6) {
+                Image(systemName: "text.quote").font(.system(size: 18, weight: .medium)).foregroundStyle(.writingInk)
+                ForEach(0..<4, id: \.self) { row in
+                    Capsule().fill(Color.writingInk.opacity(row == 1 ? 0.5 : 0.2))
+                        .frame(width: row == 3 ? 33 : 53, height: 3)
+                }
+            }.padding(14).background(.paper, in: RoundedRectangle(cornerRadius: 11))
+                .overlay(RoundedRectangle(cornerRadius: 11).stroke(Color.writingInk.opacity(0.3)))
+                .rotationEffect(.degrees(5)).offset(x: 8)
+            Image(systemName: "pencil").font(.system(size: 40, weight: .regular)).foregroundStyle(.writingInk)
+                .offset(x: 43, y: 23)
+        }.frame(height: 107).accessibilityHidden(true)
+    }
+}
+
 private struct WritingWelcome: View {
     let start: () -> Void
 
     var body: some View {
         VStack(spacing: 18) {
             Spacer(minLength: 0)
-            ZStack {
-                RoundedRectangle(cornerRadius: 12).fill(Color.writingInk.opacity(0.09))
-                    .frame(width: 79, height: 95).rotationEffect(.degrees(-12)).offset(x: -11)
-                VStack(alignment: .leading, spacing: 6) {
-                    Image(systemName: "text.quote").font(.system(size: 18, weight: .medium)).foregroundStyle(.writingInk)
-                    ForEach(0..<4, id: \.self) { row in
-                        Capsule().fill(Color.writingInk.opacity(row == 1 ? 0.5 : 0.2))
-                            .frame(width: row == 3 ? 33 : 53, height: 3)
-                    }
-                }.padding(14).background(.paper, in: RoundedRectangle(cornerRadius: 11))
-                    .overlay(RoundedRectangle(cornerRadius: 11).stroke(Color.writingInk.opacity(0.3)))
-                    .rotationEffect(.degrees(5)).offset(x: 8)
-                Image(systemName: "pencil").font(.system(size: 40, weight: .regular)).foregroundStyle(.writingInk)
-                    .offset(x: 43, y: 23)
-            }.frame(height: 107).accessibilityHidden(true)
+            ManuscriptArtwork()
             VStack(spacing: 8) {
                 Text("Start with one section").font(.system(size: 26, weight: .semibold, design: .serif))
                 Text("Draft beside exact passages from your Library. Compare versions, then export Markdown with a bibliography.")

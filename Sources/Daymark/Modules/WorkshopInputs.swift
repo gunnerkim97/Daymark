@@ -152,7 +152,7 @@ struct WorkshopNotes: View {
                 let count = plan.proposals.filter { $0.source.id == source.id }.count
                 Button { inspecting = inspecting == source.id ? nil : source.id } label: {
                     HStack(spacing: 5) {
-                        Text(count == 1 ? "1 action" : "\(count) actions")
+                        CountWithUnit(count, "action", "actions")
                         Image(systemName: inspecting == source.id ? "chevron.down" : "chevron.right")
                             .imageScale(.small).frame(width: 12)
                     }.font(.callout.monospacedDigit()).foregroundStyle(count > 0 ? Color.tide : .mutedInk)

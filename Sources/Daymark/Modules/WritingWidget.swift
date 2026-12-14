@@ -33,12 +33,37 @@ struct WritingWidget: View {
                 }
             }
         } else {
-            VStack(spacing: 10) {
-                EmptyPanel("A blank page", symbol: ModuleID.writing.symbol,
-                           message: "Draft sections beside your sources.").frame(height: 94)
-                Button("New manuscript…") { model.go(.writing, section: .writingNew) }
-            }.frame(maxWidth: .infinity, maxHeight: .infinity)
+            GeometryReader { area in
+                if area.size.width >= 460 {
+                    HStack(spacing: 24) {
+                        welcome(wide: true)
+                        Spacer(minLength: 0)
+                        ManuscriptArtwork().frame(width: 146)
+                    }.frame(maxWidth: 618).frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    VStack(spacing: 12) {
+                        ManuscriptArtwork().scaleEffect(0.62).frame(width: 94, height: 67)
+                        welcome(wide: false)
+                    }.frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
         }
+    }
+
+    private func welcome(wide: Bool) -> some View {
+        VStack(alignment: wide ? .leading : .center, spacing: wide ? 13 : 8) {
+            Text("Start with one section")
+                .font(.system(size: wide ? 22 : 17, weight: .semibold, design: .serif))
+            Text(wide && model.enabled(.library) ?
+                 "Draft beside passages from your Library. Export Markdown with a bibliography." :
+                 "Compare drafts and export Markdown.")
+                .multilineTextAlignment(wide ? .leading : .center)
+                .font(.system(size: 13)).foregroundStyle(.mutedInk)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("New manuscript…", systemImage: "plus") {
+                model.go(.writing, section: .writingNew)
+            }.buttonStyle(.borderedProminent)
+        }.frame(maxWidth: 330, alignment: wide ? .leading : .center)
     }
 
     private func summary(_ book: Manuscript) -> some View {

@@ -225,11 +225,7 @@ struct MemoryFollowingPage: View {
                             if value.reset != nil { Text("Review").foregroundStyle(.amber) }
                             else if value.changed == 0 { Text("No change").foregroundStyle(.mutedInk) }
                             else {
-                                HStack(spacing: 4) {
-                                    Text(value.changed.formatted()).fontWeight(.semibold)
-                                    Text(value.changed == 1 ? "change" : "changes")
-                                        .frame(width: 51, alignment: .leading)
-                                }.foregroundStyle(.tide)
+                                CountWithUnit(value.changed, "change", "changes").foregroundStyle(.tide)
                             }
                         }
                     }.font(.callout).monospacedDigit().frame(width: 87, alignment: .trailing)

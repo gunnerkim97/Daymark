@@ -18,6 +18,12 @@ struct SettingsPage: View {
             model.location = Location(page: .settings, section: section.1)
         })
     }
+    private enum ModuleState: String, CaseIterable {
+        case all = "All", enabled = "On", disabled = "Off"
+    }
+    @State private var moduleQuery = ""
+    @State private var moduleState = ModuleState.all
+    @FocusState private var findingModule: Bool
     @State private var confirm = false
     @State private var discardPrivateDraft = false
     var body: some View {
@@ -27,6 +33,7 @@ struct SettingsPage: View {
                     ForEach(sections.map { $0.0 }, id: \.self) { Text($0) }
                 }.labelsHidden().pickerStyle(.segmented).frame(maxWidth: 532, alignment: .leading)
             }
+            if tab == "Modules" { moduleControls }
             PageScroll {
                 VStack(alignment: .leading, spacing: 17) {
                     switch tab {
@@ -37,18 +44,51 @@ struct SettingsPage: View {
                     default: data
                     }
                 }.padding(.bottom, 20).frame(maxWidth: 960).frame(maxWidth: .infinity, alignment: .leading)
-            }
+            }.id(tab == "Modules" ? moduleMatches : [])
         }
     }
+
+    private var moduleControls: some View {
+        HStack(spacing: 12) {
+            CatalogField(prompt: "Find a module", query: $moduleQuery, focused: $findingModule)
+                .frame(maxWidth: 320)
+            Picker("Module status", selection: $moduleState) {
+                ForEach(ModuleState.allCases, id: \.self) { scope in Text(scope.rawValue).tag(scope) }
+            }.pickerStyle(.segmented).labelsHidden().frame(width: 144)
+            Spacer(minLength: 0)
+            Button("Edit widgets…") { model.modal = .board }.fixedSize()
+        }
+    }
+
+    private var moduleMatches: [ModuleID] {
+        let term = moduleQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        return ModuleID.features.filter { module in
+            if moduleState == .enabled && !model.enabled(module) { return false }
+            if moduleState == .disabled && model.enabled(module) { return false }
+            return term.isEmpty || module.title.localizedStandardContains(term)
+                || module.explanation.localizedStandardContains(term)
+        }
+    }
+
     var modules: some View {
-        VStack(alignment: .leading, spacing: 15) {
+        let matches = moduleMatches
+        let extrasByModule = Dictionary(grouping: model.prefs.visibleBoard.filter { !$0.isMain }, by: \.module)
+        return VStack(alignment: .leading, spacing: 15) {
             HStack {
-                Text("Turning a module off keeps saved records.").foregroundStyle(.mutedInk)
+                Text("Turning a module off keeps saved records.")
                 Spacer()
-                Button("Edit widgets…") { model.modal = .board }
+                Text(matches.count == 1 ? "1 module" : "\(matches.count) modules").monospacedDigit()
+            }.font(.callout).foregroundStyle(.mutedInk)
+            if matches.isEmpty {
+                VStack(spacing: 12) {
+                    Image(systemName: "square.grid.3x3").font(.title).foregroundStyle(.mutedInk)
+                    Text(moduleQuery.isEmpty && moduleState == .disabled ? "All modules are on" :
+                         moduleQuery.isEmpty ? "All modules are off" : "No matching modules").font(.headline)
+                    Button("Show all") { moduleQuery = ""; moduleState = .all }
+                }.frame(maxWidth: .infinity, minHeight: 175).panel()
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 296), spacing: 16)], spacing: 16) {
-                ForEach(ModuleID.features) { m in
+                ForEach(matches) { m in
                     VStack(alignment: .leading, spacing: 11) {
                         HStack {
                             Image(systemName: m.symbol).foregroundStyle(m.color).frame(width: 19)
@@ -67,7 +107,7 @@ struct SettingsPage: View {
                             .saturation(model.enabled(m) ? 1 : 0)
                             .opacity(model.enabled(m) ? 1 : 0.58)
                         HStack {
-                            let extras = model.prefs.visibleBoard.filter { $0.module == m && !$0.isMain }.count
+                            let extras = extrasByModule[m]?.count ?? 0
                             if model.enabled(m) {
                                 Toggle(extras > 0 ? "Main widget" : "Dashboard", isOn: Binding(get: { !model.prefs.hiddenWidgets.contains(m) }, set: { visible in
                                     if visible { model.prefs.hiddenWidgets.remove(m) } else { model.prefs.hiddenWidgets.insert(m) }

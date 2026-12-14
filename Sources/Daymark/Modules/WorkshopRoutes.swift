@@ -109,7 +109,11 @@ struct WorkshopRoutes: View {
         let label = n.map { $0 == 1 ? "1 action" : "\($0) actions" } ?? "—"
         return Button { inspecting = inspecting == rule ? nil : rule } label: {
             HStack(spacing: 5) {
-                Text(label).font(.callout.monospacedDigit())
+                if let n {
+                    CountWithUnit(n, "action", "actions").font(.callout)
+                } else {
+                    Text(label).font(.callout)
+                }
                 Image(systemName: inspecting == rule ? "chevron.down" : "chevron.right")
                     .imageScale(.small).frame(width: 12)
             }.foregroundStyle((n ?? 0) > 0 ? Color.tide : .mutedInk)

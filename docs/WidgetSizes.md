@@ -20,6 +20,12 @@ The preview uses your local records. You can click inside it without starting a 
 
 The grid fits one to four columns. A pair of Glance cards can sit beside one Standard card. When your window is narrow, Wide and Large fit into one column. A card can grow across spare space at the end of a row. Daymark keeps the order you chose.
 
+## Find a widget
+
+Open **Choose widgets** at the bottom of Dashboard. In the editor, press **⌘F** and type a module, a view such as **Habit history**, or a pinned title. Use the arrow keys and Return to preview an available match. A preview of a different view leaves the current choice in place until you apply it. Use **Locate** to return to that row in the full list before moving it.
+
+Use **Visible**, **Hidden** or **Pins** to narrow the list. A hidden widget may need another module. In **Settings → Modules**, choose **Off** to find modules you can turn back on.
+
 ## Use both views separately
 
 When a module offers [two views](WidgetStyles.md), you can place them together or separately. For example, put a Glance timer at the top of the dashboard and keep **Session notes** beside the work you’re writing about.
@@ -32,7 +38,13 @@ The second view shares the original records. Removing it leaves the records inta
 
 ## Save your arrangement
 
-From **Dashboard layouts**, try **At a glance** for a small set of controls, **Plan and focus** for a combined task card or **Weekly check-in** for habit history, measures and openings. Use **Save layout as…** to keep a named arrangement. You can restore the earlier layout with **Undo** while the offer is visible.
+Choose **Dashboard layouts → Preview layouts…**, or **Layouts…** in the widget editor. Select a starting point or one of your saved arrangements. Change the preview column count and click a tile to see its size and purpose. **Use layout** applies your choice. The actual grid still follows the window width.
+
+![Read and write preview in three columns, with Writing room selected](images/visual-9-layouts.png)
+
+**Read and write** starts with Writing room and Focus. Try **At a glance** for a small set of controls, **Plan and focus** for a combined task card or **Weekly check-in** for habit history, measures and openings.
+
+Use **Save layout as…** to keep a named arrangement before switching. If a pin leaves the board, its original record stays in your workspace. To restore the earlier layout, use **Undo** while the offer is visible.
 
 A [pinned card](Pins.md) has its own size and position. A saved task view can show additional matches, a project can show milestones, a note can show connections and a research question can show highlights. A single task uses Glance, Standard or Wide.
 

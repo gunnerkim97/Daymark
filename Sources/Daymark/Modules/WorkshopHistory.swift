@@ -96,8 +96,8 @@ struct WorkshopHistory: View {
                             .font(.callout.monospacedDigit()).foregroundStyle(.mutedInk)
                     }
                     Spacer()
-                    Text(batch.entries.count == 1 ? "1 task" : "\(batch.entries.count) tasks")
-                        .fontWeight(.medium).monospacedDigit().foregroundStyle(.tide)
+                    CountWithUnit(batch.entries.count, "task", "tasks")
+                        .fontWeight(.medium).foregroundStyle(.tide)
                 }.contentShape(Rectangle())
             }.buttonStyle(.plain).help(open ? "Hide tasks" : "Show tasks")
             if open {

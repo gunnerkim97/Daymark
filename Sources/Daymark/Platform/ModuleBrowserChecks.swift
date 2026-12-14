@@ -151,6 +151,8 @@ extension InteractionChecks {
         try expect(local.prefs.favorites == [.agents,.goals,.tasks], "A gallery star saves a favorite without opening it")
         try await click(picker, x: 102, y: 505 - 153)
         try expect(local.page == .tasks && local.modal == nil, "A gallery card opens the chosen module")
+        picker.orderOut(nil)
+        try await catalogChecks()
     }
 }
 #endif

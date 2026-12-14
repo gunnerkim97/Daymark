@@ -114,7 +114,7 @@ struct PaperReturnWidget: View {
                                 .font(.callout).foregroundStyle(.mutedInk).frame(width: 129, alignment: .trailing)
                         }
                         let value = item.batch.changes.count
-                        Text(value == 1 ? "1 task" : "\(value) tasks").monospacedDigit()
+                        CountWithUnit(value, "task", "tasks")
                             .font(.callout.weight(.medium)).frame(width: 60, alignment: .trailing)
                         Image(systemName: "chevron.right").font(.caption).foregroundStyle(.mutedInk).frame(width: 12)
                     }.frame(height: 46).contentShape(Rectangle())

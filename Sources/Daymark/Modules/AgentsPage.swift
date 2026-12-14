@@ -265,8 +265,10 @@ struct AgentsPage: View {
                 PageScroll {
                     LazyVStack(alignment: .leading, spacing: 12) {
                         if grouped {
-                            ForEach(AgentGroup.groups(matching)) { group in
-                                AgentGroupPanel(group: group)
+                            let groups = AgentGroup.groups(matching)
+                            let largest = groups.lazy.map { $0.runs.count }.max() ?? 0
+                            ForEach(groups) { group in
+                                AgentGroupPanel(group: group, largest: largest)
                             }
                         } else {
                             ForEach(matching) { run in AgentRunRow(run: run).panel(padding: 15) }
@@ -300,6 +302,7 @@ private struct AgentGroup: Identifiable {
 private struct AgentGroupPanel: View {
     @EnvironmentObject private var model: Workspace
     let group: AgentGroup
+    let largest: Int
     @State private var expanded = false
     var body: some View {
         let task = group.id.flatMap { model.item(WorkItem.self, id: $0) }
@@ -319,7 +322,8 @@ private struct AgentGroupPanel: View {
                         model.go(.agents, id: task.id, section: .workerStatus)
                     }.buttonStyle(.plain).foregroundStyle(.brand).fixedSize().font(.callout)
                 }
-                Text(group.runs.count == 1 ? "1 run" : "\(group.runs.count) runs").font(.system(size: 12, weight: .medium)).foregroundStyle(.mutedInk)
+                CountWithUnit(group.runs.count, "run", "runs", largest: largest)
+                    .font(.system(size: 12, weight: .medium)).foregroundStyle(.mutedInk)
             }.font(.system(size: 15, weight: .semibold))
             ForEach(group.runs.prefix(expanded ? group.runs.count : 5)) { run in
                 Divider()
