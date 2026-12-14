@@ -147,11 +147,13 @@ The [MCP server](docs/CLI.md) uses standard input and output. Default access is 
 
 ## Keep a copy
 
+[Changing accounts or moving to a new Mac](docs/AccountHandoff.md) covers installation, account access and continuing from the local Git bundle. If your workspace is empty, you can skip the personal data transfer.
+
 The workspace is stored at `~/Library/Application Support/Daymark/Daymark.sqlite`. Use **Settings → Data & tools → Save backup** for a consistent SQLite copy. [Verify a backup](docs/Backups.md), compare checksums or see which records have changed since you saved it. Use [Workspace JSON, Tasks CSV or selective recovery](docs/Portability.md) to move content or recover missing records. A portable export contains a subset of the complete workspace. Backups and exports are readable files. Keep them private and outside your source repository.
 
 ## Build from source
 
-Use a Mac with Swift 6, the macOS SDK, Rust 1.89 or later and Cargo. The [memory library](docs/MemoryEngine.md) is built from the locked Rust dependencies and bundled with Daymark. End users need no Rust installation. For a universal release with rustup, install both standard libraries with `rustup target add aarch64-apple-darwin x86_64-apple-darwin`. Run these commands from the repository root.
+Use a Mac with Swift 6, the macOS SDK, Rust 1.89 or later, Cargo and Python 3 for the checks. The first build needs the locked Rust dependencies in your local cache or a network connection. Source archives omit toolchain and model caches. The [memory library](docs/MemoryEngine.md) is built from the locked Rust dependencies and bundled with Daymark. End users need no Rust installation. For a universal release with rustup, install both standard libraries with `rustup target add aarch64-apple-darwin x86_64-apple-darwin`. Run these commands from the repository root.
 
 ```sh
 make build
@@ -162,6 +164,8 @@ make package
 To include the optional Apple silicon embedding helper, run `DAYMARK_QWEN=1 make package`. This downloads a pinned llama.cpp build and headers. [Build details and notices](docs/research/local-qwen.md) explain how to reuse verified files offline.
 
 Packaging produces `dist/Daymark.app`, a universal disk image and a SHA-256 checksum. `ARCHS=arm64 make package` builds for Apple silicon only. For Developer ID distribution, set `DAYMARK_SIGN_IDENTITY` to your signing identity and `DAYMARK_NOTARY_PROFILE` to a configured notarytool profile. The default local build never submits a file to Apple.
+
+Run `scripts/check-package.sh` for a trusted disk image from this source tree. It verifies the checksum, signatures and architectures, mounts the image read-only and exercises the bundled CLI, memory engine and MCP server in a temporary workspace. Set `DAYMARK_QWEN=1` to require the helper or `ARCHS=arm64` to check an Apple silicon build. The script does not open the desktop app.
 
 For development, `scripts/debug-app.sh` builds an isolated app. Use `scripts/preview.sh` for offscreen native renders and `DAYMARK_DATABASE` to supply a separate SQLite path to the CLI. The [contributor guide](AGENTS.md) and [module contract](docs/Platform.md) cover adding a page and widget, testing routes, accessibility and persistence. The included macOS workflow builds on push or pull request and retains the disk image as a workflow artifact.
 

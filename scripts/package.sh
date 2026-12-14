@@ -49,6 +49,9 @@ fi
 for executable in daymarkctl Daymark; do
     target="$app/Contents/MacOS/$executable"
     lipo -create "$stage/binary-$executable".* -output "$target"
+    # Swift release debug symbols include absolute checkout paths. Strip
+    # them from the packaged copy before signing and retain local symbols.
+    xcrun strip -S "$target"
     lipo -info "$target"
     chmod 755 "$target"
     if [[ "$executable" == daymarkctl ]]; then codesign "${args[@]}" "$target"; fi
