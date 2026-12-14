@@ -169,14 +169,16 @@ public struct AgentRequest: Codable, Equatable, Sendable {
     public var taskID: UUID?
     public var noteIDs: [UUID]
     public var parentRunID: UUID?
+    public var historyLimit: Int?
     public init(prompt: String, profileID: UUID? = nil, role: AgentRole = .assistant,
-                taskID: UUID? = nil, noteIDs: [UUID] = [], parentRunID: UUID? = nil) {
+                taskID: UUID? = nil, noteIDs: [UUID] = [], parentRunID: UUID? = nil, historyLimit: Int? = nil) {
         self.prompt = prompt
         self.profileID = profileID
         self.role = role
         self.taskID = taskID
         self.noteIDs = noteIDs
         self.parentRunID = parentRunID
+        self.historyLimit = historyLimit
     }
 }
 
@@ -188,6 +190,7 @@ public struct AgentRun: Record {
     public var taskID: UUID?
     public var noteIDs: [UUID]
     public var parentRunID: UUID?
+    public var historyLimit: Int?
     public var profileID: UUID?
     public var agent: String
     public var teamMemberID: UUID?
@@ -220,6 +223,7 @@ public struct AgentRun: Record {
         self.taskID = request.taskID
         self.noteIDs = request.noteIDs
         self.parentRunID = request.parentRunID
+        self.historyLimit = request.historyLimit
         self.prompt = request.prompt
         self.profileID = request.profileID
         self.status = .queued
@@ -227,7 +231,7 @@ public struct AgentRun: Record {
     }
 
     public var request: AgentRequest {
-        AgentRequest(prompt: prompt, profileID: profileID, role: role, taskID: taskID, noteIDs: noteIDs, parentRunID: parentRunID)
+        AgentRequest(prompt: prompt, profileID: profileID, role: role, taskID: taskID, noteIDs: noteIDs, parentRunID: parentRunID, historyLimit: historyLimit)
     }
 
     public var suggestedSteps: [String] {

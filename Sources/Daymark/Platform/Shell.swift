@@ -24,7 +24,13 @@ struct Shell: View {
             let left: CGFloat = sidebar ? (size.width < 1010 ? 181 : 208) : 0
             let width = size.width - left
             let margin: CGFloat = width >= 940 ? 30 : width < 660 ? 17 : 24
-            let limit: CGFloat = model.page == .settings ? 960 : model.page == .focus ? 1060 : .infinity
+            let limit: CGFloat = switch model.page {
+            case .settings: 960
+            case .focus: 1060
+            case .review: 1380
+            case .briefing: 1160
+            default: .infinity
+            }
             let contentWidth = min(width - 2 * margin, limit)
             HStack(spacing: 0) {
                 if sidebar {

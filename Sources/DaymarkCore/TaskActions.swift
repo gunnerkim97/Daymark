@@ -8,24 +8,22 @@ extension Database {
         try transaction {
             guard var item = try get(WorkItem.self, id: id) else { throw DaymarkError("This task no longer exists.") }
             guard done != item.isDone else { return item }
-            item.completedAt = done ? now : nil
-            if done, item.nextID == nil,
-               let nextDate = item.repetition.next(after: item.day ?? now, calendar: calendar) {
+            if done, let forecast = try item.nextRepeat(ifCompletedAt: now, calendar: calendar) {
                 var next = item
                 next.id = UUID()
                 next.part = nil
                 next.waitsFor = []   // Links belong only to this occurrence.
                 next.completedAt = nil
                 next.createdAt = now
-                next.day = nextDate
-                if let deadline = item.deadline {
-                    let offset = calendar.dateComponents([.day], from: calendar.startOfDay(for: item.day ?? now), to: deadline).day ?? 0
-                    next.deadline = calendar.date(byAdding: .day, value: offset, to: nextDate)
-                }
+                next.day = forecast.day
+                next.minute = forecast.minute
+                next.deadline = forecast.deadline
+                next.recurrence = forecast.continuation
                 next.steps = item.steps.map { Step(title: $0.title) }
                 item.nextID = next.id
                 try save(next)
             }
+            item.completedAt = done ? now : nil
             try save(item)
             return item
         }
@@ -37,6 +35,7 @@ extension Database {
               item.minute.map({ item.day != nil && (0..<1440).contains($0) }) ?? true else {
             throw DaymarkError("Check the task’s time, duration and priority.")
         }
+        try item.recurrence?.validate(for: item.repetition)
         if item.waitsFor.isEmpty {
             try save(item)
         } else {

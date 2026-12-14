@@ -24,6 +24,7 @@ Every active filter must match. Start with one condition and watch the preview w
 | Filter | Meaning |
 | --- | --- |
 | Open, Done or All | Task completion state. Choose **All** for a mix. |
+| Repeating | The current open occurrence of each [repeat schedule](Recurrence.md), including a final occurrence. Reopening an older copy with a successor leaves it out of this view. |
 | Today list | Tasks planned for today, plus open tasks due today. Choose **All** to include completed work planned today. |
 | Overdue | An open task whose planned day or deadline has passed. A missed time earlier today does not count. |
 | Planned day | When you intend to do the work. **No day** finds unscheduled tasks, including ones with deadlines. |
@@ -52,6 +53,7 @@ Use `view list` for IDs, live counts and versions. Use `view tasks` with a view 
 daymarkctl view preview --maxMinutes 20 --tags errand,shopping --tagMode any
 daymarkctl view add --name "Short errands" --maxMinutes 20 --tags errand,shopping --tagMode any
 daymarkctl view preview --planned unset --due nextSeven
+daymarkctl view add --name "Recurring work" --state repeating
 ```
 
 Pass the saved version to `view update` with `--ifVersion` for a guarded edit. Use `--maxMinutes 0` to clear the duration limit and `--project any` to remove project filtering. See [the CLI guide](CLI.md) for access modes. The read-only MCP server permits list, tasks and preview. Creating or updating views requires write access.

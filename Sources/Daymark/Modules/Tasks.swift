@@ -313,10 +313,16 @@ struct TaskLine: View {
         Button("Today") { move(0) }
         Button("Tomorrow") { move(1) }
         Button("Move to Inbox") { move(nil) }
+        if model.enabled(.briefing) && model.enabled(.tasks) && !task.isDone {
+            BriefTaskMenu(task: task)
+        }
         if model.enabled(.focus) { Button("Focus on this task") { model.go(.focus, id: task.id) } }
         if model.enabled(.research) { Button("Research this…") { model.go(.research, id: task.id) } }
         if model.enabled(.agents) {
             Button("Ask an agent…") { model.go(.agents, id: task.id) }
+            if model.items(AgentRun.self).contains(where: { $0.taskID == task.id }) {
+                Button("Agent status", systemImage: "waveform") { model.go(.agents, id: task.id, section: .workerStatus) }
+            }
             Button("Delegate to team…") { model.modal = .team(task.id) }
         }
         if task.canDivide { Button("Split into parts…", systemImage: "rectangle.split.3x1") { model.modal = .divide(task) } }
@@ -406,7 +412,7 @@ private struct TaskLabels: View {
             }
             if !task.steps.isEmpty { steps }
             if task.repetition != .never {
-                if repeatName { InfoTag(task.repetition.rawValue.capitalized, symbol: "repeat", color: .mutedInk, dense: true) }
+                if repeatName { InfoTag(task.repeatLabel, symbol: "repeat", color: .mutedInk, dense: true) }
                 else { Image(systemName: "repeat").foregroundStyle(.mutedInk) }
             }
             ForEach(Array(task.tags.prefix(limit).enumerated()), id: \.offset) { _, value in

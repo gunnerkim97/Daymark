@@ -15,19 +15,7 @@ public enum Repetition: String, Codable, CaseIterable, Sendable {
     case never, daily, weekdays, weekly, monthly, yearly
 
     public func next(after date: Date, calendar: Calendar = .current) -> Date? {
-        let day = calendar.startOfDay(for: date)
-        switch self {
-        case .never: return nil
-        case .daily: return calendar.date(byAdding: .day, value: 1, to: day)
-        case .weekdays:
-            for i in 1...7 {
-                if let d = calendar.date(byAdding: .day, value: i, to: day), !calendar.isDateInWeekend(d) { return d }
-            }
-            return nil
-        case .weekly: return calendar.date(byAdding: .day, value: 7, to: day)
-        case .monthly: return calendar.date(byAdding: .month, value: 1, to: day)
-        case .yearly: return calendar.date(byAdding: .year, value: 1, to: day)
-        }
+        Recurrence().nextDay(after: date, frequency: self, nominalDay: nil, calendar: calendar)
     }
 }
 
@@ -46,7 +34,10 @@ public struct WorkItem: Record {
     public var steps: [Step] = []
     public var completedAt: Date?
     public var createdAt = Date()
-    public var repetition: Repetition = .never
+    public var repetition: Repetition = .never {
+        didSet { if repetition != oldValue { recurrence = nil } }
+    }
+    public internal(set) var recurrence: Recurrence?
     public var nextID: UUID?
     /// Optional so packages and archives created before task links remain readable.
     public var prerequisites: [UUID]?

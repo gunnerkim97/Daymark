@@ -59,6 +59,10 @@ extension ArchiveContent {
         }
         for (index, row) in tasks.enumerated() {
             try TaskDependencies.validateLinks(of: row)
+            try row.recurrence?.validate(for: row.repetition)
+            guard validDate(row.recurrence?.until), validDate(row.recurrence?.adjustment?.day) else {
+                throw issue("task repeat", index)
+            }
             guard validTitle(row.title), validTags(row.tags), row.notes.utf8.count <= 4_194_304,
                   validDate(row.day), validDate(row.deadline), validDate(row.completedAt), validDate(row.createdAt),
                   (1...1440).contains(row.duration), (0...3).contains(row.priority),

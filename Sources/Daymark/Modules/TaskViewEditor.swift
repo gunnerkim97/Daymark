@@ -90,6 +90,7 @@ struct TaskViewEditor: View {
                     Text("Open").tag(TaskViewState.open)
                     Text("Ready").tag(TaskViewState.ready)
                     Text("Waiting").tag(TaskViewState.waiting)
+                    Text("Repeating").tag(TaskViewState.repeating)
                     Text("Done").tag(TaskViewState.done)
                     Text("All").tag(TaskViewState.all)
                 }.labelsHidden().frame(width: 175)

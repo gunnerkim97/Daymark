@@ -93,6 +93,21 @@ enum RenderFixtures {
         case "shortcuts": return (AnyView(ShortcutSheet()), .zero)
         case "recall": return (AnyView(RecallSheet(initial: "ferry", includeLinks: true)), .zero)
         case "guide": return (AnyView(FieldGuide()), .zero)
+        case "workerEditor":
+            if let worker = WorkerStatus.list(runs, summaries: []).first(where: { $0.source.status == .blocked }) {
+                return (AnyView(WorkerSummaryEditor(worker: worker)), .zero)
+            }
+            return nil
+        case "repeat":
+            var example = seed
+            example.completedAt = nil
+            example.nextID = nil
+            example.day = TaskCapture.date("2027-01-04")
+            example.deadline = TaskCapture.date("2027-01-06")
+            try? example.setRecurrence(.weekly, options: Recurrence(every: 2, weekdays: [.mon, .wed, .fri], remaining: 5))
+            return (AnyView(RecurrenceEditor(item: example, now: model.now) { _ in }), .zero)
+        case "briefSummary": return (AnyView(BriefSummary(value: model.briefing(model.now))), .zero)
+        case "briefEditor": return (AnyView(BriefEditor(plan: model.briefing(model.now).plan)), .zero)
         case "planOutline": return (AnyView(ProjectPlanSheet()), .zero)
         case "planTasks": return (AnyView(ProjectPlanSheet.fixture(model, review: false)), .zero)
         case "planReview": return (AnyView(ProjectPlanSheet.fixture(model)), .zero)

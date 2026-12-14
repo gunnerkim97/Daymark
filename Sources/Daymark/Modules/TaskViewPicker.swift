@@ -30,6 +30,7 @@ extension TaskViewRule {
         if overdue || due != .any { return .coral }
         if state == .waiting { return .amber }
         if state == .ready { return .good }
+        if state == .repeating { return .iris }
         if minPriority > 0 { return .amber }
         if maxMinutes != nil { return .tide }
         return .brand
@@ -165,6 +166,7 @@ struct TaskViewConditions: View {
         }
         if rule.state == .waiting { add("Waiting", "link", .amber) }
         if rule.state == .ready { add("Ready", "checkmark.circle", .good) }
+        if rule.state == .repeating { add("Repeating", "repeat", .iris) }
         if rule.state == .done { add("Done", "checkmark.circle", .good) }
         if rule.state == .all { add("All states", "circle.grid.2x2", .mutedInk) }
         if rule.overdue { add("Overdue", "exclamationmark.triangle", .coral) }

@@ -65,7 +65,7 @@ enum Modal: Identifiable {
 }
 enum PageSection: Equatable {
     case citation(UUID)
-    case reviewFocus
+    case reviewFocus, workerStatus, agentTeam, agentUsage
     case main, inbox, activeAgents, waitingAgents, connections, latestFailures, enabledSchedules, pausedSchedules, thisMac, modules, dataTools, appearance, calendars
 }
 struct Location: Equatable {

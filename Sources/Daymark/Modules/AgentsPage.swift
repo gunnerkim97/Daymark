@@ -2,7 +2,7 @@ import SwiftUI
 import DaymarkCore
 
 private enum AgentTab: String, CaseIterable {
-    case runs = "Runs", team = "Team", usage = "Usage", connections = "Connections"
+    case runs = "Runs", status = "Status", team = "Team", usage = "Usage", connections = "Connections"
 }
 
 private enum AgentFilter: String, CaseIterable {
@@ -150,6 +150,7 @@ struct AgentsPage: View {
     @State private var connection: AgentProfile?
     @State private var detailID: UUID?
     @State private var grouped = true
+    @State private var statusTask: UUID?
 
     private var profiles: [AgentProfile] { model.items(AgentProfile.self) }
     private var runs: [AgentRun] { model.items(AgentRun.self).sorted(by: AgentRun.attentionOrder) }
@@ -163,9 +164,9 @@ struct AgentsPage: View {
                 ModuleToolbar {
                     Picker("Agents", selection: $tab) {
                         ForEach(AgentTab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                    }.pickerStyle(.segmented).labelsHidden().frame(maxWidth: 365)
+                    }.pickerStyle(.segmented).labelsHidden().frame(maxWidth: 428)
                     Spacer(minLength: 0)
-                    if tab == .team {
+                    if tab == .team || tab == .status {
                         EmptyView()
                     } else if tab == .connections || profiles.isEmpty {
                         AgentProviderMenu { connection = AgentProfile(provider: $0) }
@@ -175,6 +176,7 @@ struct AgentsPage: View {
                     }
                 }
                 switch tab {
+                case .status: WorkerStatusPage(runs: runs, taskID: $statusTask)
                 case .team: TeamPage()
                 case .connections: AgentConnections(profiles: profiles, edit: { connection = $0 })
                 case .usage: MeterUsage(runs: runs)
@@ -185,11 +187,29 @@ struct AgentsPage: View {
                 }
             }
         }
+        .onChange(of: tab) { old, new in
+            guard model.page == .agents, detailID == nil else { return }
+            if old == .status && new != .status && model.location.section == .workerStatus {
+                let section: PageSection = switch new {
+                case .usage: .agentUsage
+                case .team: .agentTeam
+                case .connections: .connections
+                default: .main
+                }
+                model.location = Location(page: .agents, section: section)
+            }
+        }
         .sheet(item: $connection) { profile in AgentConnectionEditor(profile: profile) { _ in } }
         .sheet(isPresented: $composing) { AgentComposer(draft: draft) }
         .onChange(of: model.location, initial: true) { _, destination in
             detailID = nil
             switch destination.section {
+            case .workerStatus:
+                tab = .status
+                statusTask = model.enabled(.tasks) ? destination.id : nil
+                return
+            case .agentTeam: tab = .team
+            case .agentUsage: tab = .usage
             case .activeAgents: tab = .runs; filter = .active; search = ""
             case .waitingAgents: tab = .runs; filter = .blocked; search = ""
             case .connections: tab = .connections
@@ -215,7 +235,8 @@ struct AgentsPage: View {
     private func closeDetails() {
         let batch = tab == .team ? runs.first(where: { $0.id == detailID })?.teamBatchID : nil
         detailID = nil
-        model.go(.agents, id: batch)
+        if tab == .status { model.go(.agents, id: statusTask, section: .workerStatus) }
+        else { model.go(.agents, id: batch) }
     }
 
     private var activity: some View {
@@ -291,6 +312,11 @@ private struct AgentGroupPanel: View {
                     Text(group.id == nil ? "Independent runs" : "Linked task unavailable")
                 }
                 Spacer(minLength: 6)
+                if let task, model.enabled(.tasks) {
+                    Button("Status", systemImage: "waveform") {
+                        model.go(.agents, id: task.id, section: .workerStatus)
+                    }.buttonStyle(.plain).foregroundStyle(.brand).fixedSize().font(.callout)
+                }
                 Text(group.runs.count == 1 ? "1 run" : "\(group.runs.count) runs").font(.system(size: 12, weight: .medium)).foregroundStyle(.mutedInk)
             }.font(.system(size: 15, weight: .semibold))
             ForEach(group.runs.prefix(expanded ? group.runs.count : 5)) { run in

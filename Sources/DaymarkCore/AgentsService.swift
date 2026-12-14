@@ -87,22 +87,27 @@ public final class AgentService: Sendable {
 
     /// Follow only an explicitly selected lineage. A second agent working on the
     /// same task has a different branch and never contributes implicitly.
-    public func conversation(endingAt id: UUID) throws -> [AgentRun] {
-        var current: UUID? = id
-        var seen = Set<UUID>()
-        var thread = [AgentRun]()
-        while let next = current, thread.count < 4, seen.insert(next).inserted {
-            guard let previous = try database.get(AgentRun.self, id: next) else {
-                if thread.isEmpty { throw DaymarkError("The previous answer is unavailable. Remove it to start a new conversation.") }
-                break
-            }
-            guard previous.status == .completed && !previous.output.isEmpty else {
-                throw DaymarkError("Choose a completed run with an answer to follow up.")
-            }
-            thread.append(previous)
-            current = previous.parentRunID
+    public func conversation(endingAt id: UUID, historyLimit: Int? = nil) throws -> [AgentRun] {
+        try threadContext(endingAt: id, historyLimit: historyLimit).runs
+    }
+
+    private func threadContext(endingAt id: UUID, historyLimit: Int?) throws -> AgentThreadContext {
+        try AgentThreadContext(endingAt: id, historyLimit: historyLimit) { try database.get(AgentRun.self, id: $0) }
+    }
+
+    private func resolvedProfile(_ id: UUID?) throws -> AgentProfile? {
+        if let id { return try database.get(AgentProfile.self, id: id) }
+        let profiles = try database.all(AgentProfile.self, limit: 2)
+        return profiles.count == 1 ? profiles[0] : nil
+    }
+
+    /// Hold a stable preview even if a task, note or connection changes while
+    /// the person deciding whether to send it is reading.
+    public func review(_ request: AgentRequest) throws -> AgentRequestReview {
+        try database.transaction {
+            let profile = try resolvedProfile(request.profileID)
+            return AgentRequestReview(message: try message(for: request), profile: profile)
         }
-        return thread.reversed()
     }
 
     public func message(for request: AgentRequest) throws -> String {
@@ -114,12 +119,9 @@ public final class AgentService: Sendable {
         }
         var blocks = [String]()
         if let parent = request.parentRunID {
-            for run in try conversation(endingAt: parent) {
-                let question = String(run.prompt.prefix(1500))
-                let answer = String(run.output.prefix(4500))
-                let clipped = run.prompt.count > 1500 || run.output.count > 4500
-                blocks.append("Prior request: " + question + "\nPrior answer: " + answer + (clipped ? "\n[Excerpt]" : ""))
-            }
+            blocks += try threadContext(endingAt: parent, historyLimit: request.historyLimit).exchanges.map(\.message)
+        } else if request.historyLimit != nil {
+            throw DaymarkError("Choose a parent run before setting a history limit.")
         }
         if let id = request.taskID {
             guard let item = try database.get(WorkItem.self, id: id) else {
@@ -171,19 +173,22 @@ public final class AgentService: Sendable {
     }
 
     @discardableResult
-    public func prepare(_ value: AgentRequest) throws -> AgentRun {
+    public func prepare(_ value: AgentRequest, reviewed: AgentRequestReview? = nil) throws -> AgentRun {
         try database.transaction {
             var request = value
             request.prompt = request.prompt.agentTrimmed
-            if request.profileID == nil {
-                let profiles = try database.all(AgentProfile.self, limit: 2)
-                if profiles.count == 1 { request.profileID = profiles[0].id }
-            }
-            guard let id = request.profileID, let profile = try database.get(AgentProfile.self, id: id) else {
+            guard let profile = try resolvedProfile(request.profileID) else {
                 throw DaymarkError("Choose a saved agent connection.")
+            }
+            request.profileID = profile.id
+            if request.historyLimit == nil, let parent = request.parentRunID {
+                request.historyLimit = try database.get(AgentRun.self, id: parent)?.historyLimit
             }
             try profile.validate()
             let message = try message(for: request)
+            if let reviewed, reviewed.profile != profile || !message.utf8.elementsEqual(reviewed.message.utf8) {
+                throw DaymarkError("The connection or message has changed. Preview the request again before sending.")
+            }
             var run = AgentRun(title: request.prompt.agentLine(limit: 90), agent: profile.name,
                                provider: profile.provider, model: profile.model, request: request)
             run.fingerprint = try digest(profile, message)

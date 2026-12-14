@@ -6,6 +6,8 @@ extension Command {
         let request: [Field] = [
             Field("prompt", "Request for the chosen connection.", required: true), .task,
             Field("parent", "Follow up on a run UUID and include up to four earlier prompts and answers."),
+            Field("historyLimit", "How many recent exchanges from this branch to include. Requires parent and respects earlier exclusions.",
+                  .integer, bounds: 1...4),
             Field("noteIDs", "Up to six distinct note UUIDs. Only supply explicitly approved context.", .array),
             Field("role", "How the agent should approach the task.", options: AgentRole.allCases.map(\.rawValue))
         ]
@@ -25,6 +27,8 @@ extension Command {
             ]),
             Command("agent list", "Monitor agent summaries, statuses and usage, optionally by task.", .read,
                     scope + [Field("status", "Run state.", options: AgentStatus.allCases.map(\.rawValue))] + Field.paging),
+            Command("agent thread", "Read one linked conversation in branch order. Includes worker summaries and follow-up context IDs. No full messages.",
+                    .read, [.id] + Field.paging),
             Command("agent show", "Read one run, including its prompt, answer and metering.", .read, [.id]),
             Command("agent begin", "Start tracking an external agent. Does not call a model.", .write,
                     [.title, Field("agent", "Agent name.", required: true), .task, Field("model", "External model ID.")]),
@@ -92,6 +96,30 @@ extension DaymarkAPI {
             }
             if name == "usage report" { return try Wire.object(AgentUsageReport(runs: runs)) }
             return try p.page(runs) { try agentData($0) }
+        case "agent thread":
+            let selected = try p.id()
+            guard let thread = try AgentThread(runs: db.all(AgentRun.self), containing: selected) else {
+                throw DaymarkError("No run with that UUID.")
+            }
+            var result = try p.page(thread.turns) { turn in
+                var row = try agentData(turn.run)
+                row["number"] = turn.number
+                row["parentNumber"] = turn.parentNumber
+                row["depth"] = turn.depth
+                row["childCount"] = turn.childCount
+                return row
+            }
+            result["rootID"] = thread.rootID.uuidString
+            result["selectedID"] = selected.uuidString
+            result["branches"] = thread.branchCount
+            result["gap"] = thread.gap?.rawValue
+            // Only explicit ancestors of the selected answer may be shared in
+            // another request. Peers on other branches are navigation only.
+            if thread.gap != .cycle, let context = try? AgentThreadContext(endingAt: selected, lookup: { thread.turn($0)?.run }) {
+                result["followUpIDs"] = context.runs.map { $0.id.uuidString }
+                result["historyBoundary"] = context.boundary.rawValue
+            }
+            return result
         case "agent show": return try agentData(fetch(AgentRun.self, p.id()), full: true)
         case "agent cancel": return try agentData(service.cancel(p.id()))
         case "agent begin":
@@ -115,7 +143,8 @@ extension DaymarkAPI {
             let request = try AgentRequest(prompt: p.string("prompt"), profileID: p.optionalID("profile"),
                                            role: AgentRole(rawValue: p.string("role")) ?? .assistant,
                                            taskID: p.optionalID("task"), noteIDs: p.ids("noteIDs"),
-                                           parentRunID: p.optionalID("parent"))
+                                           parentRunID: p.optionalID("parent"),
+                                           historyLimit: p.has("historyLimit") ? p.integer("historyLimit") : nil)
             if name == "agent preview" { return ["message": try service.message(for: request)] }
             let run = try await service.run(request)
             guard run.status == .completed else {

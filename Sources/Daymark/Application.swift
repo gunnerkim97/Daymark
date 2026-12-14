@@ -316,6 +316,28 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             }
             #endif
             #if DEBUG
+            if env["DAYMARK_SUMMARY"] == "1", let run = model.items(AgentRun.self).first(where: { $0.status == .blocked }),
+               let profile = model.items(AgentProfile.self).first(where: { $0.provider == .omlx }) {
+                let options = WorkerSummary.Options(source: run.id, profile: profile.id, goal: .decision)
+                let draft = try WorkerSummary.preview(options, in: model.db)
+                let receipt = try WorkerSummary.prepare(options, digest: draft.digest, in: model.db)
+                if var answer = try model.db.get(AgentRun.self, id: receipt.agentRunID) {
+                    answer.status = .completed
+                    answer.output = "Confirm the ferry operator’s spelling before the transcript can be approved."
+                    answer.summary = answer.output
+                    answer.finishedAt = Date()
+                    try model.db.save(answer)
+                }
+                model.reload()
+            }
+            if env["DAYMARK_BRIEF"] == "1" {
+                let initial = BriefPlan(day: model.now)
+                var plan = initial
+                plan.intention = "Send a proof that tells the story in eight photographs."
+                plan.taskIDs = model.briefing(model.now).suggestions.prefix(3).map(\.id)
+                _ = try plan.save(in: model.db, replacing: initial)
+                model.reload()
+            }
             if env["DAYMARK_PINS"] == "1" {
                 let fav = model.items(Note.self).first
                 let project = model.projects.first
@@ -337,7 +359,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                     continue
                 }
                 #endif
-                let key = name == "answer" ? "agents" : name == "arrange" ? "dashboard" : name == "saved" ? "tasks" : name
+                let key = name == "answer" || name == "workerStatus" ? "agents" : name == "arrange" ? "dashboard" : name == "saved" ? "tasks" : name
                 guard let m = ModuleID(rawValue: key) else { throw DaymarkError("Unknown preview page " + name) }
                 let runID = model.items(AgentRun.self).first { $0.role == .planner }?.id
                 var destination = m == .library ? model.items(Note.self).first?.id : name == "answer" ? runID : nil
@@ -348,7 +370,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                     destination = try TaskViewStore(database: model.db).save(rule).id
                     model.reload()
                 }
-                model.go(m, id: destination)
+                model.go(m, id: destination, section: name == "workerStatus" ? .workerStatus : .main)
                 model.editingDashboard = name == "arrange"
                 try await Task.sleep(for: .milliseconds(440))
                 content.layoutSubtreeIfNeeded()

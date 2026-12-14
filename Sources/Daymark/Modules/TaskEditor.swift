@@ -168,6 +168,7 @@ struct TaskEditor: View {
     @State private var item: WorkItem
     @State private var pendingTag = ""
     @State private var nextStep = ""
+    @State private var editingRepeat = false
     @State private var confirmDelete = false
     @State private var conflict = false
     @State private var localError: String?
@@ -186,6 +187,10 @@ struct TaskEditor: View {
                 Text(item.part?.label ?? (isNew ? "New task" : "Task details")).font(.headline)
                 Spacer()
                 if !isNew {
+                    if model.enabled(.briefing) && model.enabled(.tasks) && !item.isDone {
+                        BriefTaskMenu(task: item).menuStyle(.borderlessButton).labelStyle(.iconOnly)
+                            .fixedSize().help("Daily priorities").accessibilityLabel("Daily priorities")
+                    }
                     if model.enabled(.agents) { Button("Ask an agent", systemImage: "bubble.left") { save(then: .agents) } }
                     if model.enabled(.focus) && !item.isDone { Button("Focus", systemImage: "timer") { save(then: .focus) } }
                 }
@@ -222,6 +227,10 @@ struct TaskEditor: View {
             }
         }.padding(24).frame(width: 565)
             .onAppear { titleFocus = isNew }
+            .sheet(isPresented: $editingRepeat) {
+                RecurrenceEditor(item: item, now: model.now) { item = $0 }
+                    .foregroundStyle(.ink).tint(.brand)
+            }
             .confirmationDialog("Delete this task?", isPresented: $confirmDelete) {
                 Button("Delete task", role: .destructive) { model.deleteTask(initial) }
                 Button("Cancel", role: .cancel) {}
@@ -266,9 +275,10 @@ struct TaskEditor: View {
             HStack {
                 optionalDate("Deadline", date: $item.deadline)
                 Spacer()
-                Picker("Repeat", selection: $item.repetition) {
-                    ForEach(Repetition.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
-                }.frame(width: 206)
+                RecurrencePicker(item: $item, editing: $editingRepeat)
+            }
+            if item.repetition != .never || item.nextID != nil {
+                RecurrenceSummary(item: item, edit: { editingRepeat = true }, open: { save(open: $0) })
             }
             if item.minute != nil {
                 HStack {
@@ -385,9 +395,16 @@ struct TaskEditor: View {
         pendingTag = ""
         item.steps.removeAll { $0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
         do {
+            var completion: Triage.Receipt?
             try model.db.transaction {
-                if !isNew, !force, try model.db.get(WorkItem.self, id: item.id) != initial {
-                    conflict = true; return
+                if !isNew {
+                    guard let stored = try model.db.get(WorkItem.self, id: item.id) else {
+                        throw DaymarkError("This task was removed elsewhere. Close the editor to refresh.")
+                    }
+                    guard stored.nextID == initial.nextID, stored.completedAt == initial.completedAt else {
+                        throw DaymarkError("Completion changed elsewhere. Reopen this task to see the latest occurrence.")
+                    }
+                    if !force, stored != initial { conflict = true; return }
                 }
                 if let day = item.day, let minute = item.minute, Planner().date(on: day, minute: minute) == nil {
                     throw DaymarkError("The clock skips this time. Choose another start time.")
@@ -400,7 +417,7 @@ struct TaskEditor: View {
                     item.projectID = project.id
                 }
                 try model.db.storeTask(item)
-                if toggle { try model.db.setCompleted(item.id, done: !item.isDone) }
+                if toggle { completion = try Triage(database: model.db).toggle(item) }
             }
             guard !conflict else { return }
             model.reload()
@@ -418,6 +435,13 @@ struct TaskEditor: View {
                 return
             }
             model.modal = nil
+            if let completion {
+                let message = completion.spawned?.day.map { "Next task on " + $0.formatted(date: .abbreviated, time: .omitted) }
+                    ?? (completion.after.isDone ? "Task completed" : "Task reopened")
+                model.toast(message) { [weak model] in
+                    model?.write { try Triage(database: $0).undo(completion) }
+                }
+            }
             if let page { model.go(page, id: destination ?? item.id) }
         } catch { localError = error.localizedDescription }
     }

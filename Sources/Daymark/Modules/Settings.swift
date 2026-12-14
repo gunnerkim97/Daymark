@@ -180,6 +180,13 @@ struct ModulePreview: View {
                         ctx.fill(Path(roundedRect: CGRect(x: w*x,y: h*y,width: w*width,height: h*height), cornerRadius: 3), with: .color(c.opacity(opacity)))
                     }
                     switch module {
+                    case .briefing:
+                        for i in 0..<3 {
+                            let y = 0.22 + CGFloat(i)*0.27
+                            dot(0.16,y,4,i == 0 ? 1 : 0.37)
+                            bar(0.23,y-0.045,[0.47,0.31,0.37][i],0.09,i == 0 ? 0.85 : 0.44)
+                        }
+                        bar(0.74,0.62,0.15,0.2,0.52)
                     case .review:
                         for (i, v) in [0.38,0.52,0.31,0.7,0.46,0.61,0.8].enumerated() {
                             bar(0.11+CGFloat(i)*0.115,0.9-v,0.078,v,i == 6 ? 1 : 0.46)

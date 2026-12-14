@@ -4,6 +4,8 @@ Open **Agents → Connections** to connect a server or installed coding tool. Th
 
 Use [Teams](Teams.md) to assign roles and compare answers. Open a run to review its recent activity. Daymark keeps up to 32 user-visible progress summaries per run. The history shows reported work and status changes.
 
+Use [Status](WorkerStatus.md) to compare individual workers on the same task. You can request a separately metered summary from a connection you choose. [Conversations](Threads.md) keep follow-ups on the intended branch.
+
 ## Start with a task
 
 1. Open **Agents → New run**. Choose a connection and a role. Planner proposes steps, Researcher compares supplied sources, Reviewer identifies risks, Writer drafts copy and Assistant handles general questions.

@@ -12,19 +12,26 @@ extension Command {
             Field("priority", "0 is normal and 3 is highest.", .integer, bounds: 0...3),
             Field("tags", "Replace all tags.", .array),
             Field("prerequisites", "Replace prior task links with these task UUIDs. Pass an empty list to clear.", .array),
-            Field("repeat", "Repeat after completion.", options: Repetition.allCases.map(\.rawValue)),
             Field("reminder", "Minutes before start. Use -1 to remove.", .integer, bounds: -1...10080)
-        ]
+        ] + repeatFields
         let project: [Field] = [
             Field("tint", "Project color.", options: ["blue", "orange", "green", "purple", "red", "teal"]),
             Field("details", "Project notes.")
         ]
         return [
             Command("task list", "Find tasks by status, assigned date, project, text or tag. Defaults to open tasks.", .read, [
-                Field("status", "Task state.", options: ["open", "done", "all", "overdue", "inbox", "ready", "waiting"]),
+                Field("status", "Task state.", options: ["open", "done", "all", "overdue", "inbox", "ready", "waiting", "repeating"]),
                 .day, Field("project", "Project UUID."), Field("tag", "Exact tag."), .query
             ] + Field.paging),
             Command("task show", "Get one task with its notes, checklist, version and schedule warnings.", .read, [.id]),
+            Command("task occurrences", "Preview a task’s future repeats, optionally trying new repeat options without saving.",
+                    .read, [.id, Field("count", "Maximum future dates. Defaults to 5.", .integer, bounds: 1...52),
+                            Field("completion", "Hypothetical completion date, defaults to today."),
+                            Field("resume", "Instead preview skipping to the next date or first repeat on or after a local day. Use next, today or YYYY-MM-DD.")] + repeatFields),
+            Command("task advance", "Move one open repeat to a reviewed future occurrence without completing it.", .write, [
+                .id, Field("resume", "Same next or local date argument as in task occurrences.", required: true),
+                Field("digest", "Digest from task occurrences with resume.", required: true)
+            ]),
             Command("task add", "Create a task. Title text is literal. Supply scheduling fields separately.", .write,
                     [.title, Field("steps", "Checklist titles in order.", .array)] + fields),
             Command("task update", "Change only the supplied task fields. Use ifVersion to avoid stale edits.", .write,
@@ -101,6 +108,10 @@ extension DaymarkAPI {
             if let warning = try planner.hoursWarning(for: task, workHours: WorkHours.active(in: db)) {
                 warnings.append(warning)
             }
+            if task.repetition != .never {
+                do { result["repeatPreview"] = try repeatRows(task) }
+                catch { warnings.append(error.localizedDescription) }
+            }
             result["warnings"] = warnings
         } else {
             result["notes"] = nil
@@ -128,6 +139,7 @@ extension DaymarkAPI {
                 if !query.isEmpty && !([item.title, item.notes] + item.tags + item.steps.map(\.title))
                     .contains(where: { $0.localizedCaseInsensitiveContains(query) }) { return false }
                 switch status {
+                case "repeating": return item.isOpenRepeat
                 case "waiting": return links?.blocked(item) == true
                 case "ready": return !item.isDone && links?.blocked(item) == false
                 case "done": return item.isDone
@@ -138,6 +150,8 @@ extension DaymarkAPI {
                 }
             }.sorted(by: WorkItem.plannedOrder)
             return try p.page(items) { try taskData($0) }
+        case "task occurrences": return try occurrences(p)
+        case "task advance": return try advance(p, apply: true)
         case "task show": return try taskData(fetch(WorkItem.self, p.id()), full: true)
         case "project list":
             let projects = try db.all(Project.self).filter { p.flag("archived") || !$0.archived }
@@ -204,7 +218,7 @@ extension DaymarkAPI {
                     if p.has("tags") { item.tags = LibraryDocuments.tags(p.list("tags").joined(separator: ",")) }
                     if p.has("prerequisites") { item.waitsFor = try p.ids("prerequisites") }
                     if p.has("steps") { item.steps = try p.list("steps").map { Step(title: try stepTitle($0)) } }
-                    if let rule = Repetition(rawValue: p.string("repeat")) { item.repetition = rule }
+                    try p.applyRepeat(to: &item)
                     if p.has("reminder") { item.reminder = p.integer("reminder") == -1 ? nil : p.integer("reminder") }
                     try db.storeTask(item)
                 default: throw DaymarkError("Unknown task action.")

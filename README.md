@@ -17,8 +17,10 @@ The first launch creates an empty workspace. Press **⇧⌘/** to open the [Daym
 1. Press **⌘N** for [quick capture in English or Korean](docs/Capture.md) and type `Review the proof tomorrow 09:45 45m #print +Studio !!`. Check the preview card. **Return** adds the task. **⌘Return** opens its details. Choose **Keep original text** to preserve every word literally.
 2. Press **⇧⌘L** to [review a pasted list](docs/Batch.md). In **Tasks**, open a task and add steps or [link prerequisites](docs/Dependencies.md). [Split a larger task](docs/TaskDivision.md) into sessions with their own times. The planned day reserves a place in your schedule. A separate deadline tells you when the work is due. Use **⇧⌘I** to [sort the inbox](docs/Triage.md) and **⇧⌘T** to turn a process into a reusable template.
 3. Use [What fits?](docs/WhatFits.md) to pick work for a free opening. Open [Planner](docs/Planner.md) and choose **Plan**. Adjust [working hours, breaks and exceptions](docs/WorkHours.md). Review the proposed blocks and any tasks that did not fit. Apply the plan or drag tasks to a time yourself. [Apple Calendar availability and .ics export](docs/Calendar.md) are optional.
-4. Start [Focus](docs/Focus.md) from a task. Check off steps as you go, leave a note for the next session or start a break. The running clock appears in the menu bar. At the end, open **Review** to compare the last seven days, record a reflection and choose unfinished work to carry forward.
+4. Start [Focus](docs/Focus.md) from a task. Check off steps as you go, leave a note for the next session or start a break. The running clock appears in the menu bar. At the end, open [Review](docs/Review.md) to compare the last seven days, record a reflection and choose unfinished work to carry forward.
 5. Press **⌘K** to find another task, note, research question, routine, project or agent run. Use **⌘[** to go back. Other shortcuts are under **Help → Keyboard Shortcuts**.
+
+Preview [repeating tasks](docs/Recurrence.md) before committing dates. Start a [Briefing](docs/Briefing.md) to pick three priorities, see which agents need your input and prepare a short update for the day.
 
 Pin [saved task views](docs/TaskViews.md) such as short errands or upcoming deadlines to the sidebar. Each view updates with your work. In [Projects](docs/Projects.md), compare work across the week and attach milestones to tasks. A milestone can be complete while its linked task stays open. Use [Plan from outline](docs/ProjectPlans.md) to turn a list into a project with estimates and dependencies.
 
@@ -46,6 +48,8 @@ Connect a local server such as **llama.cpp**, **oMLX**, **LM Studio** or **Ollam
 Open **Agents → Connections** to get started. You can also follow [terminal sessions](docs/AgentHooks.md) with optional project hooks. Select the task and notes to include and preview the request. Each run has its own status, short summary, original request, [formatted answer](docs/Reading.md) and reported usage. A completed answer can become a Library note, a draft task, selected checklist steps or an editable project plan. The **Usage** tab reports Daymark activity and supplied external measurements. Use [Session files](docs/UsageImport.md) to compare token counts from selected Codex CLI, Claude Code and Gemini CLI files separately. Provider-wide quotas and billing remain with the provider.
 
 Read [connection setup and external reporting](docs/Agents.md) before using a real account. Models can incur charges. The local workspace stores prompts and results. API keys are stored separately in Keychain. Signed-in coding tools use their own account configuration.
+
+Open [Status](docs/WorkerStatus.md) for separate worker cards and optional model summaries. Explore [conversation branches](docs/Threads.md) and review the history before continuing a thread.
 
 Set up [a team](docs/Teams.md) to compare answers to a question or give each member a different part of a task. Open a run for its individual progress updates. In [Usage → Insights](docs/Usage.md), separate coding plans from API and local usage, compare equal periods and set a personal target.
 

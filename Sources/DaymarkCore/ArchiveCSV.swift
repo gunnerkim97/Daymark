@@ -4,7 +4,7 @@ import Foundation
 enum ArchiveCSV {
     static let header = [
         "daymark_csv", "title", "project", "day", "time", "duration_minutes", "deadline", "priority",
-        "notes", "tags", "steps", "repeat", "reminder_minutes", "completed_at", "created_at", "id", "project_id", "next_id"
+        "notes", "tags", "steps", "repeat", "reminder_minutes", "completed_at", "created_at", "id", "project_id", "next_id", "repeat_options"
     ]
     static let aliases = [
         "name": "title", "task": "title", "task_name": "title", "summary": "title", "content": "title", "제목": "title", "작업": "title",
@@ -42,11 +42,12 @@ enum ArchiveCSV {
             let steps = String(decoding: try encoder.encode(task.steps), as: UTF8.self)
             let project = task.projectID.flatMap { names[$0] } ?? ""
             let time = task.minute.map { String(format: "%02d:%02d", $0 / 60, $0 % 60) } ?? ""
+            let options = try task.recurrence.map { String(decoding: try encoder.encode($0), as: UTF8.self) } ?? ""
             let row = [
                 "1", task.title, project, day(task.day), time, String(task.duration), day(task.deadline), String(task.priority),
                 task.notes, tags, steps, task.repetition.rawValue, task.reminder.map(String.init) ?? "",
                 task.completedAt.map(dates.string(from:)) ?? "", dates.string(from: task.createdAt),
-                task.id.uuidString, task.projectID?.uuidString ?? "", task.nextID?.uuidString ?? ""
+                task.id.uuidString, task.projectID?.uuidString ?? "", task.nextID?.uuidString ?? "", options
             ]
             guard row.allSatisfy({ $0.utf8.count <= 8_388_608 && !$0.utf8.contains(0) }) else {
                 throw DaymarkError("A task contains text that cannot fit in a CSV cell. Export Workspace JSON instead.")
@@ -173,6 +174,13 @@ enum ArchiveCSV {
             if !field("repeat").isEmpty {
                 guard let rule = Repetition(rawValue: field("repeat").lowercased()) else { throw invalid("repeat") }
                 item.repetition = rule
+            }
+            if !field("repeat_options").isEmpty {
+                guard let options = try? decoder.decode(Recurrence.self, from: Data(field("repeat_options").utf8)) else {
+                    throw invalid("the repeat_options object")
+                }
+                try options.validate(for: item.repetition)
+                item.recurrence = options
             }
             let tags = field("tags")
             if tags.hasPrefix("[") {

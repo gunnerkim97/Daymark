@@ -9,6 +9,8 @@ struct AgentDetail: View {
     @State private var showSteps = false
     @State private var delete = false
     @State private var showRequest = false
+    @State private var conversation = false
+    @Environment(\.narrowPage) private var narrow
 
     private var task: WorkItem? {
         guard model.enabled(.tasks), let id = run.taskID else { return nil }
@@ -16,11 +18,43 @@ struct AgentDetail: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        if conversation, let thread = AgentThread(runs: model.items(AgentRun.self), containing: run.id) {
+            AgentThreadReader(thread: thread, origin: run.id, close: { conversation = false },
+                              open: { id in
+                                  conversation = false
+                                  if id != run.id { model.go(.agents, id: id) }
+                              }, reply: followUp)
+        } else {
+            detail
+        }
+    }
+
+    private func followUp(_ answer: AgentRun) {
+        guard model.enabled(.agents), answer.status == .completed, !answer.output.isEmpty else { return }
+        var next = answer.request
+        next.prompt = ""
+        next.parentRunID = answer.id
+        if let id = next.taskID, !model.enabled(.tasks) || model.item(WorkItem.self, id: id) == nil {
+            next.taskID = nil
+        }
+        if !model.enabled(.library) { next.noteIDs = [] }
+        retry(next)
+    }
+
+    private var detail: some View {
+        let replies = model.items(AgentRun.self).filter { $0.parentRunID == run.id }
+        return VStack(alignment: .leading, spacing: 14) {
             ModuleToolbar {
                 Button("Runs", systemImage: "chevron.left", action: back)
                 IconButton("Copy link to this run", "link") { model.copyLink(.record(.run, run.id)) }
-                Spacer()
+                if run.parentRunID != nil || !replies.isEmpty {
+                    if narrow {
+                        IconButton("Conversation", "bubble.left.and.bubble.right") { conversation = true }
+                    } else {
+                        Button("Conversation", systemImage: "bubble.left.and.bubble.right") { conversation = true }
+                    }
+                }
+                Spacer(minLength: 0)
                 if !run.status.isTerminal {
                     Button(run.provider == .external ? "Stop tracking" : "Cancel run", systemImage: "stop.circle") {
                         model.write { db in try AgentService(database: db).cancel(run.id) }
@@ -28,12 +62,7 @@ struct AgentDetail: View {
                 } else {
                     if run.status == .completed && !run.output.isEmpty {
                         Button("Follow up", systemImage: "arrowshape.turn.up.left") {
-                            var next = run.request
-                            next.prompt = ""
-                            next.parentRunID = run.id
-                            if !model.enabled(.tasks) || task == nil { next.taskID = nil }
-                            if !model.enabled(.library) { next.noteIDs = [] }
-                            retry(next)
+                            followUp(run)
                         }.buttonStyle(.borderedProminent)
                     }
                     if run.provider != .external {
@@ -59,7 +88,6 @@ struct AgentDetail: View {
                     if !run.output.isEmpty { result }
                     if let activity = run.activity, activity.count > 1 { AgentActivityHistory(entries: activity) }
                     if !run.prompt.isEmpty || task != nil || !run.noteIDs.isEmpty { context }
-                    let replies = model.items(AgentRun.self).filter { $0.parentRunID == run.id }
                     if !replies.isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
                             Text("Follow-ups").font(.headline)
@@ -82,7 +110,13 @@ struct AgentDetail: View {
         .alert("Delete this run?", isPresented: $delete) {
             Button("Cancel", role: .cancel) {}
             Button("Delete", role: .destructive) { if model.remove(run) { back() } }
-        } message: { Text("Its result and usage will be removed from your history. Saved notes and tasks will stay.") }
+        } message: {
+            if replies.isEmpty {
+                Text("Its result and usage will be removed from your history. Saved notes and tasks will stay.")
+            } else {
+                Text("Its result and usage will be removed. Replies stay available but lose access to earlier history through this run. Saved notes and tasks will stay.")
+            }
+        }
         .sheet(isPresented: $showSteps) {
             if let task {
                 AgentSteps(task: task, steps: run.suggestedSteps)

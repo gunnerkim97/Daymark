@@ -66,11 +66,13 @@ Every MCP tool is named after a CLI command. For example, `task list` becomes `d
 | Commands | Common use |
 | --- | --- |
 | `workspace today`, `review days` | Check today’s load and active agents, or summarize a period ending on `--day` with `--days`. |
+| `task occurrences`, `task advance` | Preview upcoming [repeats](Recurrence.md) or review and apply a skip without marking missed dates complete. |
 | `task list`, `task show` | Filter by assigned day, status, project, tag or text. Use `--status ready` or `--status waiting` for [linked tasks](Dependencies.md). Use `--id` for notes, steps and warnings. |
 | `task add`, `task update`, `task step` | Set a literal title, notes, project, checklist, tags, priority, duration, repeat rule, day, start, deadline or reminder. Use `task step --id TASK --title TEXT` to append or include `--step STEP --done true` to check one step. |
 | `task complete`, `task reopen` | Advance recurring tasks through the same service as the app. |
 | `workspace search` | Search visible text from multiple record types. Use `--query`, optionally `--kind` and `--limit`. Prefix a tag with #. |
 | `view list`, `view tasks`, `view preview`, `view add`, `view update` | Inspect, preview and save [live task views](TaskViews.md). Apply the ID of a view to `view tasks --id UUID`. |
+| `brief show`, `brief set` | Inspect daily [briefings](Briefing.md), then use the returned version to set priorities or an intention while keeping the existing schedule. |
 | `project list`, `project add`, `project update` | Group tasks, set colors and archive projects. |
 | `batch preview`, `batch apply` | Convert [a list of tasks](Batch.md) from plain text or Markdown. Reuse the reviewed digest. |
 | `split preview`, `split apply` | [Divide one task](TaskDivision.md) into sessions, optionally placing each one into a free time slot. |
@@ -87,6 +89,8 @@ Every MCP tool is named after a CLI command. For example, `task list` becomes `d
 | `focus break`, `focus mark` | Take a break or leave a short note on a work session. A break adds no time to your work history. |
 | `focus status`, `focus history`, `focus start`, `focus pause`, `focus resume`, `focus finish` | Manage the [shared focus timer](Focus.md). For example, `focus start --task TASK --minutes 25`. |
 | `agent profiles`, `agent preview`, `agent run`, `agent list`, `agent show`, `agent cancel` | Inspect saved destinations, review the exact prompt, invoke a connection and check individual results. |
+| `worker list`, `worker preview`, `worker summarize` | [Review one worker’s activity](WorkerStatus.md). Summarization requires a preview digest and model access. |
+| `agent thread` | Inspect [conversation branches](Threads.md) and the exchanges available to a follow-up request. |
 | `agent team` | Inspect [team roles](Teams.md). Filter `agent list` and `usage report` by `--member` or `--batch`. |
 | `agent begin`, `agent report`, `usage report` | Track external workers and aggregate measured usage. |
 | `routine list`, `routine history` | Inspect scheduling status and results, including note and run UUIDs. |

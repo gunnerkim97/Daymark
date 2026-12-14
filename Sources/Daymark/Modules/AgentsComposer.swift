@@ -11,6 +11,8 @@ struct AgentComposer: View {
     @State private var choosingNote = false
     @State private var preview = false
     @State private var submitted = false
+    @State private var history: AgentThreadContext?
+    @State private var reviewed: AgentRequestReview?
     @FocusState private var focus: Bool
 
     init(draft: AgentRequest) { _draft = State(initialValue: draft) }
@@ -21,7 +23,8 @@ struct AgentComposer: View {
     }
     private var valid: Bool {
         !draft.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-            draft.prompt.count <= AgentService.promptLimit && selected != nil && !submitted && !missingContext
+            draft.prompt.count <= AgentService.promptLimit && selected != nil && !submitted && !missingContext &&
+            (draft.parentRunID == nil || history != nil) && model.enabled(.agents)
     }
 
     var body: some View {
@@ -68,32 +71,28 @@ struct AgentComposer: View {
                         .font(.system(size: 12)).foregroundStyle(.coral)
                 }
             }
-            if let id = draft.parentRunID {
-                let count = (try? AgentService(database: model.db).conversation(endingAt: id).count) ?? 0
-                HStack(spacing: 10) {
-                    Image(systemName: "arrowshape.turn.up.left").foregroundStyle(.brand)
-                    Text(count == 0 ? "Previous answer unavailable" :
-                            (count == 1 ? "Includes the previous request and answer" : "Includes the last \(count) requests and answers"))
-                        .font(.system(size: 12)).lineLimit(2)
-                    Spacer()
-                    IconButton("Remove conversation", "xmark") { draft.parentRunID = nil }
-                }.padding(.leading, 10).background(.wash, in: RoundedRectangle(cornerRadius: 8))
+            if draft.parentRunID != nil {
+                AgentHistoryControl(history: history, limit: $draft.historyLimit) {
+                    draft.historyLimit = nil
+                    draft.parentRunID = nil
+                }
             }
             if model.enabled(.tasks) || model.enabled(.library) || missingContext {
                 contextPicker
             }
             if let selected {
                 HStack(spacing: 8) {
-                    InfoTag(selected.modelLabel, symbol: "cpu", color: .iris, dense: true).frame(maxWidth: 175, alignment: .leading)
-                    Text("Daymark sends your request and the selected context to \(selected.destination).")
+                    InfoTag(selected.modelLabel, symbol: "cpu", color: .iris, dense: true).layoutPriority(1)
+                    Text("Daymark sends your request and selected context to \(selected.destination).")
                         .fixedSize(horizontal: false, vertical: true)
+                        .frame(minWidth: 228, alignment: .leading)
                 }.font(.system(size: 12)).foregroundStyle(.mutedInk)
             }
             if let error {
                 Text(error).font(.system(size: 12)).foregroundStyle(.coral).fixedSize(horizontal: false, vertical: true)
             }
             HStack {
-                Button("Preview request") { preview = true }
+                Button("Preview request") { review() }
                     .disabled(draft.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || missingContext)
                     .popover(isPresented: $preview) { requestPreview }
                 Spacer()
@@ -107,6 +106,9 @@ struct AgentComposer: View {
                 if draft.profileID == nil && profiles.count == 1 { draft.profileID = profiles.first?.id }
                 focus = true
             }
+            .onChange(of: draft) { reviewed = nil; error = nil }
+            .onChange(of: draft.parentRunID, initial: true) { updateHistory() }
+            .onChange(of: model.stamp(AgentRun.self)) { updateHistory() }
             .sheet(item: $adding) { profile in
                 AgentConnectionEditor(profile: profile) { saved in
                     draft.profileID = saved.id
@@ -114,16 +116,37 @@ struct AgentComposer: View {
             }
     }
 
+    private func updateHistory() {
+        guard let id = draft.parentRunID else { history = nil; return }
+        history = try? AgentThreadContext(endingAt: id, historyLimit: AgentThreadContext.limit) {
+            model.item(AgentRun.self, id: $0)
+        }
+    }
+
+    private func review() {
+        do {
+            reviewed = try AgentService(database: model.db).review(draft)
+            error = nil
+            preview = true
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
     private var requestPreview: some View {
-        let result = Result { try AgentService(database: model.db).message(for: draft) }
-        return VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 12) {
             Text("Message to the provider").font(.headline)
-            ScrollView {
-                switch result {
-                case .success(let text):
-                    Text(verbatim: text).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
-                case .failure(let failure):
-                    Text(failure.localizedDescription).foregroundStyle(.coral)
+            if let reviewed {
+                if let profile = reviewed.profile {
+                    HStack(spacing: 7) {
+                        InfoTag(profile.name, symbol: "person", color: .iris, dense: true)
+                        Text(profile.destination).lineLimit(1).help(profile.destination)
+                            .font(.callout).foregroundStyle(.mutedInk)
+                    }
+                }
+                ScrollView {
+                    Text(verbatim: reviewed.message).textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
         }.padding(18).frame(width: 420, height: 330)
@@ -199,7 +222,7 @@ struct AgentComposer: View {
         submitted = true
         let service = AgentService(database: model.db)
         do {
-            let run = try service.prepare(draft)
+            let run = try service.prepare(draft, reviewed: reviewed)
             model.reload()
             dismiss()
             model.go(.agents, id: run.id)

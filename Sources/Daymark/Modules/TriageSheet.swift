@@ -137,7 +137,7 @@ struct TriageSheet: View {
                 if !item.tags.isEmpty || item.repetition != .never {
                     TagFlow {
                         if item.repetition != .never {
-                            InfoTag(item.repetition.rawValue.capitalized, symbol: "repeat", color: .tide)
+                            InfoTag(item.repeatLabel, symbol: "repeat", color: .tide)
                         }
                         ForEach(Array(item.tags.enumerated()), id: \.offset) { _, tag in
                             InfoTag(tag, symbol: "tag", color: .iris)

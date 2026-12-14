@@ -2,7 +2,7 @@ import SwiftUI
 import DaymarkCore
 
 enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
-    case dashboard, tasks, planner, focus, review, library, research, agents, routines, projects, settings
+    case dashboard, tasks, planner, focus, review, library, research, agents, routines, projects, briefing, settings
     var id: String { rawValue }
     static var features: [ModuleID] { allCases.filter(\.optional) }
     var optional: Bool { self != .dashboard && self != .settings }
@@ -24,6 +24,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .agents: return ("Agents", "bubble.left.and.bubble.right", .iris, "Delegate a task to a model and follow each run and its usage.")
         case .routines: return ("Routines", "arrow.triangle.2.circlepath", .amber, "Schedule digests, check feeds and collect new GitHub stars.")
         case .projects: return ("Projects", "chart.bar.doc.horizontal", .tide, "See work across projects, set milestones and spot tasks at risk of missing them.")
+        case .briefing: return ("Briefing", "sunrise", .amber, "Choose three priorities and review deadlines, blocked tasks and requests from agents.")
         case .settings: return ("Settings", "gearshape", .mutedInk, "Make Daymark your own.")
         }
     }
@@ -52,6 +53,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .agents: AgentsPage()
         case .routines: RoutinesPage()
         case .projects: ProjectsPage()
+        case .briefing: BriefingPage()
         case .settings: SettingsPage()
         }
     }
@@ -65,6 +67,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .research: ResearchWidget()
         case .agents: AgentsWidget()
         case .routines: RoutinesWidget()
+        case .briefing: BriefWidget()
         case .projects: ProjectsWidget()
         default: EmptyView()
         }
