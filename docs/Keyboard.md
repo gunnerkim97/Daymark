@@ -1,0 +1,73 @@
+# Daymark keyboard guide
+
+Press **⌘/** for **Help → Keyboard Shortcuts**. To practice with examples, press **⇧⌘/** for **Help → Daymark Guide**. Inside the [guide](Guide.md), press **⌘F** and type a topic. Use **↑** and **↓** to switch examples, then **Esc** to close.
+
+⌘ Command　⇧ Shift　⌥ Option　⌃ Control
+
+## Get around
+
+| Keys | Menu | Action |
+| --- | --- | --- |
+| **⌘1** | View → Dashboard | Return to your widgets |
+| **⌘K** | File → Search… | Find records or commands |
+| **⇧⌘U** | View → Browse Modules… | Find an enabled module by name or purpose |
+| **⌘[** | View → Back | Revisit the previous location |
+| **⌘,** | Daymark → Settings… | Manage modules and appearance |
+| **⌃⌘S** | View → Toggle Sidebar | Hide or restore the sidebar when it fits |
+| **⌘0** | Window → Daymark | Bring the main window forward |
+| **⇧⌘0** | Window → Mini Focus | Open the compact Focus window |
+
+In Search or Browse Modules, type a few letters, move with **↑** and **↓**, then press **Return** to open the highlighted result. In Search, **⌘J** opens **Actions** when offered for the selected record. In the empty two-column module grid, **←** and **→** move between cards.
+
+**Reading shortcut overlap.** In [Routines → Reading](ReadingQueue.md), **⇧⌘U** is also assigned to the selected item’s read status. To choose exactly what happens, click **Mark read** or **Mark unread** on the item, or choose **View → Browse Modules…** to leave the list.
+
+### Jump to a page
+
+These numbers follow the **View** menu. Favorites and widget order leave them unchanged. If a page is disabled, check **Settings → Modules**. Close any open sheet before switching pages.
+
+| Keys | Page | Keys | Page | Keys | Page |
+| --- | --- | --- | --- | --- | --- |
+| ⌘1 | Dashboard | ⌘4 | Focus | ⌘7 | Research |
+| ⌘2 | Tasks | ⌘5 | Review | ⌘8 | Agents |
+| ⌘3 | Planner | ⌘6 | Library | ⌘9 | Routines |
+
+### Find a page or widget in either layout
+
+Choose **Settings → Appearance → Navigation**. **Automatic** moves the tabs to the top below 880 points. **Sidebar** needs 735 points. In **Horizontal**, use the Daymark symbol or the overflow ellipsis to browse modules. When the sidebar is hidden and the top tabs are absent, choose **Go to → Browse modules…**. Star a module to keep it near Dashboard in [both layouts](Mac.md#find-a-module).
+
+On Dashboard, click a widget heading to open its destination. Choose **Edit widgets** first, then press **⌘E** for **Choose widgets…**. To reorder without dragging, Control-click a card in edit mode and choose **Move earlier** or **Move later**. In the [size preview](WidgetSizes.md), **Return** applies a change and **Esc** cancels it.
+
+## Capture and plan
+
+| Keys | File menu | Requires |
+| --- | --- | --- |
+| ⌘N | New Task… | Tasks |
+| ⇧⌘N | New Project… | Tasks or Projects |
+| ⇧⌘L | Add a List of Tasks… | Tasks |
+| ⇧⌘I | Triage Tasks… | Tasks |
+| ⇧⌘T | Task Templates… | Tasks |
+| ⇧⌘F | What Fits? | Tasks and Planner |
+| ⇧⌘M | New Meeting Note… | Library |
+| ⇧⌘R | Recall Passages… | Library |
+
+## Inside a page or editor
+
+| Where | Keys | Action |
+| --- | --- | --- |
+| Meeting note | ⌘1, ⌘2, ⌘3 | Switch between Notes, Actions and Links |
+| [Diary](Diary.md) | ⌘F, ⌘S | Find entries and drafts, or save an editable entry |
+| Reading | ⌘F | Search the reading list |
+| [Agent thread](Threads.md) | ⌥↑, ⌥↓ | Previous or next run |
+| [Watchlist](Watchlist.md) | ⌥⌘←, ⌥⌘→ | Previous or next change |
+| Check the brief | ⌥⌘↑, ⌥⌘↓ | Previous or next requirement |
+| Bilingual figures | ⌥⌘↑, ⌥⌘↓ | Previous or next figure |
+| Writing room | ⌥⌘[, ⌥⌘] | Previous or next section |
+| Writing room | ⌥⌘↑, ⌥⌘↓ | Move the current section up or down |
+| [Memory → Try Memory](MemoryFirstSteps.md) | Return, ⌘← | Continue or finish the example, or go back one step |
+
+## 처음 시작할 때
+
+1. **⇧⌘/**로 연습 화면을 열고 **⌘F**로 주제를 찾으세요. **Esc**를 누르면 닫힙니다.
+2. **View → Browse Modules…**에서 `Memory`를 입력하고 **Return**을 누르세요. **Try Memory → 한국어**를 선택하면 개인 기록 없이 예제로 연습할 수 있습니다.
+3. **⌘1**로 대시보드에 돌아오세요. **⌘N**으로 할 일을 추가하고 **⌘3**으로 일정을 확인하세요.
+4. **Routines → Reading**에서는 **⇧⌘U**가 두 기능에 할당되어 있습니다. 읽음 상태를 바꾸려면 **Mark read** 또는 **Mark unread**를 클릭하세요. 다른 모듈을 찾으려면 **View → Browse Modules…**를 선택하세요.
