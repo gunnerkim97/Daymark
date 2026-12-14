@@ -127,9 +127,9 @@ struct MemoryCandidate {
         } else if fact.trust == .speculative || fact.trust == .proposal {
             value -= 0.15
         }
-        if fact.evidenceCount > 1 {
-            reasons.append("Multiple sources")
-            value += min(0.14, 0.05 * log2(Double(fact.evidenceCount)))
+        if let review = fact.origins, review.firsthand > 1 {
+            reasons.append("Multiple reviewed origins")
+            value += min(0.14, 0.05 * log2(Double(review.firsthand)))
         }
         let age = max(0, now.timeIntervalSince(fact.updated) / 86_400)
         value += 0.065 * exp(-age / 90)
@@ -179,6 +179,7 @@ enum MemoryContext {
         let id, kind, trust, claim, source, location: String
         let quote: String?
         let conflict: Bool?
+        let reviewedFirsthandRecords: Int?
     }
 
     static func line(_ fact: MemoryFact, _ selected: MemorySelection) throws -> String {
@@ -191,7 +192,7 @@ enum MemoryContext {
         let record = Line(id: fact.id, kind: fact.category.rawValue, trust: fact.trust.rawValue,
                           claim: fact.statement, source: evidence.source.key, location: evidence.location,
                           quote: quote.isEmpty || quote == fact.object.name ? nil : quote,
-                          conflict: conflicting ? true : nil)
+                          conflict: conflicting ? true : nil, reviewedFirsthandRecords: fact.origins?.firsthand)
         return String(decoding: try Database.encoder().encode(record), as: UTF8.self)
     }
 

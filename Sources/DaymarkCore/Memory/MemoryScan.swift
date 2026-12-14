@@ -28,12 +28,15 @@ struct MemoryScan: Codable, Equatable, Sendable {
         scope = policy.fingerprint
         let attributes = try FileManager.default.attributesOfItem(atPath: db.url.path)
         fileID = (attributes[.systemFileNumber] as? NSNumber)?.uint64Value ?? 0
-        rules = try db.memoryCounts([MemoryResolution.kind, MemoryAlias.kind])
+        rules = try db.memoryCounts([MemoryResolution.kind, MemoryAlias.kind, MemoryOriginReview.kind])
         sources = try db.memoryCounts(policy.sourceKinds.sorted())
     }
 
     func requiresRebuild(from old: MemoryScan?) -> Bool {
         guard let old, old.scope == scope, old.fileID == fileID, old.rules[MemoryAlias.kind] == rules[MemoryAlias.kind] else { return true }
+        let oldOrigins = old.rules[MemoryOriginReview.kind] ?? .empty
+        let currentOrigins = rules[MemoryOriginReview.kind] ?? .empty
+        if currentOrigins.count < oldOrigins.count || currentOrigins.latest < oldOrigins.latest { return true }
         let oldReview = old.rules[MemoryResolution.kind] ?? .empty
         let current = rules[MemoryResolution.kind] ?? .empty
         if current.count < oldReview.count || current.latest < oldReview.latest { return true }

@@ -53,6 +53,10 @@ Choose **Ask Memory** to edit your question, select up to eight exact excerpts, 
 
 An approved note or document can contain more information than the automatic rules recognize. Open an active claim and choose **Suggest relationships…**. Select passages, inspect the destination and complete message, then approve that request. Project briefings and conversation history stay out of the extraction. Check the returned words against the quoted passage. Saving a suggestion keeps a proposal with the original citation. Confirmation is a separate decision. The [extraction guide](MemoryExtraction.md) describes the selection limit, privacy controls and failure cases.
 
+## Check who reported a claim
+
+A meeting note, a summary and a follow-up can all repeat a single estimate. In **Evidence**, choose [Trace sources](MemoryOrigins.md) to mark firsthand accounts or connect a copy to the passages behind it. Daymark preserves every authorized quote. Only reviewed firsthand records can earn extra ranking weight.
+
 ## Follow a connection
 
 Choose **Find a path** from the Memory view menu, or use the path icon beside a name in **Evidence**. Pick the start and destination. A prefix matches current names and aliases. Return chooses a unique match. Use **Direct only** for a single relationship or allow up to 2, 4, 8 or 16 steps. The swap button reverses the search. Use the project selector to keep every step within one project.

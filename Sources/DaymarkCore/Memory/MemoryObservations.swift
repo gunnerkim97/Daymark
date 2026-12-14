@@ -90,6 +90,7 @@ struct MemoryRules: Sendable {
     let aliases: [String: [MemoryAlias]]
     let involved: Set<String>
     let resolutions: [String: MemoryResolution]
+    let originReviews: [String: MemoryOriginReview]
     let forgottenOrigins: Set<String>
     private(set) var eligible = [UUID: MemoryEntity]()
 
@@ -98,6 +99,7 @@ struct MemoryRules: Sendable {
         ordered = try db.all(MemoryAlias.self)
         aliases = Dictionary(grouping: ordered, by: \.entityID)
         involved = Set(aliases.keys).union(ordered.map { $0.target.id })
+        originReviews = Dictionary(try db.all(MemoryOriginReview.self).map { ($0.factID, $0) }, uniquingKeysWith: { latest, _ in latest })
         resolutions = Dictionary(try db.all(MemoryResolution.self).map { ($0.factID, $0) }, uniquingKeysWith: { latest, _ in latest })
         forgottenOrigins = Set(resolutions.values.filter { $0.choice == .forget }.flatMap { $0.originals ?? [] })
         _ = try refresh(in: store)
@@ -261,7 +263,7 @@ struct MemoryRules: Sendable {
         default: break
         }
         var used = Set<String>()
-        let independent = ranked.map(\.evidence).filter { used.insert($0.source.key).inserted }
+        let records = ranked.map(\.evidence).filter { used.insert($0.source.key).inserted }
         func entity(_ key: KeyPath<MemoryObservation, MemoryEntity>) -> MemoryEntity {
             let initial = first[keyPath: key]
             let variants = ranked.flatMap { value -> [String] in
@@ -273,7 +275,8 @@ struct MemoryRules: Sendable {
         return MemoryFact(id: id, subject: entity(\.subject), predicate: first.predicate, object: entity(\.object),
                           project: first.project, category: first.category, trust: trust,
                           confidence: trust == .confirmed ? 1 : first.evidence.confidence, method: first.evidence.method,
-                          evidence: Array(independent.prefix(12)), evidenceCount: independent.count,
+                          evidence: Array(records.prefix(12)), evidenceCount: records.count,
+                          origins: summary(for: id, rows: rows),
                           validFrom: first.validFrom, validUntil: until, supersededBy: decision?.replacementID,
                           negated: first.negated, updated: ranked.map(\.evidence.recordedAt).max() ?? first.evidence.recordedAt,
                           revision: revision)

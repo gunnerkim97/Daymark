@@ -139,6 +139,8 @@ public struct MemoryFact: Codable, Sendable, Equatable, Identifiable {
     public let method: MemoryOrigin
     public let evidence: [MemoryEvidence]
     public let evidenceCount: Int
+    /// Only reviewed, revision-bound claims can earn a corroboration boost.
+    public internal(set) var origins: MemoryOriginSummary? = nil
     public let validFrom: Date?
     public let validUntil: Date?
     public let supersededBy: String?

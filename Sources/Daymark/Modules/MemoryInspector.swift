@@ -30,6 +30,7 @@ struct MemoryInspector: View {
     @State private var reason = ""
     @State private var alias: MemoryEntity?
     @State private var related: MemoryPanel?
+    @State private var origins: MemoryFact?
     @State private var extraction: MemoryFact?
     @State private var offset = 0
     private let length = 6
@@ -78,6 +79,9 @@ struct MemoryInspector: View {
         } message: { decision in Text(decision.explanation) }
         .task(id: "\(id)-\(model.revision)-\(shelf.revision)-\(offset)") { await load() }
         .modifier(MemoryAccessConfirmation(change: $exclusion, busy: $busy, error: $failure, completion: { dismiss() }))
+        .sheet(item: $origins) { source in
+            MemoryOriginSheet(fact: source).environmentObject(model)
+        }
         .sheet(item: $extraction) { source in
             MemoryExtractionSheet(fact: source) {
                 model.toast("Saved suggestions for review")
@@ -146,6 +150,18 @@ struct MemoryInspector: View {
                 InfoTag(fact.evidenceCount == 1 ? "1 source" : "\(fact.evidenceCount) sources", color: .tide, dense: true)
                 Spacer()
                 MemoryPager(offset: $offset, rows: evidence.count, page: length)
+            }
+            if fact.active(at: Date()) {
+                HStack(spacing: 8) {
+                    Button("Trace sources…", systemImage: "arrow.triangle.branch") { origins = fact }
+                    Spacer(minLength: 5)
+                    if let review = fact.origins {
+                        InfoTag("\(review.firsthand) firsthand", color: .tide, dense: true)
+                        if review.unresolved > 0 { InfoTag("\(review.unresolved) unresolved", color: .amber, dense: true) }
+                    } else {
+                        Text("Origins unchecked").font(.callout).foregroundStyle(.mutedInk)
+                    }
+                }
             }
             ForEach(evidence.prefix(length)) { item in
                 VStack(alignment: .leading, spacing: 10) {

@@ -136,6 +136,19 @@ public struct MemoryService: Sendable {
                         }
                     }
                     var rules = try MemoryRules(database, store: catalog)
+                    if !reset, scan.rules[MemoryOriginReview.kind] != previous?.rules[MemoryOriginReview.kind] {
+                        // Source attribution changes how we rank an existing
+                        // claim. Text, vectors, trust and identity stay intact.
+                        let prior = previous?.rules[MemoryOriginReview.kind]?.latest ?? 0
+                        try database.memoryQuery("SELECT json FROM records WHERE kind=? AND seq>?",
+                                                 [MemoryOriginReview.kind, String(prior)]) { row in
+                            let review = try Database.decoder().decode(MemoryOriginReview.self, from: memoryData(row))
+                            guard !touched.contains(review.factID), var fact = try catalog.fact(review.factID) else { return }
+                            let records = try catalog.read(MemoryObservation.self, "SELECT body FROM observations WHERE fact=?", [fact.id])
+                            fact.origins = rules.summary(for: fact.id, rows: records)
+                            try catalog.db.memoryQuery("UPDATE facts SET body=? WHERE id=?", [try catalog.json(fact), fact.id])
+                        }
+                    }
                     let owners = MemoryNoteOwners()
                     func project(_ keys: Set<MemorySourceKey>, initial: Bool = false) throws {
                         for key in keys {
