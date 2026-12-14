@@ -70,3 +70,9 @@ Saved copies (`2becf54`) keeps a separate way to delete one entry, correction, p
 - [Layout review 8](audits/visual-8.md) documents the alignment checks in `9b6ae85`, including the Settings shortcut and grouped score rows.
 - [Local Qwen](research/local-qwen.md) in `566aff5` passed the combined 686 core tests, 26 Rust tests, CLI and native interaction checks. Use `DAYMARK_QWEN=1 scripts/package.sh` for a release with its Apple silicon helper. The separate model import and removal were exercised using a synthetic home. The in-app network download still needs a manual check.
 - The recovery image at `81306e0` passed the SHA-256 and mounted signature checks. The CLI, Swift app and Rust library each have arm64 and x86_64 slices. This image predates the changes above.
+
+### 01:35 tracking changes
+
+[Watchlist](Watchlist.md) at `dd5df9c` followed by `f899ef2` compares saved versions, preserves UTF-8 byte order marks and links a task to a precise source line. The final comparison layout was checked at 610 × 555. The full shared build through `8a9c52a` passed 708 Swift test methods, 28 Rust tests, CLI and native checks. See the [whole-identifier study](MemoryValidation.md) for the 2,500-sibling result and [the local Qwen study](research/local-qwen.md) for bilingual results with fewer excerpts.
+
+The next integration adds [briefing changes](Memory.md#check-an-earlier-briefing), the corresponding CLI and MCP tool, and transactional per-project source totals. A forgotten single-claim entry previously left a 12-token estimate in a test workspace. Check that the entry disappears from the sources list and baseline while the original remains accessible in saved copies. A separate literal passage can still have the same words. Use the explicit source exclusion to withdraw the whole source. A previous catalog with forget decisions rebuilds once on upgrade.

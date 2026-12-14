@@ -29,3 +29,16 @@ Remove the offline flag to fetch missing build dependencies. This synthetic test
 The first debug run on the [96 bilingual questions](../../scripts/embeddings/holdout.json) used the earlier ranker from `55cb6ab`. All 96 searches used a vector. The target ranked first in 83 and in the first three in 94. All 288 citations matched the returned source passages. The aggregate estimate was 35,419 tokens against 87,984 for the test's eligible full source set. These numbers measure context, not a hosted model bill. The first English indexing pass took 68.4 seconds including model startup under load. The Korean pass with the same loaded helper took 1.2 seconds. These observations preceded the smaller initial context and the [subsequent filtering changes](../MemoryValidation.md).
 
 A separate short-input Swift test reached about 831 MiB maximum resident memory after reducing the starting context. Two simultaneous processes on one query returned the same normalized vector, with peak resident sizes around 788 and 805 MiB. Shared mapped pages can count in more than one process. Large inputs required more memory. A 4,096-byte input, 32-input batch, cancellation, restart, verified local import and removal were tested independently. Measurements are synthetic, with variable system load. No quality guarantee follows for a different language or corpus.
+
+### Release build with the narrower ranking filter
+
+At `566aff5` the private Apple silicon helper used Metal on the same M1 Pro for all 96 paraphrase questions. The intended note placed first 83 times and in the first three 94 times. The 170 returned quotes all matched their named source passages. The filter returned fewer marginal hits than the previous 288 and kept the same top-three count on this particular set. Selected context was an estimated 22,313 tokens against 87,984 for the complete eligible excerpts. A smaller answer can omit useful secondary sources. These fixtures check a single designated target per question.
+
+| Question → passage | Target first | Target in top three | Returned citations |
+| --- | ---: | ---: | ---: |
+| English → English | 24 / 24 | 24 / 24 | 35 |
+| Korean → English | 23 / 24 | 24 / 24 | 34 |
+| English → Korean | 20 / 24 | 22 / 24 | 39 |
+| Korean → Korean | 16 / 24 | 24 / 24 | 62 |
+
+Median retrieval took 40.70 ms and p95 took 78.32 ms. The first 81 English model inputs took 13.02 seconds including initialization under concurrent build load. The next 72 Korean inputs took 1.05 seconds. The measurement used a temporary app layout and a verified local model file. It did not test downloading the weights through the installed application.
