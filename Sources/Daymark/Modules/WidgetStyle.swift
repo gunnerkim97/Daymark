@@ -6,7 +6,7 @@ import SwiftUI
 enum DashboardStyle: String, Sendable, Identifiable {
     case standard, progress, month, usage, decisions, reading, estimates
     case memoryHistory, watchTasks
-    case workshopResults, claimOwners
+    case workshopResults, claimOwners, dispatchTrips
     case sessionNotes, habitHistory, measures, openings, milestones, highlights
 
     var id: String { rawValue }
@@ -29,6 +29,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
         case .workshopResults: return "Workshop results"
         case .claimOwners: return "File owners"
         case .memoryHistory: return "Briefing history"
+        case .dispatchTrips: return "Trips"
         case .watchTasks: return "Follow-up tasks"
         }
     }
@@ -61,6 +62,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
         case .measures: return "Compare each measure with its target for the first active goal."
         case .openings: return "Check the longest free interval and total open time each day for the next week."
         case .milestones: return "Open a project on the date of an unfinished milestone."
+        case .dispatchTrips: return "Open the trip list or inspect a saved departure and its stops."
         case .watchTasks: return "Open a task created during a review or trace it back to the exact change."
         case .workshopResults: return "Open a task from an approved batch or revisit the full batch."
         case .claimOwners: return "See how many files each worker holds and choose a run to inspect its exact paths."
@@ -77,6 +79,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
         case .workshopResults: WorkshopResultsWidget()
         case .claimOwners: FileClaimWidget(owners: true)
         case .memoryHistory: MemoryActivityWidget()
+        case .dispatchTrips: DispatchPlanWidget(list: true)
         case .watchTasks: WatchlistWidget(followUps: true)
         case .progress: TaskProgressWidget()
         case .month: PlannerMonthWidget()
@@ -93,6 +96,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
     func open(_ module: ModuleID, in model: Workspace) {
         switch self {
         case .progress: model.go(.tasks, section: .progressBoard)
+        case .dispatchTrips: model.go(.dispatch, section: .dispatchTrips)
         case .watchTasks: model.go(.watchlist, section: .watchTasks)
         case .workshopResults: model.go(.workshop, section: .workshopHistory)
         case .claimOwners: model.go(.claims, section: .claims(.owners))
@@ -126,6 +130,7 @@ extension BoardItem {
         case .workshop: return [.standard, .workshopResults]
         case .claims: return [.standard, .claimOwners]
         case .memory: return [.standard, .memoryHistory]
+        case .dispatch: return [.standard, .dispatchTrips]
         case .watchlist: return [.standard, .watchTasks]
         default: return [.standard]
         }

@@ -87,6 +87,7 @@ extension DashboardStyle {
         case .workshopResults: return "checklist"
         case .claimOwners: return "person.2"
         case .memoryHistory: return "rectangle.stack"
+        case .dispatchTrips: return "list.bullet.rectangle"
         case .watchTasks: return "checklist"
         }
     }

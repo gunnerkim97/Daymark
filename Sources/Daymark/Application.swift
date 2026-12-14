@@ -395,6 +395,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_LISTENING_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).listeningChecks()
             }
+            if env["DAYMARK_DISPATCH_CHECKS"] == "1" {
+                try await InteractionChecks(window: window, model: model).dispatchPlanChecks()
+            }
             if env["DAYMARK_WATCH_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).watchChecks()
             }
@@ -516,6 +519,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("workshop") }) {
                 try WorkshopFixture.install(model, long: env["DAYMARK_LONG"] == "1")
             }
+            if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("dispatch") }) {
+                try ErrandFixture.install(model, long: env["DAYMARK_LONG"] == "1")
+            }
             if env["DAYMARK_MEMORY_FIXTURE"] == "1" {
                 try await MemoryFixture.install(model, long: env["DAYMARK_LONG"] == "1", changes: pageNames.contains("memoryChanges"))
             }
@@ -537,6 +543,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 }
                 #endif
                 let key: String = switch name {
+                case "dispatchVisit", "dispatchMiss", "dispatchReserved", "dispatchList": "dispatch"
                 case "watchReview", "watchBaseline", "watchFile", "watchTasks", "watchPending", "watchAdded", "watchCitation": "watchlist"
                 case "workshopNotes", "workshopActions", "workshopRoutes", "workshopReview", "workshopHistory",
                      "workshopWidgets", "workshopGlance", "workshopTall", "workshopLarge", "workshopWide": "workshop"
@@ -585,6 +592,10 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                     #if DEBUG
                     if name == "peopleDetail" { model.go(.people, id: PeopleFixture.person(model)?.id) }
                     else { model.go(.people, section: .peopleDue) }
+                    #endif
+                } else if m == .dispatch {
+                    #if DEBUG
+                    ErrandFixture.route(name, model: model)
                     #endif
                 } else if m == .watchlist {
                     #if DEBUG

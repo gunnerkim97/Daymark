@@ -22,6 +22,7 @@ struct WidgetGlance: View {
         case .workshop: WorkshopWidget(glance: true)
         case .claims: FileClaimWidget(glance: true)
         case .memory: MemoryWidget(glance: true)
+        case .dispatch: DispatchPlanWidget(glance: true)
         case .watchlist: WatchlistWidget(glance: true)
         case .diary:
             let day = model.now

@@ -141,6 +141,9 @@ public struct Triage: Sendable {
             || database.all(BriefPlan.self).contains { $0.taskIDs.contains(where: ids.contains) }
             || database.all(TaskHandoff.self).contains { linked($0.taskID) }
             || database.all(ListeningRecording.self).contains { $0.clips.contains { linked($0.taskID) } }
+            || database.all(DispatchPlan.self).contains { trip in
+                trip.stops.contains { linked($0.taskID) } || trip.booking?.blocks.contains { linked($0.id) } == true
+            }
             || database.all(VisualProof.self).contains { $0.issues.contains { linked($0.taskID) } }
             || database.all(WorkerChoice.self).contains { createdProject != nil && $0.projectID == createdProject }
             || database.all(WorkDesk.self).contains { desk in

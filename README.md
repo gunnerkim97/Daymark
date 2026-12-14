@@ -22,6 +22,8 @@ The first launch creates an empty workspace. Press **⇧⌘/** to open the [Daym
 
 Preview [repeating tasks](docs/Recurrence.md) before committing dates. Start a [Briefing](docs/Briefing.md) to pick three priorities, see which agents need your input and prepare a short update for the day.
 
+Use [Dispatch](docs/Dispatch.md) to fit a pickup and delivery around opening hours, estimate the effect of a delay and review the full outing in Planner.
+
 Use [Diary](docs/Diary.md) to write about any date. Choose moments from work you finished, plans or earlier entries. Try a local question or review suggestions from a connected model before inserting a paragraph.
 
 Coordinate [File claims](docs/FileClaims.md) across cooperating workers. Check overlapping paths and review a handoff before a new owner takes over.
@@ -44,7 +46,7 @@ Save a [desk](docs/Desks.md) for a project. Pair a note, task or other starting 
 
 A new dashboard has eight widgets. Open the layout menu to try **Everyday**, **At a glance**, **Weekly check-in** or **All widgets**. New modules appear in the chooser and leave saved arrangements intact.
 
-Use the sliders on **Dashboard** to drag, [resize](docs/WidgetSizes.md) and hide widgets. **Choose widgets** also offers up and down controls. Sixteen modules have [two views](docs/WidgetStyles.md) you can stack or place separately. [Pin a task, saved view, project, note or research question](docs/Pins.md) to follow a live record. The layout menu saves arrangements by name. Switching layouts leaves module switches alone.
+Use the sliders on **Dashboard** to drag, [resize](docs/WidgetSizes.md) and hide widgets. **Choose widgets** also offers up and down controls. Seventeen modules have [two views](docs/WidgetStyles.md) you can stack or place separately. [Pin a task, saved view, project, note or research question](docs/Pins.md) to follow a live record. The layout menu saves arrangements by name. Switching layouts leaves module switches alone.
 
 Click the Daymark symbol or press **⇧⌘U** to [browse modules](docs/Mac.md#find-a-module). Search by purpose, star your favorites and put them in the order you use them.
 

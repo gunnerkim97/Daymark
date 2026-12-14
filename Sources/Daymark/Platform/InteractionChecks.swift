@@ -44,6 +44,7 @@ struct InteractionChecks {
         try await diaryChecks()
         try await memoryChecks()
         try await watchChecks()
+        try await dispatchPlanChecks()
         try await memoryAtlasChecks()
         try await agentMemoryChecks()
         try await taskBoardChecks()
