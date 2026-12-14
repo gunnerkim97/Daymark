@@ -27,6 +27,7 @@ struct TableRows: View {
         case .filtered: report.filtered
         }
         let items = Array(all.dropFirst(page * pageSize).prefix(pageSize))
+        let columns = TableColumnLayout(source, query: report.query)
         let errors = Dictionary(uniqueKeysWithValues: report.excluded.map { ($0.id, $0.problem) })
         VStack(alignment: .leading, spacing: 11) {
             HStack(spacing: 10) {
@@ -57,25 +58,23 @@ struct TableRows: View {
                 ScrollView(.horizontal) {
                     VStack(alignment: .leading, spacing: 0) {
                         HStack(spacing: 12) {
-                            Text("Record").frame(width: 64, alignment: .leading)
+                            Text("Record").frame(width: 54, alignment: .trailing)
                             if selection == .errors { Text("Why").frame(width: 142, alignment: .leading) }
-                            ForEach(source.columns, id: \.self) { label in
-                                Text(label).lineLimit(1).frame(width: 127, alignment: .leading).help(label)
+                            ForEach(source.columns.indices, id: \.self) { index in
+                                columns.header(source.columns[index], at: index)
                             }
                         }.font(.callout.weight(.medium)).foregroundStyle(.mutedInk)
                             .padding(.horizontal, 8).frame(height: 26)
                         ForEach(items, id: \.self) { index in
                             Button { detail = Item(id: index, problem: errors[index]) } label: {
                                 HStack(spacing: 12) {
-                                    Text(verbatim: "\(index)").frame(width: 64, alignment: .leading).monospacedDigit().foregroundStyle(.brand)
+                                    Text(verbatim: "\(index)").frame(width: 54, alignment: .trailing).monospacedDigit().foregroundStyle(.brand)
                                     if selection == .errors {
                                         Text(errors[index]?.title ?? "").font(.callout).foregroundStyle(.coral)
                                             .frame(width: 142, alignment: .leading)
                                     }
                                     ForEach(source.columns.indices, id: \.self) { column in
-                                        let cell = source.rows[index - 2][column]
-                                        Text(verbatim: cell.isEmpty ? "—" : cell).lineLimit(1).frame(width: 127, alignment: .leading)
-                                            .help(String(cell.prefix(500)))
+                                        columns.cell(source.rows[index - 2][column], at: column)
                                     }
                                 }.padding(.horizontal, 8).frame(height: 29)
                                     .background((items.firstIndex(of: index) ?? 0).isMultiple(of: 2) ? Color.wash : .clear, in: RoundedRectangle(cornerRadius: 5))

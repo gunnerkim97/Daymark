@@ -128,7 +128,7 @@ struct Shell: View {
 }
 
 /// All trailing sidebar symbols share one vertical axis 18 pt from the
-/// edge of the row. Count digits grow toward the label, never past the axis.
+/// edge of the row. The last digit sits on that axis as counts grow.
 struct SidebarValue: View {
     let value: String
     init(_ value: String) { self.value = value }
@@ -138,6 +138,20 @@ struct SidebarValue: View {
             .foregroundStyle(.mutedInk).lineLimit(1).fixedSize()
             .frame(minWidth: 12, alignment: .trailing)
             .padding(.trailing, 4)
+    }
+}
+
+extension Workspace {
+    /// A task selection can also be a starter, an unpinned view or a node
+    /// in a map. In those cases only the module has a row in the sidebar.
+    var sidebarRecordID: UUID? {
+        guard let id = selection, location.section != .taskMap else { return nil }
+        if page == .tasks, let view = taskView(id: id) {
+            return view.pinned && !view.isStarter ? id : nil
+        }
+        let destination: ModuleID = enabled(.tasks) ? .tasks : .projects
+        guard page == destination, item(Project.self, id: id)?.archived == false else { return nil }
+        return id
     }
 }
 
@@ -168,33 +182,36 @@ struct Sidebar: View {
             // project list has scrolled to reveal the active destination.
             NavigationRow(module: .dashboard, compact: compact).padding(.bottom, compact ? 1 : 3)
             ScrollViewReader { proxy in
+                let record = model.sidebarRecordID
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: compact ? 1 : 3) {
-                        ForEach(primary.dropFirst()) { item in NavigationRow(module: item, compact: compact).id(item) }
+                        ForEach(primary.dropFirst()) { item in
+                            NavigationRow(module: item, compact: compact).id(item)
+                                .sidebarSelection(record == nil && model.page == item)
+                        }
                         ForEach(sections) { section in
                             SidebarDisclosure(section: section, compact: compact)
                             let rows = section.displayed(folded: model.prefs.folded.contains(section.group), active: model.page)
-                            ForEach(rows) { item in NavigationRow(module: item, compact: compact).id(item) }
+                            ForEach(rows) { item in
+                                NavigationRow(module: item, compact: compact).id(item)
+                                    .sidebarSelection(record == nil && model.page == item)
+                            }
                         }
                         if model.enabled(.tasks) {
                             let pinned = model.taskViews.filter(\.pinned)
                             if !pinned.isEmpty {
-                                HStack {
-                                    label("Saved views")
-                                    Spacer()
-                                    IconButton("Manage views", "rectangle.stack") { model.modal = .views }.padding(.top, 13)
-                                }.padding(.trailing, 4)
-                                ForEach(pinned) { view in SavedViewLink(rule: view).id(view.id) }
+                                heading("Saved views", "Manage views", "rectangle.stack") { model.modal = .views }
+                                ForEach(pinned) { view in
+                                    SavedViewLink(rule: view).id(view.id).sidebarSelection(record == view.id)
+                                }
                             }
                         }
                         if model.enabled(.tasks) || model.enabled(.projects) {
-                            HStack {
-                                label("Active projects")
-                                Spacer()
-                                IconButton("New project", "plus") { model.modal = .project(Project(name: "")) }.padding(.top, 13)
-                            }.padding(.trailing, 4)
+                            heading("Active projects", "New project", "plus") {
+                                model.modal = .project(Project(name: ""))
+                            }
                             ForEach(model.projects.filter { !$0.archived }) { project in
-                                ProjectLink(project: project).id(project.id)
+                                ProjectLink(project: project).id(project.id).sidebarSelection(record == project.id)
                             }
                             if model.projects.allSatisfy(\.archived) {
                                 Button { model.modal = .project(Project(name: "")) } label: {
@@ -204,28 +221,33 @@ struct Sidebar: View {
                             }
                         }
                     }.frame(maxWidth: .infinity, alignment: .leading)
-                        .anchorPreference(key: SidebarContent.self, value: .bounds) { $0 }
+                        .transformAnchorPreference(key: SidebarFrames.self, value: .bounds) { $0[.list] = $1 }
                 }
-                .overlayPreferenceValue(SidebarContent.self) { bounds in
+                .overlayPreferenceValue(SidebarFrames.self) { bounds in
                     GeometryReader { frame in
-                        if let bounds {
-                            let content = frame[bounds]
+                        if let list = bounds[.list] {
+                            let content = frame[list]
+                            let visible = bounds[.active].map { CGRect(origin: .zero, size: frame.size).intersects(frame[$0]) }
+                            let focus = SidebarFocus(visit: model.pageVisit, record: record, viewport: frame.size,
+                                                     height: content.height, visible: visible == true)
                             VStack(spacing: 0) {
                                 if content.minY < -1 { edge(at: .top) }
                                 Spacer(minLength: 0)
                                 if content.maxY > frame.size.height + 1 { edge(at: .bottom) }
                             }
+                            .onChange(of: focus, initial: true) { previous, state in
+                                guard state.shouldReveal(after: previous) else { return }
+                                let page = state.visit.location.page
+                                if page == .dashboard, let first = primary.dropFirst().first {
+                                    proxy.scrollTo(first, anchor: .top)
+                                } else if let id = state.record {
+                                    proxy.scrollTo(id)
+                                } else if page != .settings {
+                                    proxy.scrollTo(page)
+                                }
+                            }
                         }
                     }.allowsHitTesting(false).accessibilityHidden(true)
-                }
-                .onChange(of: model.location, initial: true) { _, route in
-                    if route.page == .dashboard, let first = primary.dropFirst().first {
-                        proxy.scrollTo(first, anchor: .top)
-                    } else if let id = route.id, route.section != .taskMap, route.page == .tasks || route.page == .projects {
-                        proxy.scrollTo(id)
-                    } else if route.page != .settings {
-                        proxy.scrollTo(route.page)
-                    }
                 }
             }
             NavigationRow(module: .settings, compact: compact).padding(.top, compact ? 6 : 8).padding(.bottom, compact ? 10 : 15)
@@ -233,9 +255,19 @@ struct Sidebar: View {
         .padding(.horizontal, 12)
         .background(.sidebar)
     }
-    private struct SidebarContent: PreferenceKey {
-        static var defaultValue: Anchor<CGRect>? { nil }
-        static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) { value = nextValue() ?? value }
+    private struct SidebarFocus: Equatable {
+        let visit: PageVisit
+        let record: UUID?
+        let viewport: CGSize
+        let height: CGFloat
+        let visible: Bool
+
+        func shouldReveal(after previous: Self) -> Bool {
+            if self == previous || visit != previous.visit || record != previous.record { return true }
+            // Keep the selection visible on resize or disclosure changes.
+            // If the user scrolled away to browse, leave that scroll alone.
+            return previous.visible && (viewport != previous.viewport || height != previous.height)
+        }
     }
 
     private func edge(at side: UnitPoint) -> some View {
@@ -243,9 +275,28 @@ struct Sidebar: View {
                        startPoint: side, endPoint: side == .top ? .bottom : .top).frame(height: compact ? 3 : 6)
     }
 
-    private func label(_ text: String) -> some View {
-        Text(text).font(.system(size: 12, weight: .medium)).foregroundStyle(.mutedInk)
-            .padding(.leading, 10).padding(.top, compact ? 12 : 20).padding(.bottom, 6)
+    private func heading(_ text: String, _ action: String, _ symbol: String,
+                         perform: @escaping () -> Void) -> some View {
+        HStack(spacing: 4) {
+            Text(text).font(.system(size: 12, weight: .semibold)).foregroundStyle(.mutedInk)
+            Spacer(minLength: 0)
+            IconButton(action, symbol, action: perform)
+        }.padding(.leading, 10).padding(.trailing, 4).padding(.top, compact ? 6 : 13)
+    }
+}
+
+private struct SidebarFrames: PreferenceKey {
+    enum Part { case list, active }
+    static var defaultValue: [Part: Anchor<CGRect>] { [:] }
+
+    static func reduce(value: inout [Part: Anchor<CGRect>], nextValue: () -> [Part: Anchor<CGRect>]) {
+        value.merge(nextValue()) { _, next in next }
+    }
+}
+
+private extension View {
+    func sidebarSelection(_ selected: Bool) -> some View {
+        anchorPreference(key: SidebarFrames.self, value: .bounds) { selected ? [.active: $0] : [:] }
     }
 }
 
@@ -255,18 +306,19 @@ struct ProjectLink: View {
     @State private var hovered = false
     var body: some View {
         let destination: ModuleID = model.enabled(.tasks) ? .tasks : .projects
-        let selected = model.page == destination && model.selection == project.id
+        let selected = model.page == destination && model.location.section != .taskMap && model.selection == project.id
         Button { model.go(destination, id: project.id) } label: {
             HStack(spacing: 10) {
                 Circle().fill(Color.project(project.tint)).frame(width: 8, height: 8).frame(width: 19)
-                Text(project.name).lineLimit(1).help(project.name)
-                Spacer(minLength: 0)
+                Text(project.name).lineLimit(1).truncationMode(.middle).help(project.name)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 let count = model.openTaskCount(in: project.id)
                 if count > 0 { SidebarValue(String(count)) }
             }.frame(height: 32).padding(.horizontal, 10)
                 .background(selected ? Color.brand.opacity(0.1) : hovered ? Color.mutedInk.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 8))
                 .contentShape(Rectangle())
         }.buttonStyle(.plain).onHover { hovered = $0 }
+            .accessibilityAddTraits(selected ? .isSelected : [])
             .contextMenu {
                 if model.enabled(.projects) {
                     Button("Show timeline", systemImage: ModuleID.projects.symbol) { model.go(.projects, id: project.id) }
@@ -295,14 +347,15 @@ struct NavigationRow: View {
     var compact = false
     @State private var hovered = false
     var body: some View {
-        let selected = model.page == module && !(module == .tasks && model.selection != nil && model.location.section != .taskMap)
+        let selected = model.page == module && model.sidebarRecordID == nil
         Button { model.go(module) } label: {
             HStack(spacing: 10) {
                 Image(systemName: module.symbol).symbolVariant(selected ? .fill : .none)
                     .font(.system(size: 15, weight: .medium)).frame(width: 19)
                     .foregroundStyle(selected ? Color.brand : .mutedInk)
                 Text(module.title).font(.system(size: 14, weight: selected ? .semibold : .regular))
-                Spacer(minLength: 0)
+                    .lineLimit(1).minimumScaleFactor(0.90)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 if module == .tasks {
                     let count = model.openTaskCount()
                     if count > 0 { SidebarValue(String(count)) }

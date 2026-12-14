@@ -113,6 +113,7 @@ struct GoalChart: View {
                 Text(progress.goal.end, format: .dateTime.month().day())
             }.font(.caption).foregroundStyle(.mutedInk)
             if let sample = selected, index != nil {
+                let columns = GoalColumns(progress)
                 Divider()
                 HStack {
                     Text(sample.id, format: .dateTime.weekday(.wide).month().day()).fontWeight(.medium)
@@ -123,10 +124,10 @@ struct GoalChart: View {
                     if reading.values.indices.contains(selection) {
                         HStack {
                             Image(systemName: reading.target.source.symbol).foregroundStyle(reading.target.source.color)
+                                .frame(width: 20)
                             Text(reading.target.name).lineLimit(1).help(reading.target.name)
                             Spacer()
-                            Text("\(reading.values[selection]) / \(reading.target.target) \(reading.target.label)")
-                                .monospacedDigit().fontWeight(.medium)
+                            columns.value(reading.values[selection], for: reading.target)
                         }.font(.callout)
                     }
                 }

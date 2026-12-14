@@ -28,15 +28,16 @@ struct MeterBreakdown: View {
                     .disabled(exporting)
                     .help("Export measurements for these \(runs.count) runs without prompts, output, names or credentials.")
             }
-            HStack(alignment: .top, spacing: 12) {
-                quantity("Runs", totals.runs.formatted(), "\(totals.completed) complete")
-                quantity("Total tokens", totals.metered == 0 ? "—" : totals.totalTokens.formatted(),
-                         "\(totals.metered) of \(totals.runs) metered")
-                quantity("Cached tokens", summary.cacheReports == 0 ? "—" : totals.cachedInputTokens.formatted(),
-                         summary.cacheReadShare.map { "\($0.formatted(.percent.precision(.fractionLength(0...1)))) of input" } ?? "tokens")
-                quantity("Est. USD", summary.value(.estimatedUSD)?.agentDollars ?? "—",
-                         "\(totals.priced) of \(totals.runs) priced")
-            }
+            UsageFigures(
+                runs: .init("Runs", totals.runs.formatted(), "\(totals.completed) complete"),
+                tokens: .init("Total tokens", totals.metered == 0 ? "—" : totals.totalTokens.formatted(),
+                              "\(totals.metered) of \(totals.runs) metered"),
+                other: .init("Cached tokens", summary.cacheReports == 0 ? "—" : totals.cachedInputTokens.formatted(),
+                             summary.cacheReadShare.map { "\($0.formatted(.percent.precision(.fractionLength(0...1)))) of input" }
+                             ?? (summary.cacheReports == 0 ? "No reports" : "Share unknown")),
+                cost: .init("Est. USD", summary.value(.estimatedUSD)?.agentDollars ?? "—",
+                            "\(totals.priced) of \(totals.runs) priced")
+            )
             Button {
                 showingCoverage.toggle()
             } label: {
@@ -71,18 +72,6 @@ struct MeterBreakdown: View {
         .panel()
         .onChange(of: grouping) { expanded = nil }
         .onChange(of: route) { expanded = nil }
-    }
-
-    private func quantity(_ label: String, _ value: String, _ detail: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(label).font(.system(size: 12, weight: .medium)).foregroundStyle(.mutedInk)
-            Text(value).font(.system(size: 19, weight: .semibold)).monospacedDigit()
-                .lineLimit(1).minimumScaleFactor(0.65).help(value)
-            Text(detail).font(.system(size: 12)).foregroundStyle(.mutedInk)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
     }
 
     private func coverage(_ summary: MeterSummary) -> some View {
@@ -122,7 +111,7 @@ struct MeterBreakdown: View {
                     .font(.caption.weight(.semibold)).frame(width: 10, height: 17).foregroundStyle(.mutedInk)
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 6) {
-                        Text(name).fontWeight(.medium).lineLimit(1).help(name)
+                        Text(name).fontWeight(.medium).lineLimit(2).multilineTextAlignment(.leading).help(name)
                         if duplicate, let identifier = identifier(group) {
                             Text(identifier).font(.system(size: 11, design: .monospaced))
                                 .foregroundStyle(.mutedInk).fixedSize()
@@ -141,11 +130,15 @@ struct MeterBreakdown: View {
                     Text("\(totals.metered) of \(totals.runs) metered")
                         .font(.system(size: 12)).foregroundStyle(.mutedInk)
                 }
+                .lineLimit(1).minimumScaleFactor(0.72)
+                .frame(width: 152, alignment: .trailing)
                 VStack(alignment: .trailing, spacing: 6) {
                     Text(totals.priced == 0 ? "No estimate" : "Est. \(totals.estimatedCostUSD.agentDollars)")
                     Text("\(totals.priced) of \(totals.runs) priced")
                         .font(.system(size: 12)).foregroundStyle(.mutedInk)
-                }.frame(minWidth: 95, alignment: .trailing)
+                }
+                .lineLimit(1).minimumScaleFactor(0.72)
+                .frame(width: 140, alignment: .trailing)
             }.monospacedDigit().padding(.vertical, 2).contentShape(Rectangle())
         }.buttonStyle(.plain).help(opened ? "Hide runs for \(name)" : "Show runs for \(name)")
     }

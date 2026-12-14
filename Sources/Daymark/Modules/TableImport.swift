@@ -34,7 +34,7 @@ struct TableImport: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 13) {
+        VStack(alignment: .leading, spacing: 11) {
             HStack {
                 Text(existing == nil ? "Import table" : "Review new version").font(.title3.weight(.semibold))
                 Spacer()
@@ -112,17 +112,18 @@ struct TableImport: View {
                 if value.source.columns.count == 1 {
                     Text("Only one column. Check the separator if you expected more.").font(.callout).foregroundStyle(.amber)
                 }
+                let columns = TableColumnLayout(value.source, query: value.after?.query)
                 ScrollView(.horizontal) {
                     Grid(alignment: .leading, horizontalSpacing: 13, verticalSpacing: 8) {
                         GridRow {
-                            ForEach(value.source.columns, id: \.self) { heading in
-                                Text(heading).font(.callout.weight(.semibold)).lineLimit(1).frame(width: 110, alignment: .leading)
+                            ForEach(value.source.columns.indices, id: \.self) { index in
+                                columns.header(value.source.columns[index], at: index).font(.callout.weight(.semibold))
                             }
                         }
                         ForEach(Array(value.source.rows.prefix(5).indices), id: \.self) { offset in
                             GridRow {
                                 ForEach(value.source.columns.indices, id: \.self) { i in
-                                    Text(verbatim: value.source.rows[offset][i]).font(.callout).lineLimit(1).frame(width: 110, alignment: .leading)
+                                    columns.cell(value.source.rows[offset][i], at: i).font(.callout)
                                 }
                             }
                         }
@@ -196,29 +197,42 @@ struct TableComparison: View {
     let next: TableReport
     let changes: [TableReport.Shift]
     var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            HStack {
-                InfoTag("Before  \(prior.total.map(TableReport.string) ?? "No value")", color: .mutedInk)
-                Image(systemName: "arrow.right").foregroundStyle(.mutedInk)
-                InfoTag("After  \(next.total.map(TableReport.string) ?? "No value")", color: .tide)
-                Spacer()
-            }
-            Text("\(prior.included.count) → \(next.included.count) contributing rows")
-                .font(.callout).foregroundStyle(.mutedInk)
+        Grid(alignment: .trailingFirstTextBaseline, horizontalSpacing: 16, verticalSpacing: 8) {
+            GridRow {
+                Text("Measure").frame(maxWidth: .infinity, alignment: .leading).gridColumnAlignment(.leading)
+                Text("Before").foregroundStyle(.mutedInk)
+                Text("After").foregroundStyle(.tide)
+            }.font(.callout.weight(.semibold))
+            values("Result", prior.total.map(TableReport.string) ?? "No value",
+                   next.total.map(TableReport.string) ?? "No value").fontWeight(.semibold)
+            values("Contributing rows", prior.included.count.formatted(), next.included.count.formatted())
             if !prior.excluded.isEmpty || !next.excluded.isEmpty {
-                Text("\(prior.excluded.count) → \(next.excluded.count) excluded rows").foregroundStyle(.amber).font(.callout)
+                values("Excluded rows", prior.excluded.count.formatted(), next.excluded.count.formatted())
+                    .foregroundStyle(.amber)
             }
-            Text(changes.isEmpty ? "Group values are unchanged" : "\(changes.count) changed groups").font(.headline)
+            Divider().gridCellUnsizedAxes(.horizontal)
+            Text(changes.isEmpty ? "Group values are unchanged" : "\(changes.count) changed groups")
+                .font(.headline).frame(maxWidth: .infinity, alignment: .leading)
             ForEach(changes.prefix(20)) { change in
-                HStack {
-                    Text(change.key).lineLimit(1)
-                    Spacer()
-                    Text(change.before.map(TableReport.string) ?? "New").foregroundStyle(.mutedInk)
-                    Image(systemName: "arrow.right").foregroundStyle(.mutedInk)
-                    Text(change.after.map(TableReport.string) ?? "Removed").fontWeight(.medium)
-                }.font(.callout).monospacedDigit()
+                values(change.key, change.before.map(TableReport.string) ?? "New",
+                       change.after.map(TableReport.string) ?? "Removed")
             }
-            if changes.count > 20 { Text("Showing the first 20 groups by name.").foregroundStyle(.mutedInk).font(.callout) }
-        }.frame(maxWidth: .infinity, alignment: .leading)
+            if changes.count > 20 {
+                Text("Showing the first 20 groups by name.").foregroundStyle(.mutedInk)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }.font(.callout).monospacedDigit()
+    }
+
+    private func values(_ name: String, _ before: String, _ after: String) -> some View {
+        GridRow {
+            Text(verbatim: name).lineLimit(2).help(name)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(verbatim: before).foregroundStyle(.mutedInk).lineLimit(1).minimumScaleFactor(0.7)
+                .frame(minWidth: 62, alignment: .trailing).help(before)
+            Text(verbatim: after).fontWeight(.medium).lineLimit(1).minimumScaleFactor(0.7)
+                .frame(minWidth: 62, alignment: .trailing).help(after)
+        }.accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(name), before \(before), after \(after)")
     }
 }

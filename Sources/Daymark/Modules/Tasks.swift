@@ -263,6 +263,7 @@ struct TaskLine: View {
                             HStack(spacing: 8) {
                                 if let minute = task.minute { startTime(minute) }
                                 Text(Display.minutes(task.duration)).foregroundStyle(.mutedInk)
+                                    .minimumScaleFactor(0.85).frame(width: 54, alignment: .trailing)
                             }
                             if narrow { deadline }
                         }.font(.system(size: 12, weight: .medium)).monospacedDigit().lineLimit(1)

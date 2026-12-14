@@ -40,7 +40,7 @@ struct ForecastDay: View {
                                     Text("\(Display.time(window.lowerBound)) – \(Display.time(window.upperBound))")
                                         .monospacedDigit()
                                     Spacer()
-                                    Text(Display.minutes(window.count)).foregroundStyle(.mutedInk)
+                                    Text(Display.minutes(window.count)).monospacedDigit().foregroundStyle(.mutedInk)
                                 }
                             }
                             Text("Trial tasks start at the next quarter hour. A gap can include extra minutes.")
@@ -75,16 +75,14 @@ struct ForecastDay: View {
                                 Text(Display.time(time)).monospacedDigit().foregroundStyle(.mutedInk)
                                 VStack(alignment: .leading, spacing: 5) {
                                     Text(item.title).lineLimit(2).multilineTextAlignment(.leading)
-                                    HStack(spacing: 6) {
-                                        InfoTag(tentative ? "Projected" : elapsed.contains(item.id) ? "Earlier" : external ? "Calendar" : "Booked",
-                                                color: tentative ? .iris : .mutedInk, dense: true)
-                                        Text(Display.minutes(item.duration)).foregroundStyle(.mutedInk).font(.callout)
-                                    }
+                                    InfoTag(tentative ? "Projected" : elapsed.contains(item.id) ? "Earlier" : external ? "Calendar" : "Booked",
+                                            color: tentative ? .iris : .mutedInk, dense: true)
                                 }
                                 Spacer(minLength: 0)
-                                if !external && model.enabled(.tasks) {
-                                    Image(systemName: "chevron.right").font(.caption).foregroundStyle(.mutedInk)
-                                }
+                                Text(Display.minutes(item.duration)).monospacedDigit().fixedSize()
+                                    .foregroundStyle(.mutedInk)
+                                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.mutedInk)
+                                    .opacity(!external && model.enabled(.tasks) ? 1 : 0).accessibilityHidden(true)
                             }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                         }.buttonStyle(.plain).help(item.title).disabled(external || !model.enabled(.tasks))
                     }

@@ -97,21 +97,12 @@ struct AgentUsagePage: View {
     }
 
     private func totals(_ value: AgentUsageTotals) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            metric("Runs", value.runs.formatted(), "\(value.completed) complete")
-            metric("Input", value.metered == 0 ? "—" : value.inputTokens.formatted(), "tokens")
-            metric("Output", value.metered == 0 ? "—" : value.outputTokens.formatted(), "tokens")
-            metric("Est. cost", value.priced == 0 ? "—" : value.estimatedCostUSD.agentDollars, "\(value.priced) priced")
-        }
-    }
-
-    private func metric(_ title: String, _ amount: String, _ unit: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.system(size: 12, weight: .medium)).foregroundStyle(.mutedInk)
-            Text(amount).font(.system(size: 20, weight: .semibold)).monospacedDigit()
-                .lineLimit(1).minimumScaleFactor(0.62)
-            Text(unit).font(.system(size: 12)).foregroundStyle(.mutedInk)
-        }.frame(maxWidth: .infinity, alignment: .leading)
+        UsageFigures(
+            runs: .init("Runs", value.runs.formatted(), "\(value.completed) complete"),
+            tokens: .init("Input", value.metered == 0 ? "—" : value.inputTokens.formatted(), "tokens"),
+            other: .init("Output", value.metered == 0 ? "—" : value.outputTokens.formatted(), "tokens"),
+            cost: .init("Est. cost", value.priced == 0 ? "—" : value.estimatedCostUSD.agentDollars, "\(value.priced) priced")
+        )
     }
 
     private func chart(days: [Date], report: AgentUsageReport) -> some View {

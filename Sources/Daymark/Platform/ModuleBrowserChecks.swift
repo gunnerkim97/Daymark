@@ -50,6 +50,47 @@ extension InteractionChecks {
         let groups = route.sections.flatMap(\.items)
         try expect(Set(groups) == Set(route.secondary) && groups.count == route.secondary.count,
                    "Every workspace module belongs to exactly one sidebar group")
+        var pin = TaskViewRule(name: "Before lunch")
+        let project = Project(name: "Film")
+        try db.save(pin)
+        try db.save(project)
+        local.reload()
+        local.go(.tasks, id: pin.id)
+        try expect(local.sidebarRecordID == pin.id, "The pinned view owns the sidebar selection")
+        pin.pinned = false
+        try db.save(pin)
+        local.reload()
+        try expect(local.sidebarRecordID == nil, "Unpinning an open view returns the highlight to Tasks")
+        local.go(.tasks, id: TaskViewRule.starters[0].id)
+        try expect(local.sidebarRecordID == nil, "A starter highlights Tasks even though it has an ID")
+        local.go(.tasks, id: project.id)
+        try expect(local.sidebarRecordID == project.id, "A project filter selects its active project shortcut")
+        local.go(.tasks, id: project.id, section: .taskMap)
+        try expect(local.sidebarRecordID == nil, "A task map highlights the module even if IDs match")
+        local.go(.projects, id: project.id)
+        try expect(local.sidebarRecordID == nil, "A timeline selects Projects when the shortcut opens Tasks")
+        local.prefs.disabled.insert(.tasks)
+        try expect(local.sidebarRecordID == project.id, "A project shortcut switches to Projects with Tasks off")
+        local.prefs.disabled.remove(.tasks)
+        local.go(.dashboard)
+        // This test actually resizes the viewport. A route-only check misses
+        // a highlighted project that still sits below the visible area.
+        local.prefs.folded = []
+        local.go(.tasks, id: project.id)
+        let sidebar = try await present(Sidebar(compact: true).frame(width: 180))
+        defer { sidebar.orderOut(nil) }
+        sidebar.setContentSize(NSSize(width: 180, height: 1300))
+        try await Task.sleep(for: .milliseconds(240))
+        sidebar.setContentSize(NSSize(width: 180, height: 555))
+        try await Task.sleep(for: .milliseconds(360))
+        try await click(sidebar, x: 68, y: 23)
+        try expect(local.page == .settings, "Settings remains reachable below a resized sidebar")
+        try await click(sidebar, x: 68, y: 59)
+        try expect(local.page == .tasks && local.selection == project.id, "The selected project stays in view on resize")
+        try await click(sidebar, x: 68, y: 467)
+        try expect(local.page == .dashboard, "Dashboard remains reachable above the scrolled project list")
+        sidebar.orderOut(nil)
+
         let studio = ModuleRoute.Section(group: .studio, items: [.tables,.proofs,.show])
         try expect(studio.displayed(folded: true, active: .show) == [.show] &&
                    studio.displayed(folded: true, active: .library).isEmpty,

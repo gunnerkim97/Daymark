@@ -28,6 +28,9 @@ struct RoadmapTimeline: View {
     var body: some View {
         let start = min(first, max(0, rows.count - 1))
         let shown = rows.dropFirst(start).prefix(pageSize)
+        let maxTasks = rows.lazy.map { $0.tasks.count }.max() ?? 0
+        let font = NSFont.monospacedDigitSystemFont(ofSize: 11.5, weight: .regular)
+        let countWidth = min(34, ceil((String(maxTasks) as NSString).size(withAttributes: [.font: font]).width) + 1)
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Button { choosing.toggle() } label: {
@@ -75,11 +78,11 @@ struct RoadmapTimeline: View {
                 Divider()
                 HStack(spacing: 0) {
                     if detail {
-                        RoadmapProjectLabel(row: row, detail: true)
+                        RoadmapProjectLabel(row: row, detail: true, countWidth: countWidth)
                             .frame(width: nameWidth, alignment: .leading)
                     } else {
                         Button { model.go(.projects, id: row.id, date: anchor) } label: {
-                            RoadmapProjectLabel(row: row, detail: false).frame(width: nameWidth, alignment: .leading)
+                            RoadmapProjectLabel(row: row, detail: false, countWidth: countWidth).frame(width: nameWidth, alignment: .leading)
                                 .contentShape(Rectangle())
                         }.buttonStyle(.plain).help("Open \(row.project.name)")
                         .contextMenu {
@@ -135,6 +138,7 @@ struct RoadmapTimeline: View {
 private struct RoadmapProjectLabel: View {
     let row: RoadmapProject
     let detail: Bool
+    let countWidth: CGFloat
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -151,8 +155,13 @@ private struct RoadmapProjectLabel: View {
             } else {
                 HStack(spacing: 8) {
                     RoadmapProgress(row: row)
-                    Text("\(row.completed.count)/\(row.tasks.count) done")
-                        .font(.system(size: 11.5)).monospacedDigit().foregroundStyle(.mutedInk).fixedSize()
+                    HStack(alignment: .firstTextBaseline, spacing: 1) {
+                        Text(String(row.completed.count)).frame(width: countWidth, alignment: .trailing)
+                        Text("/")
+                        Text(String(row.tasks.count)).frame(width: countWidth, alignment: .trailing)
+                        Text("done").padding(.leading, 2)
+                    }.font(.system(size: 11.5)).monospacedDigit().foregroundStyle(.mutedInk)
+                        .lineLimit(1).minimumScaleFactor(0.7).fixedSize(horizontal: true, vertical: false)
                 }.accessibilityLabel("\(row.completed.count) of \(row.tasks.count) tasks completed")
             }
         }
@@ -270,10 +279,12 @@ struct RoadmapDayPopover: View {
                 if day.isEmpty {
                     Text("No scheduled work for this day.").foregroundStyle(.mutedInk)
                 } else {
+                    let reserveLink = model.enabled(.tasks) && grouped.contains(where: \.linksTask)
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 0) {
                             ForEach(grouped) { entry in
-                                RoadmapEntryButton(row: row, entry: entry, showProject: false, compact: true, edit: edit, close: close)
+                                RoadmapEntryButton(row: row, entry: entry, showProject: false,
+                                                   compact: true, reserveLink: reserveLink, edit: edit, close: close)
                             }
                         }
                     }.frame(height: min(260, CGFloat(grouped.count) * 60))

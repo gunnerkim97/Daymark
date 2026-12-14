@@ -20,25 +20,26 @@ struct GoalsPage: View {
             GeometryReader { frame in
                 let split = frame.size.width >= 820
                 VStack(alignment: .leading, spacing: 14) {
-                    ModuleToolbar {
-                        if values.contains(where: { $0.goal.archived }) {
-                            Picker("Goals", selection: $archive) {
-                                Text("Active").tag(false)
-                                Text("Archived").tag(true)
-                            }.labelsHidden().pickerStyle(.segmented).fixedSize()
-                                .onChange(of: archive) { search = "" }
-                        } else if !visible.isEmpty {
-                            InfoTag("\(visible.filter { $0.state == .achieved }.count) of \(visible.count) reached",
-                                    symbol: "checkmark.seal", color: .good)
-                        }
-                        Spacer()
-                        if values.count > 4 { TextField("Find a goal", text: $search).frame(width: 165) }
-                        if !values.isEmpty {
+                    if values.isEmpty {
+                        welcome
+                    } else {
+                        ModuleToolbar {
+                            if values.contains(where: { $0.goal.archived }) {
+                                Picker("Goals", selection: $archive) {
+                                    Text("Active").tag(false)
+                                    Text("Archived").tag(true)
+                                }.labelsHidden().pickerStyle(.segmented).fixedSize()
+                                    .onChange(of: archive) { search = "" }
+                            } else if !visible.isEmpty {
+                                InfoTag("\(visible.filter { $0.state == .achieved }.count) of \(visible.count) reached",
+                                        symbol: "checkmark.seal", color: .good)
+                            }
+                            Spacer()
+                            if values.count > 4 { TextField("Find a goal", text: $search).frame(width: 165) }
                             Button("New goal", systemImage: "plus") { add = true }.buttonStyle(.borderedProminent)
                         }
                     }
-                    if values.isEmpty { welcome }
-                    else if let row = chosen {
+                    if let row = chosen {
                         if !split {
                             Picker("Selected goal", selection: Binding(get: { row.id }, set: { selected = $0 })) {
                                 ForEach(visible) { value in Text(value.goal.title).lineLimit(1).tag(value.id) }
@@ -60,7 +61,7 @@ struct GoalsPage: View {
                                     .id(row.id).padding(.bottom, 18)
                             }
                         }
-                    } else {
+                    } else if !values.isEmpty {
                         EmptyPanel("No goals here", symbol: "target", message: "Try another name or change the filter.")
                             .frame(maxWidth: .infinity).panel()
                     }
@@ -142,6 +143,7 @@ private struct GoalDetail: View {
     private var goal: OutcomeGoal { progress.goal }
 
     var body: some View {
+        let columns = GoalColumns(progress)
         VStack(alignment: .leading, spacing: 14) {
             header
             if progress.ratio != nil { GoalChart(progress: progress, index: $index) }
@@ -153,10 +155,10 @@ private struct GoalDetail: View {
                 }
                 ForEach(progress.readings) { item in
                     if item.id != progress.readings.first?.id { Divider() }
-                    measure(item)
+                    measure(item, columns: columns)
                 }
             }.panel()
-            if !goal.checkIns.isEmpty { history }
+            if !goal.checkIns.isEmpty { history(columns) }
         }
         .sheet(item: $evidence) { item in GoalEvidence(progress: progress, reading: item) }
         .confirmationDialog("Remove check-in?", isPresented: Binding(get: { discarding != nil },
@@ -209,7 +211,7 @@ private struct GoalDetail: View {
         }.frame(maxWidth: .infinity, alignment: .leading).panel()
     }
 
-    private func measure(_ reading: GoalProgress.Reading) -> some View {
+    private func measure(_ reading: GoalProgress.Reading, columns: GoalColumns) -> some View {
         let target = reading.target
         let source = target.source
         let current = reading.current
@@ -223,8 +225,7 @@ private struct GoalDetail: View {
                     if let issue = reading.issue {
                         InfoTag(issue, color: .amber, dense: true)
                     } else {
-                        Text("\(current) / \(target.target) \(target.label)").fontWeight(.medium)
-                            .monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
+                        columns.value(current, for: target)
                     }
                     Image(systemName: "chevron.right").font(.caption).foregroundStyle(.mutedInk)
                 }
@@ -253,7 +254,7 @@ private struct GoalDetail: View {
         }.buttonStyle(.plain).multilineTextAlignment(.leading).help("Inspect " + target.name)
     }
 
-    private var history: some View {
+    private func history(_ columns: GoalColumns) -> some View {
         VStack(alignment: .leading, spacing: 13) {
             HStack {
                 Text("Check-ins").font(.headline)
@@ -279,7 +280,7 @@ private struct GoalDetail: View {
                         HStack {
                             Text(target.name).foregroundStyle(.mutedInk)
                             Spacer()
-                            Text("\(reading.amount) \(target.label)").monospacedDigit()
+                            columns.value(reading.amount, for: target, separator: nil)
                         }.font(.callout)
                     }
                 }

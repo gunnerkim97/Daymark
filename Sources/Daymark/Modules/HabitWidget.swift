@@ -29,6 +29,8 @@ struct HabitWidget: View {
 
     private func detail(_ report: HabitHistory) -> some View {
         let ordered = report.due.filter { $0.current.state != .met } + report.due.filter { $0.current.state == .met }
+        let visible = Array(ordered.prefix(3))
+        let columns = HabitColumns(visible, compact: true)
         return VStack(alignment: .leading, spacing: 9) {
             Button { model.go(.habits, date: report.today) } label: {
                 HStack {
@@ -37,15 +39,14 @@ struct HabitWidget: View {
                     Text("View all").font(.callout).foregroundStyle(.brand)
                 }.contentShape(Rectangle())
             }.buttonStyle(.plain)
-            ForEach(ordered.prefix(3)) { row in
+            ForEach(visible) { row in
                 HStack(spacing: 7) {
                     Button { model.go(.habits, id: row.id, date: report.today) } label: {
                         HStack(spacing: 9) {
                             HabitRing(item: row.item, day: row.current, size: 31)
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(row.item.title).fontWeight(.medium).lineLimit(1).help(row.item.title)
-                                Text(row.current.total(row.item)).font(.caption).foregroundStyle(.mutedInk)
-                                    .lineLimit(1).monospacedDigit()
+                                columns.value(row)
                             }
                             Spacer(minLength: 0)
                         }.contentShape(Rectangle())

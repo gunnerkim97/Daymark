@@ -81,6 +81,9 @@ struct GoalEditor: View {
                         .foregroundStyle(.mutedInk).font(.callout)
                 }.frame(maxWidth: .infinity, minHeight: 132).panel(padding: 12)
             } else {
+                let columns = GoalColumns(targets: metrics)
+                let existing = Set(original?.targets.map(\.id) ?? [])
+                let removable = metrics.contains { !existing.contains($0.id) }
                 ScrollView {
                     VStack(spacing: 7) {
                         ForEach(metrics) { item in
@@ -93,12 +96,13 @@ struct GoalEditor: View {
                                             Text(item.source.title).font(.caption).foregroundStyle(.mutedInk)
                                         }
                                         Spacer()
-                                        Text("\(item.baseline) → \(item.target) \(item.label)")
-                                            .font(.callout).monospacedDigit().lineLimit(1)
+                                        columns.value(item.baseline, for: item, separator: "→")
                                         Image(systemName: "pencil").foregroundStyle(.mutedInk)
                                     }.contentShape(Rectangle())
                                 }.buttonStyle(.plain)
-                                if original?.targets.contains(where: { $0.id == item.id }) != true {
+                                    .help(item.name)
+                                    .padding(.trailing, removable && existing.contains(item.id) ? 37 : 0)
+                                if !existing.contains(item.id) {
                                     IconButton("Remove measure", "xmark") { metrics.removeAll { $0.id == item.id } }
                                 }
                             }.panel(padding: 11)

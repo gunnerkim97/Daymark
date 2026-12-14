@@ -13,14 +13,14 @@ struct SavedViewLink: View {
         let today: Date
     }
     var body: some View {
-        let active = model.page == .tasks && model.selection == rule.id
+        let active = model.page == .tasks && model.location.section != .taskMap && model.selection == rule.id
         let issue = rule.issue(projects: model.projects)
         Button { model.go(.tasks, id: rule.id) } label: {
             HStack(spacing: 10) {
                 Image(systemName: rule.taskViewSymbol).font(.system(size: 13)).frame(width: 19)
                     .foregroundStyle(rule.taskViewTint)
                 Text(rule.name).lineLimit(1).truncationMode(.middle)
-                Spacer(minLength: 0)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 if issue == nil {
                     SidebarValue(count.map(String.init) ?? "…")
                 } else {

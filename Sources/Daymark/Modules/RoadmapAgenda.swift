@@ -95,10 +95,12 @@ struct RoadmapAgenda: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }.padding(.vertical, 10)
             } else {
+                let reserveLink = model.enabled(.tasks) && shown.contains { $0.entry.linksTask }
                 VStack(spacing: 0) {
                     ForEach(shown) { item in
                         if item.id != shown.first?.id { Divider() }
-                        RoadmapEntryButton(row: item.row, entry: item.entry, showProject: !detail, compact: width < 580, edit: edit)
+                        RoadmapEntryButton(row: item.row, entry: item.entry, showProject: !detail,
+                                           compact: width < 580, reserveLink: reserveLink, edit: edit)
                     }
                 }
             }
@@ -145,12 +147,20 @@ struct RoadmapAgenda: View {
     }
 }
 
+extension RoadmapEntry {
+    var linksTask: Bool {
+        if case .milestone(let mark) = self { return mark.taskID != nil }
+        return false
+    }
+}
+
 struct RoadmapEntryButton: View {
     @EnvironmentObject private var model: Workspace
     let row: RoadmapProject
     let entry: RoadmapEntry
     let showProject: Bool
     let compact: Bool
+    let reserveLink: Bool
     let edit: (RoadmapDraft) -> Void
     var close: () -> Void = {}
     @State private var hovering = false
@@ -198,10 +208,11 @@ struct RoadmapEntryButton: View {
                             if compact {
                                 Image(systemName: descriptor.1).foregroundStyle(descriptor.2).help(descriptor.0)
                             }
-                            Text(entry.title).lineLimit(1).font(.system(size: 13.5, weight: .semibold))
+                            Text(entry.title).lineLimit(compact ? 2 : 1).multilineTextAlignment(.leading)
+                                .font(.system(size: 13.5, weight: .semibold))
                                 .foregroundStyle(hovering && available ? .brand : .ink)
                         }
-                        HStack(spacing: 5) {
+                        TagFlow(gap: 5) {
                             if showProject {
                                 InfoTag(row.project.name, symbol: "folder", color: row.color, dense: true)
                             }
@@ -217,16 +228,28 @@ struct RoadmapEntryButton: View {
                         switch entry {
                         case .task(let task), .deadline(let task):
                             if !task.isDone {
-                                Text(Display.minutes(task.duration)).font(.callout).monospacedDigit().foregroundStyle(.mutedInk)
+                                HStack(spacing: 6) {
+                                    if let minute = task.minute { Text(Display.time(minute)) }
+                                    Text(Display.minutes(task.duration)).frame(width: 54, alignment: .trailing)
+                                }.font(.callout).monospacedDigit().foregroundStyle(.mutedInk)
                             }
                         case .milestone: EmptyView()
                         }
                     }.fixedSize()
-                }.frame(maxWidth: .infinity, minHeight: 56, alignment: .leading).contentShape(Rectangle())
+                }.padding(.vertical, 6)
+                    .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading).contentShape(Rectangle())
             }
             .buttonStyle(.plain).disabled(!available)
             .onHover { hovering = $0 }
             .help(available ? "Open \(entry.title)" : entry.title)
+            // A linked milestone uses a second action. Keep the date and
+            // the outer control on their own axes for every visible row.
+            actions.frame(width: reserveLink ? 62 : 28, alignment: .trailing)
+        }
+    }
+
+    private var actions: some View {
+        HStack(spacing: 6) {
             if case .milestone(let mark) = entry {
                 if let task = row.task(for: mark), model.enabled(.tasks) {
                     IconButton("Open linked task", "link") {
@@ -240,7 +263,7 @@ struct RoadmapEntryButton: View {
                         model.toast(mark.isDone ? "Milestone reopened" : "Milestone complete")
                     }
                 }
-            } else if !compact {
+            } else {
                 Image(systemName: "chevron.right").font(.caption.weight(.medium)).foregroundStyle(.mutedInk)
                     .frame(width: 28).opacity(available ? 1 : 0).accessibilityHidden(true)
             }
@@ -265,9 +288,6 @@ struct RoadmapEntryButton: View {
                     InfoTag("Planned \(RoadmapDate.brief(plan, relativeTo: row.today, inline: true))", symbol: "calendar", dense: true)
                 } else if case .task = entry, let due = task.deadline {
                     InfoTag("Due \(RoadmapDate.brief(due, relativeTo: row.today, inline: true))", symbol: "flag", color: .amber, dense: true)
-                }
-                if let minute = task.minute {
-                    Text(Display.time(minute)).font(.callout).monospacedDigit().foregroundStyle(.mutedInk)
                 }
             }
         }

@@ -14,6 +14,20 @@ extension InteractionChecks {
         let finding = book.findings[0]
         let source = try TableService(database: db).load(book.original)
         let report = try TableReport(source: source, query: finding.query)
+        let mixed = try TableSource(data: Data("""
+        Code;Rank;Note;Score;Pages;Rate;Optional
+        0001;1;First;7.5;39;12,75;
+        0010;21;Second;pending;2;3,5;
+        0201;56;Third;9.25;0;1,9;
+        """.utf8), separator: .semicolon)
+        let preview = TableColumnLayout(mixed, query: nil)
+        try expect(preview.numeric == [1, 4, 5], "Import aligns quantities and preserves leading zeros, mixed text and blanks")
+        let measure = TableQuery(group: "Rank", statistic: .mean, measure: "Score")
+        try expect(TableColumnLayout(mixed, query: measure).numeric == [3, 4],
+                   "A selected measure keeps a stable edge for excluded records and leaves group labels leading")
+        let filtered = TableQuery(group: "Rank", mark: .comma, filter: .init(column: "Score", condition: .greater, value: "2"))
+        try expect(TableColumnLayout(mixed, query: filtered).numeric == [3, 4, 5],
+                   "A numeric filter and the selected decimal mark apply to every table page")
         func host<V: View>(_ view: V) async throws -> SnapshotWindow {
             let content = NSHostingView(rootView: view.environmentObject(local).foregroundStyle(.ink).tint(.brand).background(.canvas))
             let panel = SnapshotWindow(contentRect: NSRect(origin: .zero, size: content.fittingSize),

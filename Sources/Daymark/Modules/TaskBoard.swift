@@ -236,17 +236,23 @@ private struct TaskBoardCard: View {
                         .accessibilityLabel("\(item.tags.count - 2) more tags")
                 }
             }
-            HStack(spacing: 7) {
+            HStack(spacing: 5) {
                 if let date = item.completedAt ?? item.day {
-                    Text(date.formatted(.dateTime.month(.abbreviated).day())).lineLimit(1)
+                    Text(date.formatted(.dateTime.month(.abbreviated).day()))
+                        .minimumScaleFactor(0.8).frame(width: 45, alignment: .leading)
                     if let minute = item.minute, !item.isDone {
                         Text(Display.time(minute)).monospacedDigit().foregroundStyle(.brand).fixedSize()
                     }
                 }
                 if item.repetition != .never { Image(systemName: "repeat").help(item.repeatLabel) }
-                Spacer()
-                Label(Display.minutes(item.duration), systemImage: "timer").fixedSize()
-            }.font(.system(size: 12)).foregroundStyle(.mutedInk).lineLimit(1)
+                Spacer(minLength: 0)
+                HStack(spacing: 4) {
+                    Image(systemName: "timer")
+                    Text(Display.minutes(item.duration)).minimumScaleFactor(0.85)
+                        .frame(width: 51, alignment: .trailing)
+                }.accessibilityElement(children: .combine)
+                    .accessibilityLabel("Estimate \(Display.minutes(item.duration))")
+            }.font(.system(size: 12)).monospacedDigit().foregroundStyle(.mutedInk).lineLimit(1)
         }
         .panel(padding: 11)
         .draggable(item.id.uuidString) { Label(item.title, systemImage: "checkmark.circle").padding(12).panel(padding: 0) }

@@ -127,7 +127,7 @@ struct RoutinesPage: View {
                     Text("Schedules").tag(Tab.schedules)
                     Text("History").tag(Tab.history)
                     if model.enabled(.library) { Text("Reading").tag(Tab.reading) }
-                }.pickerStyle(.segmented).labelsHidden().frame(width: model.enabled(.library) ? 265 : 177)
+                }.pickerStyle(.segmented).labelsHidden().fixedSize()
                 Spacer()
                 Button("New routine", systemImage: "plus") {
                     editing = (reading ? RoutineAction.feed : RoutineAction.dayPlan).template

@@ -16,9 +16,12 @@ struct HabitsPage: View {
             GeometryReader { proxy in
                 let width = proxy.size.width
                 VStack(alignment: .leading, spacing: 14) {
-                    toolbar(report)
-                    if report.rows.isEmpty { welcome }
-                    else { page(report, width: width) }
+                    if report.rows.isEmpty {
+                        welcome
+                    } else {
+                        toolbar(report)
+                        page(report, width: width)
+                    }
                 }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
             .onChange(of: model.location, initial: true) { _, location in
@@ -63,12 +66,10 @@ struct HabitsPage: View {
                 InfoTag("\(report.completed) of \(report.due.count) today", symbol: "checkmark.circle", color: .good)
             }
             Spacer()
-            if !report.rows.isEmpty {
-                if report.rows.count >= 5 {
-                    TextField("Find a habit", text: $filter).frame(maxWidth: 173)
-                }
-                Button("New habit", systemImage: "plus") { new = true }.buttonStyle(.borderedProminent)
+            if report.rows.count >= 5 {
+                TextField("Find a habit", text: $filter).frame(maxWidth: 173)
             }
+            Button("New habit", systemImage: "plus") { new = true }.buttonStyle(.borderedProminent)
         }
     }
 
@@ -88,11 +89,12 @@ struct HabitsPage: View {
         }
         if let row = matching.first(where: { $0.id == selected }) ?? matching.first {
             if width >= 820 {
+                let columns = HabitColumns(matching)
                 HStack(alignment: .top, spacing: 18) {
                     ScrollView {
                         LazyVStack(spacing: 8) {
                             ForEach(matching) { value in
-                                listRow(value, active: row.id == value.id)
+                                listRow(value, active: row.id == value.id, columns: columns)
                             }
                         }.padding(2)
                     }.frame(width: min(317, max(260, width * 0.30)))
@@ -124,14 +126,14 @@ struct HabitsPage: View {
         }
     }
 
-    private func listRow(_ row: HabitHistory.Row, active: Bool) -> some View {
+    private func listRow(_ row: HabitHistory.Row, active: Bool, columns: HabitColumns) -> some View {
         let item = row.item
         return Button { selected = row.id; day = nil } label: {
             HStack(spacing: 12) {
                 HabitRing(item: item, day: row.current)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(item.title).fontWeight(.semibold).lineLimit(2)
-                    Text(row.current.total(item)).font(.callout).foregroundStyle(.mutedInk).lineLimit(1)
+                    columns.value(row)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(.mutedInk)

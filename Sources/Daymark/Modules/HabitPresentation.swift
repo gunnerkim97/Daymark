@@ -46,10 +46,50 @@ extension HabitHistory.Day {
         case .unavailable: return "Module off"
         }
     }
+    func unitLabel(_ item: Habit) -> String {
+        target == 1 && item.measure == .tasks ? "task" : item.unit
+    }
     func total(_ item: Habit) -> String {
         guard counted else { return description }
-        let unit = item.unit.isEmpty ? "" : " " + (target == 1 && item.measure == .tasks ? "task" : item.unit)
+        let unit = item.unit.isEmpty ? "" : " " + unitLabel(item)
         return "\(amount) / \(target)" + unit
+    }
+}
+
+/// Size from the same rows as the list. Rest days and paused habits have
+/// a status in place of a quantity, so they never set the numeric width.
+struct HabitColumns {
+    private let current: CGFloat
+    private let target: CGFloat
+    private let size: CGFloat
+
+    init(_ rows: [HabitHistory.Row], compact: Bool = false) {
+        let days = rows.lazy.map(\.current).filter(\.counted)
+        let pointSize: CGFloat = compact ? 11 : 12
+        let font = NSFont.monospacedDigitSystemFont(ofSize: pointSize, weight: .regular)
+        func width(_ maximum: Int?) -> CGFloat {
+            min(48, ceil((String(maximum ?? 0) as NSString).size(withAttributes: [.font: font]).width) + 1)
+        }
+        current = width(days.map(\.amount).max())
+        target = width(days.map(\.target).max())
+        size = pointSize
+    }
+
+    func value(_ row: HabitHistory.Row) -> some View {
+        let day = row.current
+        let total = day.total(row.item)
+        return HStack(alignment: .firstTextBaseline, spacing: 3) {
+            if day.counted {
+                Text(String(day.amount)).frame(width: current, alignment: .trailing)
+                Text("/")
+                Text(String(day.target)).frame(width: target, alignment: .trailing)
+                if !row.item.unit.isEmpty { Text(day.unitLabel(row.item)) }
+            } else {
+                Text(day.description)
+            }
+        }.font(.system(size: size)).foregroundStyle(.mutedInk).monospacedDigit()
+            .lineLimit(1).minimumScaleFactor(0.82).help(total)
+            .accessibilityElement(children: .ignore).accessibilityLabel(total)
     }
 }
 

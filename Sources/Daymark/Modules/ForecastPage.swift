@@ -25,7 +25,7 @@ struct ForecastPage: View {
                 Picker("Forecast period", selection: $count) {
                     Text("7 days").tag(7)
                     Text("14 days").tag(14)
-                }.pickerStyle(.segmented).labelsHidden().frame(width: 161)
+                }.pickerStyle(.segmented).labelsHidden().fixedSize()
                 Spacer(minLength: 8)
                 if model.enabled(.planner) {
                     Button("Working hours", systemImage: "clock") { hours = true }
