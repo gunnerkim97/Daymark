@@ -20,6 +20,7 @@ struct WidgetGlance: View {
         switch item.module {
         case .tasks: TodayGlance()
         case .workshop: WorkshopWidget(glance: true)
+        case .claims: FileClaimWidget(glance: true)
         case .memory: MemoryWidget(glance: true)
         case .watchlist: WatchlistWidget(glance: true)
         case .diary:

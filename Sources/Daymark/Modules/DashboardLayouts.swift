@@ -67,7 +67,7 @@ struct DashboardLayout: Record {
                       .projects: .milestones, .focus: .sessionNotes]),
         Self(name: "Everyday", widgets: Preferences.firstBoard, wide: [.tasks]),
         Self(name: "Study", widgets: [.library, .research, .rehearsal, .listening, .focus], wide: [.library]),
-        Self(name: "Team", widgets: [.agents, .questions, .proposals, .routines, .projects], wide: [.agents]),
+        Self(name: "Team", widgets: [.agents, .questions, .claims, .proposals, .routines, .projects], wide: [.agents]),
         Self(name: "Studio", widgets: [.proofs, .canvas, .tables, .show, .desks], wide: [.proofs]),
         standard
     ]

@@ -94,6 +94,7 @@ Every MCP tool is named after a CLI command. For example, `task list` becomes `d
 | Goals | [Outcomes and check-ins](Goals.md) with goal list, show, add, measure, checkin and update. |
 | Run of show | [Running orders and timing](RunOfShow.md#cli-and-mcp). Read the live clock or rehearsal history and propose a draft. The operator controls every live transition. |
 | People | [Check-ins and commitments](People.md). Use `people list` for names, dates and counts. Use `people show` to read one profile or `people actions` to review a linked meeting. |
+| File claims | [Coordinate overlapping edits](FileClaims.md). Only `claim counts` reaches MCP. The remaining `claim` commands require a desktop-issued pass for one run and repository. |
 | Agent proposals | [Proposals](Proposals.md) with `proposal list`, `proposal show`, `proposal preview` and `proposal submit`. Only the desktop can approve a group. |
 | Daily goals | [Habits](Habits.md) with `habit list` and `habit history`. Use add, log and update to manage daily counts and targets. |
 | Task bookmarks | [Pick up work](Handoff.md) with handoff list, show, save and clear. Writes require the reviewed version. |

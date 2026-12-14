@@ -88,6 +88,12 @@ struct CommandPalette: View {
                 })
             }
         }
+        if model.enabled(.claims), model.enabled(.agents), !request.text.isEmpty, matches("Review overlapping file claims") {
+            results.append(Entry(id: "claimOverlaps", label: "Review overlapping file claims", detail: "File claims",
+                                 symbol: ModuleID.claims.symbol, hue: .tide) {
+                model.showClaims(.blocked)
+            })
+        }
         if model.enabled(.questions), model.enabled(.agents), !request.text.isEmpty, scope == nil {
             if matches("Answer waiting workers") {
                 results.append(Entry(id: "answerWorkers", label: "Answer waiting workers", detail: "Questions", symbol: "bubble.left") {

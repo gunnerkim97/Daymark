@@ -100,6 +100,7 @@ enum PageSection: Equatable {
     case forecastTrial, forecastConcerns
     case showCue(UUID), newShow, showHistory(UUID)
     case peopleDue, peoplePromised, peopleWaiting
+    case claims(FileClaimDestination)
     case questions(QuestionShelf), questionGuide, questionFromWorker
     case writingSection(UUID), writingReview, writingCheck, writingRead, writingNew, writingVersions, writingSources
     case packNew, packChanges, packAnswer
@@ -354,7 +355,7 @@ final class Workspace: ObservableObject {
         let next = Location(page: module, id: id, date: date, section: section)
         // Local marker or chart selection can move without a history entry.
         // Following the same saved reference must restore its exact target.
-        if location == next, (module == .proofs || module == .tables), id != nil {
+        if location == next, (module == .proofs || module == .tables || module == .claims), id != nil {
             repeatID = UUID()
             editingDashboard = false
             return

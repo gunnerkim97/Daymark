@@ -33,7 +33,7 @@ struct Shell: View {
             case .workshop: 1280
             case .show, .people, .desks, .transforms: 1200
             case .canvas, .proofs, .tables, .listening: 1540
-            case .questions, .rehearsal: 1080
+            case .questions, .claims, .rehearsal: 1080
             case .drafts, .packs: 1120
             case .writing: 1380
             case .diary, .watchlist: 1200

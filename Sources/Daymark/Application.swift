@@ -370,6 +370,12 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         do {
             try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
             #if DEBUG
+            if env["DAYMARK_CLAIM_CHECKS"] == "1" {
+                try await InteractionChecks(window: window, model: model).fileClaimChecks()
+                try FileManager.default.removeItem(at: model.db.url.deletingLastPathComponent())
+                print("File claim interaction checks passed.")
+                exit(0)
+            }
             if env["DAYMARK_EXTRACTION_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).memoryExtractionChecks(in: out)
                 try FileManager.default.removeItem(at: model.db.url.deletingLastPathComponent())
@@ -473,6 +479,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             }
             if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("writing") }) {
                 try WritingFixture.install(model, long: env["DAYMARK_LONG"] == "1")
+            }
+            if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("claim") }) {
+                try FileClaimFixture.install(model, long: env["DAYMARK_LONG"] == "1")
             }
             if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("question") }) {
                 try QuestionFixture.install(model, long: env["DAYMARK_LONG"] == "1")

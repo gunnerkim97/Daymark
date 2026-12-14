@@ -36,6 +36,7 @@ struct InteractionChecks {
         try await tableChecks()
         try await deskChecks()
         try await questionChecks()
+        try await fileClaimChecks()
         try await listeningChecks()
         try await writingChecks()
         try await packChecks()

@@ -2,13 +2,13 @@ import SwiftUI
 import DaymarkCore
 
 enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
-    case dashboard, tasks, planner, focus, review, library, research, agents, routines, projects, briefing, workspaceMap, forecast, habits, goals, canvas, people, proposals, proofs, tables, rehearsal, desks, show, questions, drafts, listening, transforms, writing, packs, diary, memory, watchlist, workshop, settings
+    case dashboard, tasks, planner, focus, review, library, research, agents, routines, projects, briefing, workspaceMap, forecast, habits, goals, canvas, people, proposals, proofs, tables, rehearsal, desks, show, questions, drafts, listening, transforms, writing, packs, diary, memory, watchlist, workshop, claims, settings
     var id: String { rawValue }
     static var features: [ModuleID] { allCases.filter(\.optional) }
     var optional: Bool { self != .dashboard && self != .settings }
     var workspaceSection: Bool {
         switch self {
-        case .library, .research, .agents, .routines, .projects, .workspaceMap, .canvas, .people, .proposals, .proofs, .tables, .rehearsal, .desks, .show, .questions, .drafts, .listening, .transforms, .writing, .packs, .diary, .memory, .watchlist, .workshop: return true
+        case .library, .research, .agents, .routines, .projects, .workspaceMap, .canvas, .people, .proposals, .proofs, .tables, .rehearsal, .desks, .show, .questions, .drafts, .listening, .transforms, .writing, .packs, .diary, .memory, .watchlist, .workshop, .claims: return true
         default: return false
         }
     }
@@ -37,6 +37,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .tables: return ("Table Lab", "tablecells", .tide, "Explore a CSV with interactive charts. See the rows behind a number and compare saved versions.")
         case .desks: return ("Desks", "macwindow.on.rectangle", .brand, "Gather files, websites and a Daymark view for a project. Review what opens each time.")
         case .show: return ("Run of show", "play.rectangle.on.rectangle", .showInk, "Time a rehearsal or live event, protect fixed cues and review cuts before the next deadline.")
+        case .claims: return ("File claims", "doc.on.doc", .tide, "Coordinate files across agent runs and review overlapping edits before work starts.")
         case .questions: return ("Questions", "bubble.left.and.exclamationmark.bubble.right", .tide, "Answer selected local workers together and see which ones collected the reply.")
         case .drafts: return ("Private drafts", "lock.doc", .tide, "Protect details before a rewrite. Review the new wording and restore the details on this Mac.")
         case .packs: return ("Reading packs", "books.vertical.fill", .iris, "Choose exact excerpts for an agent, preview a fixed MCP reader and check the citations in its reply.")
@@ -92,6 +93,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .tables: TablesPage()
         case .desks: DeskPage()
         case .show: ShowPage()
+        case .claims: FileClaimsPage()
         case .questions: QuestionsPage()
         case .drafts: PrivateDraftPage()
         case .memory: MemoryPage()
@@ -121,6 +123,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .canvas: CanvasWidget()
         case .goals: GoalsWidget()
         case .show: ShowWidget()
+        case .claims: FileClaimWidget()
         case .questions: QuestionsWidget()
         case .writing: WritingWidget()
         case .people: PeopleWidget()

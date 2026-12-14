@@ -24,6 +24,8 @@ Preview [repeating tasks](docs/Recurrence.md) before committing dates. Start a [
 
 Use [Diary](docs/Diary.md) to write about any date. Choose moments from work you finished, plans or earlier entries. Try a local question or review suggestions from a connected model before inserting a paragraph.
 
+Coordinate [File claims](docs/FileClaims.md) across cooperating workers. Check overlapping paths and review a handoff before a new owner takes over.
+
 Answer [Questions](docs/Questions.md) from cooperating workers together. Select recipients, review the answer and track which clients collected it. Try a local example without connecting a model.
 
 Review [Proposals](docs/Proposals.md) from an agent before changing tasks, projects or notes. Choose individual edits, inspect their dependencies and undo approved groups in History.

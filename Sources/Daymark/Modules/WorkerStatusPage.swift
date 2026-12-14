@@ -152,6 +152,7 @@ private struct WorkerCard: View {
                     }.contentShape(Rectangle())
                 }.buttonStyle(.plain).foregroundStyle(.tide)
             }
+            if model.enabled(.claims) { FileClaimWorkerLink(run: run) }
             if let report = worker.report { result(report) }
             TagFlow(gap: 7) {
                 if run.teamMemberName != nil || run.agent != run.provider.label {
