@@ -56,6 +56,9 @@ extension DaymarkAPI {
         var result = try Wire.object(run)
         result["fingerprint"] = nil
         result["ownerProcessID"] = nil
+        if let receipt = run.comparison {
+            result["comparison"] = try comparisonData(receipt, prompt: full ? run.prompt : nil)
+        }
         if !full { result["prompt"] = nil; result["output"] = nil; result["activity"] = nil }
         return result
     }

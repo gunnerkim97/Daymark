@@ -3,7 +3,7 @@ import SwiftUI
 import DaymarkCore
 
 enum TodayAction {
-    case show(ModuleID), edit(WorkItem), capture, day, inbox, preferences
+    case show(ModuleID), edit(WorkItem), capture, day, inbox, preferences, miniFocus
 }
 
 /// The item lives only while the user has opted in or a timer is running.
@@ -221,6 +221,9 @@ struct TodayPopover: View {
                         .font(.system(size: 24, weight: .medium, design: .rounded)).monospacedDigit().foregroundStyle(.iris)
                 }
                 Spacer()
+                if model.enabled(.focus) {
+                    IconButton("Open Mini Focus", "pip.enter") { perform(.miniFocus) }
+                }
                 Button(session.paused ? "Resume" : "Pause") {
                     model.changeFocus(session) { if $0.paused { $0.resume() } else { $0.pause() } }
                 }.buttonStyle(.borderedProminent)

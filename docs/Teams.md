@@ -44,3 +44,7 @@ daymarkctl usage report --batch "$BATCH_ID"
 ```
 
 These reads do not contact a provider. The roster lists role, summary preference and connection ID. Individual runs retain the approved request and output. Only connect trusted clients to the workspace.
+
+## Compare the results
+
+[Compare two to four replies](Comparison.md) for the same task or team assignment. Select exact passages, highlight a phrase locally and optionally review a synthesis request. Each original run keeps its own history and usage.

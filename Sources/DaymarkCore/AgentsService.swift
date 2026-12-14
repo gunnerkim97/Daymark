@@ -249,6 +249,7 @@ public final class AgentService: Sendable {
             guard try digest(profile, message) == run.fingerprint else {
                 throw DaymarkError("The context or connection changed. Review the request and try again.")
             }
+            try run.comparison?.validateSources(in: database)
             let key = try key(for: profile)
             try Task.checkCancellation()
             guard try fetch(id).status == .running else { return try fetch(id) }

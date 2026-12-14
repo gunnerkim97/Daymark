@@ -36,6 +36,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
     private var heartbeat: Timer?
     private let capture = CaptureController()
     private let todayMenu = TodayMenu()
+    private let miniFocus = MiniFocusController()
     private let selectionServices = SelectionServices()
     private var launchURL: URL?
     private var lastRoutineMinute = -1
@@ -114,8 +115,16 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 self.model.modal = .task(item, isNew: true, projectName: name)
             }
         }
+        model.showMiniFocus = { [weak self] id in
+            guard let self else { return }
+            self.miniFocus.present(self.model, task: id) { [weak self] target in
+                guard let self, self.ready, self.model.modal == nil, self.model.enabled(.focus) else { return }
+                self.model.go(.focus, id: target)
+            }
+        }
         todayMenu.perform = { [weak self] action in
             guard let self else { return }
+            if case .miniFocus = action { self.showMiniFocus(); return }
             if case .capture = action { CaptureShortcut.shared.show?(); return }
             guard self.ready, self.model.modal == nil else { return }
             switch action {
@@ -126,7 +135,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             case .day: self.model.go(.tasks, date: self.model.now)
             case .inbox: self.model.go(.tasks, section: .inbox)
             case .preferences: self.model.go(.settings, section: .thisMac)
-            case .capture: break
+            case .capture, .miniFocus: break
             }
         }
         CaptureShortcut.shared.activate()
@@ -155,6 +164,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         model.tick()
         model.checkFocus()
         todayMenu.update(model)
+        miniFocus.closeIfNeeded(model)
         let minute = Int(Date().timeIntervalSince1970 / 60)
         if minute != lastRoutineMinute && model.enabled(.routines) {
             lastRoutineMinute = minute
@@ -221,6 +231,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         _ = add(win, "Minimize", "m", #selector(NSWindow.performMiniaturize(_:)), responder: true)
         _ = add(win, "Zoom", "", #selector(NSWindow.performZoom(_:)), responder: true)
         _ = add(win, "Daymark", "0", #selector(show))
+        _ = add(win, "Mini Focus", "0", #selector(showMiniFocus), [.command, .shift])
         NSApp.windowsMenu = win
         let help = menu("Help")
         _ = add(help, "Daymark Guide", "/", #selector(guide), [.shift, .command])
@@ -232,6 +243,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         guard let model, let window else { return false }
         switch item.action {
         case #selector(show): return true
+        case #selector(showMiniFocus): return model.enabled(.focus) && window.attachedSheet == nil
         case #selector(undo(_:)): return model.notice?.undo != nil && window.attachedSheet == nil
         case #selector(project): return (model.enabled(.tasks) || model.enabled(.projects)) && window.attachedSheet == nil
         case #selector(taskFit): return model.canSuggestTasks && window.attachedSheet == nil
@@ -267,6 +279,13 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
     @objc func shortcuts() { if ready { model.modal = .shortcuts } }
     @objc func sidebar() { if ready { model.sidebarCollapsed.toggle() } }
     @objc func back() { if ready { model.back() } }
+    @objc func showMiniFocus() {
+        guard model.enabled(.focus), window.attachedSheet == nil else { return }
+        model.showMiniFocus?(model.currentSession?.taskID)
+    }
+    func applicationDidChangeScreenParameters(_ notification: Notification) {
+        miniFocus.refreshPosition()
+    }
     @objc func showFocus() { if ready { model.go(.focus) } }
     @objc func undo(_ sender: Any?) { model.undoNotice() }
     @objc func navigate(_ item: NSMenuItem) {

@@ -196,6 +196,7 @@ public struct AgentRun: Record {
     public var teamMemberID: UUID?
     public var teamMemberName: String?
     public var teamBatchID: UUID?
+    public var comparison: AnswerComparison.Receipt?
     public var provider: AgentProvider
     public var model: String
     public var prompt: String

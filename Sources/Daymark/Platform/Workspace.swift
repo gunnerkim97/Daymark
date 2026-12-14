@@ -89,6 +89,7 @@ struct Notice: Identifiable {
 final class Workspace: ObservableObject {
     let db: Database
     let calendarConnection = CalendarIntegration()
+    var showMiniFocus: ((UUID?) -> Void)?
     @Published var location = Location(page: .dashboard)
     @Published var modal: Modal?
     @Published var notice: Notice?

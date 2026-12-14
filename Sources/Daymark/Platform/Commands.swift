@@ -140,6 +140,11 @@ struct CommandPalette: View {
                 model.modal = .projectPlan(nil)
             })
         }
+        if model.enabled(.focus) && !text.isEmpty && matches("Mini Focus floating timer") {
+            results.append(Entry(id: "miniFocus", label: "Mini Focus", detail: "⇧⌘0", symbol: "pip.enter") {
+                model.showMiniFocus?(model.currentSession?.taskID)
+            })
+        }
         if model.enabled(.agents) && !text.isEmpty {
             if matches("Agent playbooks prompts instructions reusable") {
                 results.append(Entry(id: "playbooks", label: "Agent playbooks", detail: "Agents", symbol: "text.book.closed") {
@@ -399,7 +404,7 @@ struct ShortcutSheet: View {
     let shortcuts = [
         ("Capture a task","⌘ N"),("Search and jump","⌘ K"),("Open Settings","⌘ ,"),
         ("New meeting note","⇧ ⌘ M"),("Add a list of tasks","⇧ ⌘ L"),("Triage tasks","⇧ ⌘ I"),("Task templates","⇧ ⌘ T"),("What fits?","⇧ ⌘ F"),
-        ("Go back","⌘ ["),("Go to a page","⌘ 1 – 9"),("Show or hide the sidebar","⌃ ⌘ S"),
+        ("Mini Focus","⇧ ⌘ 0"),("Go back","⌘ ["),("Go to a page","⌘ 1 – 9"),("Show or hide the sidebar","⌃ ⌘ S"),
         ("Recall passages","⇧ ⌘ R"),("Daymark Guide","⇧ ⌘ /"),("Undo the last offered change","⌘ Z"),("Close a sheet","Esc")
     ]
     var body: some View {

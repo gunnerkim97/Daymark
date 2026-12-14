@@ -26,3 +26,7 @@ The summary has its own run under **Runs** and its own measurement under [Usage]
 ```
 
 Use the digest from the reviewed preview. The optional `includeRequest` and `includeResult` flags default to false. Supply the same flags, profile UUID, worker UUID and goal when executing. Valid goals are `outcome`, `nextAction`, `uncertainty` and `decision`. List and preview work through read-only MCP. Summarize requires explicit model access. See [CLI permissions](CLI.md) before connecting an external client.
+
+## Compare the results
+
+[Compare two to four replies](Comparison.md) for the same task or team assignment. Select exact passages, highlight a phrase locally and optionally review a synthesis request. Each original run keeps its own history and usage.

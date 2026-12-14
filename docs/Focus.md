@@ -2,6 +2,17 @@
 
 Choose **Focus** in the sidebar or use the timer widget on the dashboard. Both share one clock with [Today in the menu bar](Mac.md) and the [command-line tool](CLI.md).
 
+## Keep the timer above your work
+
+Choose **Window → Mini Focus** or press **⇧⌘0**. The small window button in Focus brings along your selected task. The same button in the Today menu opens the current timer. Move the panel by its title bar. Close it to put it away. The clock keeps running.
+
+![Mini Focus showing one active timer, one step, a progress count and timer controls](images/mini-focus.png)
+
+- Check the next open step and use **Undo** in that same row if needed. **Finish** saves elapsed work and leaves the task open.
+- The inward arrows hide the title and step for a timer-only view. Use the outward arrows to restore them. Pause and resume from either size.
+- The arrow in a square returns to the full Focus page. With no timer running, choose a duration and start work or use the cup for a five-minute break.
+- Only one timer runs across Daymark, the menu bar, the floating panel and the CLI. You can switch between them without resetting it.
+
 ## Start with one thing
 
 - Choose **Start focus** to work without a task. Pick a preset or adjust the timer by one minute at a time. The app remembers the duration for your next session.

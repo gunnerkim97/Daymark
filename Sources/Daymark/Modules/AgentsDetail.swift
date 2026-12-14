@@ -10,6 +10,7 @@ struct AgentDetail: View {
     @State private var delete = false
     @State private var showRequest = false
     @State private var conversation = false
+    @State private var comparison: AnswerComparisonGroup?
     @Environment(\.narrowPage) private var narrow
 
     private var task: WorkItem? {
@@ -18,7 +19,9 @@ struct AgentDetail: View {
     }
 
     var body: some View {
-        if conversation, let thread = AgentThread(runs: model.items(AgentRun.self), containing: run.id) {
+        if let comparison {
+            AnswerComparisonPage(group: comparison, origin: "Run") { self.comparison = nil }
+        } else if conversation, let thread = AgentThread(runs: model.items(AgentRun.self), containing: run.id) {
             AgentThreadReader(thread: thread, origin: run.id, close: { conversation = false },
                               open: { id in
                                   conversation = false
@@ -65,7 +68,7 @@ struct AgentDetail: View {
                             followUp(run)
                         }.buttonStyle(.borderedProminent)
                     }
-                    if run.provider != .external {
+                    if run.provider != .external && run.comparison == nil {
                         Button(run.status == .completed ? "Run again" : "Retry", systemImage: "arrow.clockwise") {
                             retry(run.request)
                         }
@@ -86,6 +89,9 @@ struct AgentDetail: View {
                             .lineLimit(1).buttonStyle(.plain).foregroundStyle(.brand)
                     }
                     if !run.output.isEmpty { result }
+                    if let receipt = run.comparison {
+                        AnswerComparisonSources(receipt: receipt, prompt: run.prompt) { comparison = $0 }
+                    }
                     if let activity = run.activity, activity.count > 1 { AgentActivityHistory(entries: activity) }
                     if !run.prompt.isEmpty || task != nil || !run.noteIDs.isEmpty { context }
                     if !replies.isEmpty {
@@ -112,7 +118,9 @@ struct AgentDetail: View {
             Button("Cancel", role: .cancel) {}
             Button("Delete", role: .destructive) { if model.remove(run) { back() } }
         } message: {
-            if replies.isEmpty {
+            if model.items(AgentRun.self).contains(where: { $0.comparison?.references.contains { $0.runID == run.id } == true }) {
+                Text("This result and usage will be removed. Reviewed passages remain in synthesis requests. Saved notes, tasks and replies stay available.")
+            } else if replies.isEmpty {
                 Text("Its result and usage will be removed from your history. Saved notes and tasks will stay.")
             } else {
                 Text("Its result and usage will be removed. Replies stay available but lose access to earlier history through this run. Saved notes and tasks will stay.")

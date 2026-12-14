@@ -67,3 +67,7 @@ Open a completed answer and choose **Follow up**. You can change the role or con
 An explicit follow-up carries up to four earlier prompt and answer pairs in chronological order. Each prompt is capped at 1,500 characters and each answer at 4,500. The service follows one branch, so a parallel run on the same task stays separate. Deleting an ancestor shortens the available history. The original attached task and notes are independent controls. To find connected evidence, use **Related** and select each additional note. Daymark sends no unselected neighbor automatically.
 
 Each reply gets a new run ID, live state, model and usage record. You can compare two answers by starting another follow-up from their shared parent.
+
+## Compare the results
+
+[Compare two to four replies](Comparison.md) for the same task or team assignment. Select exact passages, highlight a phrase locally and optionally review a synthesis request. Each original run keeps its own history and usage.

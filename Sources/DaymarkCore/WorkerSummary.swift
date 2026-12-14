@@ -72,8 +72,8 @@ public struct WorkerSummary: Record {
             guard let source = try db.get(AgentRun.self, id: options.source) else {
                 throw DaymarkError("The original agent run is unavailable.")
             }
-            if try db.get(WorkerSummary.self, id: source.id) != nil {
-                throw DaymarkError("Select the original worker instead of another summary.")
+            if try source.comparison != nil || db.get(WorkerSummary.self, id: source.id) != nil {
+                throw DaymarkError("Select an original worker. Summaries and syntheses have their own runs.")
             }
             guard !options.includeResult || !source.output.isEmpty else {
                 throw DaymarkError("There is no result to include yet.")
@@ -157,7 +157,7 @@ public struct WorkerStatus: Identifiable, Sendable {
             recent[link.sourceID] = link
         }
         return runs.compactMap { source in
-            guard !ids.contains(source.id) else { return nil }
+            guard source.comparison == nil, !ids.contains(source.id) else { return nil }
             let link = recent[source.id]
             return WorkerStatus(source: source, receipt: link, report: link.flatMap { byID[$0.agentRunID] })
         }

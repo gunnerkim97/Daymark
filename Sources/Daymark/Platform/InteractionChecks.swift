@@ -38,6 +38,8 @@ struct InteractionChecks {
         try await archiveChecks()
         try await readingQueueChecks()
         try await playbookChecks()
+        try await miniFocusChecks()
+        try await answerComparisonChecks()
         print("All native interaction checks passed.")
     }
 

@@ -6,6 +6,7 @@ struct TeamPage: View {
     @State private var editor: MemberEdit?
     @State private var chosen: UUID?
     @State private var folded = false
+    @State private var comparison: AnswerComparisonGroup?
 
     private struct MemberEdit: Identifiable {
         let id = UUID()
@@ -14,10 +15,16 @@ struct TeamPage: View {
     }
 
     var body: some View {
+        if let comparison {
+            AnswerComparisonPage(group: comparison, origin: "Team") { self.comparison = nil }
+        } else { team }
+    }
+
+    private var team: some View {
         let members = model.items(TeamMember.self).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         let batches = TeamHistory.groups(model.items(AgentRun.self))
         let current = batches.first { $0.id == chosen } ?? batches.first
-        VStack(alignment: .leading, spacing: 12) {
+        return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
                 Text("Your team").font(.system(size: 16, weight: .semibold))
                 if !members.isEmpty {
@@ -34,7 +41,8 @@ struct TeamPage: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 15) {
                         if let current {
-                            TeamBatchPanel(batch: current, choices: batches, width: proxy.size.width - 30, chosen: $chosen)
+                            TeamBatchPanel(batch: current, choices: batches, width: proxy.size.width - 30,
+                                           chosen: $chosen, comparison: $comparison)
                         }
                         if members.isEmpty {
                             starters
@@ -158,11 +166,12 @@ private struct TeamBatchPanel: View {
     let choices: [TeamHistory]
     let width: CGFloat
     @Binding var chosen: UUID?
+    @Binding var comparison: AnswerComparisonGroup?
     @State private var comparing = false
     @State private var history = false
 
     var body: some View {
-        let answers = batch.runs.filter { $0.status == .completed && !$0.output.isEmpty }
+        let answers = batch.runs.filter(AnswerComparison.isCandidate)
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -186,7 +195,9 @@ private struct TeamBatchPanel: View {
                 if choices.count > 1 { historyMenu }
             }
             if comparing && answers.count > 1 {
-                TeamComparison(answers: answers, width: width)
+                TeamComparison(answers: answers, width: width) { pair in
+                    comparison = AnswerComparisonGroup(id: batch.id, title: batch.title(model), runs: answers, initialSelection: pair)
+                }
             } else {
                 LazyVGrid(columns: teamColumns(count: batch.runs.count, width: width), alignment: .leading, spacing: 12) {
                     ForEach(batch.runs) { run in TeamRunCard(run: run) }
@@ -315,6 +326,7 @@ private struct TeamComparison: View {
     @EnvironmentObject private var model: Workspace
     let answers: [AgentRun]
     let width: CGFloat
+    let select: ([UUID]) -> Void
     @State private var left: UUID?
     @State private var right: UUID?
 
@@ -326,6 +338,12 @@ private struct TeamComparison: View {
             let lane = max(1, wide ? (width - 12) / 2 : width)
             let layout = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 12))
                               : AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            HStack(spacing: 8) {
+                InfoTag("Full replies", symbol: "text.alignleft", color: .mutedInk)
+                Spacer()
+                Button("Choose passages…", systemImage: "text.quote") { select([first.id, second.id]) }
+                    .help("Compare excerpts and optionally review a synthesis request")
+            }
             layout {
                 column(first, opposite: second.id, selection: $left).frame(width: lane)
                 column(second, opposite: first.id, selection: $right).frame(width: lane)

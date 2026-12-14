@@ -17,7 +17,7 @@ The first launch creates an empty workspace. Press **⇧⌘/** to open the [Daym
 1. Press **⌘N** for [quick capture in English or Korean](docs/Capture.md) and type `Review the proof tomorrow 09:45 45m #print +Studio !!`. Check the preview card. **Return** adds the task. **⌘Return** opens its details. Choose **Keep original text** to preserve every word literally.
 2. Press **⇧⌘L** to [review a pasted list](docs/Batch.md). In **Tasks**, [track progress on a board](docs/TaskBoard.md), open a task and add steps or [link prerequisites](docs/Dependencies.md). [Split a larger task](docs/TaskDivision.md) into sessions with their own times. The planned day reserves a place in your schedule. A separate deadline tells you when the work is due. Use **⇧⌘I** to [sort the inbox](docs/Triage.md) and **⇧⌘T** to turn a process into a reusable template.
 3. Use [What fits?](docs/WhatFits.md) to pick work for a free opening. Open [Planner](docs/Planner.md) and choose **Plan**. Adjust [working hours, breaks and exceptions](docs/WorkHours.md). Review the proposed blocks and any tasks that did not fit. Apply the plan or drag tasks to a time yourself. [Replan](docs/Reschedule.md) can move missed or overlapping blocks after a disruption. [Apple Calendar availability and .ics export](docs/Calendar.md) are optional.
-4. Start [Focus](docs/Focus.md) from a task. Check off steps as you go, leave a note for the next session or start a break. The running clock appears in the menu bar. At the end, open [Review](docs/Review.md) to compare the last seven days, record a reflection and choose unfinished work to carry forward.
+4. Start [Focus](docs/Focus.md) from a task. Check off steps as you go, leave a note for the next session or start a break. The running clock appears in the menu bar. **⇧⌘0** keeps Mini Focus above other windows. At the end, open [Review](docs/Review.md) to compare the last seven days, record a reflection and choose unfinished work to carry forward.
 5. Press **⌘K** to [search the workspace](docs/SearchPerformance.md) for a task, note, research question, routine, project or agent run. Use **⌘[** to go back. Other shortcuts are under **Help → Keyboard Shortcuts**.
 
 Preview [repeating tasks](docs/Recurrence.md) before committing dates. Start a [Briefing](docs/Briefing.md) to pick three priorities, see which agents need your input and prepare a short update for the day.
@@ -51,7 +51,7 @@ Read [connection setup and external reporting](docs/Agents.md) before using a re
 
 Open [Status](docs/WorkerStatus.md) for separate worker cards and optional model summaries. Explore [conversation branches](docs/Threads.md) and review the history before continuing a thread.
 
-Set up [a team](docs/Teams.md) to compare answers to a question or give each member a different part of a task. Open a run for its individual progress updates. In [Usage → Insights](docs/Usage.md), separate coding plans from API and local usage, compare equal periods and set a personal target.
+Set up [a team](docs/Teams.md) to compare answers to a question or give each member a different part of a task. Open a run for its individual progress updates. [Compare answer passages](docs/Comparison.md), highlight a phrase across replies and review a separate synthesis. In [Usage → Insights](docs/Usage.md), separate coding plans from API and local usage, compare equal periods and set a personal target.
 
 ### Connect another client
 

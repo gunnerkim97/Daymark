@@ -7,6 +7,7 @@ struct WorkerStatusPage: View {
     @Binding var taskID: UUID?
     @State private var filter = Filter.all
     @State private var selected: WorkerStatus?
+    @State private var comparison: AnswerComparisonGroup?
     @State private var search = ""
     private enum Filter: String, CaseIterable {
         case all = "All", working = "Working", waiting = "Needs you", finished = "Finished"
@@ -21,6 +22,12 @@ struct WorkerStatusPage: View {
     }
 
     var body: some View {
+        if let comparison {
+            AnswerComparisonPage(group: comparison, origin: "Status") { self.comparison = nil }
+        } else { status }
+    }
+
+    private var status: some View {
         let workers = WorkerStatus.list(runs, summaries: model.items(WorkerSummary.self))
         let enabled = model.enabled(.tasks)
         let named = enabled ? Set(workers.compactMap(\.source.taskID)) : []
@@ -34,7 +41,7 @@ struct WorkerStatusPage: View {
             return [run.agent, run.teamMemberName ?? "", run.model, run.title, run.summary,
                     run.taskID.flatMap { titles[$0] } ?? ""].contains { $0.localizedStandardContains(term) }
         }
-        VStack(alignment: .leading, spacing: 12) {
+        return VStack(alignment: .leading, spacing: 12) {
             if workers.isEmpty {
                 EmptyPanel("No agent activity yet", symbol: "waveform",
                            message: "Start a run or connect a coding session. Each worker’s progress appears here.")
@@ -57,6 +64,7 @@ struct WorkerStatusPage: View {
                     TextField("Find a worker or task", text: $search).textFieldStyle(.roundedBorder)
                         .frame(minWidth: 90, maxWidth: 255)
                     Spacer(minLength: 3)
+                    AnswerComparisonLink(groups: AnswerComparisonGroup.groups(visible, tasks: titles)) { comparison = $0 }
                     Picker("State", selection: $filter) {
                         ForEach(Filter.allCases, id: \.self) { choice in Text(choice.rawValue).tag(choice) }
                     }.labelsHidden().fixedSize()

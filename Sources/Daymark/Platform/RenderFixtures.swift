@@ -134,6 +134,19 @@ enum RenderFixtures {
         let composed = AgentRequest(prompt: AgentRole.planner.example, profileID: model.items(AgentProfile.self).first?.id, role: .planner,
                                     taskID: seed.id, noteIDs: Array(notes.prefix(2).map(\.id)))
         switch name {
+        case "comparison", "comparisonPassage", "comparisonReview", "comparisonOptions", "comparisonResult", "comparisonStatus", "comparisonTeam":
+            return AnswerComparisonFixture.pane(name, model: model, size: pageSize)
+        case "miniFocus", "miniSmall", "miniReady", "miniRest":
+            guard model.isPreview else { return nil }
+            if let current = model.currentSession { model.changeFocus(current) { $0.finish() } }
+            let item = model.tasks.first { !$0.isDone && $0.steps.contains(where: { !$0.isDone }) }
+            if name != "miniReady" {
+                let target = name == "miniRest" ? FocusService.Target.rest : .work(item?.id)
+                _ = try? FocusService(database: model.db).start(target, minutes: name == "miniRest" ? 10 : 25,
+                    now: Date().addingTimeInterval(-338))
+                model.reload()
+            }
+            return (AnyView(MiniFocus(taskID: item?.id, compact: name == "miniSmall", resize: {}, open: { _ in })), .zero)
         case "saveReading":
             guard let item = try? ReadingQueue(database: model.db).items.first else { return nil }
             return (AnyView(ReadingQueueSave(item: item)), .zero)

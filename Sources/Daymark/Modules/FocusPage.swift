@@ -113,6 +113,7 @@ struct FocusPage: View {
                 Stepper("\(model.prefs.focusMinutes) min", value: $model.prefs.focusMinutes, in: 1...240)
                     .monospacedDigit().fixedSize().accessibilityLabel("Focus length in minutes")
             }
+            IconButton("Open Mini Focus (⇧⌘0)", "pip.enter") { model.showMiniFocus?(linked?.id) }
         }
     }
 }
