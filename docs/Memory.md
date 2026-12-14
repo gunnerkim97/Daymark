@@ -22,7 +22,7 @@ Open the menu next to **Add memory**, then choose **Memory settings**. Changes t
 | Goal plans | Index titles, reasons, dates, status and target values. Check-ins and actual measurements stay private. Habit goals and goals combining different project scopes are skipped. A project assignment requires access to that project. |
 | Diary | First enable selected diary entries. Under **Sources → Private choices**, approve a specific saved day. Drafts stay out. A later edit needs approval again. |
 | Agent runs | Choose individual completed, cancelled or failed runs under **Private choices**. Their status, output, summaries and allowed task links can enter memory. An agent's statement stays attributed to the agent. |
-| Documents and repositories | Enable **Imported files**, then select files or a directory under **Sources → Import files**. Review the previews and select the copies to keep. Replacing a copy checks the file again before saving. |
+| Documents and repositories | Enable **Imported files**. Use **Sources → Import files** for individual copies or [Sources → Folders](MemoryCollections.md) to compare a folder again later. Review and approve the files to keep. |
 | Memory entries | Add first-person statements, corrections and proposed claims. An agent cannot promote its own proposals to confirmed facts. |
 
 The project selector limits browsing, history, search and export. **Private choices** and **Excluded** manage workspace-wide permissions. Use **Sources → Indexed** to exclude a record. Names are suppressed in the exclusions list. Removing an exclusion does not restore a private approval.

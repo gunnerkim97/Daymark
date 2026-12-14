@@ -30,7 +30,7 @@ struct MemorySourceReader {
     var dependencies = Set<String>()
     var correcting = Set<MemorySourceKey>()
 
-    private func allowed(_ raw: MemorySourceRow, _ provider: MemoryProvider) -> Bool {
+    func allowed(_ raw: MemorySourceRow, _ provider: MemoryProvider) -> Bool {
         guard scope.accepts(raw.key, provider: provider, revision: MemoryKey.digest(raw.data)) else { return false }
         guard MemoryScreen.allowed(String(decoding: raw.data, as: UTF8.self)) else { return false }
         // In JSON a newline becomes a backslash and the letter n. Screening

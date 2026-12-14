@@ -10,12 +10,21 @@ struct MemoryImportForm: View {
     @State private var project: UUID?
     @State private var plan: MemoryImport?
     @State private var checked = Set<UUID>()
+    @State private var collection: MemoryCollectionSession?
     @State private var preview: UUID?
     @State private var failure: String?
     @State private var busy = false
     private var allowed: Bool { model.memoryPolicy?.providers.contains(.documents) == true }
 
     var body: some View {
+        if let collection {
+            MemoryCollectionSheet(session: collection)
+        } else {
+            individual
+        }
+    }
+
+    private var individual: some View {
         MemorySheetFrame(previous == nil ? "Import text and code" : "Replace imported copy", busy: busy, error: failure) {
             if !allowed {
                 MemoryNotice("Select Imported files in Memory settings to index text, code and repository folders.", symbol: "hand.raised", color: .memoryInk)
@@ -24,15 +33,37 @@ struct MemoryImportForm: View {
                     .foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
                 if let previous {
                     Text(previous.name).fontWeight(.medium)
-                    Text("This replaces the saved text and rechecks claims based on it. It leaves the original file on disk untouched.")
+                    Text("Replacing saved text rechecks claims and removes this copy from any saved folder. The original file on disk stays unchanged.")
                         .font(.callout).foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
                 } else {
                     MemoryProjectPicker(selected: $project)
                 }
-                HStack {
-                    Button(previous == nil ? "Choose files or folders…" : "Choose replacement…", systemImage: "folder") { choose() }
-                    Spacer()
-                    if let plan { Text("\(plan.items.count) available").font(.callout).monospacedDigit() }
+                if previous == nil && plan == nil {
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack(spacing: 12) {
+                            Button { choose() } label: {
+                                Label("Choose files or folders…", systemImage: "doc.on.doc")
+                                    .frame(width: 182, alignment: .leading)
+                            }
+                            Text("Keep each copy separate.")
+                        }
+                        Divider()
+                        HStack(spacing: 12) {
+                            Button {
+                                collection = MemoryCollectionSession(nil, project: project, revision: model.revision)
+                            } label: {
+                                Label("Save a folder…", systemImage: "folder.badge.plus")
+                                    .frame(width: 182, alignment: .leading)
+                            }
+                            Text("Compare changes later in Sources → Folders.")
+                        }
+                    }.font(.callout).fixedSize(horizontal: false, vertical: true).panel(padding: 13)
+                } else {
+                    HStack {
+                        Button(previous == nil ? "Choose files or folders…" : "Choose replacement…", systemImage: "folder") { choose() }
+                        Spacer()
+                        if let plan { Text("\(plan.items.count) available").font(.callout).monospacedDigit() }
+                    }
                 }
                 if let plan {
                     files(plan)
@@ -91,6 +122,7 @@ struct MemoryImportForm: View {
     }
 
     private func choose() {
+        guard !model.isPreview else { return }
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = previous == nil
         panel.canChooseDirectories = previous == nil

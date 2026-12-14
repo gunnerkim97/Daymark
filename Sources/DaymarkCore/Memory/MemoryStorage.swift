@@ -94,7 +94,9 @@ extension MemoryService {
                 throw DaymarkError("This copy changed or was removed. Review the latest list before deleting.")
             }
             switch copy.key.kind {
-            case MemoryFile.kind: try database.delete(MemoryFile.self, id: copy.key.id)
+            case MemoryFile.kind:
+                try MemoryCollectionLink.detach(copy.key.id, in: database)
+                try database.delete(MemoryFile.self, id: copy.key.id)
             case MemoryEntry.kind: try database.delete(MemoryEntry.self, id: copy.key.id)
             default: throw DaymarkError("Only Memory entries and imported copies can be deleted here.")
             }

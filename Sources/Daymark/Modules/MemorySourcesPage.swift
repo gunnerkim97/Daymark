@@ -2,7 +2,7 @@ import SwiftUI
 import DaymarkCore
 
 private enum MemorySourceTab: String, CaseIterable {
-    case indexed = "Indexed", privateItems = "Private choices", exclusions = "Excluded"
+    case indexed = "Indexed", folders = "Folders", privateItems = "Private choices", exclusions = "Excluded"
 }
 
 extension MemorySourceKey {
@@ -41,6 +41,10 @@ struct MemorySourcesPage: View {
     @State private var pending = false
     private let length = 30
 
+    init(folders: Bool = false) {
+        _tab = State(initialValue: folders ? .folders : .indexed)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             ViewThatFits(in: .horizontal) {
@@ -50,6 +54,7 @@ struct MemorySourcesPage: View {
             if let error { MemoryNotice(error) }
             switch tab {
             case .indexed: indexed
+            case .folders: MemoryCollectionPane()
             case .privateItems:
                 MemoryPrivatePicker(change: $change)
             case .exclusions:
@@ -58,7 +63,10 @@ struct MemorySourcesPage: View {
         }
         .disabled(pending)
         .onChange(of: search) { offset = 0 }
-        .onChange(of: desk.project) { offset = 0; tab = .indexed }
+        .onChange(of: desk.project) {
+            offset = 0
+            if tab != .folders { tab = .indexed }
+        }
         .modifier(MemoryAccessConfirmation(change: $change, busy: $pending, error: $error))
     }
 

@@ -23,12 +23,12 @@ public struct MemoryImport: Sendable {
         "txt","md","markdown","mdx","org","rst","adoc","tex","swift","rs","m","mm","c","h","cpp","hpp",
         "py","ts","js","jsx","tsx","go","java","kt","kts","rb","css","html","sql","scala","lua","dart"
     ]
-    private static let ignored: Set<String> = [
+    static let ignored: Set<String> = [
         "build","node_modules","dist","target","vendor","pods","deriveddata","cache","__pycache__",
         "third_party","venv","packages.lock","coverage","credentials","secrets","private"
     ]
 
-    private static func eligible(_ url: URL, explicit: Bool) -> Bool {
+    static func eligible(_ url: URL, explicit: Bool) -> Bool {
         let name = url.lastPathComponent.lowercased()
         guard !name.hasPrefix("."), !ignored.contains(name),
               !["secret", "token", "password", "credential", "private_key"].contains(where: name.contains),
@@ -162,6 +162,7 @@ extension MemoryService {
             for item in items where existing.insert(item.digest).inserted {
                 try Task.checkCancellation()
                 let document = try MemoryFile(id: previous?.id ?? UUID(), name: item.name, text: item.text, projectID: project)
+                if let previous { try MemoryCollectionLink.detach(previous.id, in: database) }
                 try database.save(document)
                 result.append(document)
             }
@@ -176,6 +177,7 @@ extension MemoryService {
             guard try database.get(MemoryFile.self, id: file.id) == file else {
                 throw DaymarkError("This document changed. Check the current copy first.")
             }
+            try MemoryCollectionLink.detach(file.id, in: database)
             try database.delete(MemoryFile.self, id: file.id)
         }
         _ = try synchronize()
