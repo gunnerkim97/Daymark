@@ -34,13 +34,25 @@ def check(root):
     metadata.write_text(json.dumps(receipt))
     same = command("workspace", "backup")
     assert same["receipt"] == "tested" and same["changedCategories"] == []
-    assert same["verifiedAt"] == receipt["verifiedAt"] and same["testedRecords"] == 1
+    assert same["verifiedAt"] == receipt["verifiedAt"] and "testedRecords" not in same
 
     command("task", "update", "--id", task["id"], "--title", "Updated " + secret)
     project = command("project", "add", "--name", secret)
+    # Even the existence of a removed private category must be kept out
+    # of the public report. New or unknown kinds default to private.
+    visible = command("workspace", "backup")
+    receipt["inventory"]["entries"].extend(["diary", {"count": 41, "digest": "b" * 64},
+                                            "memory", {"count": 3, "digest": "c" * 64}])
+    receipt["testedRecords"] = 42
+    metadata.write_text(json.dumps(receipt))
     with sqlite3.connect(db) as conn:
+        for i, kind in enumerate(("diaryDraft", "paperChecklist", "memoryEntry", "privateFutureModule",
+                                   "workshopRecipe", "decisionAudience", "dispatchPlan")):
+            conn.execute("INSERT INTO records(kind,id,json) VALUES(?,?,?)",
+                         (kind, f"00000000-0000-4000-8000-{i:012}", "{}"))
         before = conn.execute("SELECT * FROM records ORDER BY seq").fetchall()
     expected = command("workspace", "backup")
+    assert expected == visible, expected
     assert set(expected["changedCategories"]) == {"tasks", "projects"}
     assert expected["categories"][0] == {"category": "tasks", "importCategory": "Tasks",
                                          "workspaceRows": 1, "backupRows": 1, "changed": True}

@@ -54,7 +54,7 @@ The receipt records what happened at the last check. It can still be visible aft
 
 ## Check for changes from an agent
 
-Run `daymarkctl workspace backup` or use the read-only `daymark_workspace_backup` MCP tool. It accepts no arguments. The `receipt` value is `absent`, `databaseOnly` or `tested`. When a receipt exists, `changedCategories` lists the categories with different saved records. Category counts describe database rows, so an importable category can include rows that are skipped in recovery.
+Run `daymarkctl workspace backup` or use the read-only `daymark_workspace_backup` MCP tool. It accepts no arguments. The `receipt` value is `absent`, `databaseOnly` or `tested`. The tool covers tasks, projects, notes, research, focus, saved task views and routines. When a receipt exists, `changedCategories` lists changes within this set. The tested-record total and every other category stay in the native inventory, including private or previously removed records. An empty change list applies only to the listed categories. Category counts describe database rows, so an importable category can include rows that are skipped in recovery.
 
 The report omits record names, IDs, paths and checksums. It always returns `fileRechecked: false`. Use **Verify file…** in the Mac app to test the actual file.
 

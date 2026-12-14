@@ -6,7 +6,10 @@ extension DaymarkAPI {
     /// a fresh file. Keep checksums, names and paths out of this report.
     func backupStatus() throws -> Object {
         let status = try BackupStatus(workspace: db.url)
-        let rows = BackupCategory.allCases.compactMap { category -> Object? in
+        // Keep this allowlist narrow. A new or private category must never
+        // be disclosed indirectly in counts, historical changes or totals.
+        let visible: [BackupCategory] = [.tasks, .projects, .notes, .research, .focus, .views, .routines]
+        let rows = visible.compactMap { category -> Object? in
             let current = status.count(category)
             let previous = status.receipt?.count(category)
             guard current > 0 || (previous ?? 0) > 0 else { return nil }
@@ -22,8 +25,7 @@ extension DaymarkAPI {
         if let receipt = status.receipt {
             report["receipt"] = receipt.testedRecords == nil ? "databaseOnly" : "tested"
             report["verifiedAt"] = ISO8601DateFormatter().string(from: receipt.verifiedAt)
-            report["testedRecords"] = receipt.testedRecords
-            report["changedCategories"] = status.changed.map(\.rawValue)
+            report["changedCategories"] = status.changed.filter(visible.contains).map(\.rawValue)
         }
         return report
     }

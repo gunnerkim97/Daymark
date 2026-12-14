@@ -9,7 +9,7 @@ extension Command {
                 Field("kind", "Only return results of this type.", options: WorkspaceSearch.Kind.allCases.map(\.rawValue)),
                 Field("limit", "Maximum results. Defaults to 25.", .integer, bounds: 1...200)
             ]),
-            Command("workspace backup", "Compare category counts and edits with the last local backup receipt. This does not recheck the file.", .read),
+            Command("workspace backup", "Compare tasks, projects, notes, research, focus, task views and routines with the last backup receipt. The desktop has the full inventory. The file is not rechecked.", .read),
             Command("workspace today", "Read today’s tasks, deadlines, focus session and active agent summaries."),
             Command("review days", "Summarize task progress and finished focus sessions through a date.", .read,
                     [.day, Field("days", "Calendar days. Default 7.", .integer, bounds: 1...366)]),
