@@ -141,4 +141,6 @@ The update that introduced revision-aware name rules rebuilds the derived catalo
 
 For engineering details, see [the Rust engine](MemoryEngine.md), [evaluation results](MemoryEvaluation.md) and [architecture decisions](research/memory-architecture.md).
 
+In Agent history, [review a worker’s outcomes](MemoryOutcomes.md) against the starting points the worker chose. Save only the decisions you have made.
+
 See [the provider guide](MemoryProviders.md) to add a new source type. The [agent briefing guide](AgentMemory.md) explains how to authorize a project, examine a request and keep an outcome after a run.

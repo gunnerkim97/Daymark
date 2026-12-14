@@ -52,7 +52,8 @@ extension Command {
             Command("memory contradictions", "List overlapping claims that disagree and need review.", .read, [project] + page),
             Command("memory session_start", "Start a project session with a cited briefing on prior attempts, constraints and next steps.", .read, prompt + packing),
             Command("memory session_end", "Close a session and leave proposed outcomes for human review. Requires Memory proposal access.", .proposal,
-                    [Field("session", "Receipt UUID from session_start.", required: true), project, subject] + outcomes),
+                    [Field("session", "Receipt UUID from session_start.", required: true), project, subject,
+                     Field("background", "Optional category=position pairs, e.g. negative=2. One original session position per proposed outcome. These are starting points for human review only.", .array)] + outcomes),
             Command("memory consolidate", "Suggest one typed relationship for human review. Requires Memory proposal access.", .proposal,
                     [project, subject, Field("predicate", "Directed relation in words.", required: true),
                      Field("object", "Value or other named entity.", required: true), category,
@@ -332,7 +333,20 @@ extension DaymarkAPI {
         case "memory session_end":
             var outcomes = [MemoryClass: String]()
             for key in MemoryClass.allCases where p.has(key.rawValue) { outcomes[key] = p.string(key.rawValue) }
-            let close = try memory.finish(session: p.id("session"), subject: p.string("subject"), outcomes: outcomes, project: project)
+            var links = [MemoryClass: Int]()
+            guard !p.has("background") || !p.list("background").isEmpty else {
+                throw DaymarkError("Supply at least one background link or omit the field.")
+            }
+            for value in p.list("background") {
+                let pair = value.split(separator: "=", omittingEmptySubsequences: false)
+                guard pair.count == 2, let key = MemoryClass(rawValue: String(pair[0])), links[key] == nil,
+                      let number = Int(pair[1]), (1...60).contains(number), String(number) == String(pair[1]) else {
+                    throw DaymarkError("Give each outcome at most one starting position, such as negative=2.")
+                }
+                links[key] = number
+            }
+            let close = try memory.finish(session: p.id("session"), subject: p.string("subject"), outcomes: outcomes,
+                                          project: project, startingPoints: links)
             return ["session": close.id.uuidString, "proposals": close.proposals.map(\.uuidString), "needsReview": true]
         case "memory consolidate":
             let entry = try memory.submit(subject: p.string("subject"), predicate: p.string("predicate"), object: p.string("object"),

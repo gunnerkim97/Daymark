@@ -8,6 +8,8 @@ public struct MemoryHandoff: Record {
     public let closed: Date
     public let proposals: [UUID]
     let fingerprint: String
+    /// Receipt positions supplied as background only. Never treated as citations.
+    public internal(set) var startingPoints: [String: Int]? = nil
 }
 
 extension MemoryService {
@@ -26,15 +28,22 @@ extension MemoryService {
     /// One repeatable close per start receipt. The caller selects only the
     /// outcomes it wants to share. There is no transcript import.
     public func finish(session: UUID, subject: String, outcomes: [MemoryClass: String],
-                       project: UUID? = nil) throws -> MemoryHandoff {
+                       project: UUID? = nil, startingPoints: [MemoryClass: Int] = [:]) throws -> MemoryHandoff {
         guard access == .tools else { throw DaymarkError("Use the worker interface to finish a session.") }
-        let receipt = try explain(session, project: project).receipt
+        let (check, scan) = try withIndex { store, scope, scan in
+            (try store.inspectReceipt(session, project: project, scope: scope, budget: .compact), scan)
+        }
+        let receipt = check.remaining.receipt
         guard receipt.session, !outcomes.isEmpty else {
             throw DaymarkError("Choose a session-start receipt and at least one concrete outcome.")
         }
         let keys = outcomes.keys.sorted { $0.rawValue < $1.rawValue }
-        let fingerprint = MemoryKey.make("h", subject, keys.map { MemoryKey.make("o", $0.rawValue, outcomes[$0] ?? "") }.joined())
+        let original = MemoryKey.make("h", subject, keys.map { MemoryKey.make("o", $0.rawValue, outcomes[$0] ?? "") }.joined())
+        let points = Dictionary(uniqueKeysWithValues: startingPoints.map { ($0.key.rawValue, $0.value) })
+        let fingerprint = points.isEmpty ? original : MemoryKey.make("linked", original,
+            points.keys.sorted().map { MemoryKey.make("b", $0, String(points[$0] ?? 0)) }.joined())
         return try database.transaction {
+            try authorize(scan)
             let scope = try MemoryScope(database, access: access)
             guard scope.policy.allowProposals, scope.providers.contains(.statements),
                   try scope.selected(receipt.project) == receipt.project else {
@@ -45,6 +54,14 @@ extension MemoryService {
                     throw DaymarkError("This session is already closed with different outcomes.")
                 }
                 return existing
+            }
+            for (category, position) in startingPoints {
+                guard outcomes[category] != nil,
+                      let item = check.items.first(where: { $0.id == position }),
+                      item.status == .current, let fact = item.fact, fact.project == receipt.project,
+                      fact.active(at: Date()), !item.conflicting else {
+                    throw DaymarkError("Choose an unchanged, undisputed line in this session’s project and a matching outcome.")
+                }
             }
             var proposals = [UUID]()
             for key in keys {
@@ -63,7 +80,8 @@ extension MemoryService {
                 try add(entry)
                 proposals.append(entry.id)
             }
-            let saved = MemoryHandoff(id: session, closed: MemoryKey.second(Date()), proposals: proposals, fingerprint: fingerprint)
+            var saved = MemoryHandoff(id: session, closed: MemoryKey.second(Date()), proposals: proposals, fingerprint: fingerprint)
+            saved.startingPoints = points.isEmpty ? nil : points
             try database.save(saved)
             return saved
         }

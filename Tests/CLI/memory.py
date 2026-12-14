@@ -190,7 +190,12 @@ def check():
                 assert call("path", start=a, end=b, trust="unknown")["result"]["isError"]
                 if grant:
                     fields = dict(session=session, subject="Editor", negative="Network timeout", prospective="Try offline")
+                    for bad in [["negative=0"], ["missing=1"], ["negative=61"], ["semantic=1"],
+                                ["negative=1", "negative=1"], ["negative=01"], [], ["negative=1=1"]]:
+                        assert call("session_end", **fields, background=bad)["result"]["isError"]
+                    fields["background"] = ["negative=1"]
                     result = invoke("session_end", **fields)
+                    assert call("session_end", **dict(fields, background=["prospective=1"]))["result"]["isError"]
                     assert result["needsReview"] and len(result["proposals"]) == 2
                     assert invoke("session_end", **fields) == result
                     assert call("session_end", **dict(fields, prospective="New result"))["result"]["isError"]

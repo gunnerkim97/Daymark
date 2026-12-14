@@ -98,6 +98,8 @@ struct MemoryReceiptView: View {
     @State private var display: MemoryReceiptCheck?
     @State private var failure: String?
     @State private var selected: MemoryFact?
+    @State private var showsOutcomes = false
+    @State private var outcomes: MemoryOutcomeReview?
     private enum Tab { case original, changes, compare }
     @State private var tab: Tab?
     @State private var refresh = 0
@@ -122,6 +124,14 @@ struct MemoryReceiptView: View {
                         .help("Check current sources again")
                         .keyboardShortcut("r", modifiers: .command)
                 }
+                if let outcomes {
+                    HStack {
+                        Label("Worker outcomes", systemImage: "checklist").font(.headline)
+                        Spacer()
+                        Text("\(outcomes.pending) proposed").monospacedDigit().font(.callout).foregroundStyle(.mutedInk)
+                        Button("Review") { showsOutcomes = true }.accessibilityLabel("Review worker outcomes")
+                    }.panel(padding: 12)
+                }
                 switch view.wrappedValue {
                 case .compare:
                     MemoryCompareBriefing(receipt: display.remaining.receipt) { selected = $0 }.id(key)
@@ -144,14 +154,24 @@ struct MemoryReceiptView: View {
         }
         .task(id: key) {
             display = nil
+            outcomes = nil
             failure = nil
             let project = desk.project, receipt = id, request = key
             do {
-                let check = try await model.memoryJob { try $0.checkReceipt(receipt, project: project) }
+                let (check, group) = try await model.memoryJob { service in
+                    let check = try service.checkReceipt(receipt, project: project)
+                    let group = check.remaining.receipt.session ? try service.outcomes(session: receipt, project: project) : nil
+                    return (check, group)
+                }
                 guard !Task.isCancelled, request == key else { return }
                 display = check
+                outcomes = group
                 loaded = request
             } catch { if !Task.isCancelled, request == key { failure = error.localizedDescription } }
+        }
+        .sheet(isPresented: $showsOutcomes, onDismiss: { refresh &+= 1 }) {
+            MemoryOutcomeSheet(session: id).frame(width: 536, height: 485)
+                .environmentObject(model).environmentObject(desk).environmentObject(shelf)
         }
         .sheet(item: $selected) { fact in MemorySheet(panel: .fact(fact.id)) }
     }

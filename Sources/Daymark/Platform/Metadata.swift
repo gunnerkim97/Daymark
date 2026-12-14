@@ -31,10 +31,21 @@ struct TagFlow: Layout {
     private func plan(_ width: CGFloat, items: Subviews) -> ([CGRect], CGSize) {
         var x: CGFloat = 0, y: CGFloat = 0, height: CGFloat = 0, maxX: CGFloat = 0
         var frames = [CGRect]()
+        var rowStart = 0
+        func centerRow() {
+            // A compact tag, a plain label and a button can have different
+            // heights. Share a center on each row without moving later rows.
+            for i in rowStart..<frames.count {
+                let offset = (height - frames[i].height) / 2
+                frames[i].origin.y += offset
+            }
+            rowStart = frames.count
+        }
         for item in items {
             var size = item.sizeThatFits(.unspecified)
             if size.width > width { size = item.sizeThatFits(ProposedViewSize(width: width, height: nil)) }
             if x > 0 && x + size.width > width {
+                centerRow()
                 y += height + gap
                 height = 0
                 x = 0
@@ -44,6 +55,7 @@ struct TagFlow: Layout {
             height = max(height, size.height)
             x += size.width + gap
         }
+        centerRow()
         return (frames, CGSize(width: min(width, maxX), height: y + height))
     }
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {

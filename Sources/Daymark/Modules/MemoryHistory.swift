@@ -8,6 +8,7 @@ struct MemoryHistory: View {
     @Environment(\.narrowPage) private var compact
     @State private var stats: MemoryStats?
     @State private var receipts = [MemoryReceipt]()
+    @State private var closed = Set<UUID>()
     @State private var offset = 0
     @State private var failure: String?
     private let length = 20
@@ -47,7 +48,7 @@ struct MemoryHistory: View {
                                    message: "Search memory or start an authorized agent session to see what was retrieved.")
                             .frame(minHeight: 160)
                     } else {
-                        MemoryReceiptsTable(rows: Array(receipts.prefix(length)))
+                        MemoryReceiptsTable(rows: Array(receipts.prefix(length)), closed: closed)
                     }
                     if desk.project == nil, model.memoryPolicy?.providers.contains(.projects) == true {
                         Label("Select a project above to try priorities for its next briefing.", systemImage: "slider.horizontal.3")
@@ -69,10 +70,14 @@ struct MemoryHistory: View {
                 let scope = desk.project
                 let start = offset, count = length + 1
                 let result = try await model.memoryJob { service in
-                    (try service.stats(project: scope), try service.receipts(project: scope, limit: count, offset: start))
+                    let records = try service.receipts(project: scope, limit: count, offset: start)
+                    let ids = records.filter(\.session).map(\.id)
+                    let sessions = try service.sessionsWithOutcomes(ids, project: scope)
+                    return (try service.stats(project: scope), records, sessions)
                 }
                 stats = result.0
                 receipts = result.1
+                closed = result.2
                 if start > 0 && receipts.isEmpty { offset = 0 }
             } catch { if !Task.isCancelled { failure = error.localizedDescription } }
         }
@@ -125,6 +130,7 @@ struct MemoryHistory: View {
 struct MemoryReceiptsTable: View {
     @EnvironmentObject private var desk: MemoryDesk
     let rows: [MemoryReceipt]
+    var closed = Set<UUID>()
 
     var body: some View {
         Grid(alignment: .leading, horizontalSpacing: 13, verticalSpacing: 9) {
@@ -141,6 +147,10 @@ struct MemoryReceiptsTable: View {
                     VStack(alignment: .leading, spacing: 3) {
                         HStack(spacing: 5) {
                             Text(row.session ? "Session briefing" : "Search").fontWeight(.medium)
+                            if closed.contains(row.id) {
+                                Image(systemName: "checklist").foregroundStyle(.memoryInk)
+                                    .accessibilityLabel("Has outcomes").help("Open this session to review worker outcomes")
+                            }
                             if row.reuse != nil {
                                 Image(systemName: "arrow.triangle.2.circlepath").foregroundStyle(.tide)
                                     .accessibilityLabel("Returning client").help("Requested using a previous receipt")
