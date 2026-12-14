@@ -9,7 +9,8 @@ extension Command {
             Field("historyLimit", "How many recent exchanges from this branch to include. Requires parent and respects earlier exclusions.",
                   .integer, bounds: 1...4),
             Field("noteIDs", "Up to six distinct note UUIDs. Only supply explicitly approved context.", .array),
-            Field("role", "How the agent should approach the task.", options: AgentRole.allCases.map(\.rawValue))
+            Field("role", "How the agent should approach the task.", options: AgentRole.allCases.map(\.rawValue)),
+            Field("memory", "Include a project briefing. Requires a task, an approved profile, Memory tool access and a preview digest for sending.", .boolean)
         ]
         let scope = [Field.task, Field("member", "Team member UUID."), Field("batch", "Team assignment UUID."), Field("provider", "Provider identifier.", options: AgentProvider.allCases.map(\.rawValue)),
                      Field("model", "Exact model ID.")]
@@ -41,7 +42,7 @@ extension Command {
                 Field("estimatedCostUSD", "Cumulative cost estimate in US dollars.", .number)
             ] + counts),
             Command("agent cancel", "Request cancellation. For external agents this stops tracking only.", .write, [.id]),
-            Command("agent preview", "Show the exact message assembled from the prompt and selected task or notes.", .read,
+            Command("agent preview", "Show the exact message with selected context and optional approved project memory.", .read,
                     request + [Field("profile", "Include a connection to get a digest for agent run.")]),
             Command("agent run", "Call an approved model connection. Prompt and supplied context leave Daymark. May incur charges.",
                     .model, request + [Field("profile", "Saved agent profile UUID.", required: true),
@@ -57,6 +58,8 @@ extension DaymarkAPI {
         var result = try Wire.object(run)
         result["fingerprint"] = nil
         result["ownerProcessID"] = nil
+        result["pendingMemory"] = nil
+        result["memoryReceiptID"] = nil
         if let receipt = run.comparison {
             result["comparison"] = try comparisonData(receipt, prompt: full ? run.prompt : nil)
         }
@@ -152,10 +155,14 @@ extension DaymarkAPI {
                                            taskID: p.optionalID("task"), noteIDs: p.ids("noteIDs"),
                                            parentRunID: p.optionalID("parent"),
                                            historyLimit: p.has("historyLimit") ? p.integer("historyLimit") : nil)
-            if name == "agent preview" { return try agentPreview(request, service: service) }
+            if name == "agent run", p.flag("memory"), !p.has("digest") {
+                throw DaymarkError("Preview this request with memory first, then supply its digest to send it.")
+            }
+            let session = p.flag("memory") ? try await service.sessionReview(request, fromTools: true) : nil
+            if name == "agent preview" { return try agentPreview(request, service: service, session: session) }
             let run: AgentRun
             if p.has("digest") {
-                let (review, expected) = try reviewedMessage(request, service: service)
+                let (review, expected) = try reviewedMessage(request, service: service, session: session)
                 guard expected == p.string("digest") else {
                     throw DaymarkError("The request or connection changed. Preview it again before sending.")
                 }
@@ -166,7 +173,9 @@ extension DaymarkAPI {
             guard run.status == .completed else {
                 throw DaymarkError("Run \(run.id.uuidString) \(run.status.rawValue). \(run.summary)")
             }
-            return try agentData(run, full: true)
+            var data = try agentData(run, full: true)
+            if session != nil { data["memoryReceiptID"] = run.memoryReceiptID?.uuidString }
+            return data
         default: throw DaymarkError("Unknown agent action.")
         }
     }

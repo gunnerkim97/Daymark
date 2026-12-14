@@ -1,6 +1,83 @@
 import Foundation
 
+private extension MemoryRequest {
+    func omits(_ fact: MemoryFact, project: UUID?) -> Bool {
+        guard session else { return false }
+        guard fact.trust != .proposal, fact.trust != .speculative else { return true }
+        // Keep independently corroborated relationships. A previous
+        // revision or a clipped attachment is not a duplicate.
+        guard !attachedVersions.isEmpty, fact.evidenceCount == 1, let proof = fact.evidence.first else { return false }
+        if attachedVersions[proof.source] == proof.revision {
+            // The ordinary message includes the readable task and note text.
+            // Keep other fields such as prerequisite titles and linked notes.
+            let location = proof.location
+            switch proof.source.kind {
+            case WorkItem.kind:
+                return ["title", "projectID", "day", "deadline"].contains(location) ||
+                    location.hasPrefix("notes line ") || location.hasPrefix("steps[")
+            case Note.kind:
+                return location == "title" || location.hasPrefix("body line ") ||
+                    (location == "taskID" && proof.quote == task?.uuidString)
+            case AgentRun.kind:
+                return location.hasPrefix("output line ") ||
+                    (location.hasPrefix("summary line ") && attachedSummaries.contains(proof.source.id)) ||
+                    (location == "taskID" && proof.quote == task?.uuidString)
+            default: break
+            }
+        }
+        // "Active" on the selected project adds no historical context.
+        return proof.source.kind == Project.kind && proof.source.id == project && proof.location == "archived" &&
+            fact.predicate.rawValue == "has_status" && fact.object.name == "Active"
+    }
+
+    /// A literal value or entire claim can stand on its own. A project,
+    /// person or subject name is ambiguous and still benefits from history.
+    func targetsValue(_ phrase: String, in hits: [MemoryNeighbor], project: UUID) -> Bool {
+        guard phrase.split(whereSeparator: \.isWhitespace).count >= 2 else { return false }
+        func names(_ entity: MemoryEntity) -> Bool {
+            MemoryKey.normalize(entity.name) == phrase || entity.aliases.contains { MemoryKey.normalize($0) == phrase }
+        }
+        var found = false
+        for hit in hits {
+            let fact = hit.fact
+            guard fact.trust.established else { continue }
+            if names(fact.subject) { return false }
+            let value = fact.object.kind == .concept || fact.object.kind == .value
+            if !value && names(fact.object) { return false }
+            guard !omits(fact, project: project) else { continue }
+            if (value && MemoryKey.normalize(fact.object.name) == phrase) ||
+                MemoryKey.normalize(fact.statement) == phrase { found = true }
+        }
+        return found
+    }
+}
+
 extension MemoryCatalog {
+    /// Resolve task membership before deciding whether an embedding query
+    /// could leave the Mac. A missing project must never widen task scope.
+    fileprivate func retrievalProject(for request: MemoryRequest, scope: MemoryScope) throws -> UUID? {
+        let selected = try scope.selected(request.project)
+        guard let task = request.task else { return selected }
+        let key = MemorySourceKey(kind: WorkItem.kind, id: task)
+        let sql = "SELECT project FROM catalog WHERE origin=? AND occurrences>0"
+        guard let value = try values(sql, [key.key]).first, let project = UUID(uuidString: value),
+              selected == nil || selected == project else {
+            throw DaymarkError("Choose a task in a project allowed by the selected memory sources.")
+        }
+        return project
+    }
+
+    fileprivate func hasVectors(in project: UUID?) throws -> Bool {
+        guard let project else { return try index.stats().vectors > 0 }
+        let sql = """
+            SELECT EXISTS (
+                SELECT 1 FROM representations r JOIN facts f ON f.id = r.fact
+                WHERE f.project = ? AND f.active = 1
+            )
+            """
+        return try count(sql, [project.uuidString]) != 0
+    }
+
     func log(_ receipt: MemoryReceipt) throws {
         let id = receipt.id.uuidString
         try db.memoryQuery("INSERT INTO receipts VALUES (?,?,?,?,?)",
@@ -23,6 +100,28 @@ extension MemoryCatalog {
         return try MemoryContext.estimate(count(sql, project.map { [$0.uuidString] } ?? []))
     }
 
+    /// A broad handoff can recover one verified constraint and one completed
+    /// event. Bound the look-back with the existing project/date index. Pull
+    /// at most two fact bodies, even when the project has millions of rows.
+    private func verifiedHistory(project: UUID) throws -> [MemoryFact] {
+        let sql = """
+            WITH recent AS (
+                SELECT id,updated,category,predicate,trust,active,negated FROM facts
+                WHERE project=? ORDER BY updated DESC,id LIMIT 256
+            ), ranked AS (
+                SELECT id,row_number() OVER (PARTITION BY category ORDER BY updated DESC,id) AS position
+                FROM recent WHERE active=1 AND trust='confirmed' AND negated=0 AND (
+                    (category='semantic' AND predicate IN (
+                        'requires','requires_version','depends_on','needs','uses_storage','필요','요구'))
+                    OR (category='episodic' AND predicate IN (
+                        'completed','accomplished','delivered','finished','resolved','published','완료','발행','해결'))
+                )
+            )
+            SELECT id FROM ranked WHERE position=1
+            """
+        return try facts(values(sql, [project.uuidString]), project: project)
+    }
+
     /// Direct entity matches, hybrid candidates and explicit links are merged
     /// before trust, freshness and diversity can affect order.
     func candidates(for request: MemoryRequest, project: UUID?, task: String?, vector: [Float]?) throws -> [MemoryCandidate] {
@@ -35,11 +134,18 @@ extension MemoryCatalog {
         let hits = try index.search(request.query, embedding: vector, seeds: Array(seeds.sorted().prefix(256)),
                                     project: project?.uuidString, hops: request.hops, limit: min(250, max(36, request.limit * 4)))
         var neighbors = try matched(hits, project: project)
+        let query = MemoryKey.normalize(request.query)
         if request.session {
             // Recover earlier attempts even if the new task is paraphrased.
             // Only draw these priors from the selected project.
-            if let project {
+            if let project, !request.targetsValue(query, in: neighbors, project: project) {
                 var seen = Set(neighbors.map(\.id))
+                if request.budget != .compact, request.category == nil, request.limit > 2 {
+                    for fact in try verifiedHistory(project: project) where seen.insert(fact.id).inserted {
+                        let signal = MemoryHit(id: fact.id, score: 0.15, lexical: 0, semantic: 0, graph: 0, hops: 0)
+                        neighbors.append(MemoryNeighbor(fact: fact, match: signal))
+                    }
+                }
                 for category in [MemoryClass.preference, .decision, .negative, .prospective, .procedural] {
                     let sql = """
                         SELECT body FROM facts WHERE project=? AND category=? AND active=1
@@ -54,11 +160,11 @@ extension MemoryCatalog {
         }
         let now = Date()
         let strongest = neighbors.map(\.match.semantic).max() ?? 0
-        let query = MemoryKey.normalize(request.query)
         var result = [MemoryCandidate]()
         for neighbor in neighbors {
+            guard neighbor.fact.active(at: now) else { continue }
             if let category = request.category, neighbor.fact.category != category { continue }
-            if request.session && [.speculative, .proposal].contains(neighbor.fact.trust) { continue }
+            if request.omits(neighbor.fact, project: project) { continue }
             let conflict = try conflicts(neighbor.fact)
             result.append(MemoryCandidate(neighbor, exact: exact, task: task, conflict: conflict, session: request.session, now: now,
                                           query: query, strongest: strongest))
@@ -77,9 +183,10 @@ extension MemoryService {
                 (request.session && request.project != nil) else {
             throw DaymarkError("Use a query up to 4,096 bytes, 1–60 results and 0–4 hops, or select a task, project session or entity.")
         }
-        let (scope, scan, hasVectors) = try withIndex { store, scope, scan in
-            _ = try scope.selected(request.project)
-            return (scope, scan, try store.index.stats().vectors > 0)
+        let (scope, scan, project, hasVectors) = try withIndex { store, scope, scan in
+            let project = try store.retrievalProject(for: request, scope: scope)
+            let vectors = try !request.query.isEmpty && scope.policy.embedding.enabled && store.hasVectors(in: project)
+            return (scope, scan, project, vectors)
         }
         if let expectedPolicy, scope.policy.revision != expectedPolicy {
             throw DaymarkError("The destination or source permissions changed. Review them before searching again.")
@@ -109,18 +216,10 @@ extension MemoryService {
         }
         try Task.checkCancellation()
         let result = try withIndex { store, current, currentScan -> MemoryBriefing in
-            guard currentScan == scan else { throw DaymarkError("Memory changed during retrieval. Search again.") }
-            var project = try current.selected(request.project)
-            var task: String?
-            if let id = request.task {
-                let key = MemorySourceKey(kind: WorkItem.kind, id: id)
-                let sql = "SELECT project FROM catalog WHERE origin=? AND occurrences>0"
-                guard let value = try store.values(sql, [key.key]).first, project == nil || project?.uuidString == value else {
-                    throw DaymarkError("That task is outside the selected memory sources or project.")
-                }
-                project = UUID(uuidString: value)
-                task = MemoryEntity.record(.task, "", id).id
+            guard currentScan == scan, try store.retrievalProject(for: request, scope: current) == project else {
+                throw DaymarkError("Memory changed during retrieval. Search again.")
             }
+            let task = request.task.map { MemoryEntity.record(.task, "", $0).id }
             let candidates = try store.candidates(for: request, project: project, task: task, vector: vector)
             let budget = request.budget.rawValue
             let assembly = try MemoryContext.assemble(candidates, limit: request.limit, budget: budget)
@@ -164,9 +263,10 @@ extension MemoryService {
             var facts = [MemoryFact]()
             var lines = [String]()
             for choice in receipt.selections {
-                guard let fact = try store.fact(choice.id, project: receipt.project), fact.revision == choice.revision else { continue }
+                guard let fact = try store.fact(choice.id, project: receipt.project),
+                      let line = try MemoryContext.checkedLine(fact, choice) else { continue }
                 facts.append(fact)
-                lines.append(try MemoryContext.line(fact, choice))
+                lines.append(line)
             }
             let text = lines.isEmpty ? "" : ([MemoryContext.preamble] + lines).joined(separator: "\n")
             return MemoryBriefing(receipt: receipt, facts: facts, context: text)

@@ -188,6 +188,12 @@ actor MCPServer {
     private func invoke(_ tool: Command, _ arguments: Object) async -> Object {
         do {
             let parameters = try tool.validate(arguments)
+            // A server narrowed to agent tools cannot regain Memory through
+            // a preview or a saved digest. The service rechecks live grants.
+            if (tool.command == "agent preview" || tool.command == "agent run"), parameters.flag("memory"),
+               !tools.contains(where: { $0.command == "memory session_start" && $0.access == .read }) {
+                throw DaymarkError("Project briefings require daymark_memory_session_start on this server.")
+            }
             let value: Object
             switch backend {
             case .workspace(let api): value = try await api.perform(tool, parameters)

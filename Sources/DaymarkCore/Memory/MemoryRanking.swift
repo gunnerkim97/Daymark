@@ -13,6 +13,10 @@ public struct MemoryRequest: Sendable, Equatable {
     public var run: UUID?
     public var recordReceipt = true
     public var allowLocalServer = true
+    /// Revisions already included without clipping in the ordinary
+    /// request. Internal only and never an authorization to read a source.
+    var attachedVersions = [MemorySourceKey: String]()
+    var attachedSummaries = Set<UUID>()
 
     public init(_ query: String, project: UUID? = nil, task: UUID? = nil, seeds: [String] = [],
                 budget: MemoryBudget = .normal, limit: Int = 12, hops: Int = 2, category: MemoryClass? = nil,
@@ -39,6 +43,9 @@ public struct MemorySelection: Sendable, Codable, Equatable, Identifiable {
     public let conflicting: Bool
     public let reasons: [String]
     public let excerptLimit: Int
+    /// Older receipts have source revisions only. A review can change
+    /// the rendered trust label without editing the underlying source.
+    var lineDigest: String?
 }
 
 public struct MemoryReceipt: Record {
@@ -85,6 +92,9 @@ struct MemoryCandidate {
             let distance = max(0, strongest - signals.semantic)
             let proximity = max(0, 1.28 - 18 * distance)
             value = proximity + 0.17 * signals.score + 0.33 * signals.graph
+        }
+        if session, signals.lexical == 0, signals.semantic == 0, signals.graph == 0 {
+            reasons.append("Project history")
         }
         if signals.lexical > 0 { reasons.append("Matching words") }
         if query.count >= 2, MemoryKey.normalize(fact.readerText).contains(query) {
@@ -173,6 +183,14 @@ enum MemoryContext {
         return String(decoding: try Database.encoder().encode(record), as: UTF8.self)
     }
 
+    static func checkedLine(_ fact: MemoryFact, _ selection: MemorySelection) throws -> String? {
+        guard fact.active(at: Date()), fact.revision == selection.revision,
+              (0...420).contains(selection.excerptLimit) else { return nil }
+        let text = try line(fact, selection)
+        if let digest = selection.lineDigest, MemoryKey.fingerprint(text) != digest { return nil }
+        return text
+    }
+
     struct Assembly {
         var context = ""
         var facts = [MemoryFact]()
@@ -182,11 +200,12 @@ enum MemoryContext {
         mutating func add(_ candidate: MemoryCandidate, penalty: Double, budget: Int) throws -> Bool {
             let prefix = context.isEmpty ? preamble : context
             for cap in [420, 180, 64, 0] {
-                let picked = candidate.selection(penalty: penalty, limit: cap)
+                var picked = candidate.selection(penalty: penalty, limit: cap)
                 let entry = try line(candidate.fact, picked)
                 guard estimate(prefix.utf8.count + 1 + entry.utf8.count) <= budget else { continue }
                 context = prefix + "\n" + entry
                 facts.append(candidate.fact)
+                picked.lineDigest = MemoryKey.fingerprint(entry)
                 selections.append(picked)
                 return true
             }

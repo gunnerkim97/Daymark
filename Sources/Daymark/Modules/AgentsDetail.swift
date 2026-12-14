@@ -105,6 +105,7 @@ struct AgentDetail: View {
                             }
                         }.panel(padding: 12)
                     }
+                    AgentMemoryDetail(run: run)
                     if !run.output.isEmpty { result }
                     if let receipt = run.comparison {
                         AnswerComparisonSources(receipt: receipt, prompt: run.prompt) { comparison = $0 }

@@ -202,7 +202,7 @@ struct AgentsPage: View {
             }
         }
         .sheet(item: $connection) { profile in AgentConnectionEditor(profile: profile) { _ in } }
-        .sheet(isPresented: $composing) { AgentComposer(draft: draft) }
+        .sheet(isPresented: $composing) { AgentComposer(draft: draft, offersBriefing: true) }
         .onChange(of: model.location, initial: true) { _, destination in
             detailID = nil
             switch destination.section {

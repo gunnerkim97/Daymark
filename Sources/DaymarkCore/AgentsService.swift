@@ -48,6 +48,8 @@ public final class AgentService: Sendable {
         profile.hasKey = key.map { !$0.isEmpty } ?? (sameScope && existing?.hasKey == true)
         try profile.validate()
         if let key, !key.isEmpty || existing?.hasKey == true {
+            // Retire the old destination grant before changing its credentials.
+            try revokeBriefings(profileID: profile.id)
             try secrets.set(key.isEmpty ? nil : key, for: profile)
         }
         try database.save(profile)
@@ -55,6 +57,7 @@ public final class AgentService: Sendable {
     }
 
     public func deleteProfile(_ id: UUID) throws {
+        try revokeBriefings(profileID: id)
         if let profile = try database.get(AgentProfile.self, id: id), profile.hasKey {
             try secrets.set(nil, for: profile)
         }
@@ -111,6 +114,10 @@ public final class AgentService: Sendable {
     }
 
     public func message(for request: AgentRequest) throws -> String {
+        try buildMessage(for: request)
+    }
+
+    func buildMessage(for request: AgentRequest, attached: ((MemorySourceKey) throws -> Void)? = nil) throws -> String {
         guard !request.prompt.agentTrimmed.isEmpty, request.prompt.count <= Self.promptLimit else {
             throw DaymarkError("Enter a request of up to \(Self.promptLimit.formatted()) characters.")
         }
@@ -119,7 +126,11 @@ public final class AgentService: Sendable {
         }
         var blocks = [String]()
         if let parent = request.parentRunID {
-            blocks += try threadContext(endingAt: parent, historyLimit: request.historyLimit).exchanges.map(\.message)
+            let history = try threadContext(endingAt: parent, historyLimit: request.historyLimit)
+            for exchange in history.exchanges {
+                if !exchange.answerClipped { try attached?(.init(kind: AgentRun.kind, id: exchange.id)) }
+                blocks.append(exchange.message)
+            }
         } else if request.historyLimit != nil {
             throw DaymarkError("Choose a parent run before setting a history limit.")
         }
@@ -139,7 +150,9 @@ public final class AgentService: Sendable {
             }
             lines += item.steps.map { ($0.isDone ? "[x] " : "[ ] ") + $0.title }
             if !item.notes.isEmpty { lines.append(item.notes) }
-            blocks.append(Self.excerpt(lines.joined(separator: "\n")))
+            let block = lines.joined(separator: "\n")
+            if let attached, block.count <= Self.excerptLimit { try attached(.init(item)) }
+            blocks.append(Self.excerpt(block))
         }
         var decisions: DecisionIndex?
         for id in request.noteIDs {
@@ -152,7 +165,9 @@ public final class AgentService: Sendable {
                 if decisions == nil { decisions = try DecisionIndex(notes: database.all(Note.self)) }
                 label = decisions?.contextLabel(note) ?? "Decision"
             }
-            blocks.append(Self.excerpt(label + ": " + note.title + source + "\n" + note.body))
+            let block = label + ": " + note.title + source + "\n" + note.body
+            if let attached, block.count <= Self.excerptLimit { try attached(.init(note)) }
+            blocks.append(Self.excerpt(block))
         }
         var text = """
         \(request.role.instruction)
@@ -168,8 +183,9 @@ public final class AgentService: Sendable {
         return text
     }
 
+    private static let excerptLimit = 6_000
     private static func excerpt(_ text: String) -> String {
-        text.count > 6_000 ? String(text.prefix(6_000)) + "\n[Excerpt ends here]" : text
+        text.count > excerptLimit ? String(text.prefix(excerptLimit)) + "\n[Excerpt ends here]" : text
     }
 
     private func digest(_ profile: AgentProfile, _ message: String) throws -> String {
@@ -180,7 +196,8 @@ public final class AgentService: Sendable {
 
     @discardableResult
     public func prepare(_ value: AgentRequest, reviewed: AgentRequestReview? = nil) throws -> AgentRun {
-        try database.transaction {
+        let evidence = try reviewed?.packet.map { try resolveEvidence($0, request: value) }
+        return try database.transaction {
             var request = value
             request.prompt = request.prompt.agentTrimmed
             guard let profile = try resolvedProfile(request.profileID) else {
@@ -191,12 +208,20 @@ public final class AgentService: Sendable {
                 request.historyLimit = try database.get(AgentRun.self, id: parent)?.historyLimit
             }
             try profile.validate()
-            let message = try message(for: request)
+            let message = try message(for: request) + (evidence?.suffix ?? "")
             if let reviewed, reviewed.profile != profile || !message.utf8.elementsEqual(reviewed.message.utf8) {
                 throw DaymarkError("The connection or message has changed. Preview the request again before sending.")
             }
             var run = AgentRun(title: request.prompt.agentLine(limit: 90), agent: profile.name,
                                provider: profile.provider, model: profile.model, request: request)
+            if let packet = reviewed?.packet, let evidence {
+                try requireGrant(packet, request: request, evidence: evidence)
+                guard let id = packet.receipt.run, try database.get(AgentRun.self, id: id) == nil else {
+                    throw DaymarkError("This preview has already been submitted.")
+                }
+                run.id = id
+                run.pendingMemory = packet
+            }
             run.fingerprint = try digest(profile, message)
             run.destination = profile.destination
             run.ownerProcessID = ProcessInfo.processInfo.processIdentifier
@@ -239,7 +264,10 @@ public final class AgentService: Sendable {
             try body(&run)
             if previous != run {
                 run.updatedAt = Date()
-                if run.status.isTerminal { run.finishedAt = run.updatedAt }
+                if run.status.isTerminal {
+                    run.finishedAt = run.updatedAt
+                    run.pendingMemory = nil
+                }
                 run.recordChange(from: previous)
                 try database.save(run)
             }
@@ -278,14 +306,20 @@ public final class AgentService: Sendable {
             } else {
                 message = try self.message(for: run.request)
             }
-            guard try digest(profile, message) == run.fingerprint else {
+            if let packet = run.pendingMemory {
+                guard run.maskedDraft != true, run.memoryExtraction != true, run.comparison == nil,
+                      run.teamBatchID == nil, packet.receipt.run == id
+                else { throw Self.staleMemory }
+                try requireGrant(packet, request: run.request)
+            } else if try digest(profile, message) != run.fingerprint {
                 throw DaymarkError("The context or connection changed. Review the request and try again.")
             }
             try run.comparison?.validateSources(in: database)
             let key = try key(for: profile)
             try Task.checkCancellation()
             guard try fetch(id).status == .running else { return try fetch(id) }
-            let response = try await perform(id: id, profile: profile, key: key, message: message)
+            let response = try await perform(id: id, profile: profile, key: key, message: message,
+                                              session: run.pendingMemory == nil ? nil : run)
             let output = response.text.agentTrimmed
             guard !output.isEmpty else { throw DaymarkError("The model returned an empty answer. Try another model.") }
             try response.usage.validate()
@@ -309,10 +343,34 @@ public final class AgentService: Sendable {
         }
     }
 
-    private func perform(id: UUID, profile: AgentProfile, key: String?, message: String, privateProgress: Bool = false) async throws -> AgentResponse {
+    /// Runs in the sending task, after any Keychain prompt. Recheck the
+    /// reviewed bytes, including the task, note and history excerpts.
+    private func authorizedMessage(_ run: AgentRun, profile: AgentProfile, base: String) throws -> String {
+        guard let packet = run.pendingMemory else { throw Self.staleMemory }
+        let evidence = try resolveEvidence(packet, request: run.request) { [self] suffix in
+            let live = try fetch(run.id)
+            guard live.status == .running, live.pendingMemory == packet,
+                  try digest(profile, base + suffix) == run.fingerprint,
+                  try message(for: live.request).utf8.elementsEqual(base.utf8) else { throw Self.staleMemory }
+        }
+        _ = try change(run.id) { current in
+            guard current.status == .running, current.pendingMemory == packet,
+                  current.fingerprint == run.fingerprint, current.request == run.request,
+                  try self.message(for: current.request).utf8.elementsEqual(base.utf8) else { throw Self.staleMemory }
+            try requireGrant(packet, request: current.request, evidence: evidence)
+            current.memoryReceiptID = packet.receipt.id
+            current.pendingMemory = nil
+        }
+        return base + evidence.suffix
+    }
+
+    private func perform(id: UUID, profile: AgentProfile, key: String?, message: String,
+                         privateProgress: Bool = false, session: AgentRun? = nil) async throws -> AgentResponse {
         try await withThrowingTaskGroup(of: AgentResponse.self) { group in
             group.addTask { [self] in
-                try await transport.send(profile: profile, key: key, message: message) { [self] summary in
+                let outbound = try session.map { try authorizedMessage($0, profile: profile, base: message) } ?? message
+                try Task.checkCancellation()
+                return try await transport.send(profile: profile, key: key, message: outbound) { [self] summary in
                     guard !privateProgress else { return }
                     _ = try? change(id) { run in
                         guard run.status == .running, run.diaryAssist != true else { return }

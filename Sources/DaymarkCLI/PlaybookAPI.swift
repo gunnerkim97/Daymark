@@ -85,23 +85,31 @@ private struct ReviewReceipt: Encodable {
     let request: AgentRequest
     let message: String
     let profile: AgentProfile
+    let memory: String?
 }
 
 extension DaymarkAPI {
-    func reviewedMessage(_ request: AgentRequest, service: AgentService) throws -> (AgentRequestReview, String) {
-        let review = try service.review(request)
+    func reviewedMessage(_ request: AgentRequest, service: AgentService,
+                         session: AgentRequestReview? = nil) throws -> (AgentRequestReview, String) {
+        let review = try session ?? service.review(request)
         guard let profile = review.profile, profile.id == request.profileID else {
             throw DaymarkError("Choose an available connection before sending.")
         }
-        return (review, try Wire.digest(ReviewReceipt(request: request, message: review.message, profile: profile)))
+        return (review, try Wire.digest(ReviewReceipt(request: request, message: review.message, profile: profile,
+                                                      memory: review.memoryDigest)))
     }
 
-    func agentPreview(_ request: AgentRequest, service: AgentService) throws -> Object {
+    func agentPreview(_ request: AgentRequest, service: AgentService, session: AgentRequestReview? = nil) throws -> Object {
         guard request.profileID != nil else { return ["message": try service.message(for: request)] }
-        let (review, digest) = try reviewedMessage(request, service: service)
+        let (review, digest) = try reviewedMessage(request, service: service, session: session)
         var output: Object = ["message": review.message, "digest": digest]
         output["destination"] = review.profile?.destination
         output["model"] = review.profile?.modelLabel
+        if let receipt = review.memory?.receipt, let project = receipt.project {
+            output["briefing"] = ["project": project.uuidString, "claims": receipt.selections.count,
+                                  "estimatedTokens": receipt.estimatedTokens, "budget": receipt.budget,
+                                  "conflicts": receipt.selections.filter(\.conflicting).count] as Object
+        }
         return output
     }
 }

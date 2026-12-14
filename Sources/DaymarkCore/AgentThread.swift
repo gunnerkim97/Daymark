@@ -177,4 +177,14 @@ public struct AgentThreadContext: Sendable {
 public struct AgentRequestReview: Sendable {
     public let message: String
     public let profile: AgentProfile?
+    public let memory: MemoryBriefing?
+    public var memoryDigest: String? { packet?.digest }
+    let packet: AgentMemoryPacket?
+
+    init(message: String, profile: AgentProfile?, memory: MemoryBriefing? = nil, packet: AgentMemoryPacket? = nil) {
+        self.message = message
+        self.profile = profile
+        self.memory = memory
+        self.packet = packet
+    }
 }

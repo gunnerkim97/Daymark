@@ -15,9 +15,20 @@ struct AgentComposer: View {
     @State private var submitted = false
     @State private var history: AgentThreadContext?
     @State private var reviewed: AgentRequestReview?
+    private let offersBriefing: Bool
+    @State private var memoryOptions: AgentMemoryOptions?
+    @State private var includeMemory = true
+    @State private var reviewSession = false
+    @State private var approvedSession: AgentRequestReview?
     @FocusState private var focus: Bool
 
-    init(draft: AgentRequest) { _draft = State(initialValue: draft) }
+    /// Only normal sessions opt in. Existing fixed-payload entry points,
+    /// including other modules’ reviewed drafts, keep their original bytes.
+    init(draft: AgentRequest, offersBriefing: Bool = false) {
+        _draft = State(initialValue: draft)
+        self.offersBriefing = offersBriefing
+    }
+    private var briefing: Bool { includeMemory && memoryOptions?.approved == true }
     private var profiles: [AgentProfile] { model.items(AgentProfile.self) }
     private var selected: AgentProfile? { profiles.first { $0.id == draft.profileID } }
     private var missingContext: Bool {
@@ -30,7 +41,7 @@ struct AgentComposer: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: memoryOptions == nil ? 14 : 10) {
             HStack {
                 Text(draft.parentRunID == nil ? "New run" : "Follow up").font(.title2.bold())
                 Spacer()
@@ -93,6 +104,9 @@ struct AgentComposer: View {
             if model.enabled(.tasks) || model.enabled(.library) || missingContext {
                 contextPicker
             }
+            if let memoryOptions {
+                AgentMemoryControl(options: memoryOptions, include: $includeMemory)
+            }
             if let selected {
                 HStack(spacing: 8) {
                     InfoTag(selected.modelLabel, symbol: "cpu", color: .iris, dense: true).layoutPriority(1)
@@ -105,14 +119,20 @@ struct AgentComposer: View {
                 Text(error).font(.system(size: 12)).foregroundStyle(.coral).fixedSize(horizontal: false, vertical: true)
             }
             HStack {
-                Button("Preview request") { review() }
-                    .disabled(draft.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || missingContext)
-                    .popover(isPresented: $preview) { requestPreview }
-                Spacer()
+                if briefing {
+                    Text("Review the evidence before sending.").font(.callout).foregroundStyle(.mutedInk)
+                } else {
+                    Button("Preview request") { review() }
+                        .disabled(draft.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || missingContext)
+                        .popover(isPresented: $preview) { requestPreview }
+                }
+                Spacer(minLength: 0)
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Run", systemImage: "arrow.up.circle") { submit() }
-                    .buttonStyle(.borderedProminent).keyboardShortcut(.return, modifiers: .command).disabled(!valid)
-                    .help("Run (⌘↩)")
+                Button(briefing ? "Review request" : "Run", systemImage: briefing ? "doc.text.magnifyingglass" : "arrow.up.circle") {
+                    if briefing { reviewSession = true }
+                    else { submit(reviewed) }
+                }.buttonStyle(.borderedProminent).keyboardShortcut(.return, modifiers: .command).disabled(!valid)
+                    .help(briefing ? "Review the message and evidence (⌘↩)" : "Run (⌘↩)")
             }
         }.padding(24).frame(width: 505)
             .onAppear {
@@ -120,6 +140,22 @@ struct AgentComposer: View {
                 focus = true
             }
             .onChange(of: draft) { reviewed = nil; error = nil }
+            .onChange(of: draft.profileID, initial: true) { refreshMemory() }
+            .onChange(of: draft.taskID) { refreshMemory() }
+            .onChange(of: model.revision) { refreshMemory() }
+            .onChange(of: includeMemory) { reviewed = nil; error = nil }
+            .sheet(isPresented: $reviewSession, onDismiss: {
+                guard let approvedSession else { return }
+                self.approvedSession = nil
+                submit(approvedSession)
+            }) {
+                if let memoryOptions {
+                    AgentSessionPreview(draft: draft, options: memoryOptions) { approved in
+                        approvedSession = approved
+                        reviewSession = false
+                    }
+                }
+            }
             .onChange(of: draft.parentRunID, initial: true) { updateHistory() }
             .onChange(of: model.stamp(AgentRun.self)) { updateHistory() }
             .sheet(isPresented: $playbooks) {
@@ -134,6 +170,17 @@ struct AgentComposer: View {
                     draft.profileID = saved.id
                 }
             }
+    }
+
+    private func refreshMemory() {
+        guard offersBriefing, let profile = draft.profileID else { memoryOptions = nil; return }
+        do {
+            memoryOptions = try AgentService(database: model.db).memoryOptions(profileID: profile, taskID: draft.taskID)
+        } catch {
+            memoryOptions = nil
+            self.error = error.localizedDescription
+        }
+        if memoryOptions?.approved != true { reviewSession = false }
     }
 
     private func updateHistory() {
@@ -208,7 +255,7 @@ struct AgentComposer: View {
                             }
                         }
                     }
-                }.frame(height: min(98, CGFloat(count) * 34 - 4))
+                }.frame(height: min(memoryOptions == nil ? 98 : 64, CGFloat(count) * 34 - 4))
             } else if draft.parentRunID == nil {
                 Text("Only the request above will be shared.").font(.system(size: 12)).foregroundStyle(.mutedInk)
             }
@@ -237,12 +284,17 @@ struct AgentComposer: View {
             .background(.wash, in: RoundedRectangle(cornerRadius: 8))
     }
 
-    private func submit() {
-        guard valid else { return }
+    private func submit(_ review: AgentRequestReview?) {
+        guard valid, briefing == (review?.memory != nil) else {
+            if review?.memory != nil {
+                error = "The request or its Memory access changed. Review it again before sending."
+            }
+            return
+        }
         submitted = true
         let service = AgentService(database: model.db)
         do {
-            let run = try service.prepare(draft, reviewed: reviewed)
+            let run = try service.prepare(draft, reviewed: review)
             model.reload()
             dismiss()
             model.go(.agents, id: run.id)

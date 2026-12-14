@@ -70,7 +70,7 @@ struct ConnectionAttempts: View {
                 attempts
             }
         }
-        .sheet(item: $draft) { item in AgentComposer(draft: item.request) }
+        .sheet(item: $draft) { item in AgentComposer(draft: item.request, offersBriefing: true) }
     }
 
     private var attempts: some View {

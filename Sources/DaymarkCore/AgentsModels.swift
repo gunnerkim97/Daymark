@@ -219,6 +219,11 @@ public struct AgentRun: Record {
     /// Explicitly opted-in external clients only. Observational hooks never set this.
     public var acceptsQuestions: Bool?
     public var destination: String?
+    /// A separately reviewed extraction. Never eligible for session handoffs.
+    public internal(set) var memoryExtraction: Bool?
+    /// The receipt points into the removable index. The prompt stays unchanged.
+    public internal(set) var memoryReceiptID: UUID?
+    var pendingMemory: AgentMemoryPacket?
     var fingerprint: String?
     var ownerProcessID: Int32?
 
