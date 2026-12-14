@@ -12,6 +12,8 @@ Daymark supports macOS 14 and later on Apple silicon and Intel. Open the disk im
 
 The first launch creates an empty workspace. Press **⇧⌘/** to open the [Daymark Guide](docs/Guide.md) and practice without saving changes. Choose **Try examples** to explore a photo essay project. Remove its records in **Settings → Data & tools**. If you edit the examples, removing them also removes those edits.
 
+Try [ten minutes with a bilingual exhibition catalogue](docs/FirstProject.md). Catch a missing zero, check off a task and give tomorrow’s correction a place on the calendar. The included command-line rehearsal uses a disposable workspace.
+
 ## Plan one day
 
 1. Press **⌘N** for [quick capture in English or Korean](docs/Capture.md) and type `Review the proof tomorrow 09:45 45m #print +Studio !!`. Check the preview card. **Return** adds the task. **⌘Return** opens its details. Choose **Keep original text** to preserve every word literally.

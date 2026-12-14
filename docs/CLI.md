@@ -18,6 +18,8 @@ The CLI prints one JSON object on success. On failure, it exits nonzero and writ
 
 ### Use a scratch workspace
 
+For a guided run, try the [exhibition rehearsal](FirstProject.md#command-line-rehearsal). It checks a schedule, a completed task and a Korean source link in a temporary project.
+
 The following example exercises the capture and scheduling workflow in a temporary database. The environment override lasts for the subshell.
 
 ```sh
