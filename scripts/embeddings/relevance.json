@@ -1,0 +1,162 @@
+[
+  {
+    "id":"ferry", "form":"paraphrase",
+    "en":{"passage":"High waves kept the morning ferry in port. The island crew will sail after lunch.","query":"Why did the boat crossing slip to the afternoon"},
+    "ko":{"passage":"높은 파도로 오전 여객선이 항구에 묶였다. 섬으로 갈 팀은 점심 뒤 출항한다.","query":"오후로 배편이 미뤄진 까닭"}
+  },
+  {
+    "id":"concert", "form":"paraphrase",
+    "en":{"passage":"Rain forced the outdoor concert into the school gym. Tickets still work at the side entrance.","query":"Where will the band play if the weather turns bad"},
+    "ko":{"passage":"비 때문에 야외 음악회를 학교 체육관으로 옮겼다. 기존 표로 옆문에서 입장할 수 있다.","query":"날씨가 궂을 때 공연할 장소"}
+  },
+  {
+    "id":"commute", "form":"paraphrase",
+    "en":{"passage":"A bridge closure blocks my cycling route to work. Ride along the canal until June.","query":"How am I getting to the office by bike during repairs"},
+    "ko":{"passage":"다리 통제로 자전거 출근길이 막혔다. 육월까지는 운하를 따라 달리자.","query":"공사 중에 회사까지 페달을 밟아 갈 우회로"}
+  },
+  {
+    "id":"bike-sale", "form":"literal",
+    "en":{"passage":"The bicycle swap starts at the library courtyard. Bring the small helmet to sell.","query":"bicycle swap"},
+    "ko":{"passage":"도서관 마당에서 자전거 바자회가 열린다. 판매할 작은 헬멧을 챙기자.","query":"자전거 바자회"}
+  },
+  {
+    "id":"grant-hold", "form":"paraphrase",
+    "en":{"passage":"The mural grant is on hold until the head teacher signs the school consent form.","query":"Whose approval is missing for the wall painting funds"},
+    "ko":{"passage":"교장 선생님이 학교 동의서에 서명할 때까지 벽화 지원금은 보류된다.","query":"담장 그림 예산을 받기 위해 남은 결재권자"}
+  },
+  {
+    "id":"grant-paid", "form":"paraphrase",
+    "en":{"passage":"The reading room grant arrived on Friday. We can order bookshelves once the bank confirms the deposit.","query":"What purchase will the library funding unlock"},
+    "ko":{"passage":"금요일에 독서실 지원금이 도착했다. 은행에서 입금을 확인하면 책장을 주문할 수 있다.","query":"도서 공간 후원금으로 구입할 가구"}
+  },
+  {
+    "id":"packing", "form":"paraphrase",
+    "en":{"passage":"Customers returned three shattered cups. The studio will replace paper sleeves with padded cardboard boxes.","query":"Why change how we wrap the mugs for delivery"},
+    "ko":{"passage":"깨진 찻잔 세 개가 반품됐다. 공방은 종이 띠 대신 완충재가 든 상자를 쓰기로 했다.","query":"도자기 배송 포장 방식을 바꾼 이유"}
+  },
+  {
+    "id":"retention", "form":"literal",
+    "en":{"passage":"For the pilot, measure weekly retention only after the trial period ends.","query":"weekly retention"},
+    "ko":{"passage":"시범 운영에서는 체험 기간이 끝난 뒤부터 주간 재방문율을 측정한다.","query":"주간 재방문율"}
+  },
+  {
+    "id":"paper", "form":"paraphrase",
+    "en":{"passage":"The conference reviewers asked us to soften the claim that studying late causes lower scores. The evidence only shows correlation.","query":"Which research conclusion sounded too certain to the readers"},
+    "ko":{"passage":"학회 심사자들은 야간 공부가 성적 하락을 일으킨다는 주장을 완화해 달라고 했다. 자료는 상관관계만 보여 준다.","query":"논문 심사에서 너무 단정적이라고 지적받은 대목"}
+  },
+  {
+    "id":"conference", "form":"paraphrase",
+    "en":{"passage":"Wheelchair users can enter the conference hall through the ramp behind the hotel. The main stairs have no lift.","query":"Which hotel entrance avoids steps for attendees"},
+    "ko":{"passage":"휠체어 이용자는 호텔 뒤 경사로를 통해 학회장에 들어갈 수 있다. 정문 계단에는 승강기가 없다.","query":"계단을 피해서 행사장으로 들어가는 길"}
+  },
+  {
+    "id":"dentist", "form":"paraphrase",
+    "en":{"passage":"Move my dental checkup from Thursday to Monday because of the client visit. Call the clinic before noon.","query":"Which appointment conflicts with the customer trip"},
+    "ko":{"passage":"고객사 방문 때문에 치과 검진을 목요일에서 월요일로 바꿔야 한다. 정오 전에 병원에 전화하자.","query":"거래처 출장과 겹쳐 미룰 진료 예약"}
+  },
+  {
+    "id":"vet", "form":"literal",
+    "en":{"passage":"The vet wants the kitten vaccination card before our first visit. Check the blue folder.","query":"kitten vaccination card"},
+    "ko":{"passage":"동물병원에서 첫 진료 전에 고양이 예방접종 수첩을 요청했다. 파란 파일을 확인하자.","query":"고양이 예방접종 수첩"}
+  },
+  {
+    "id":"studio", "form":"paraphrase",
+    "en":{"passage":"The kiln is booked all weekend, so the pottery workshop now starts Tuesday evening.","query":"When did we reschedule the ceramics class"},
+    "ko":{"passage":"주말 내내 가마 예약이 차서 도예 강좌는 화요일 저녁에 시작하게 됐다.","query":"흙으로 그릇 만드는 수업의 바뀐 일정"}
+  },
+  {
+    "id":"design-room", "form":"paraphrase",
+    "en":{"passage":"Our design club gave up the Tuesday studio reservation after the drawing instructor canceled.","query":"Why is the sketching room free again"},
+    "ko":{"passage":"드로잉 강사가 일정을 취소해 디자인 동아리가 화요일 작업실 예약을 반납했다.","query":"소묘 연습 장소에 다시 빈자리가 난 이유"}
+  },
+  {
+    "id":"interview", "form":"paraphrase",
+    "en":{"passage":"Mina's train arrives after the interview slot. Offer a video call to the candidate instead.","query":"How can we meet the applicant who cannot arrive in time"},
+    "ko":{"passage":"미나 씨의 기차가 면접 시간 뒤에 도착한다. 지원자에게 화상 통화를 제안하자.","query":"제때 도착하지 못하는 구직자와 대화할 대안"}
+  },
+  {
+    "id":"hiring", "form":"literal",
+    "en":{"passage":"The hiring freeze applies to the art team until the next budget review.","query":"hiring freeze"},
+    "ko":{"passage":"다음 예산 검토 때까지 미술팀에 채용 동결을 적용한다.","query":"채용 동결"}
+  },
+  {
+    "id":"shelf", "form":"paraphrase",
+    "en":{"passage":"The kitchen shelf is too narrow for the rice cooker. Move the toaster to the counter to make room.","query":"How can I fit another appliance near the sink"},
+    "ko":{"passage":"부엌 선반이 좁아 밥솥이 들어가지 않는다. 토스터를 조리대로 옮겨 자리를 만들자.","query":"싱크대 옆에 가전제품 하나 더 놓는 방법"}
+  },
+  {
+    "id":"market", "form":"paraphrase",
+    "en":{"passage":"The farmers market runs out of strawberries before ten. Get fruit on the way to breakfast.","query":"Why should I visit the produce stalls early"},
+    "ko":{"passage":"농산물 직판장의 딸기는 열 시 전에 다 팔린다. 아침을 먹으러 가는 길에 과일을 사자.","query":"장터에 일찍 들러야 하는 까닭"}
+  },
+  {
+    "id":"rehearsal", "form":"paraphrase",
+    "en":{"passage":"The string quartet can practice in the library basement while the music room is being painted.","query":"Where can the violinists rehearse during renovations"},
+    "ko":{"passage":"음악실 도색 기간에 현악 사중주단은 도서관 지하에서 연습할 수 있다.","query":"수리 중 바이올린 연주자들이 합주할 곳"}
+  },
+  {
+    "id":"translation", "form":"literal",
+    "en":{"passage":"Proofread the visitor guide translation before the printer collects the booklet files.","query":"visitor guide translation"},
+    "ko":{"passage":"인쇄소에서 소책자 파일을 가져가기 전에 관람 안내서 번역을 교정하자.","query":"관람 안내서 번역"}
+  },
+  {
+    "id":"customs", "form":"paraphrase",
+    "en":{"passage":"Customs held the exhibition crates because the photographer omitted the itemized invoice. Send a copy by Friday.","query":"What paperwork is delaying the overseas art shipment"},
+    "ko":{"passage":"사진작가가 품목별 송장을 빠뜨려 세관에서 전시 상자를 보류했다. 금요일까지 사본을 보내자.","query":"작품 해외 운송을 늦추는 누락 서류"}
+  },
+  {
+    "id":"gallery", "form":"paraphrase",
+    "en":{"passage":"Direct sunlight makes the gallery photographs hard to see. Hang a sheer curtain by the west window.","query":"How do we reduce glare on the prints"},
+    "ko":{"passage":"직사광선 때문에 미술관 사진이 잘 보이지 않는다. 서쪽 창가에 얇은 커튼을 달자.","query":"인화지에 반사되는 빛을 줄이는 방법"}
+  },
+  {
+    "id":"parcel", "form":"paraphrase",
+    "en":{"passage":"The courier left my package at the bakery next door. Pick it up before closing time.","query":"Where is the delivery that went to the wrong address"},
+    "ko":{"passage":"택배 기사가 내 소포를 옆집 빵집에 놔뒀다. 문을 닫기 전에 찾아오자.","query":"잘못 배달된 물건을 찾을 장소"}
+  },
+  {
+    "id":"keyboard", "form":"literal",
+    "en":{"passage":"The accessibility review flagged the keyboard shortcut for opening the search box.","query":"keyboard shortcut"},
+    "ko":{"passage":"접근성 검토에서 검색창을 여는 키보드 단축키가 문제로 지적됐다.","query":"키보드 단축키"}
+  },
+  {
+    "id":"battery", "form":"paraphrase",
+    "en":{"passage":"Polling the server while the phone is offline drains its battery. Wait for connectivity before syncing.","query":"What is wasting power in airplane mode"},
+    "ko":{"passage":"휴대폰이 오프라인일 때도 서버에 계속 요청해서 배터리가 빨리 닳는다. 연결이 복구된 뒤 동기화하자.","query":"비행기 모드에서 전력을 낭비하는 동작"}
+  },
+  {
+    "id":"conflict", "form":"paraphrase",
+    "en":{"passage":"Two offline edits replaced each other after sync. Keep both note revisions until the writer chooses one.","query":"How can we avoid losing drafts after reconnecting"},
+    "ko":{"passage":"오프라인에서 두 번 고친 내용이 동기화 뒤 서로 덮어써졌다. 작성자가 고를 때까지 메모 두 판본을 남겨 두자.","query":"다시 연결할 때 초안이 사라지지 않게 하는 법"}
+  },
+  {
+    "id":"latency", "form":"paraphrase",
+    "en":{"passage":"Loading every thumbnail at launch doubled startup time. Only fetch images when their rows appear.","query":"How can the photo app open faster"},
+    "ko":{"passage":"실행 때 모든 미리보기 이미지를 불러와 시작 시간이 두 배가 됐다. 해당 행이 보일 때만 사진을 읽자.","query":"사진 앱을 더 빨리 띄울 방법"}
+  },
+  {
+    "id":"letters", "form":"literal",
+    "en":{"passage":"Grandfather kept the family letters in a tin under the guest bed.","query":"family letters"},
+    "ko":{"passage":"할아버지는 손님방 침대 밑 양철통에 가족 편지를 보관했다.","query":"가족 편지"}
+  },
+  {
+    "id":"garden", "form":"paraphrase",
+    "en":{"passage":"The storm soaked the vegetable beds. Skip watering the garden this weekend.","query":"Why can I leave the hose in the shed"},
+    "ko":{"passage":"폭우로 채소밭이 흠뻑 젖었다. 이번 주말에는 텃밭에 물을 주지 않아도 된다.","query":"호스를 창고에서 꺼낼 필요가 없는 이유"}
+  },
+  {
+    "id":"archive", "form":"paraphrase",
+    "en":{"passage":"The local history archive is moving audio interviews from cassettes to digital files before the tapes wear out.","query":"Why preserve the town recordings in another format"},
+    "ko":{"passage":"마을 기록관은 테이프가 닳기 전에 카세트에 담긴 인터뷰를 디지털 파일로 옮기고 있다.","query":"지역 구술 자료의 보존 방식을 바꾸는 까닭"}
+  },
+  {
+    "id":"book", "form":"paraphrase",
+    "en":{"passage":"The borrowed atlas is due tomorrow. Leave it in the library drop box after work.","query":"What must I return before the loan expires"},
+    "ko":{"passage":"빌린 지도책의 반납 기한은 내일이다. 퇴근 후 도서관 무인 수거함에 넣자.","query":"대출 기간이 끝나기 전에 돌려줄 물건"}
+  },
+  {
+    "id":"rail", "form":"literal",
+    "en":{"passage":"Check the station map for the airport train platform before leaving the hotel.","query":"airport train platform"},
+    "ko":{"passage":"호텔을 나서기 전에 역 안내도에서 공항철도 승강장을 확인하자.","query":"공항철도 승강장"}
+  }
+]

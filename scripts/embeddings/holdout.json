@@ -1,0 +1,122 @@
+[
+  {
+    "id":"meteors", "form":"paraphrase",
+    "en":{"passage":"City lights obscure faint meteors. The astronomy club selected a dark meadow beyond town.","query":"Where can we watch shooting stars without street lamps"},
+    "ko":{"passage":"도시의 불빛에 희미한 유성이 가려진다. 천문 동아리는 교외의 어두운 초원을 골랐다.","query":"가로등 없이 별똥별을 관찰할 장소"}
+  },
+  {
+    "id":"dough", "form":"paraphrase",
+    "en":{"passage":"A cold room slowed fermentation overnight. Let the sourdough rise another hour beside the warm stove.","query":"Why is my bread taking longer to puff up"},
+    "ko":{"passage":"밤새 실내가 추워 발효가 더뎠다. 사워도우를 따뜻한 화덕 옆에서 한 시간 더 부풀리자.","query":"빵 반죽이 늦게 커지는 까닭"}
+  },
+  {
+    "id":"cartons", "form":"paraphrase",
+    "en":{"passage":"Our district collects rinsed milk cartons separately from ordinary paper. A dedicated bin stands by the playground.","query":"Where should I recycle empty dairy containers"},
+    "ko":{"passage":"우리 구는 씻은 우유 팩을 일반 종이와 따로 수거한다. 놀이터 옆에 전용 함이 있다.","query":"빈 유제품 용기를 분리배출할 곳"}
+  },
+  {
+    "id":"tent", "form":"paraphrase",
+    "en":{"passage":"A leaking tent seam soaked the sleeping bags. We will waterproof the stitching before our next trip.","query":"How do I keep bedding dry while camping"},
+    "ko":{"passage":"텐트 솔기에서 물이 새 침낭이 젖었다. 다음 여행 전 바느질 자리에 방수 처리를 하기로 했다.","query":"야영 중 이불을 뽀송하게 유지하는 방법"}
+  },
+  {
+    "id":"chess", "form":"paraphrase",
+    "en":{"passage":"At chess practice, sacrificing my queen exposed the opposing king and led to checkmate.","query":"Which piece did I give up during that winning board game"},
+    "ko":{"passage":"체스 연습에서 퀸을 희생하자 상대 킹이 노출됐고 결국 체크메이트로 끝났다.","query":"보드게임 승리를 위해 포기한 말"}
+  },
+  {
+    "id":"distance", "form":"paraphrase",
+    "en":{"passage":"I started the half marathon too fast and ran out of energy near kilometer fifteen. Next time, hold back until halfway.","query":"What pacing change could prevent fatigue late in a race"},
+    "ko":{"passage":"하프 마라톤 초반에 너무 빨리 달려 십오 킬로미터 지점에서 힘이 빠졌다. 앞으로는 절반까지 속도를 낮추자.","query":"경주 막판 체력 고갈을 막기 위한 페이스 조절법"}
+  },
+  {
+    "id":"parking", "form":"paraphrase",
+    "en":{"passage":"The resident garage gate recognizes license plates. Visitors must register their vehicle number at reception.","query":"How can guests bring a car into our building"},
+    "ko":{"passage":"입주민 주차장 차단기는 번호판을 인식한다. 방문객은 안내 데스크에 차량 번호를 등록해야 한다.","query":"손님이 자동차를 몰고 아파트에 들어오는 절차"}
+  },
+  {
+    "id":"laundry", "form":"paraphrase",
+    "en":{"passage":"My new red scarf bled dye in the washing machine. Keep it separate from pale shirts.","query":"Which garment turned white clothes pink"},
+    "ko":{"passage":"새 빨간 목도리에서 세탁 중 물이 빠졌다. 밝은 셔츠와 분리해 빨자.","query":"흰옷을 분홍색으로 물들게 한 의류"}
+  },
+  {
+    "id":"podcast", "form":"paraphrase",
+    "en":{"passage":"Bare walls made our podcast sound hollow. Thick blankets behind each microphone absorbed reflections.","query":"How did we reduce echo when recording voices"},
+    "ko":{"passage":"벽이 텅 비어 팟캐스트 소리가 울렸다. 마이크 뒤에 두꺼운 담요를 걸자 반사음이 줄었다.","query":"목소리 녹음 때 메아리를 없앤 요령"}
+  },
+  {
+    "id":"ink", "form":"paraphrase",
+    "en":{"passage":"Dried ink clogged my fountain pen nib after I left the cap off. Rinsing restored an even line.","query":"Why was handwriting coming out in broken strokes"},
+    "ko":{"passage":"뚜껑을 열어 둔 탓에 마른 잉크가 만년필 촉을 막았다. 헹구자 선이 고르게 나왔다.","query":"손글씨를 쓸 때 획이 끊긴 원인"}
+  },
+  {
+    "id":"rover", "form":"paraphrase",
+    "en":{"passage":"One wheel on the classroom robot spins faster than its partner. Calibrating both motors fixed the drift.","query":"Why did our little rover veer sideways instead of going straight"},
+    "ko":{"passage":"교실 로봇의 한쪽 바퀴가 반대쪽보다 빨리 돈다. 양쪽 모터를 보정하니 쏠림이 사라졌다.","query":"소형 탐사차가 직진하지 못하고 옆으로 치우친 이유"}
+  },
+  {
+    "id":"loom", "form":"paraphrase",
+    "en":{"passage":"Uneven tension on the loom distorted my striped rug. Weighing down loose warp threads straightened it.","query":"What made woven carpet edges curl"},
+    "ko":{"passage":"베틀의 장력이 일정하지 않아 줄무늬 깔개 모양이 틀어졌다. 느슨한 날실에 추를 달아 바로잡았다.","query":"직조한 카펫 가장자리가 말린 까닭"}
+  },
+  {
+    "id":"aquarium", "form":"paraphrase",
+    "en":{"passage":"Algae spread across the aquarium glass under sixteen hours of artificial light. Set a shorter lamp timer.","query":"How can we stop that green film covering our fish tank"},
+    "ko":{"passage":"인공조명을 열여섯 시간 켜 두자 수족관 유리에 조류가 번졌다. 램프 타이머를 짧게 맞추자.","query":"어항 벽면에 초록색 막이 생기지 않게 하는 방법"}
+  },
+  {
+    "id":"skiing", "form":"paraphrase",
+    "en":{"passage":"The ski rental charged extra for boots because our mountain pass covers only poles and skis.","query":"Why did winter footwear cost more than expected"},
+    "ko":{"passage":"리프트 이용권에는 폴과 스키만 포함돼 대여소에서 부츠 요금을 별도로 받았다.","query":"설원에서 신을 신발에 추가 비용이 든 이유"}
+  },
+  {
+    "id":"heating", "form":"paraphrase",
+    "en":{"passage":"A sofa blocks the radiator in our living room. Move it away before increasing the thermostat.","query":"Which furniture change might make home warmer"},
+    "ko":{"passage":"거실 소파가 난방기를 가리고 있다. 온도 설정을 올리기 전에 거리를 벌리자.","query":"집을 따뜻하게 만들 가구 배치 변경안"}
+  },
+  {
+    "id":"subscription", "form":"paraphrase",
+    "en":{"passage":"The streaming service bills annually in April. Disable automatic renewal by March to avoid another charge.","query":"When should I cancel my video membership"},
+    "ko":{"passage":"동영상 서비스는 매년 사월에 결제된다. 다시 청구되지 않도록 삼월 안에 자동 갱신을 해제하자.","query":"영상 구독을 끊어야 할 시점"}
+  },
+  {
+    "id":"plumbing", "form":"paraphrase",
+    "en":{"passage":"Pipe replacement will interrupt water supply throughout our block on Wednesday morning. Fill the kettle beforehand.","query":"When do kitchen taps run dry during maintenance"},
+    "ko":{"passage":"수요일 아침 배관 교체로 이 일대가 단수된다. 미리 주전자에 물을 받아 두자.","query":"보수 작업 중 부엌 수도꼭지가 안 나오는 시간대"}
+  },
+  {
+    "id":"puzzle", "form":"paraphrase",
+    "en":{"passage":"We finished the escape room by reading every second letter on an old clock face. It revealed a hidden word.","query":"Which trick solved our final riddle under time pressure"},
+    "ko":{"passage":"오래된 시계판에서 한 글자씩 건너뛰며 읽자 숨은 단어가 드러나 방 탈출에 성공했다.","query":"제한 시간 안에 마지막 수수께끼를 푼 비결"}
+  },
+  {
+    "id":"football", "form":"paraphrase",
+    "en":{"passage":"Our goalkeeper is away this Sunday. The tallest defender volunteered to cover the net for both halves.","query":"Who will replace an absent soccer goalie"},
+    "ko":{"passage":"일요일에 골키퍼가 자리를 비운다. 키가 가장 큰 수비수가 전후반 내내 골문을 맡겠다고 했다.","query":"축구 경기에서 빠진 수문장을 대신할 사람"}
+  },
+  {
+    "id":"sand", "form":"paraphrase",
+    "en":{"passage":"Our beach cleanup found mostly plastic bottle caps near the dunes. Bring small mesh sieves next Saturday.","query":"What tools will help volunteers collect tiny litter from sand"},
+    "ko":{"passage":"해변 정화 때 사구 근처에서 플라스틱 병뚜껑이 많이 나왔다. 다음 토요일에는 촘촘한 체를 가져가자.","query":"모래 속 작은 쓰레기를 줍는 봉사자에게 필요한 도구"}
+  },
+  {
+    "id":"coffee", "form":"paraphrase",
+    "en":{"passage":"Coarse grounds let water rush through my espresso basket. A finer grind improved extraction.","query":"How did I fix weak coffee at breakfast"},
+    "ko":{"passage":"원두 입자가 굵어 에스프레소 바스켓으로 물이 너무 빨리 통과했다. 더 곱게 갈자 추출이 나아졌다.","query":"아침에 묽은 커피 맛을 진하게 바꾼 방법"}
+  },
+  {
+    "id":"stage", "form":"paraphrase",
+    "en":{"passage":"The actor missed his entrance because the backstage monitor went dark. A stagehand will signal with a flashlight.","query":"How do performers know when to walk out in live theatre"},
+    "ko":{"passage":"무대 뒤 모니터가 꺼져 배우가 등장 시점을 놓쳤다. 진행 요원이 손전등 신호를 보내기로 했다.","query":"연극 출연진이 나갈 타이밍을 알아채는 방식"}
+  },
+  {
+    "id":"bird", "form":"paraphrase",
+    "en":{"passage":"A pair of swallows nested beneath our balcony roof. Leave the hanging basket undisturbed until the chicks fly away.","query":"Why postpone moving that flower pot beside young birds"},
+    "ko":{"passage":"베란다 지붕 아래 제비 한 쌍이 둥지를 틀었다. 새끼들이 날아갈 때까지 매달린 바구니는 그대로 두자.","query":"어린 새 옆에 있는 화분 이동을 미루는 까닭"}
+  },
+  {
+    "id":"costume", "form":"paraphrase",
+    "en":{"passage":"The parade costume dragged along the pavement. Shorten its hem before Saturday's procession.","query":"Why does my festival outfit need tailoring"},
+    "ko":{"passage":"행진 의상이 보도에 끌렸다. 토요일 거리 퍼레이드 전에 밑단을 줄이자.","query":"축제 때 입을 옷에 수선이 필요한 이유"}
+  }
+]
