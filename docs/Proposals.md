@@ -28,7 +28,7 @@ Choose an [MCP access level](CLI.md) appropriate to the client. Read access can 
 | `daymarkctl mcp --propose` | The same reads and one extra tool, `daymark_proposal_submit` |
 | `daymarkctl mcp --write` | Also submit proposals and directly change other records through ordinary write tools |
 
-Use `--propose` by itself. It cannot be combined with `--write` or `--allow-models`. The proposal tools never apply, decline, undo or remove a proposal. Broader write access allows a client to bypass the review workflow with ordinary editing tools. The local CLI has these editing tools too. Only give such access to a client you trust.
+Use [a focused tool list](MCP.md) to limit the available commands. The table describes the default catalog. Focused presets add preview and submission with `--propose`. This grant cannot be combined with `--write` or `--allow-models`. The proposal tools never apply, decline, undo or remove a proposal. Broader write access allows a client to bypass the review workflow with ordinary editing tools. The local CLI has these editing tools too. Only give such access to a client you trust.
 
 ## Submit a linked draft
 

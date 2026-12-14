@@ -40,6 +40,7 @@ enum Modal: Identifiable {
     case task(WorkItem, isNew: Bool, projectName: String? = nil), capture, search, project(Project), examples, shortcuts, guide, board
     case moduleBrowser
     case paper(Date)
+    case mcpTools
     case handoff(UUID?)
     case playbooks(UUID?)
     case decision(DecisionDraft)
@@ -54,6 +55,7 @@ enum Modal: Identifiable {
         case .capture: return "capture"
         case .moduleBrowser: return "moduleBrowser"
         case .paper: return "paper"
+        case .mcpTools: return "mcpTools"
         case .handoff: return "handoff"
         case .search: return "search"
         case .project(let project): return "project-\(project.id)"

@@ -120,6 +120,11 @@ struct CommandPalette: View {
                 model.showFit()
             })
         }
+        if !request.text.isEmpty, matches("Choose MCP tools server configuration agent access presets") {
+            results.append(Entry(id: "mcpTools", label: "Choose MCP tools", detail: "Settings", symbol: "terminal") {
+                model.modal = .mcpTools
+            })
+        }
         if !request.text.isEmpty, matches("Backup & transfer save backup export recover verify data transfer restore") {
             results.append(Entry(id: "backups", label: "Backup & transfer", detail: "Settings", symbol: "externaldrive.badge.checkmark") {
                 model.go(.settings, section: .dataTools)

@@ -108,6 +108,7 @@ struct Shell: View {
                 case .copyReminders(let project): ReminderCopySheet(projectID: project)
                 case .batch(let project, let text): BatchCaptureSheet(projectID: project, text: text)
                 case .triage(let project): TriageSheet(projectID: project)
+                case .mcpTools: MCPToolLoader()
                 case .handoff(let taskID): HandoffSheet(taskID: taskID)
                 case .team(let task): TeamDelegation(taskID: task)
                 case .playbooks(let task): PlaybookLauncher(taskID: task)

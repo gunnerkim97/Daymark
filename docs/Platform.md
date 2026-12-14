@@ -48,7 +48,7 @@ The shared `Workspace` exposes `items(T.self)`, `item(T.self, id:)`, `tasks`, `p
 
 Use `model.write` for a short synchronous transaction, or put reusable operations in DaymarkCore. Compare the latest item with the reviewed snapshot inside the write transaction. A preview must remain valid at commit time. An undo should preserve edits and check links made since the write. Return a useful error when the user needs to review a conflict. All writers use `Database.save` and `delete`. Do not modify JSON rows in place. The immutable record snapshots depend on each replacement receiving its own sequence number.
 
-Declare tool fields in `Sources/DaymarkCLI`. The same declarations should validate JSON and flags and supply the MCP schema. Keep callers read-only by default, distinguish writing from contacting models, and keep configuration outside the MCP catalog. Bound results, paginate long lists and expose the provenance of gathered context. See [the command guide](CLI.md).
+Declare tool fields in `Sources/DaymarkCLI`. The same declarations should validate JSON and flags and supply the MCP schema. Keep callers read-only by default, distinguish writing from contacting models, and keep configuration outside the MCP catalog. Bound results, paginate long lists and expose the provenance of gathered context. See [the command guide](CLI.md). A new MCP tool enters the full catalog at its declared access level. [Focused presets](MCP.md) require an explicit name in MCPToolCatalog.swift. Review cross-record data first, then update the independent expected lists in Tests/CLI/mcp_presets.py and verify both protocol revisions.
 
 ## Verify the complete route
 

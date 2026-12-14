@@ -43,6 +43,7 @@ struct InteractionChecks {
         try await reminderChecks()
         try await archiveChecks()
         try await backupChecks()
+        try await mcpBuilderChecks()
         try await readingQueueChecks()
         try await playbookChecks()
         try await miniFocusChecks()

@@ -126,28 +126,8 @@ struct SettingsPage: View {
                         }
                 } else { Button("Try a sample project…") { model.modal = .examples } }
             }.frame(maxWidth: .infinity, alignment: .leading).panel()
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Agent access").font(.headline)
-                Text("Add this configuration to an MCP client to read your workspace. Only connect trusted clients. The tool runs locally over standard input and output.").foregroundStyle(.mutedInk)
-                Text(config).font(.system(size: 12, design: .monospaced)).textSelection(.enabled).padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading).background(.wash, in: RoundedRectangle(cornerRadius: 9))
-                HStack {
-                    Button("Copy MCP config", systemImage: "doc.on.doc") {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(config, forType: .string)
-                        model.toast("Configuration copied")
-                    }
-                    if model.enabled(.agents) { Button("Open Agents") { model.go(.agents) } }
-                }
-                Text("The Tasks switch controls its page and widget. Other modules and connected tools can still use task records. Disabling Routines stops scheduled runs in Daymark.").font(.caption).foregroundStyle(.mutedInk)
-            }.frame(maxWidth: .infinity, alignment: .leading).panel()
+            MCPAccessCard()
         }
-    }
-    var config: String {
-        let tool = (Bundle.main.executableURL ?? Bundle.main.bundleURL).deletingLastPathComponent().appendingPathComponent("daymarkctl").path
-        let object: [String: Any] = ["mcpServers": ["daymark": ["command": tool, "args": ["mcp"]]]]
-        guard let bytes = try? JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted,.sortedKeys,.withoutEscapingSlashes]) else { return "" }
-        return String(decoding: bytes, as: UTF8.self)
     }
 }
 

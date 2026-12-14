@@ -305,6 +305,8 @@ enum RenderFixtures {
             return (AnyView(PlaybookEditor(edit: .init(draft: Playbook(title: "Prepare a weekly handoff", role: .writer,
                     body: Playbook.examples[2].body))) { _ in }), .zero)
         case "composer": return (AnyView(AgentComposer(draft: composed)), .zero)
+        case "mcpPlanner", "mcpResearch", "mcpMonitor", "mcpJSON", "mcpPropose", "mcpSettings":
+            return MCPFixture.pane(name, model: model)
         case "gemini": return (AnyView(AgentConnectionEditor(profile: AgentProfile(provider: .geminiCLI, model: "gemini-4-neon")) { _ in }), .zero)
         case "sessionFiles": return (AnyView(UsageImportPage().padding(22).background(.canvas)), pageSize)
         case "usage": return (AnyView(AgentUsagePage(runs: runs).padding(22).background(.canvas)), pageSize)

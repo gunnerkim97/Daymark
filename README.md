@@ -71,7 +71,7 @@ Set up [a team](docs/Teams.md) to compare answers to a question or give each mem
 
 ### Connect another client
 
-The app bundles a command-line tool. Copy an MCP configuration in **Settings → Data & tools**, or inspect a workspace in Terminal.
+The app bundles a command-line tool. Choose [MCP presets or individual tools](docs/MCP.md) in **Settings → Data & tools**. Copy a Planner, Research or Monitor configuration for a client such as Gemini CLI, or inspect the workspace in Terminal.
 
 ```sh
 DM="/Applications/Daymark.app/Contents/MacOS/daymarkctl"

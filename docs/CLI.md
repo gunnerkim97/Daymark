@@ -34,7 +34,7 @@ A preview leaves the records untouched. After reviewing it, rerun the same argum
 
 ## MCP configuration
 
-In **Settings → Data & tools**, copy the MCP configuration for the current installation. For clients using an `mcpServers` object, a typical configuration is shown below.
+Open **Settings → Data & tools → Agent access → Choose MCP tools**. Choose a [focused preset or individual tool names](MCP.md), inspect the access level and copy the JSON. **All tools** with read-only access and every tool selected reproduces the original configuration shown below.
 
 ```json
 {
@@ -47,7 +47,7 @@ In **Settings → Data & tools**, copy the MCP configuration for the current ins
 }
 ```
 
-Choose the narrowest access that covers the client’s job. Restart the server after changing the arguments.
+Use `daymarkctl mcp --preset planner --list-tools` to inspect a preset without opening your database. Choose the narrowest access that covers the client’s job. Restart the server after changing the arguments.
 
 | Server arguments | Access |
 | --- | --- |
