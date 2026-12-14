@@ -83,6 +83,12 @@ struct CommandPalette: View {
                 model.go(.settings, section: .dataTools)
             })
         }
+        if !request.text.isEmpty, model.enabled(.briefing) || model.enabled(.planner),
+           matches("Print a plan paper planner daily worksheet PDF week export") {
+            results.append(Entry(id: "paper", label: "Print a plan", detail: "PDF", symbol: "printer") {
+                model.modal = .paper(model.selectedDate ?? model.now)
+            })
+        }
         if matches("Daymark Guide help learn examples") {
             results.append(Entry(id: "guide", label: "Daymark Guide", detail: "⇧⌘/", symbol: "book") {
                 model.modal = .guide

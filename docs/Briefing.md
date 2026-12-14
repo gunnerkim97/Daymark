@@ -31,3 +31,18 @@ Use **Share…** to see exactly what would leave the page. Intention and priorit
 Use the version returned for that day. In JSON input, the optional `tasks` array takes up to three distinct open task UUIDs in the desired order. Supply an empty array to clear them. Omit a field to leave it alone. Version checks catch intervening edits, including a concurrent save in the app. The command never schedules or completes a task.
 
 `brief show` is available to read-only MCP clients. `brief set` requires write access. Like the other tools, they read workspace records independently of the Mac’s module visibility settings. Apple Calendar data is only available in the app. The saved briefing includes the intention, task IDs and opaque identifiers for reviewed items. A full SQLite backup includes the daily records.
+
+## Print a plan
+
+Choose the printer in **Briefing** or find **Print a plan** with **⌘K**. Pick a start date and one or seven days. Select A4 or US Letter and choose lines or a dot grid. Use the magnifier to read the proof. Use the arrows to review every page before choosing **Print…** or **Save PDF…**.
+
+![A daily plan with an intention and three priorities](images/print-plan.png)
+
+The proof and exported file use the same PDF. Long titles and intentions can end with an ellipsis. Each day starts on a fresh page. Busy schedules continue on additional pages. Plans over 200 pages need a shorter range.
+
+- The intention and priority order come from the briefing for each date. Empty rows leave room for writing.
+- Planned tasks appear on their scheduled day. A deadline on that same date adds a **Due** label. A separate deadline produces an additional reminder on its due date. Only scheduled, unfinished work contributes to planned time.
+- Choose **Completed items** to include finished tasks. Hide names and intention to keep only timing, status and blank lines. Task notes, prompts, calendar events and links are excluded.
+- The PDF is readable by anyone with the file. Printing opens the macOS dialog. Neither action sends a model request or changes your schedule.
+
+The writing space draws on the [Bullet Journal daily log](https://bulletjournal.com/blogs/faq/how-to-write-a-daily-log). Separating estimates from deadlines follows the distinction between reserving a block and completing work in [Sunsama’s timeboxing guide](https://help.sunsama.com/docs/usage-guides/timeboxing/).

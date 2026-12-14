@@ -99,6 +99,7 @@ struct Shell: View {
                 case .project(let project): ProjectEditor(initial: project, existing: model.projects.contains { $0.id == project.id })
                 case .examples: ExampleSheet()
                 case .shortcuts: ShortcutSheet()
+                case .paper(let date): PaperPlanSheet(day: date)
                 case .guide: FieldGuide()
                 case .board: WidgetEditor()
                 case .copyReminders(let project): ReminderCopySheet(projectID: project)

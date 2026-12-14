@@ -36,6 +36,7 @@ struct Preferences: Record {
 
 enum Modal: Identifiable {
     case task(WorkItem, isNew: Bool, projectName: String? = nil), capture, search, project(Project), examples, shortcuts, guide, board
+    case paper(Date)
     case handoff(UUID?)
     case playbooks(UUID?)
     case decision(DecisionDraft)
@@ -48,6 +49,7 @@ enum Modal: Identifiable {
         switch self {
         case .task(let item, _, _): return "task-\(item.id)"
         case .capture: return "capture"
+        case .paper: return "paper"
         case .handoff: return "handoff"
         case .search: return "search"
         case .project(let project): return "project-\(project.id)"

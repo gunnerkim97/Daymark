@@ -70,6 +70,7 @@ struct BriefingPage: View {
                     Button { select(Planner().addingDays(1, to: day)) } label: { Image(systemName: "chevron.right") }
                         .help("Next day").accessibilityLabel("Next day")
                 }.fixedSize()
+                IconButton("Print a plan or save PDF", "printer") { model.modal = .paper(day) }
                 Button("Share…", systemImage: "square.and.arrow.up") { sharing = true }.fixedSize()
                     .help("Preview a summary before copying or drafting a request")
             }

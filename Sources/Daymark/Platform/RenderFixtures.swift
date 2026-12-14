@@ -180,6 +180,7 @@ enum RenderFixtures {
         case "fitToday": return (AnyView(TaskFitSheet(day: model.now)), .zero)
         case "shortcuts": return (AnyView(ShortcutSheet()), .zero)
         case "recall": return (AnyView(RecallSheet(initial: "ferry", includeLinks: true)), .zero)
+        case "paper": return (AnyView(PaperPlanSheet(day: model.now)), .zero)
         case "guideBriefing": return (AnyView(FieldGuide(initial: .briefing)), .zero)
         case "guideForecast": return (AnyView(FieldGuide(initial: .forecast)), .zero)
         case "guideHabits": return (AnyView(FieldGuide(initial: .habits)), .zero)

@@ -51,6 +51,7 @@ struct InteractionChecks {
         try await timeOptionsChecks()
         try await habitChecks()
         try await agentMenuChecks()
+        try await paperChecks()
         try await handoffChecks()
         try await citationChecks()
         try await meetingPrepChecks()
