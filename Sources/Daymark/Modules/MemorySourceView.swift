@@ -6,6 +6,7 @@ struct MemorySourceView: View {
     @EnvironmentObject private var desk: MemoryDesk
     @EnvironmentObject private var shelf: MemoryShelf
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.checkingSavedCopy) private var checkingSavedCopy
     let key: MemorySourceKey
     @State private var source: MemorySourceDetail?
     @State private var busy = false
@@ -14,6 +15,7 @@ struct MemorySourceView: View {
     @State private var change: MemoryAccessChange?
     @State private var removing = false
     @State private var selected: MemoryFact?
+    @State private var selectedCopies = false
     @State private var replacing: MemoryFile?
     private let length = 20
 
@@ -24,6 +26,11 @@ struct MemorySourceView: View {
                     InfoTag(key.label, symbol: "doc.text", color: .memoryInk)
                     Text(source.summary.title).font(.title3.weight(.semibold)).textSelection(.enabled)
                     MemoryMeasurement("Indexed excerpts", source.summary.count.formatted())
+                    if !checkingSavedCopy {
+                        Button("Related saved copies", systemImage: "externaldrive") {
+                            selectedCopies = true
+                        }
+                    }
                     DisclosureGroup("Version and ID") {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(key.id.uuidString)
@@ -72,6 +79,7 @@ struct MemorySourceView: View {
             }
         }
         .modifier(MemoryAccessConfirmation(change: $change, busy: $busy, error: $failure, completion: { dismiss() }))
+        .sheet(isPresented: $selectedCopies) { MemorySheet(panel: .copies(key)) }
         .sheet(item: $selected) { fact in MemorySheet(panel: .fact(fact.id)) }
         .sheet(item: $replacing) { file in MemoryImportForm(previous: file).frame(width: 516, height: 466) }
         .alert(source?.file != nil ? "Delete the imported copy?" : "Delete this memory entry?", isPresented: $removing) {

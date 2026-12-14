@@ -45,6 +45,10 @@ A relationship has a subject, a directed predicate and an object. Its evidence i
 
 Use [Atlas](MemoryAtlas.md) for a neighborhood of connections, semantic neighbors or change over time. The existing **Map** and **Library** views can still navigate record links without enabling Memory. A search can rank results using words and connections while vectors are unavailable. The fallback label explains when semantic search was skipped.
 
+## Ask a model for suggestions
+
+An approved note or document can contain more information than the automatic rules recognize. Open an active claim and choose **Suggest relationships…**. Select passages, inspect the destination and complete message, then approve that request. Project briefings and conversation history stay out of the extraction. Check the returned words against the quoted passage. Saving a suggestion keeps a proposal with the original citation. Confirmation is a separate decision. The [extraction guide](MemoryExtraction.md) describes the selection limit, privacy controls and failure cases.
+
 ## Follow a connection
 
 Choose **Find a path** from the Memory view menu, or use the path icon beside a name in **Evidence**. Pick the start and destination. A prefix matches current names and aliases. Return chooses a unique match. Use **Direct only** for a single relationship or allow up to 2, 4, 8 or 16 steps. The swap button reverses the search. Use the project selector to keep every step within one project.
@@ -69,13 +73,22 @@ A separate **Briefing history** widget opens each retrieval and compares the sel
 
 See [Memory tools](MemoryTools.md) for read-only setup and the two optional proposal commands. Any client with access to evidence can copy it. A general Daymark server can have additional tools that read original task or note records. Select the Memory preset and inspect the exact client configuration.
 
+## Remove a saved copy
+
+A correction or a model proposal can keep a private passage after its source leaves the index. When Memory is enabled, open the menu beside **Add memory** and choose **Saved copies**. When indexing is off, use **Manage saved copies** on the Memory page. You can do this without granting access to any source. If the whole module is hidden, show it in Settings first.
+
+The list covers all projects and shows only types, dates, stored record sizes and IDs. **Check source** opens evidence only while the current settings authorize it. Choose **IDs** to compare a copy with a source, or start from the drive icon in **Sources → Excluded**. Related copies are identified through stored origin links. Older entries and manually retyped text can lack those links, so check the full list too.
+
+**Delete…** removes one reviewed copy from the current workspace. It keeps the source record in its own module, the original file on disk, the exclusion list and prior backups intact. A changed copy must be reviewed again. Deletion cannot be undone here. This is not a secure erase procedure.
+
 ## Keep a copy or recover
 
 **Export relationships** writes JSON Lines for the selected scope, including inactive and unverified claims and up to 12 independent supporting sources per relationship. This is readable text. The export is checked again before saving. **Rebuild index** rederives the index from the current authorized data, discarding cached vectors and retrieval history.
 
 Use [Backup](Backups.md) for a restorable database. A backup can include private records, imported text, approval settings, saved corrections and quoted evidence attached to authored proposals. Protect it accordingly. Do not put the live database, the adjacent `.memory` directory or private exports in a source repository. The derived files contain readable text and embeddings and are disposable. Removing the app alone does not remove its workspace. Clearing an index cannot erase data from earlier backup snapshots.
 
+The update that introduced revision-aware name rules rebuilds the derived catalog once, discarding earlier receipts and cached vectors. Records and saved source choices stay in place. Older confirmations may need review if they referred to a linked label or proposal. For migration details and limits, see the [authorization audit](audits/memory-privacy.md).
+
 For engineering details, see [the Rust engine](MemoryEngine.md), [evaluation results](MemoryEvaluation.md) and [architecture decisions](research/memory-architecture.md).
 
-
-See [the provider guide](MemoryProviders.md) to add a new source type. [Agent briefings](AgentMemory.md) explains how to authorize a project, examine a request and keep an outcome after a run.
+See [the provider guide](MemoryProviders.md) to add a new source type. The [agent briefing guide](AgentMemory.md) explains how to authorize a project, examine a request and keep an outcome after a run.

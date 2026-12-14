@@ -55,6 +55,7 @@ import SwiftUI
             return (AnyView(MemoryActivityWidget().padding(16)), NSSize(width: 266, height: 232))
         case "memoryPair":
             return (AnyView(WidgetBody(item: BoardItem(.memory), style: .standard, size: .tall).padding(16)), NSSize(width: 320, height: 519))
+        case "memoryCopies": panel = .copies(nil)
         case "memorySetup": panel = .settings
         case "memoryAdd": panel = .entry
         case "memoryImport": panel = .files

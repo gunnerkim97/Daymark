@@ -33,6 +33,9 @@ struct MemoryIntroduction: View {
             }
             Label("Memory starts empty. Diary entries and agent runs each need your approval.", systemImage: "lock.shield")
                 .font(.callout).foregroundStyle(.mutedInk).padding(.horizontal, 4)
+            Button("Manage saved copies", systemImage: "externaldrive") {
+                desk.panel = .copies(nil)
+            }.help("Review or remove copies without enabling Memory")
         }
     }
 

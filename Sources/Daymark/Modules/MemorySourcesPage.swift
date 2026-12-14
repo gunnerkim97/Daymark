@@ -148,6 +148,9 @@ struct MemorySourcesPage: View {
                                     .foregroundStyle(.mutedInk)
                             }
                             Spacer()
+                            IconButton("Find saved copies linked to this source", "externaldrive") {
+                                desk.panel = .copies(key)
+                            }
                             Button("Remove exclusion") {
                                 var next = policy
                                 next.exclusions.remove(key)

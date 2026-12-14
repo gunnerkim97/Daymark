@@ -21,9 +21,11 @@ enum MemoryDestination: String, CaseIterable, Identifiable {
 }
 
 enum MemoryPanel: Identifiable {
+    case copies(MemorySourceKey?)
     case fact(String), receipt(UUID), settings, entry, files, vectors, export, resolve, source(MemorySourceKey)
     var id: String {
         switch self {
+        case .copies(let source): "copies-" + (source?.key ?? "all")
         case .fact(let id): "fact-" + id
         case .receipt(let id): "receipt-" + id.uuidString
         case .settings: "settings"
@@ -200,6 +202,7 @@ struct MemoryContent: View {
             Menu {
                 Button("Memory settings", systemImage: "slider.horizontal.3") { desk.panel = .settings }
                 Button("Sources & exclusions", systemImage: "books.vertical") { desk.open(.access) }
+                Button("Saved copies", systemImage: "externaldrive") { desk.panel = .copies(nil) }
                 Button("Entity rules", systemImage: "person.2") { desk.panel = .resolve }
                 Divider()
                 if model.memoryPolicy?.embedding.usesNetwork == true {

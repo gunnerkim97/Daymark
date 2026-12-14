@@ -11,6 +11,8 @@ struct MemorySheet: View {
         Group {
             if case .settings = panel {
                 MemorySettingsForm(saved: model.memoryPolicy)
+            } else if case .copies(let key) = panel, model.enabled(.memory) {
+                MemoryStorageSheet(source: key)
             } else if !model.enabled(.memory) || model.memoryPolicy?.enabled != true {
                 MemorySheetFrame("Memory is off") {
                     MemoryNotice("Choose sources before opening this view.")
@@ -25,7 +27,7 @@ struct MemorySheet: View {
                 case .export: MemoryExportForm()
                 case .resolve: MemoryAliasList()
                 case .source(let key): MemorySourceView(key: key)
-                case .settings: EmptyView()
+                case .settings, .copies: EmptyView()
                 }
             }
         }

@@ -75,7 +75,7 @@ The [workspace map](docs/WorkspaceMap.md) traces the links between projects, tas
 
 ## Pick up a project again
 
-[Memory](docs/Memory.md) is an optional local index of the sources you choose. Start with your own statements or select existing projects, tasks, notes and other records. Review original quotes, resolve conflicts and follow a change through time. Diary entries and agent runs require individual approval.
+[Memory](docs/Memory.md) is an optional local index of the sources you choose. Start with your own statements or select existing projects, tasks, notes and other records. Review original quotes, resolve conflicts and follow a change through time. Diary entries and agent runs require individual approval. To extract additional claims, [review a small set of passages with a model](docs/MemoryExtraction.md). You can [manage saved copies](docs/Memory.md#remove-a-saved-copy) with indexing off.
 
 Use [Atlas](docs/MemoryAtlas.md) to separate sourced links from semantic neighbors. [Find a path](docs/Memory.md#follow-a-connection) traces original claims between two names. [Agent briefings](docs/AgentMemory.md) let you choose the projects, destinations and evidence that can travel into future runs. Choose [an embedding model](docs/Embeddings.md) for meaning-based retrieval, or use text and graph search offline. A [Memory-only tool connection](docs/MemoryTools.md) can restrict workers to one project. See [bilingual and scale measurements](docs/MemoryEvaluation.md) for the tested model choices and limitations.
 

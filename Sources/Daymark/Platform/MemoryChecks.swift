@@ -175,6 +175,28 @@ extension InteractionChecks {
         local.prefs.disabled.insert(.goals)
         try await ready()
         try expect(try service.nameChoices("Prepare folio").isEmpty, "Disabled goal plans leave Memory")
+        guard let copy = try service.savedCopies(relatedTo: .init(entry)).first else {
+            throw DaymarkError("Missing excluded Memory copy.")
+        }
+        var inspected = false
+        var requested = false
+        let row = try await host(MemoryStorageRow(item: copy, enabled: true, review: { inspected = true },
+                                                   remove: { requested = true })
+            .frame(width: 472, height: 130, alignment: .top))
+        try await click(row, x: 311, y: 44)
+        try expect(inspected && !requested, "The source check is separate from deleting a copy")
+        try await click(row, x: 410, y: 44)
+        try expect(requested && (try? another.get(MemoryEntry.self, id: entry.id)) != nil,
+                   "Saved copy deletion requires a separate confirmation")
+        row.orderOut(nil)
+        let offRow = try await host(MemoryStorageRow(item: copy, enabled: false,
+                                                     review: { inspected = true }, remove: { requested = true })
+            .frame(width: 472, height: 130, alignment: .top))
+        inspected = false
+        requested = false
+        try await click(offRow, x: 311, y: 44)
+        try expect(!inspected && !requested, "Storage management cannot open evidence while Memory is off")
+        offRow.orderOut(nil)
         local.prefs.disabled.insert(.memory)
         try expect(shelf.overview == nil && !shelf.updating && !local.enabled(.memory), "Disabling Memory clears cards and stops the worker")
         try await Task.sleep(for: .milliseconds(260))
