@@ -2,13 +2,13 @@ import SwiftUI
 import DaymarkCore
 
 enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
-    case dashboard, tasks, planner, focus, review, library, research, agents, routines, projects, briefing, workspaceMap, forecast, habits, goals, canvas, people, proposals, proofs, tables, rehearsal, desks, show, questions, drafts, listening, transforms, writing, packs, diary, memory, watchlist, settings
+    case dashboard, tasks, planner, focus, review, library, research, agents, routines, projects, briefing, workspaceMap, forecast, habits, goals, canvas, people, proposals, proofs, tables, rehearsal, desks, show, questions, drafts, listening, transforms, writing, packs, diary, memory, watchlist, workshop, settings
     var id: String { rawValue }
     static var features: [ModuleID] { allCases.filter(\.optional) }
     var optional: Bool { self != .dashboard && self != .settings }
     var workspaceSection: Bool {
         switch self {
-        case .library, .research, .agents, .routines, .projects, .workspaceMap, .canvas, .people, .proposals, .proofs, .tables, .rehearsal, .desks, .show, .questions, .drafts, .listening, .transforms, .writing, .packs, .diary, .memory, .watchlist: return true
+        case .library, .research, .agents, .routines, .projects, .workspaceMap, .canvas, .people, .proposals, .proofs, .tables, .rehearsal, .desks, .show, .questions, .drafts, .listening, .transforms, .writing, .packs, .diary, .memory, .watchlist, .workshop: return true
         default: return false
         }
     }
@@ -46,6 +46,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .listening: return ("Listening", "waveform", .tide, "Mark moments in local audio, follow WebVTT captions and turn quotes into research sources.")
         case .transforms: return ("Transforms", "wand.and.rays", .iris, "Edit by example. Turn pasted columns into labels, resolve ambiguous matches and reuse a rule.")
         case .writing: return ("Writing room", "text.book.closed", .writingInk, "Draft sections beside your sources, compare versions and compile Markdown with a bibliography.")
+        case .workshop: return ("Workshop", "arrow.triangle.branch", .tide, "Turn checklists and meeting actions into tasks with reusable recipes. Review every task before creating it.")
         case .settings: return ("Settings", "gearshape", .mutedInk, "Make Daymark your own.")
         }
     }
@@ -60,6 +61,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .planner: return "Schedule"
         case .review: return "Last 7 days"
         case .library: return "Recent notes"
+        case .workshop: return "Workshop recipes"
         case .transforms: return "Edit by example"
         case .workspaceMap: return "Workspace map"
         default: return title
@@ -99,6 +101,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .transforms: TransformPage()
         case .writing: WritingPage()
         case .packs: PacksPage()
+        case .workshop: WorkshopPage()
         case .settings: SettingsPage()
         }
     }
@@ -121,6 +124,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .questions: QuestionsWidget()
         case .writing: WritingWidget()
         case .people: PeopleWidget()
+        case .workshop: WorkshopWidget()
         case .memory: MemoryWidget()
         case .watchlist: WatchlistWidget()
         case .diary: DiaryWidget()

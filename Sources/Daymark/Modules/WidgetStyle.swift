@@ -6,6 +6,7 @@ import SwiftUI
 enum DashboardStyle: String, Sendable, Identifiable {
     case standard, progress, month, usage, decisions, reading, estimates
     case memoryHistory, watchTasks
+    case workshopResults
     case sessionNotes, habitHistory, measures, openings, milestones, highlights
 
     var id: String { rawValue }
@@ -25,6 +26,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
         case .openings: return "Longest openings"
         case .milestones: return "Milestones"
         case .highlights: return "Highlights"
+        case .workshopResults: return "Workshop results"
         case .memoryHistory: return "Briefing history"
         case .watchTasks: return "Follow-up tasks"
         }
@@ -59,6 +61,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
         case .openings: return "Check the longest free interval and total open time each day for the next week."
         case .milestones: return "Open a project on the date of an unfinished milestone."
         case .watchTasks: return "Open a task created during a review or trace it back to the exact change."
+        case .workshopResults: return "Open a task from an approved batch or revisit the full batch."
         case .memoryHistory: return "Compare estimated tokens with all indexed excerpts, then inspect a recent retrieval."
         case .highlights: return "Revisit a recent quote in its research source."
         case .estimates: return "Compare estimates with logged time for tasks finished in the last 7 days."
@@ -69,6 +72,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
     func content(for module: ModuleID) -> some View {
         switch self {
         case .standard: module.widget
+        case .workshopResults: WorkshopResultsWidget()
         case .memoryHistory: MemoryActivityWidget()
         case .watchTasks: WatchlistWidget(followUps: true)
         case .progress: TaskProgressWidget()
@@ -87,6 +91,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
         switch self {
         case .progress: model.go(.tasks, section: .progressBoard)
         case .watchTasks: model.go(.watchlist, section: .watchTasks)
+        case .workshopResults: model.go(.workshop, section: .workshopHistory)
         case .memoryHistory: model.go(.memory, section: model.memoryPolicy?.enabled == true ? .memoryLog : .memorySettings)
         case .usage: model.go(.agents, section: .agentUsageModel(nil))
         case .decisions: model.openDecisions()
@@ -114,6 +119,7 @@ extension BoardItem {
         case .forecast: return [.standard, .openings]
         case .projects: return [.standard, .milestones]
         case .research: return [.standard, .highlights]
+        case .workshop: return [.standard, .workshopResults]
         case .memory: return [.standard, .memoryHistory]
         case .watchlist: return [.standard, .watchTasks]
         default: return [.standard]
@@ -125,6 +131,7 @@ extension Preferences {
     func styles(_ item: BoardItem) -> [DashboardStyle] {
         if disabled.contains(item.module) || (item.module == .routines && disabled.contains(.library))
             || (item.module == .watchlist && disabled.contains(.tasks))
+            || (item.module == .workshop && !disabled.isDisjoint(with: [.library, .tasks]))
             || (item.module == .review && !disabled.isDisjoint(with: [.tasks, .focus])) {
             return [.standard]
         }

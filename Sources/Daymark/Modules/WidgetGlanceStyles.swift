@@ -5,6 +5,7 @@ extension WidgetGlance {
     @ViewBuilder var alternative: some View {
         switch style {
         case .progress: StageGlance()
+        case .workshopResults: WorkshopResultsWidget(glance: true)
         case .memoryHistory: MemoryActivityWidget(glance: true)
         case .watchTasks: WatchlistWidget(glance: true, followUps: true)
         case .month: month

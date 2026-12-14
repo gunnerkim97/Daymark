@@ -395,6 +395,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_MEMORY_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).memoryChecks()
             }
+            if env["DAYMARK_WORKSHOP_CHECKS"] == "1" {
+                try await InteractionChecks(window: window, model: model).workshopChecks()
+            }
             if env["DAYMARK_SIZE_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).widgetStyleChecks()
                 print("Widget checks passed.")
@@ -498,6 +501,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("watch") }) {
                 try WatchFixture.install(model, long: env["DAYMARK_LONG"] == "1")
             }
+            if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("workshop") }) {
+                try WorkshopFixture.install(model, long: env["DAYMARK_LONG"] == "1")
+            }
             if env["DAYMARK_MEMORY_FIXTURE"] == "1" {
                 try await MemoryFixture.install(model, long: env["DAYMARK_LONG"] == "1", changes: pageNames.contains("memoryChanges"))
             }
@@ -520,6 +526,8 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 #endif
                 let key: String = switch name {
                 case "watchReview", "watchBaseline", "watchFile", "watchTasks", "watchPending", "watchAdded", "watchCitation": "watchlist"
+                case "workshopNotes", "workshopActions", "workshopRoutes", "workshopReview", "workshopHistory",
+                     "workshopWidgets", "workshopGlance", "workshopTall", "workshopLarge", "workshopWide": "workshop"
                 case "packDetail", "packAnswer": "packs"
                 case "listeningClip": "listening"
                 case "transformIntro", "transformInput", "transformResults", "transformWarning", "transformColumns", "transformIdentical": "transforms"
@@ -548,7 +556,11 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                     destination = try TaskViewStore(database: model.db).save(rule).id
                     model.reload()
                 }
-                if name == "forecastTrial" || name == "forecastReview" || name == "forecastWeek" {
+                if m == .workshop {
+                    #if DEBUG
+                    WorkshopFixture.route(name, model: model)
+                    #endif
+                } else if name == "forecastTrial" || name == "forecastReview" || name == "forecastWeek" {
                     model.go(.forecast, date: Planner().addingDays(1, to: model.now),
                              section: name == "forecastReview" ? .forecastConcerns : name == "forecastTrial" ? .forecastTrial : .main)
                 } else if m == .tables, let book = model.items(TableWorkbook.self).first, let item = book.findings.first {

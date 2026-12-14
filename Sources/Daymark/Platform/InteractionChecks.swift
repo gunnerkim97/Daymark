@@ -77,6 +77,7 @@ struct InteractionChecks {
         try await rehearsalChecks()
         try await privateDraftChecks()
         try await transformChecks()
+        try await workshopChecks()
         try await handoffChecks()
         try await citationChecks()
         try await meetingPrepChecks()

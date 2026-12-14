@@ -10,6 +10,7 @@ public enum BackupCategory: String, CaseIterable, Codable, Sendable {
     case desks, tables, proofs, views, templates, playbooks, connections, runs, proposals, routines, usage, preferences, layouts, other
     case shows, liveShow, workerQuestions, manuscripts, writingHistory
     case listening, listeningFiles, packs, memory, watchlist
+    case workshop
 
     public var portable: ArchiveSection? {
         switch self {
@@ -26,6 +27,7 @@ public enum BackupCategory: String, CaseIterable, Codable, Sendable {
         case .habits: return .habits
         case .listening: return .listening
         case .listeningFiles, .packs, .memory, .watchlist: return nil
+        case .workshop: return nil
         case .canvases: return .canvases
         case .goals: return .goals
         case .transforms: return .transforms
@@ -65,6 +67,7 @@ public enum BackupCategory: String, CaseIterable, Codable, Sendable {
         case CanvasBoard.kind: self = .canvases
         case OutcomeGoal.kind: self = .goals
         case TransformRule.kind: self = .transforms
+        case WorkshopRecipe.kind, WorkshopRun.kind: self = .workshop
         case RehearsalCard.kind: self = .rehearsal
         case WorkerQuestion.kind, WorkerChoice.kind: self = .workerQuestions
         case ShowOrder.kind: self = .shows

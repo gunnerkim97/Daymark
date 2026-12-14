@@ -61,6 +61,8 @@ Draft [manuscripts](docs/Writing.md) beside exact Library passages in Writing ro
 
 Build source-backed study cards in [Rehearsal](docs/Rehearsal.md). Practice with answers hidden and revisit the exact passage if the source changes.
 
+[Workshop](docs/Workshop.md) turns batches of meeting actions and checklists into tasks. Route by note tag, review exceptions and undo an approved batch together.
+
 Use [Transforms](docs/Transforms.md) to turn a pasted table into labels. Show one example, choose between matching rules and turn the results into tasks or a reusable column.
 
 In [Table Lab](docs/TableLab.md), plot a CSV, select the rows behind a bar, compare revisions and pin a finding to the dashboard. Share individual summaries with tools when useful.

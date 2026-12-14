@@ -30,7 +30,7 @@ extension BoardItem {
         case .tasks, .planner, .focus, .review, .library, .research, .agents, .routines, .projects,
              .briefing, .workspaceMap, .forecast, .habits, .goals, .canvas, .people, .proposals,
              .proofs, .tables, .rehearsal, .desks, .show, .questions, .drafts, .listening, .transforms, .writing,
-             .diary, .packs, .memory, .watchlist:
+             .diary, .packs, .memory, .watchlist, .workshop:
             return true
         default: return false
         }

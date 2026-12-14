@@ -176,7 +176,7 @@ struct Command {
         return Parameters(values: result)
     }
 
-    static var all: [Command] { workspace + tasks + taskViews + batch + library + meetings + planner + agents + routines + research + recall + division + projectPlans + briefing + workerReports + paths + rescheduling + decisions + workspaceMap + readingQueue + playbooks + answerComparisons + connectionHistory + habits + handoff + people + goals + canvases + proposals + proofs + tableTools + rehearsal + deskTools + shows + questionTools + listening + transformTools + writingTools + memoryTools + [Command("watchlist status", "Count accessible Watchlist sources, saved versions and pending changes. No text or links.", .read)] }
+    static var all: [Command] { workspace + tasks + taskViews + batch + library + meetings + planner + agents + routines + research + recall + division + projectPlans + briefing + workerReports + paths + rescheduling + decisions + workspaceMap + readingQueue + playbooks + answerComparisons + connectionHistory + habits + handoff + people + goals + canvases + proposals + proofs + tableTools + rehearsal + deskTools + shows + questionTools + listening + transformTools + writingTools + memoryTools + workshopTools + [Command("watchlist status", "Count accessible Watchlist sources, saved versions and pending changes. No text or links.", .read)] }
 }
 
 struct Parameters {
@@ -273,6 +273,7 @@ struct DaymarkAPI {
         case "proof": return try proofs(command, input)
         case "transform": return try transforms(command, input)
         case "table": return try tables(command, input)
+        case "workshop": return try workshop(command)
         case "desk": return try desks(command, input)
         case "habit": return try habit(command, input)
         case "goal": return try goals(command, input)

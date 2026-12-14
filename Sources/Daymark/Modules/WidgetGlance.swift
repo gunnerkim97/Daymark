@@ -19,6 +19,7 @@ struct WidgetGlance: View {
     @ViewBuilder private var moduleBody: some View {
         switch item.module {
         case .tasks: TodayGlance()
+        case .workshop: WorkshopWidget(glance: true)
         case .memory: MemoryWidget(glance: true)
         case .watchlist: WatchlistWidget(glance: true)
         case .diary:
