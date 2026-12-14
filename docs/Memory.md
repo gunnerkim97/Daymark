@@ -2,6 +2,8 @@
 
 Find a decision by what it was about, see the exact words behind it and decide what an agent may carry into the next session. Memory starts off. A new workspace has no claims or sample history.
 
+The [Memory acceptance review](MemoryAcceptance.md) connects the architecture, privacy checks, measurements and limitations to a first project handoff.
+
 ## Try a temporary example
 
 Open **Memory → Try Memory**. You can do this before enabling the index. The example works offline in English and Korean.

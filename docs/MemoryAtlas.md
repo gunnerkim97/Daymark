@@ -16,7 +16,7 @@ Choose **Topics** to compare passages or claims using the same embedding model. 
 
 | Mark | Meaning |
 | --- | --- |
-| Solid green | A person confirmed the assertion. |
+| Solid green | A structured field supplied the claim directly or a person confirmed it. See the method in **Evidence**. |
 | Solid teal | A permitted source states the relationship. |
 | Dashed amber | A proposal, inference or tentative connection still needs review. |
 | Red line with a slash | The source negates the assertion. Its review status is shown separately. |
