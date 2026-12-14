@@ -197,3 +197,5 @@ Replace the quoted text with a passage that appears exactly once. The answer bec
 See [Canvas commands](Canvas.md#cli-and-mcp) to read live boards, place cards, draw arrows and save versions.
 
 [Proofs](Proofs.md#command-line) supports reviewing an issue list and flagging a pixel region on an exact revision.
+
+[Table Lab](TableLab.md#share-a-finding) exposes only explicitly shared snapshots through `table list` and `table show`.

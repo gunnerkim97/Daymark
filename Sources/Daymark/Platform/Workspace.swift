@@ -83,6 +83,7 @@ enum Modal: Identifiable {
 }
 enum PageSection: Equatable {
     case citation(UUID)
+    case tableFinding(UUID, String?)
     case proofIssue(UUID)
     case canvasCard(UUID), canvasItems, canvasArrows
     case agentUsageModel(String?)

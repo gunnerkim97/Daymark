@@ -413,6 +413,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("proof") }) {
                 try ProofFixture.install(model, long: env["DAYMARK_LONG"] == "1")
             }
+            if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("table") }) {
+                try TableFixture.install(model, long: env["DAYMARK_LONG"] == "1")
+            }
             if env["DAYMARK_STYLES"] == "1" { try RenderFixtures.widgetStyles(model) }
             #endif
             for name in pageNames {
@@ -447,6 +450,8 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 if name == "forecastTrial" || name == "forecastReview" || name == "forecastWeek" {
                     model.go(.forecast, date: Planner().addingDays(1, to: model.now),
                              section: name == "forecastReview" ? .forecastConcerns : name == "forecastTrial" ? .forecastTrial : .main)
+                } else if m == .tables, let book = model.items(TableWorkbook.self).first, let item = book.findings.first {
+                    model.go(.tables, id: book.id, section: .tableFinding(item.id, "The river path"))
                 } else if name == "peopleDetail" || name == "peopleDue" {
                     #if DEBUG
                     if name == "peopleDetail" { model.go(.people, id: PeopleFixture.person(model)?.id) }

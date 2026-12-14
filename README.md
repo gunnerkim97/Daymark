@@ -47,6 +47,8 @@ Click the Daymark symbol or press **⇧⌘U** to [browse modules](docs/Mac.md#fi
 - [Research](docs/Research.md) keeps a question, source list and verbatim highlights together. Import selected PDF pages, paste material, fetch an article or search Crossref. [Review citations](docs/Citations.md) against their saved sources. Each answer is a new Library note with a reference list.
 - [Routines](docs/Routines.md) can create a morning plan or evening review, collect feed items and GitHub stars, or run an approved model prompt. Review scheduled articles and repositories in the [Reading list](docs/ReadingQueue.md). The optional background helper only runs non-model jobs. Model schedules require the app to be open.
 
+In [Table Lab](docs/TableLab.md), plot a CSV, select the rows behind a bar, compare revisions and pin a finding to the dashboard. Share individual summaries with tools when useful.
+
 Use [Proofs](docs/Proofs.md) to pin an issue to a screenshot, create a task, compare revised crops and verify a fix. Preview a text-only request for an agent with the exact coordinates.
 
 In [Canvas](docs/Canvas.md), start from a project or an empty board. Move live cards, draw and label connections, keep named versions and exchange JSON Canvas files.

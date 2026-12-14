@@ -31,7 +31,7 @@ struct Shell: View {
             case .workspaceMap, .forecast: 1370
             case .habits, .goals: 1170
             case .people: 1200
-            case .canvas, .proofs: 1540
+            case .canvas, .proofs, .tables: 1540
             case .briefing: 1160
             default: .infinity
             }
@@ -145,10 +145,13 @@ struct Sidebar: View {
                     }.contentShape(Rectangle())
                 }.buttonStyle(.plain).help("Browse modules (⇧⌘U)").accessibilityLabel("Browse modules")
             }.padding(.leading, 10).padding(.top, compact ? 3 : 7).padding(.bottom, compact ? 7 : 23)
+            // Home stays reachable even when a long workspace or saved
+            // project list has scrolled to reveal the active destination.
+            NavigationRow(module: .dashboard, compact: compact).padding(.bottom, compact ? 1 : 3)
             ScrollViewReader { proxy in
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: compact ? 1 : 3) {
-                        ForEach(primary) { item in NavigationRow(module: item, compact: compact).id(item) }
+                        ForEach(primary.dropFirst()) { item in NavigationRow(module: item, compact: compact).id(item) }
                         if secondary.contains(where: model.enabled) {
                             label("Workspace")
                             ForEach(secondary.filter(model.enabled)) { item in NavigationRow(module: item, compact: compact).id(item) }
@@ -196,7 +199,9 @@ struct Sidebar: View {
                     }.allowsHitTesting(false).accessibilityHidden(true)
                 }
                 .onChange(of: model.location, initial: true) { _, route in
-                    if let id = route.id, route.section != .taskMap, route.page == .tasks || route.page == .projects {
+                    if route.page == .dashboard, let first = primary.dropFirst().first {
+                        proxy.scrollTo(first, anchor: .top)
+                    } else if let id = route.id, route.section != .taskMap, route.page == .tasks || route.page == .projects {
                         proxy.scrollTo(id)
                     } else if route.page != .settings {
                         proxy.scrollTo(route.page)
