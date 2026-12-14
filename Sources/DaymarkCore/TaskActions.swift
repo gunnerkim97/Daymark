@@ -53,45 +53,15 @@ public struct TaskCapture: Sendable {
     public var projectName: String?
     public var parsed = false
 
-    /// Conservative, visible shortcuts. Text without an identifiable token
-    /// is never changed. An all-token input stays a literal title.
+    /// Ambiguous input is kept intact. A caller can ask for clarification
+    /// or offer to save the original line without applying any shortcuts.
+    public var issue: String?
+
     public init(_ text: String, now: Date = Date(), calendar: Calendar = .current) {
-        var task = WorkItem(title: text)
-        var remaining: [String] = []
-        for word in text.split(whereSeparator: { $0.isWhitespace }).map(String.init) {
-            let token = word.lowercased()
-            if token == "today" || token == "tomorrow" {
-                task.day = calendar.date(byAdding: .day, value: token == "today" ? 0 : 1, to: calendar.startOfDay(for: now))
-            } else if word.hasPrefix("#"), word.count > 1 {
-                task.tags.append(String(word.dropFirst()))
-            } else if word.hasPrefix("+"), word.count > 1, word.dropFirst().first?.isLetter == true {
-                projectName = String(word.dropFirst())
-            } else if ["!","!!","!!!"].contains(token) {
-                task.priority = token.count
-            } else if token.hasSuffix("m"), let n = Int(token.dropLast()), (1...1440).contains(n) {
-                task.duration = n
-            } else if token.hasSuffix("h"), let n = Int(token.dropLast()), (1...24).contains(n) {
-                task.duration = n * 60
-            } else if token.contains(":"), token.count <= 5 {
-                let parts = token.split(separator: ":", omittingEmptySubsequences: false)
-                if parts.count == 2, (1...2).contains(parts[0].count), parts[1].count == 2,
-                   parts.allSatisfy({ part in part.utf8.allSatisfy { (48...57).contains($0) } }), let hour = Int(parts[0]), let minute = Int(parts[1]), (0..<24).contains(hour), (0..<60).contains(minute) {
-                    task.minute = hour * 60 + minute
-                    if task.day == nil { task.day = calendar.startOfDay(for: now) }
-                } else { remaining.append(word) }
-            } else if let date = Self.date(token, calendar: calendar) {
-                task.day = date
-            } else { remaining.append(word) }
-        }
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if remaining.isEmpty {
-            self.task = WorkItem(title: trimmed)
-            projectName = nil
-        } else {
-            parsed = remaining.count != text.split(whereSeparator: { $0.isWhitespace }).count
-            task.title = parsed ? remaining.joined(separator: " ") : trimmed
-            self.task = task
-        }
+        let source = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        task = WorkItem(title: source)
+        guard !source.isEmpty, source.utf8.count <= 32_768 else { return }
+        CaptureSyntax(source, now: now, calendar: calendar).apply(to: &self)
     }
 
     public static func date(_ token: String, calendar: Calendar = .current) -> Date? {

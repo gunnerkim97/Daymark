@@ -33,7 +33,7 @@ struct Preferences: Record {
 
 enum Modal: Identifiable {
     case task(WorkItem, isNew: Bool, projectName: String? = nil), capture, search, project(Project), examples, shortcuts, guide, board
-    case meeting(MeetingDraft), views, selection(String), selectedNote(Note)
+    case fit(Date, UUID?), meeting(MeetingDraft), views, selection(String), selectedNote(Note)
     case batch(UUID?, String), triage(UUID?), templates([WorkItem], UUID?), team(UUID?)
     var id: String {
         switch self {
@@ -46,6 +46,7 @@ enum Modal: Identifiable {
         case .shortcuts: return "shortcuts"
         case .board: return "board"
         case .selection: return "selection"
+        case .fit: return "fit"
         case .meeting(let draft): return "meeting-\(draft.id)"
         case .views: return "views"
         case .selectedNote: return "selectedNote"
@@ -215,6 +216,13 @@ final class Workspace: ObservableObject {
     @discardableResult func save<T: Record>(_ item: T) -> Bool { write { try $0.save(item) } }
     @discardableResult func remove<T: Record>(_ item: T) -> Bool { write { try $0.delete(T.self, id: item.id) } }
 
+    var canSuggestTasks: Bool { enabled(.tasks) && enabled(.planner) }
+    func showFit() {
+        guard canSuggestTasks else { return }
+        tick()
+        let selected = page == .planner ? location.date : nil
+        modal = .fit(max(selected ?? now, now), activeProjectID)
+    }
     func enabled(_ module: ModuleID) -> Bool { !module.optional || !prefs.disabled.contains(module) }
     func go(_ module: ModuleID, id: UUID? = nil, date: Date? = nil, section: PageSection = .main) {
         guard enabled(module) else { toast("Enable \(module.title) in Settings first."); return }

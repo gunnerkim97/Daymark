@@ -8,6 +8,7 @@ struct QuickCapture: View {
     @State private var text = ""
     @State private var literal = false
     @State private var today = false
+    @State private var saveError: String?
     @FocusState private var focused: Bool
     init(onClose: (() -> Void)? = nil, onDetails: ((WorkItem, String?) -> Void)? = nil, initial: String = "") {
         self.onClose = onClose
@@ -15,34 +16,37 @@ struct QuickCapture: View {
         _text = State(initialValue: initial)
     }
     var parsed: TaskCapture {
-        var result = TaskCapture(text)
-        if literal { result = TaskCapture(""); result.task.title = text.trimmingCharacters(in: .whitespacesAndNewlines) }
-        if let name = result.projectName {
-            result.task.projectID = model.projects.first { !$0.archived && $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame }?.id
-        } else if let id = model.activeProjectID {
-            result.task.projectID = id
-        }
+        var result = TaskCapture(literal ? "" : text, now: model.now)
+        if literal { result.task.title = text.trimmingCharacters(in: .whitespacesAndNewlines) }
+        result.assignProject(from: model.projects, fallback: model.activeProjectID)
         if today { result.task.day = Calendar.current.startOfDay(for: model.now) }
         return result
     }
     var body: some View {
         let result = parsed
         let item = result.task
+        let problem = result.problem()
         VStack(alignment: .leading, spacing: 18) {
             HStack {
                 Label("New task", systemImage: "plus.circle").font(.headline)
                 Spacer()
-                if result.parsed || literal {
+                if result.parsed || literal || problem != nil {
                     Button(literal ? "Use shortcuts" : "Keep original text") { literal.toggle() }.buttonStyle(.plain).foregroundStyle(.brand)
                 }
+                CaptureExamplesButton()
             }
             TextField("What needs doing?", text: $text, axis: .vertical)
                 .lineLimit(1...3)
                 .textFieldStyle(.plain).font(.system(size: 21, weight: .medium)).focused($focused)
                 .onSubmit { commit(parsed) }
-            if result.parsed || today || item.projectID != nil {
+            if let warning = saveError ?? problem {
+                Label(warning, systemImage: "exclamationmark.triangle")
+                    .font(.callout).foregroundStyle(.amber)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if result.parsed || literal || today || item.projectID != nil {
                 captureCard(result)
-            } else {
+            } else if problem == nil {
                 HStack(spacing: 6) {
                     Text("Try").font(.system(size: 12)).foregroundStyle(.mutedInk)
                     Text("Read proposal").font(.system(size: 12, weight: .medium))
@@ -61,12 +65,15 @@ struct QuickCapture: View {
                     Button("Add a list…") { model.modal = .batch(model.activeProjectID, text) }
                         .help("Paste multiple tasks or a checklist")
                 }
-                Button("Details…") { commit(parsed, edit: true) }.keyboardShortcut(.return, modifiers: .command)
+                Button("Details…") { commit(parsed, edit: true) }.keyboardShortcut(.return, modifiers: .command).disabled(problem != nil)
                 Spacer()
                 Button("Cancel") { close() }.keyboardShortcut(.cancelAction)
-                Button("Add task") { commit(parsed) }.keyboardShortcut(.defaultAction).disabled(item.title.isEmpty)
+                Button("Add task") { commit(parsed) }.keyboardShortcut(.defaultAction).disabled(item.title.isEmpty || problem != nil)
             }
         }.padding(24).frame(width: 530).onAppear { focused = true }
+            .onChange(of: text) { saveError = nil }
+            .onChange(of: literal) { saveError = nil }
+            .onChange(of: today) { saveError = nil }
     }
     func close() {
         if let onClose { onClose() } else { model.modal = nil }
@@ -80,51 +87,76 @@ struct QuickCapture: View {
                 Text(task.title.isEmpty ? "Untitled task" : task.title)
                     .font(.system(size: 15, weight: .semibold)).lineLimit(2)
                 Spacer(minLength: 4)
+                if task.repetition != .never {
+                    InfoTag(task.repetition.rawValue.capitalized, symbol: "repeat", color: .iris).fixedSize()
+                }
                 if task.priority > 0 { InfoTag(task.priorityName, symbol: "flag.fill", color: task.priorityTint) }
             }
-            HStack(spacing: 14) {
-                Fact(label: "Plan for", value: task.day?.formatted(.dateTime.weekday().month().day()) ?? "Inbox", symbol: "calendar", color: .brand)
+            HStack(spacing: task.deadline == nil ? 14 : 8) {
+                Fact(label: "Plan for", value: task.day.map(dateLabel) ?? "Inbox", symbol: "calendar", color: .brand)
                 Divider().frame(height: 29)
                 Fact(label: "Start", value: task.minute.map(Display.time) ?? "Flexible", symbol: "clock")
                 Divider().frame(height: 29)
                 Fact(label: "Duration", value: Display.minutes(task.duration), symbol: "timer")
+                if let deadline = task.deadline {
+                    Divider().frame(height: 29)
+                    Fact(label: "Deadline", value: dateLabel(deadline), symbol: "flag", color: .coral)
+                }
+            }
+            if let deadline = task.deadline, let planned = task.day, planned > deadline {
+                Label("Planned after the deadline", systemImage: "exclamationmark.triangle")
+                    .font(.callout).foregroundStyle(.amber)
             }
             if !task.tags.isEmpty || project != nil || result.projectName != nil {
                 TagFlow {
                     if let project { InfoTag(project.name, symbol: "folder.fill", color: .project(project.tint)) }
-                    else if let name = result.projectName { InfoTag(name, symbol: "folder.badge.plus", color: .iris).help("Create project " + name) }
-                    ForEach(Array(task.tags.prefix(7).enumerated()), id: \.offset) { _, value in
+                    else if let name = result.projectName {
+                        if result.issue != nil {
+                            InfoTag(name, symbol: "folder", color: .amber)
+                        } else {
+                            InfoTag("Create " + name, symbol: "folder.badge.plus", color: .iris).help("Create project " + name)
+                        }
+                    }
+                    ForEach(Array(task.tags.prefix(4).enumerated()), id: \.offset) { _, value in
                         InfoTag(value, symbol: "number", color: .tide)
                     }
-                    if task.tags.count > 7 { InfoTag("+\(task.tags.count - 7)", color: .mutedInk) }
+                    if task.tags.count > 4 { InfoTag("+\(task.tags.count - 4)", color: .mutedInk) }
                 }
             }
         }.frame(maxWidth: .infinity, alignment: .leading).panel(padding: 15)
     }
+    private func dateLabel(_ date: Date) -> String {
+        if Calendar.current.isDate(date, equalTo: model.now, toGranularity: .year) {
+            return date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+        }
+        return date.formatted(.dateTime.month(.abbreviated).day().year())
+    }
+
     func commit(_ result: TaskCapture, edit: Bool = false) {
-        var item = result.task
-        guard !item.title.isEmpty || edit else { return }
-        if let name = result.projectName, item.projectID == nil {
-            let project = Project(name: name)
-            item.projectID = project.id
-            if edit { item.projectID = nil }
-            else {
-                guard model.write({ try $0.save(project); try $0.storeTask(item) }) else { return }
-                close(); model.toast("Added to \(name)"); return
-            }
+        let item = result.task
+        guard (!item.title.isEmpty || edit), result.problem() == nil else { return }
+        if result.parsed, !Calendar.current.isDateInToday(model.now) {
+            model.now = Date()
+            saveError = "The day changed. Review the dates again."
+            return
         }
         if edit {
             let projectName = item.projectID == nil ? result.projectName : nil
             if let onDetails { onDetails(item, projectName) }
             else { model.modal = .task(item, isNew: true, projectName: projectName) }
+            return
         }
-        else if model.write({ db in
-            if let id = item.projectID, try db.get(Project.self, id: id)?.archived != false {
-                throw DaymarkError("This project is no longer available. Choose a different project in Details.")
+        do {
+            let receipt = try result.save(in: model.db)
+            model.reload()
+            close()
+            let message = receipt.newProject.map { "Added to \($0.name)" } ?? (item.day == nil ? "Added to Inbox" : "Task scheduled")
+            model.toast(message) { [weak model] in
+                model?.write { try Triage(database: $0).undo(receipt) }
             }
-            try db.storeTask(item)
-        }) {
-            close(); model.toast(item.day == nil ? "Added to Inbox" : "Task scheduled")
+        } catch {
+            model.reload()
+            saveError = error.localizedDescription
         }
     }
 }

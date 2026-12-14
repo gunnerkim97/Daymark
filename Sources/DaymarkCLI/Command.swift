@@ -169,7 +169,7 @@ struct Command {
         return Parameters(values: result)
     }
 
-    static var all: [Command] { workspace + tasks + taskViews + batch + library + meetings + planner + agents + routines + research }
+    static var all: [Command] { workspace + tasks + taskViews + batch + library + meetings + planner + agents + routines + research + recall }
 }
 
 struct Parameters {

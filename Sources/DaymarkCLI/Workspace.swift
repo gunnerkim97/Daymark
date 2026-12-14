@@ -12,13 +12,17 @@ extension Command {
             Command("workspace today", "Read today’s tasks, deadlines, focus session and active agent summaries."),
             Command("review days", "Summarize task progress and finished focus sessions through a date.", .read,
                     [.day, Field("days", "Calendar days. Default 7.", .integer, bounds: 1...366)]),
-            Command("focus status", "Check the current focus session and remaining seconds."),
+            Command("focus status", "Check the current focus or break timer and remaining seconds."),
             Command("focus history", "List focus sessions with elapsed time.", .read, [.task] + Field.paging),
             Command("focus start", "Start a focus session, optionally linked to a task.", .write,
                     [.task, Field("minutes", "Session length. Default 25.", .integer, bounds: 1...480)]),
-            Command("focus pause", "Pause the current focus session.", .write),
-            Command("focus resume", "Resume the current focus session.", .write),
-            Command("focus finish", "Finish the current focus session.", .write)
+            Command("focus break", "Start a pausable break. Finished breaks are discarded.", .write,
+                    [Field("minutes", "Break length. Default 5.", .integer, bounds: 1...60)]),
+            Command("focus mark", "Save a note about where to continue on an active or finished work session.", .write,
+                    [.id, .version, Field("text", "Note, up to 500 characters."), Field("clear", "Remove the note.", .boolean)]),
+            Command("focus pause", "Pause the current timer.", .write, [.version]),
+            Command("focus resume", "Resume the current timer.", .write, [.version]),
+            Command("focus finish", "Finish the current timer.", .write, [.version])
         ]
     }
 }
@@ -70,37 +74,53 @@ extension DaymarkAPI {
         case "focus status": return try sessionData(db.all(FocusSession.self).first(where: \.active), now)
         case "focus history":
             let task = try p.optionalID("task")
-            let items = try db.all(FocusSession.self).filter { task == nil || $0.taskID == task }
+            let items = try db.all(FocusSession.self)
+                .filter { !$0.isBreak && (task == nil || $0.taskID == task) }
+                .sorted { $0.startedAt > $1.startedAt }
             return try p.page(items) { try sessionData($0, now) }
-        default:
+        case "focus start":
+            // The CLI can also log follow-up work against a completed task.
+            let session = try FocusService(database: db).start(.work(p.optionalID("task")),
+                minutes: p.integer("minutes", 25), requireOpen: false, now: now)
+            return try sessionData(session, now)
+        case "focus break":
+            let session = try FocusService(database: db).start(.rest, minutes: p.integer("minutes", 5), now: now)
+            return try sessionData(session, now)
+        case "focus mark":
+            let text = p.string("text").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard p.flag("clear") ? !p.has("text") : !text.isEmpty else {
+                throw DaymarkError("Supply a note or use clear to remove it.")
+            }
             return try db.transaction {
-                var current = try db.all(FocusSession.self).first(where: \.active)
-                if name == "focus start" {
-                    if var previous = current {
-                        guard previous.remaining(at: now) == 0 else { throw DaymarkError("Finish the current session first.") }
-                        previous.finish(at: now)
-                        try db.save(previous)
+                let snapshot = try fetch(FocusSession.self, p.id())
+                try p.checkVersion(snapshot)
+                return try sessionData(FocusService(database: db).mark(snapshot, text: text), now)
+            }
+        case "focus pause", "focus resume", "focus finish":
+            return try db.transaction {
+                guard let current = try db.all(FocusSession.self).first(where: \.active) else {
+                    throw DaymarkError("No active timer.")
+                }
+                try p.checkVersion(current)
+                let session = try FocusService(database: db).change(current) { session in
+                    switch name {
+                    case "focus pause": session.pause(at: now)
+                    case "focus resume": session.resume(at: now)
+                    default: session.finish(at: now)
                     }
-                    let item = try p.optionalID("task").map { try fetch(WorkItem.self, $0) }
-                    current = FocusSession(task: item, minutes: p.integer("minutes", 25), now: now)
                 }
-                guard var session = current else { throw DaymarkError("No active focus session.") }
-                switch name {
-                case "focus start": break
-                case "focus pause": session.pause(at: now)
-                case "focus resume": session.resume(at: now)
-                case "focus finish": session.finish(at: now)
-                default: throw DaymarkError("Unknown focus action.")
-                }
-                try db.save(session)
                 return try sessionData(session, now)
             }
+        default: throw DaymarkError("Unknown workspace action.")
         }
     }
 
     private func sessionData(_ session: FocusSession?, _ now: Date) throws -> Object {
         guard let session else { return ["active": false] }
         var result = try Wire.object(session)
+        result["version"] = try Wire.digest(session)
+        result["isBreak"] = session.isBreak
+        result["rest"] = nil
         result["active"] = session.active && session.remaining(at: now) > 0
         result["paused"] = session.paused
         result["elapsedSeconds"] = session.elapsed(at: now)

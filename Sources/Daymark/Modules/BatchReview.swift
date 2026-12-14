@@ -293,6 +293,12 @@ struct BatchTags: View {
             }
             if let minute = row.minute { InfoTag(Display.time(minute), symbol: "clock", dense: true) }
             InfoTag(Display.minutes(row.duration), symbol: "timer", color: .mutedInk, dense: true)
+            if let due = row.deadline {
+                InfoTag("Due " + due.formatted(.dateTime.year().month().day()), symbol: "flag", color: .coral, dense: true)
+            }
+            if row.repetition != .never {
+                InfoTag(row.repetition.rawValue.capitalized, symbol: "repeat", color: .iris, dense: true)
+            }
             if row.priority > 0 {
                 InfoTag(["", "Low", "Medium", "High"][row.priority], symbol: "flag.fill",
                         color: row.priority == 3 ? .coral : .amber, dense: true)

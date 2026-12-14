@@ -89,7 +89,7 @@ struct MeetingEditor: View {
                 DatePicker("Meeting date", selection: $draft.meeting.day, displayedComponents: .date)
                     .labelsHidden().fixedSize()
             }
-            TextField("Meeting title", text: $draft.title)
+            TextField("Meeting title", text: $draft.title, axis: .vertical).lineLimit(1...2)
                 .textFieldStyle(.plain).font(.system(size: 21, weight: .semibold))
                 .focused($titleFocused).accessibilityLabel("Meeting title")
             Picker("Meeting section", selection: $tab) {

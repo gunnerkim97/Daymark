@@ -73,6 +73,7 @@ Every MCP tool is named after a CLI command. For example, `task list` becomes `d
 | `view list`, `view tasks`, `view preview`, `view add`, `view update` | Inspect, preview and save [live task views](TaskViews.md). Apply the ID of a view to `view tasks --id UUID`. |
 | `project list`, `project add`, `project update` | Group tasks, set colors and archive projects. |
 | `batch preview`, `batch apply` | Convert [a list of tasks](Batch.md) from plain text or Markdown. Reuse the reviewed digest. |
+| `plan fit`, `plan reserve` | Find an opening and [choose one task](WhatFits.md). Repeat the options, task ID and reviewed digest to reserve it. |
 | `plan capacity` | Return free intervals, protected breaks and remaining minutes by date. |
 | `project summary`, `project milestone` | Review open dates, effort and items needing attention. Link a milestone to a task in the same project. |
 | `plan day`, `plan preview`, `plan apply` | Read blocks and conflicts, then propose and commit a schedule. See [Planner](Planner.md). |
@@ -80,7 +81,8 @@ Every MCP tool is named after a CLI command. For example, `task list` becomes `d
 | `meeting add`, `meeting update`, `meeting action`, `meeting preview`, `meeting apply` | Capture [meeting decisions and follow-ups](Meetings.md). Review matches before creating or attaching any tasks. |
 | `graph path`, `graph cluster` | Follow [note paths](MemoryPaths.md) and inspect the shared tasks and tags behind optional suggestions. |
 | `graph related`, `graph context` | Inspect relationships or retrieve excerpts around a task, note or query. See [Library](Library.md). |
-| `focus status`, `focus history`, `focus start`, `focus pause`, `focus resume`, `focus finish` | Manage the shared focus timer. For example, `focus start --task TASK --minutes 25`. |
+| `focus break`, `focus mark` | Take a break or leave a short note on a work session. A break adds no time to your work history. |
+| `focus status`, `focus history`, `focus start`, `focus pause`, `focus resume`, `focus finish` | Manage the [shared focus timer](Focus.md). For example, `focus start --task TASK --minutes 25`. |
 | `agent profiles`, `agent preview`, `agent run`, `agent list`, `agent show`, `agent cancel` | Inspect saved destinations, review the exact prompt, invoke a connection and check individual results. |
 | `agent team` | Inspect [team roles](Teams.md). Filter `agent list` and `usage report` by `--member` or `--batch`. |
 | `agent begin`, `agent report`, `usage report` | Track external workers and aggregate measured usage. |

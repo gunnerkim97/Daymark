@@ -118,6 +118,26 @@ def dependency_checks():
     print("Task prerequisites, downstream links, cycle rejection and readiness checks passed.")
 
 
+def fit_checks():
+    project = command("project", "add", "--name", "Open time")
+    task = command("task", "add", "--title", "Check envelope", "--project", project["id"], "--duration", "15")
+    args = ["--day", "tomorrow", "--project", project["id"], "--maxMinutes", "20"]
+    preview = command("plan", "fit", *args)
+    assert preview["total"] == 1 and not preview["includesAppleCalendar"]
+    match = preview["suggestions"][0]
+    assert match["task"]["id"] == task["id"] and match["endsAt"] - match["startsAt"] == 15
+    command("plan", "reserve", *args, "--id", task["id"], "--digest", "not-valid", fails=True)
+    command("task", "update", "--id", task["id"], "--priority", "2")
+    command("plan", "reserve", *args, "--id", task["id"], "--digest", match["digest"], fails=True)
+    fresh = command("plan", "fit", *args)["suggestions"][0]
+    book = ["plan", "reserve", *args, "--id", task["id"], "--digest", fresh["digest"]]
+    reserved = command(*book)
+    assert reserved["reserved"] and reserved["task"]["minute"] == fresh["startsAt"]
+    command(*book, fails=True)
+    assert command("plan", "fit", *args)["total"] == 0
+    print("Task suggestions, project filters, stale choices, confirmed reservation and replay checks passed.")
+
+
 def task_checks():
     assert command("workspace", "today")["plannedCount"] == 0
     for name, value in [("duration", 0), ("duration", True), ("day", "2027-02-29"),
@@ -167,6 +187,16 @@ def task_checks():
     assert not command("focus", "resume")["paused"]
     assert not command("focus", "finish")["active"]
     assert command("focus", "history", "--task", uid)["total"] == 1
+    first = command("focus", "history", "--task", uid)["items"][0]
+    cue = ["focus", "mark", "--id", first["id"], "--ifVersion", first["version"]]
+    assert command(*cue, "--text", "Review page two")["cue"] == "Review page two"
+    command(*cue, "--text", "Stale edit", fails=True)
+    assert command("focus", "break", "--minutes", "5")["isBreak"]
+    command("focus", "start", fails=True)
+    assert command("focus", "pause")["paused"]
+    assert command("focus", "resume")["isBreak"]
+    assert not command("focus", "finish")["active"]
+    assert command("focus", "history")["total"] == 1
     assert command("review", "days", "--days", "1")["items"][0]["completed"] == 1
     print("Tasks, recurrence, project, version checks, focus and daily review passed.")
     return uid
@@ -465,5 +495,6 @@ if __name__ == "__main__":
         run(task_view_checks)
         run(meeting_checks)
         run(dependency_checks)
+        run(fit_checks)
         assert not remaining, f"Unregistered CLI checks: {sorted(remaining)}"
     print("All CLI integration checks passed.")

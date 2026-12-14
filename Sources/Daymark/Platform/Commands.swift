@@ -34,6 +34,11 @@ struct CommandPalette: View {
         for m in ModuleID.allCases where model.enabled(m) && matches(m.title) {
             results.append(Entry(id: m.id, label: m.title, detail: "Go to", symbol: m.symbol) { model.go(m) })
         }
+        if model.canSuggestTasks, matches("What fits? Find time opening free slot ready tasks") {
+            results.append(Entry(id: "fit", label: "What fits?", detail: "⇧⌘F", symbol: "clock.badge.checkmark") {
+                model.showFit()
+            })
+        }
         if matches("Daymark Guide help learn examples") {
             results.append(Entry(id: "guide", label: "Daymark Guide", detail: "⇧⌘/", symbol: "book") {
                 model.modal = .guide
@@ -219,7 +224,7 @@ struct ShortcutSheet: View {
     @Environment(\.dismiss) var dismiss
     let shortcuts = [
         ("Capture a task","⌘ N"),("Search and jump","⌘ K"),("Open Settings","⌘ ,"),
-        ("New meeting note","⇧ ⌘ M"),("Add a list of tasks","⇧ ⌘ L"),("Triage tasks","⇧ ⌘ I"),("Task templates","⇧ ⌘ T"),
+        ("New meeting note","⇧ ⌘ M"),("Add a list of tasks","⇧ ⌘ L"),("Triage tasks","⇧ ⌘ I"),("Task templates","⇧ ⌘ T"),("What fits?","⇧ ⌘ F"),
         ("Go back","⌘ ["),("Go to a page","⌘ 1 – 9"),("Show or hide the sidebar","⌃ ⌘ S"),
         ("Daymark Guide","⇧ ⌘ /"),("Undo the last offered change","⌘ Z"),("Close a sheet","Esc")
     ]

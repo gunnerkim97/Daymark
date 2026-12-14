@@ -10,6 +10,11 @@ public struct FocusSession: Record {
     public private(set) var resumedAt: Date?
     public private(set) var accumulated = 0
     public private(set) var endedAt: Date?
+    /// Optional fields preserve sessions created before the break timer and handoff notes.
+    private var rest: Bool?
+    public private(set) var cue: String?
+    public var isBreak: Bool { rest == true }
+    public static let cueLimit = 500
     public var active: Bool { endedAt == nil }
     public var paused: Bool { active && resumedAt == nil }
     public var predictedEnd: Date? { resumedAt?.addingTimeInterval(TimeInterval(targetSeconds - accumulated)) }
@@ -21,6 +26,35 @@ public struct FocusSession: Record {
         self.resumedAt = now
         self.targetSeconds = max(1, min(480, minutes)) * 60
     }
+    init(breakMinutes: Int, now: Date) {
+        taskID = nil
+        title = "Break"
+        startedAt = now
+        resumedAt = now
+        targetSeconds = breakMinutes * 60
+        rest = true
+    }
+
+    var validDetails: Bool {
+        if isBreak { return active && taskID == nil && cue == nil && targetSeconds <= 3600 }
+        guard let cue else { return true }
+        return cue.count <= Self.cueLimit && cue.utf8.count <= 8_192 && !cue.contains("\0")
+    }
+    mutating func setCue(_ text: String) throws {
+        guard !isBreak else { throw DaymarkError("Choose a focus session to leave a note.") }
+        let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard clean.count <= Self.cueLimit, clean.utf8.count <= 8_192, !clean.contains("\0") else {
+            throw DaymarkError("Shorten the note to 500 characters or fewer and remove any null characters.")
+        }
+        cue = clean.isEmpty ? nil : clean
+    }
+    /// A note edited elsewhere must not interfere with pausing or ending the timer.
+    func sameClock(as session: FocusSession) -> Bool {
+        var copy = self
+        copy.cue = session.cue
+        return copy == session
+    }
+
     public func elapsed(at now: Date = Date()) -> Int {
         let running = resumedAt.map { max(0, Int(now.timeIntervalSince($0))) } ?? 0
         return min(targetSeconds, accumulated + running)
@@ -37,7 +71,7 @@ public struct FocusSession: Record {
     }
     public mutating func finish(at now: Date = Date()) {
         guard active else { return }
-        endedAt = min(now, predictedEnd ?? now)
+        endedAt = max(startedAt, min(now, predictedEnd ?? now))
         accumulated = elapsed(at: now)
         resumedAt = nil
     }
@@ -76,7 +110,7 @@ public struct DailyActivity: Identifiable, Sendable {
             if let i = bucket(task.completedAt) { rows[i].completed.append(task) }
         }
         var seconds = [Int](repeating: 0, count: count)
-        for session in sessions {
+        for session in sessions where !session.isBreak {
             if let i = bucket(session.endedAt) { seconds[i] += session.accumulated }
         }
         for index in rows.indices { rows[index].minutes = seconds[index] / 60 }

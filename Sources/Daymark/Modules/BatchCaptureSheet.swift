@@ -149,6 +149,7 @@ private struct BatchInput: View {
                 Divider()
                 HStack {
                     Label("Read shortcuts", systemImage: "wand.and.stars")
+                    CaptureExamplesButton()
                     Spacer()
                     Toggle("Read shortcuts", isOn: $shortcuts).labelsHidden().toggleStyle(.switch).controlSize(.small)
                 }

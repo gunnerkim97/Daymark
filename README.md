@@ -14,10 +14,10 @@ The first launch creates an empty workspace. Press **⇧⌘/** to open the [Daym
 
 ## Plan one day
 
-1. Press **⌘N** and type `Review the proof tomorrow 09:45 45m #print +Studio !!`. Check the preview card. **Return** adds the task. **⌘Return** opens its details. Choose **Keep original text** to preserve every word literally.
+1. Press **⌘N** for [quick capture in English or Korean](docs/Capture.md) and type `Review the proof tomorrow 09:45 45m #print +Studio !!`. Check the preview card. **Return** adds the task. **⌘Return** opens its details. Choose **Keep original text** to preserve every word literally.
 2. Press **⇧⌘L** to [review a pasted list](docs/Batch.md). In **Tasks**, open a task and add steps or [link prerequisites](docs/Dependencies.md). The planned day reserves a place in your schedule. A separate deadline tells you when the work is due. Use **⇧⌘I** to [sort the inbox](docs/Triage.md) and **⇧⌘T** to turn a process into a reusable template.
-3. Open [Planner](docs/Planner.md) and choose **Plan**. Adjust [working hours, breaks and exceptions](docs/WorkHours.md). Review the proposed blocks and any tasks that did not fit. Apply the plan or drag tasks to a time yourself. [Apple Calendar availability and .ics export](docs/Calendar.md) are optional.
-4. Start **Focus** from a task. The running clock appears in the menu bar. At the end, open **Review** to compare the last seven days, record a reflection and choose unfinished work to carry forward.
+3. Use [What fits?](docs/WhatFits.md) to pick work for a free opening. Open [Planner](docs/Planner.md) and choose **Plan**. Adjust [working hours, breaks and exceptions](docs/WorkHours.md). Review the proposed blocks and any tasks that did not fit. Apply the plan or drag tasks to a time yourself. [Apple Calendar availability and .ics export](docs/Calendar.md) are optional.
+4. Start [Focus](docs/Focus.md) from a task. Check off steps as you go, leave a note for the next session or start a break. The running clock appears in the menu bar. At the end, open **Review** to compare the last seven days, record a reflection and choose unfinished work to carry forward.
 5. Press **⌘K** to find another task, note, research question, routine, project or agent run. Use **⌘[** to go back. Other shortcuts are under **Help → Keyboard Shortcuts**.
 
 Pin [saved task views](docs/TaskViews.md) such as short errands or upcoming deadlines to the sidebar. Each view updates with your work. In [Projects](docs/Projects.md), compare work across the week and attach milestones to tasks. A milestone can be complete while its linked task stays open.

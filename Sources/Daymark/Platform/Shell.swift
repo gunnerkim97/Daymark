@@ -59,6 +59,7 @@ struct Shell: View {
             Group {
                 switch modal {
                 case .task(let item, let new, let name): TaskEditor(initial: item, isNew: new, projectName: name)
+                case .fit(let day, let projectID): TaskFitSheet(day: day, projectID: projectID)
                 case .capture: QuickCapture()
                 case .meeting(let draft): MeetingEditor(draft: draft)
                 case .views: TaskViewManager()
@@ -263,6 +264,18 @@ struct PageTitle: View {
                 }
             }
             Spacer(minLength: 2)
+            if model.canSuggestTasks && !model.editingDashboard && [.dashboard,.tasks,.planner].contains(model.page) {
+                if width > 825 {
+                    Button { model.showFit() } label: {
+                        Label("What fits?", systemImage: "clock.badge.checkmark")
+                            .font(.system(size: 13, weight: .medium)).foregroundStyle(.tide)
+                            .padding(.horizontal, 11).frame(height: 34)
+                            .background(.tide.opacity(0.085), in: RoundedRectangle(cornerRadius: 10))
+                    }.buttonStyle(.plain).fixedSize().help("Find work for a free opening (⇧⌘F)")
+                } else if width > 530 {
+                    IconButton("What fits? (⇧⌘F)", "clock.badge.checkmark") { model.showFit() }
+                }
+            }
             if model.page == .dashboard {
                 DashboardLayoutsMenu()
                 if model.editingDashboard {

@@ -62,7 +62,16 @@ extension Command {
             Field("includeBacklog", "Include undated tasks. Defaults to true.", .boolean),
             Field("excluded", "Task UUIDs to leave out.", .array)
         ]
+        let selection: [Field] = fields.filter { $0.name != "days" } + [
+            Field("project", "Limit choices to an active project UUID."),
+            Field("maxMinutes", "Maximum task estimate in minutes.", .integer, bounds: 1...1440),
+            Field("endingAt", "Select an opening by its end minute, as returned by plan fit.", .integer, bounds: 1...1440),
+            Field("shortest", "Prefer shorter tasks.", .boolean)
+        ]
         return [
+            Command("plan fit", "Suggest ready tasks for a free opening. Excludes Apple Calendar.", .read, selection),
+            Command("plan reserve", "Book one reviewed plan fit suggestion. Repeat the same options and provide the task UUID and digest.", .write,
+                    [.id, Field("digest", "Digest for the chosen fit.", required: true)] + selection),
             Command("plan day", "See a day’s time blocks, overlaps, deadlines and untimed tasks.", .read, [.day]),
             Command("plan capacity", "Read open slots before scheduling. Honors saved working hours. Excludes Apple Calendar.", .read, Array(fields.prefix(6))),
             Command("plan preview", "Fit untimed tasks into open slots. Returns a digest to confirm the exact proposal.", .read, fields),
@@ -244,6 +253,9 @@ extension DaymarkAPI {
             gap: p.integer("gap"), skipWeekends: p.flag("skipWeekends"), includeBacklog: p.flag("includeBacklog", true),
             excluded: Set(p.ids("excluded")), workHours: hours)
         guard request.valid else { throw DaymarkError("Use working hours with a start earlier than the end.") }
+        if name == "plan fit" || name == "plan reserve" {
+            return try fit(name, p, request: request, tasks: tasks)
+        }
         let windows = planner.capacities(tasks: tasks, request: request).map { span -> Object in
             let slots = span.slots.map { ["start": $0.lowerBound, "end": $0.upperBound] }
             return [

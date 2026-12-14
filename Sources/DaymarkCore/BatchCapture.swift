@@ -12,6 +12,8 @@ public struct BatchRow: Identifiable, Encodable, Equatable, Sendable {
     public let namedProject: String?
     public let title: String
     @CivilDay public private(set) var day: Date?
+    @CivilDay public private(set) var deadline: Date?
+    public let repetition: Repetition
     public let minute: Int?
     public let duration: Int
     public let priority: Int
@@ -29,6 +31,8 @@ public struct BatchRow: Identifiable, Encodable, Equatable, Sendable {
         var task = WorkItem(title: title)
         task.createdAt = now
         task.day = day
+        task.deadline = deadline
+        task.repetition = repetition
         task.minute = minute
         task.duration = duration
         task.priority = priority
@@ -144,11 +148,6 @@ public struct BatchCapture: Sendable {
     }
 }
 
-private func comparisonKey(_ value: String) -> String {
-    value.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        .folding(options: [.caseInsensitive, .widthInsensitive], locale: Locale(identifier: "en_US_POSIX"))
-}
-
 private struct BatchKey: Hashable, Sendable {
     let title: String
     let day: Date?
@@ -156,7 +155,7 @@ private struct BatchKey: Hashable, Sendable {
     let project: UUID?
 
     init(_ task: WorkItem) {
-        title = comparisonKey(task.title)
+        title = captureComparisonKey(task.title)
         day = task.day.map(Calendar.current.startOfDay(for:))
         minute = task.minute
         project = task.projectID
@@ -171,7 +170,7 @@ private struct BatchIndex: Sendable {
     init(_ db: Database) throws {
         let active = try db.all(Project.self).filter { !$0.archived }
         projects = Dictionary(uniqueKeysWithValues: active.map { ($0.id, $0.name) })
-        names = Dictionary(grouping: active, by: { comparisonKey($0.name) }).mapValues { $0.map(\.id) }
+        names = Dictionary(grouping: active, by: { captureComparisonKey($0.name) }).mapValues { $0.map(\.id) }
         matches = try db.all(WorkItem.self).reduce(into: [:]) { counts, task in
             if !task.isDone { counts[BatchKey(task), default: 0] += 1 }
         }
@@ -182,21 +181,15 @@ private struct BatchIndex: Sendable {
         return input.map { item in
             let capture = item.shortcuts ? TaskCapture(item.title, now: now) : nil
             var task = capture?.task ?? WorkItem(title: item.title)
-            var problem: String?
+            var problem = capture?.problem()
             if let name = capture?.projectName {
-                let available = names[comparisonKey(name)] ?? []
+                let available = names[captureComparisonKey(name)] ?? []
                 task.projectID = available.count == 1 ? available.first : nil
                 if available.isEmpty { problem = "No active project matches +\(name)" }
                 if available.count > 1 { problem = "Several projects match +\(name)" }
             } else {
                 task.projectID = item.projectID
                 if let id = item.projectID, projects[id] == nil { problem = "Choose an active project" }
-            }
-            if let day = task.day, let minute = task.minute, Planner().date(on: day, minute: minute) == nil {
-                problem = "The clock skips this time"
-            }
-            if task.tags.count > 1_000 || task.tags.contains(where: { $0.utf8.count > 4_096 }) {
-                problem = "Shorten or remove some tags"
             }
             let key = BatchKey(task)
             let existing = matches[key] ?? 0
@@ -212,7 +205,8 @@ private struct BatchIndex: Sendable {
             if selected { seen[key] = item.line }
             return BatchRow(line: item.line, source: item.title, shortcuts: item.shortcuts, parsed: capture?.parsed ?? false,
                             defaultProjectID: item.projectID, namedProject: capture?.projectName, title: task.title,
-                            day: CivilDay(wrappedValue: task.day), minute: task.minute, duration: task.duration, priority: task.priority,
+                            day: CivilDay(wrappedValue: task.day), deadline: CivilDay(wrappedValue: task.deadline),
+                            repetition: task.repetition, minute: task.minute, duration: task.duration, priority: task.priority,
                             tags: task.tags, projectID: task.projectID, projectName: task.projectID.flatMap { projects[$0] },
                             steps: item.steps, checked: item.checked, matches: existing, duplicate: duplicate,
                             problem: problem, selected: selected)

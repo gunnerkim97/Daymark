@@ -37,6 +37,7 @@ extension Command {
 
 extension DaymarkAPI {
     func library(_ name: String, _ p: Parameters) throws -> Object {
+        if name == "graph recall" || name == "graph passage" { return try recall(name, p) }
         switch name {
         case "note list":
             let task = try p.optionalID("task")

@@ -262,17 +262,18 @@ private struct AgentGroupPanel: View {
             HStack(spacing: 8) {
                 if let task, model.enabled(.tasks) {
                     Button { model.editTask(task) } label: {
-                        Label(task.title, systemImage: task.isDone ? "checkmark.circle" : "circle").lineLimit(1)
+                        Label(task.title, systemImage: "link").lineLimit(1)
+                        if task.isDone { InfoTag("Done", color: .good, dense: true) }
                     }.buttonStyle(.plain).help("Open task")
                 } else {
                     Text(group.id == nil ? "Independent runs" : "Linked task unavailable")
                 }
                 Spacer(minLength: 6)
-                Text("\(group.runs.count)").font(.system(size: 12, weight: .medium)).foregroundStyle(.mutedInk)
+                Text(group.runs.count == 1 ? "1 run" : "\(group.runs.count) runs").font(.system(size: 12, weight: .medium)).foregroundStyle(.mutedInk)
             }.font(.system(size: 15, weight: .semibold))
             ForEach(group.runs.prefix(expanded ? group.runs.count : 5)) { run in
                 Divider()
-                AgentRunRow(run: run)
+                AgentRunRow(run: run, parentTitle: model.enabled(.tasks) ? task?.title : nil)
             }
             if group.runs.count > 5 {
                 Button(expanded ? "Show fewer" : "Show all \(group.runs.count) runs") { expanded.toggle() }
@@ -285,14 +286,18 @@ private struct AgentGroupPanel: View {
 private struct AgentRunRow: View {
     @EnvironmentObject private var model: Workspace
     let run: AgentRun
+    var parentTitle: String? = nil
     @State private var hover = false
 
     var body: some View {
         Button { model.go(.agents, id: run.id) } label: {
             HStack(spacing: 13) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(run.title).fontWeight(.semibold).lineLimit(1)
-                    Text(run.summary).font(.system(size: 13)).foregroundStyle(.mutedInk).lineLimit(2)
+                    let repeatTitle = parentTitle == run.title
+                    if !repeatTitle { Text(run.title).fontWeight(.semibold).lineLimit(1) }
+                    Text(run.summary).font(.system(size: 13, weight: repeatTitle ? .medium : .regular))
+                        .foregroundStyle(repeatTitle ? Color.ink : Color.mutedInk).lineLimit(2)
+                        .multilineTextAlignment(.leading)
                     TagFlow {
                         if let name = run.teamMemberName { InfoTag(name, symbol: "person.fill", dense: true) }
                         if run.provider != .external {
@@ -304,8 +309,9 @@ private struct AgentRunRow: View {
                 }.frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .trailing, spacing: 7) {
                     AgentActivityLabel(status: run.status)
-                    Text(run.updatedAt, style: .relative).font(.system(size: 12))
-                        .foregroundStyle(.mutedInk).lineLimit(1)
+                    Text("Updated " + run.updatedAt.formatted(.relative(presentation: .numeric, unitsStyle: .abbreviated)))
+                        .font(.system(size: 12)).foregroundStyle(.mutedInk).lineLimit(1)
+                        .help(run.updatedAt.formatted(date: .long, time: .standard))
                 }.fixedSize()
                 Image(systemName: "chevron.right").font(.caption.weight(.medium))
                     .foregroundStyle(hover ? Color.brand : .mutedInk)

@@ -15,19 +15,23 @@ In this example, **Review list** proposes two open tasks totaling one hour. The 
 
 ## What the preview means
 
+Each task uses the [English and Korean shortcuts](Capture.md) from quick capture. Open the question mark beside **Read shortcuts** for a short reference.
+
 | Input | Preview |
 | --- | --- |
 | Plain text, numbered lines or Markdown bullets | One task per top-level line. Blank lines keep their original line numbers. |
 | Indented lines | Steps on the previous task. Deeper levels become steps in reading order. Step text stays literal. |
 | `[x]`, `[X]` or a checkmark | A checked task starts skipped. A checked step keeps its completed state. |
-| `today`, `tomorrow`, `2027-05-14` | Planned calendar day. |
+| `today`, `tomorrow`, `2027-05-14`, `내일`, `다음 주 금요일` | Planned calendar day. |
+| `due Friday`, `금요일까지` | A whole-day deadline. A deadline alone leaves the task in the Inbox. |
+| `every Monday`, `매주 월요일` | A weekly task. Completion creates the next occurrence. |
 | `10:00`, `45m`, `2h` | Start time or estimate. A start time alone uses today. An omitted estimate uses 30 minutes. |
 | `#writing`, `!!` | Tag and medium priority. Use one to three exclamation marks. |
-| `+Studio` | A single active project named Studio takes priority over the default project. An unknown or ambiguous project needs review. |
+| `+Studio`, `+"Field journal"` | A single active project with the matching name takes priority over the default project. An unknown or ambiguous project needs review. |
 
-Turn off **Read shortcuts** to keep dates, tags and project names in titles. List markers and indentation still organize the tasks. A line made entirely of shortcuts stays a literal title. To choose a project whose name includes spaces, remove the `+project` shortcut and use **Default project** in the editor.
+Turn off **Read shortcuts** to keep dates, tags and project names in titles. List markers and indentation still organize the tasks. A line made entirely of shortcuts stays a literal title. For a project name with spaces, put double quotes around the name or use **Default project** in the editor.
 
-A match has the same title, project, planned day and start time. Title comparisons ignore capitalization, repeated whitespace and differences such as full-width Latin characters. Tags, priority, steps and duration can differ. Daymark checks existing open tasks and earlier suggestions in this list. Including a match always creates another task and preserves the original.
+A match has the same title, project, planned day and start time. Title comparisons ignore capitalization, repeated whitespace and differences such as full-width Latin characters. Tags, priority, steps, duration, deadline and repeat rule can differ. Daymark checks existing open tasks and earlier suggestions in this list. Including a match always creates another task and preserves the original.
 
 ## Review and save
 

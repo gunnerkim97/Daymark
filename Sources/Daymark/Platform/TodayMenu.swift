@@ -35,7 +35,7 @@ final class TodayMenu: NSObject, NSPopoverDelegate {
             item?.button?.toolTip = "Daymark Today"
         }
         guard let button = item?.button else { return }
-        let icon = focus.map { $0.paused ? "pause.circle" : "timer" } ?? "checkmark.square"
+        let icon = focus.map { $0.paused ? "pause.circle" : ($0.isBreak ? "cup.and.saucer" : "timer") } ?? "checkmark.square"
         if lastImage != icon {
             let image = NSImage(systemSymbolName: icon, accessibilityDescription: "Daymark Today")
             image?.isTemplate = true
@@ -222,9 +222,9 @@ struct TodayPopover: View {
                 }
                 Spacer()
                 Button(session.paused ? "Resume" : "Pause") {
-                    model.changeFocus { if $0.paused { $0.resume() } else { $0.pause() } }
+                    model.changeFocus(session) { if $0.paused { $0.resume() } else { $0.pause() } }
                 }.buttonStyle(.borderedProminent)
-                Button("Finish") { model.changeFocus { $0.finish() } }
+                Button("Finish") { model.changeFocus(session) { $0.finish() } }
             }
         }.panel(padding: 13)
     }

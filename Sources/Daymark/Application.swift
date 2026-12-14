@@ -194,6 +194,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         _ = add(file, "New Project…", "n", #selector(project), [.command,.shift])
         _ = add(file, "Triage Tasks…", "i", #selector(triage), [.command,.shift])
         _ = add(file, "Task Templates…", "t", #selector(templates), [.command,.shift])
+        _ = add(file, "What Fits?", "f", #selector(taskFit), [.command,.shift])
         _ = add(file, "Search…", "k", #selector(search))
         file.addItem(.separator())
         _ = add(file, "Close Window", "w", #selector(NSWindow.performClose(_:)), responder: true)
@@ -232,6 +233,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         case #selector(show): return true
         case #selector(undo(_:)): return model.notice?.undo != nil && window.attachedSheet == nil
         case #selector(project): return (model.enabled(.tasks) || model.enabled(.projects)) && window.attachedSheet == nil
+        case #selector(taskFit): return model.canSuggestTasks && window.attachedSheet == nil
         case #selector(meeting): return model.enabled(.library) && window.attachedSheet == nil
         case #selector(newTask), #selector(addList), #selector(triage), #selector(templates): return model.enabled(.tasks) && window.attachedSheet == nil
         case #selector(navigate(_:)):
@@ -251,6 +253,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         NSApp.activate(ignoringOtherApps: true)
     }
     @objc func meeting() { if ready && model.enabled(.library) { model.modal = .meeting(MeetingDraft()) } }
+    @objc func taskFit() { if ready { model.showFit() } }
     @objc func newTask() { if ready && model.enabled(.tasks) { model.modal = .capture } }
     @objc func addList() { if ready && model.enabled(.tasks) { model.modal = .batch(model.activeProjectID, "") } }
     @objc func triage() { if ready && model.enabled(.tasks) { model.modal = .triage(model.activeProjectID) } }

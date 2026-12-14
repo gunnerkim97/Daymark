@@ -5,35 +5,46 @@ import UserNotifications
 extension Workspace {
     var currentSession: FocusSession? { items(FocusSession.self).first(where: \.active) }
     func startFocus(task: WorkItem?, minutes: Int) {
-        write { db in
-            guard try !db.all(FocusSession.self).contains(where: \.active) else {
-                throw DaymarkError("Finish the current session before starting another.")
-            }
-            let latest = try task.map { snapshot in
-                guard let current = try db.get(WorkItem.self, id: snapshot.id), !current.isDone else {
-                    throw DaymarkError("The task is no longer open. Choose another task.")
-                }
-                return current
-            }
-            try db.save(FocusSession(task: latest, minutes: minutes))
-        }
+        write { db in try FocusService(database: db).start(.work(task?.id), minutes: minutes) }
+    }
+    func startBreak(minutes: Int) {
+        write { db in try FocusService(database: db).start(.rest, minutes: minutes) }
     }
     @discardableResult
-    func changeFocus(_ action: (inout FocusSession) -> Void) -> Bool {
-        guard let snapshot = currentSession else { return false }
-        let success = write { db in
-            guard var session = try db.get(FocusSession.self, id: snapshot.id), session == snapshot else {
-                throw DaymarkError("The focus session changed in another window. Check its current status.")
-            }
-            action(&session)
-            try db.save(session)
-        }
+    func changeFocus(_ original: FocusSession? = nil, _ action: (inout FocusSession) -> Void) -> Bool {
+        guard let snapshot = original ?? currentSession else { return false }
+        let success = write { db in try FocusService(database: db).change(snapshot, action) }
         if !success { reload() }
         return success
     }
     func checkFocus() {
-        if let end = currentSession?.predictedEnd, end <= Date() {
-            if changeFocus({ $0.finish() }) { toast("Focus session complete") }
+        if let current = currentSession, let end = current.predictedEnd, end <= Date() {
+            if changeFocus(current, { $0.finish() }) { toast(current.isBreak ? "Break complete" : "Focus session complete") }
+        }
+    }
+    func toggleFocusStep(_ step: Step, in task: WorkItem) {
+        var changed: Step?
+        guard write({ db in
+            changed = try FocusService(database: db).toggleStep(taskID: task.id, step: step)
+        }), let changed else { reload(); return }
+        toast(changed.isDone ? "Step complete" : "Step reopened") { [weak self] in
+            self?.write { try FocusService(database: $0).toggleStep(taskID: task.id, step: changed) }
+        }
+    }
+    func removeSession(_ row: FocusSession) {
+        guard write({ db in
+            guard !row.active, try db.get(FocusSession.self, id: row.id) == row else {
+                throw DaymarkError("The session changed. Review it before deleting.")
+            }
+            try db.delete(FocusSession.self, id: row.id)
+        }) else { reload(); return }
+        toast("Session removed") { [weak self] in
+            self?.write { db in
+                guard try db.get(FocusSession.self, id: row.id) == nil else {
+                    throw DaymarkError("This session has already been restored.")
+                }
+                try db.save(row)
+            }
         }
     }
     func scheduleFocusAlert() {
@@ -42,8 +53,13 @@ extension Workspace {
         center.removePendingNotificationRequests(withIdentifiers: ["daymark.focus"])
         guard prefs.alerts, let end = currentSession?.predictedEnd, end > Date() else { return }
         let content = UNMutableNotificationContent()
-        content.title = "Time for a break"
-        content.body = currentSession?.title ?? "Focus session complete"
+        if currentSession?.isBreak == true {
+            content.title = "Break complete"
+            content.body = "Start another session when you’re ready."
+        } else {
+            content.title = "Time for a break"
+            content.body = currentSession?.title ?? "Focus session complete"
+        }
         content.sound = .default
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, end.timeIntervalSinceNow), repeats: false)
         center.add(UNNotificationRequest(identifier: "daymark.focus", content: content, trigger: trigger)) { _ in }
@@ -54,14 +70,19 @@ extension Workspace {
 /// normalized, so the same scene fits a compact widget and a widescreen timer.
 struct FocusHorizon: View {
     var fraction: Double
+    var resting = false
     @Environment(\.colorScheme) var scheme
     var body: some View {
         Canvas { ctx, size in
             let w = size.width, h = size.height
             let dark = scheme == .dark
-            let palette: [Color] = dark
+            let work: [Color] = dark
                 ? [Color(red: 0.11, green: 0.16, blue: 0.33), Color(red: 0.32, green: 0.37, blue: 0.62), Color(red: 0.82, green: 0.52, blue: 0.52)]
                 : [Color(red: 0.78, green: 0.84, blue: 1), Color(red: 0.94, green: 0.91, blue: 0.95), Color(red: 1, green: 0.79, blue: 0.58)]
+            let rest: [Color] = dark
+                ? [Color(red: 0.06, green: 0.18, blue: 0.24), Color(red: 0.13, green: 0.39, blue: 0.46), Color(red: 0.41, green: 0.63, blue: 0.64)]
+                : [Color(red: 0.75, green: 0.91, blue: 0.95), Color(red: 0.85, green: 0.96, blue: 0.9), Color(red: 0.95, green: 0.9, blue: 0.65)]
+            let palette = resting ? rest : work
             ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(Gradient(colors: palette), startPoint: .zero, endPoint: CGPoint(x: 0, y: h * 0.87)))
             let center = CGPoint(x: w * (0.76 - fraction * 0.33), y: h * (0.42 + fraction * 0.36))
             let r = min(w * 0.075, h * 0.115)
@@ -86,7 +107,9 @@ struct FocusHorizon: View {
                                   control2: CGPoint(x: x - 0.35 * step, y: h * layer[k]))
                 }
                 line.addLine(to: CGPoint(x: w, y: h)); line.closeSubpath()
-                let shade = dark ? Color(red: 0.08,green: 0.13,blue: 0.29) : Color(red: 0.17,green: 0.29,blue: 0.61)
+                let workShade = dark ? Color(red: 0.08,green: 0.13,blue: 0.29) : Color(red: 0.17,green: 0.29,blue: 0.61)
+                let restShade = dark ? Color(red: 0.04, green: 0.14, blue: 0.19) : Color(red: 0.04, green: 0.41, blue: 0.39)
+                let shade = resting ? restShade : workShade
                 ctx.fill(line, with: .color(shade.opacity(0.22 + Double(j) * 0.145)))
             }
         }.clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous)).accessibilityHidden(true)
@@ -98,17 +121,25 @@ struct FocusControl: View {
     var compact: Bool
     var task: WorkItem?
     var minutes: Int
+    @State private var breakPicker = false
+
+    private func title(_ session: FocusSession?) -> String {
+        if compact, let session, session.paused { return session.isBreak ? "Break paused" : "Paused" }
+        return session?.title ?? task?.title ?? "Open focus"
+    }
     var body: some View {
         let session = model.currentSession
-        TimelineView(.periodic(from: .now, by: session?.resumedAt == nil ? 60 : 1)) { context in
-            let remaining = session?.remaining(at: context.date) ?? (minutes * 60)
-            let fraction = 1 - Double(remaining) / Double(max(1, session?.targetSeconds ?? minutes * 60))
-            VStack(spacing: compact ? 10 : 18) {
+        let rest = session?.isBreak == true
+        VStack(spacing: compact ? 10 : 15) {
+            TimelineView(.periodic(from: .now, by: session?.resumedAt == nil ? 60 : 1)) { context in
+                let remaining = session?.remaining(at: context.date) ?? (minutes * 60)
+                let fraction = 1 - Double(remaining) / Double(max(1, session?.targetSeconds ?? minutes * 60))
                 ZStack(alignment: .topLeading) {
-                    FocusHorizon(fraction: fraction)
+                    FocusHorizon(fraction: fraction, resting: rest)
                     VStack(alignment: .leading, spacing: compact ? 3 : 6) {
-                        Text(session?.paused == true ? "Paused" : session?.title ?? task?.title ?? "Open focus")
+                        Text(verbatim: title(session))
                             .font(.system(size: compact ? 12 : 15, weight: .medium)).lineLimit(1)
+                            .help(title(session))
                         Text(String(format: "%02d:%02d", remaining / 60, remaining % 60))
                             .font(.system(size: compact ? 33 : 58, weight: .medium, design: .rounded)).monospacedDigit()
                             .minimumScaleFactor(0.65).lineLimit(1)
@@ -116,24 +147,29 @@ struct FocusControl: View {
                     }.foregroundStyle(Color.adaptive(0x233356, 0xFFFFFF))
                         .padding(compact ? 15 : 25)
                 }
-                HStack(spacing: 12) {
-                    if let session {
-                        Button(session.paused ? "Resume" : "Pause", systemImage: session.paused ? "play.fill" : "pause.fill") {
-                            model.changeFocus { if $0.paused { $0.resume() } else { $0.pause() } }
-                        }.buttonStyle(.borderedProminent)
-                        Button("Finish") { model.changeFocus { $0.finish() } }
-                    } else {
-                        if compact {
-                            Menu("\(minutes) min") {
-                                ForEach([10,15,25,45,60,90], id: \.self) { n in Button("\(n) minutes") { model.prefs.focusMinutes = n } }
-                            }.fixedSize()
-                            Spacer(minLength: 1)
-                        }
-                        Button("Start", systemImage: "play.fill") { model.startFocus(task: task, minutes: minutes) }
-                            .buttonStyle(.borderedProminent)
-                    }
-                }.controlSize(compact ? .regular : .large).frame(height: compact ? 30 : 38)
             }
+            HStack(spacing: 12) {
+                if let session {
+                    Button(session.paused ? "Resume" : "Pause", systemImage: session.paused ? "play.fill" : "pause.fill") {
+                        model.changeFocus(session) { if $0.paused { $0.resume() } else { $0.pause() } }
+                    }.buttonStyle(.borderedProminent)
+                    Button(rest && !compact ? "End break" : "Finish") { model.changeFocus(session) { $0.finish() } }
+                } else {
+                    if compact {
+                        Menu("\(minutes) min") {
+                            ForEach([10,15,25,45,60,90], id: \.self) { n in Button("\(n) minutes") { model.prefs.focusMinutes = n } }
+                        }.fixedSize()
+                        Spacer(minLength: 1)
+                    }
+                    Button(compact ? "Start" : "Start focus", systemImage: "play.fill") {
+                        model.startFocus(task: task, minutes: minutes)
+                    }.buttonStyle(.borderedProminent)
+                    if !compact {
+                        Button("Take a break…", systemImage: "cup.and.saucer") { breakPicker = true }
+                            .popover(isPresented: $breakPicker) { FocusBreakPicker() }
+                    }
+                }
+            }.controlSize(compact ? .regular : .large).frame(height: compact ? 30 : 38)
         }
     }
 }
@@ -145,59 +181,46 @@ struct FocusWidget: View {
     }
 }
 
-struct FocusPage: View {
+struct FocusBreakPicker: View {
     @EnvironmentObject var model: Workspace
-    @State private var taskID: UUID?
+    @Environment(\.dismiss) var dismiss
+    @State private var minutes = 5
     var body: some View {
-        let active = model.currentSession
-        let items = model.tasks.filter { !$0.isDone }.sorted(by: WorkItem.plannedOrder)
-        let selected = items.first { $0.id == taskID }
-        ScrollView {
-            VStack(spacing: 20) {
-                ModuleToolbar {
-                    if let active {
-                        Text(active.title).lineLimit(1).fontWeight(.medium)
-                        Spacer()
-                        if let taskID = active.taskID, let task = model.item(WorkItem.self, id: taskID) {
-                            Button("Open task") { model.editTask(task) }
-                        }
-                    } else {
-                        Picker("Task", selection: $taskID) {
-                            Text("Open focus").tag(UUID?.none)
-                            ForEach(items) { item in Text(item.title).tag(Optional(item.id)) }
-                        }.frame(maxWidth: 370, alignment: .leading)
-                        Spacer()
-                        Stepper("\(model.prefs.focusMinutes) min", value: $model.prefs.focusMinutes, in: 1...240)
-                    }
-                }
-                FocusControl(compact: false, task: selected, minutes: model.prefs.focusMinutes).frame(height: 308)
-                let history = model.items(FocusSession.self).filter { !$0.active }.sorted { $0.startedAt > $1.startedAt }
-                HStack {
-                    Text("Recent sessions").font(.system(size: 16, weight: .semibold))
-                    Spacer()
-                    let today = history.filter { Calendar.current.isDateInToday($0.endedAt ?? .distantPast) }.reduce(0) { $0 + $1.accumulated }
-                    Text("\(Display.minutes(today / 60)) today").foregroundStyle(.mutedInk)
-                }
-                if history.isEmpty {
-                    Text("Finished sessions appear here and in your daily review.").foregroundStyle(.mutedInk).frame(maxWidth: .infinity, alignment: .leading)
-                } else {
-                    LazyVStack(spacing: 10) {
-                        ForEach(history.prefix(50)) { row in
-                            HStack(spacing: 10) {
-                                Image(systemName: "timer").foregroundStyle(.iris)
-                                Text(row.title).lineLimit(1)
-                                Spacer()
-                                Text(row.startedAt, format: .dateTime.month(.abbreviated).day().hour().minute()).foregroundStyle(.mutedInk)
-                                Text(row.accumulated < 60 ? "\(row.accumulated)s" : Display.minutes(row.accumulated / 60)).monospacedDigit()
-                                if let id = row.taskID, let task = model.item(WorkItem.self, id: id) { TaskCheck(task: task) }
-                                IconButton("Delete session", "trash") {
-                                    if model.remove(row) { model.toast("Session removed") { model.save(row) } }
-                                }
-                            }.frame(minHeight: 30)
-                        }
-                    }.panel()
-                }
-            }.frame(maxWidth: 1060).frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 14)
-        }.onChange(of: model.selection, initial: true) { taskID = model.selection }
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Label("Break", systemImage: "cup.and.saucer").font(.headline)
+                Spacer()
+                Stepper("\(minutes) min", value: $minutes, in: 1...60)
+                    .monospacedDigit().accessibilityLabel("Break length in minutes")
+            }
+            FocusPresets(choices: [3,5,10,15], value: $minutes)
+            Text("Break time stays out of focus totals. Start the next session when you’re ready.")
+                .foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Spacer()
+                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("Start break") { dismiss(); model.startBreak(minutes: minutes) }.keyboardShortcut(.defaultAction)
+            }
+        }.padding(18).frame(width: 285).foregroundStyle(.ink)
+    }
+}
+
+struct FocusPresets: View {
+    let choices: [Int]
+    @Binding var value: Int
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(choices, id: \.self) { n in
+                Button { value = n } label: {
+                    Text("\(n)m").font(.system(size: 12, weight: .medium))
+                        .monospacedDigit()
+                        .foregroundStyle(value == n ? Color.brand : .mutedInk)
+                        .frame(minWidth: 30, maxWidth: .infinity, minHeight: 24)
+                        .background(value == n ? Color.paper : .clear, in: RoundedRectangle(cornerRadius: 6))
+                        .contentShape(Rectangle())
+                }.buttonStyle(.plain).accessibilityLabel("\(n) minutes")
+                    .accessibilityAddTraits(value == n ? [.isSelected] : [])
+            }
+        }.padding(3).background(.wash, in: RoundedRectangle(cornerRadius: 8))
     }
 }

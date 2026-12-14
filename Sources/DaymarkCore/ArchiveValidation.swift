@@ -85,7 +85,7 @@ extension ArchiveContent {
             }
         }
         for (index, row) in focusHistory.enumerated() {
-            guard validTitle(row.title), validDate(row.startedAt), validDate(row.endedAt), validDate(row.resumedAt),
+            guard row.validDetails, validTitle(row.title), validDate(row.startedAt), validDate(row.endedAt), validDate(row.resumedAt),
                   (60...28_800).contains(row.targetSeconds), (0...row.targetSeconds).contains(row.accumulated),
                   row.active || (row.resumedAt == nil && (row.endedAt ?? .distantPast) >= row.startedAt)
             else { throw issue("focus session", index) }

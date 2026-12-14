@@ -6,7 +6,7 @@ extension Command {
         let inputs = [
             Field("text", "Plain lines or a Markdown checklist. Indent steps under a task.", required: true),
             Field("project", "Default project UUID."),
-            Field("shortcuts", "Parse dates, durations, priorities, projects and tags. Defaults to true.", .boolean),
+            Field("shortcuts", "Read English and Korean dates, times, deadlines, repeats, durations, priorities, projects and tags. Defaults to true.", .boolean),
             Field("lines", "Explicit source line numbers as strings. Includes checked or duplicate lines as open tasks when selected.", .array)
         ]
         return [
