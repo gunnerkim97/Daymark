@@ -10,6 +10,8 @@ struct AgentComposer: View {
     @State private var choosingTask = false
     @State private var choosingNote = false
     @State private var preview = false
+    @State private var playbooks = false
+    @State private var previous: AgentRequest?
     @State private var submitted = false
     @State private var history: AgentThreadContext?
     @State private var reviewed: AgentRequestReview?
@@ -29,7 +31,18 @@ struct AgentComposer: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(draft.parentRunID == nil ? "New run" : "Follow up").font(.title2.bold())
+            HStack {
+                Text(draft.parentRunID == nil ? "New run" : "Follow up").font(.title2.bold())
+                Spacer()
+                if let previous {
+                    Button("Restore prompt") {
+                        draft.prompt = previous.prompt
+                        draft.role = previous.role
+                        self.previous = nil
+                    }.help("Restore the previous prompt and role")
+                }
+                Button("Playbooks", systemImage: "text.book.closed") { playbooks = true }
+            }
             HStack(spacing: 10) {
                 Picker("Role", selection: $draft.role) {
                     ForEach(AgentRole.allCases, id: \.self) { role in
@@ -109,6 +122,13 @@ struct AgentComposer: View {
             .onChange(of: draft) { reviewed = nil; error = nil }
             .onChange(of: draft.parentRunID, initial: true) { updateHistory() }
             .onChange(of: model.stamp(AgentRun.self)) { updateHistory() }
+            .sheet(isPresented: $playbooks) {
+                PlaybookShelf(draft: draft) { request in
+                    if !draft.prompt.isEmpty { previous = draft }
+                    draft = request
+                    playbooks = false
+                }
+            }
             .sheet(item: $adding) { profile in
                 AgentConnectionEditor(profile: profile) { saved in
                     draft.profileID = saved.id

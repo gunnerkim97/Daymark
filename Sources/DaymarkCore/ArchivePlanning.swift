@@ -61,6 +61,11 @@ extension ArchiveContent {
                 throw DaymarkError("Check the name, offsets, steps and estimates in template \(index + 1).")
             }
         }
+        for (index, playbook) in playbooks.enumerated() {
+            guard !playbook.isExample, (try? playbook.validated()) == playbook else {
+                throw DaymarkError("Check the title and inputs in playbook \(index + 1).")
+            }
+        }
         guard workingHours.count <= 1 else { throw DaymarkError("Include only one weekly schedule.") }
         let calendar = Calendar(identifier: .gregorian)
         for hours in workingHours {

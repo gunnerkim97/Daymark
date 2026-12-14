@@ -141,6 +141,11 @@ struct CommandPalette: View {
             })
         }
         if model.enabled(.agents) && !text.isEmpty {
+            if matches("Agent playbooks prompts instructions reusable") {
+                results.append(Entry(id: "playbooks", label: "Agent playbooks", detail: "Agents", symbol: "text.book.closed") {
+                    model.modal = .playbooks(nil)
+                })
+            }
             if matches("Delegate to team") {
                 results.append(Entry(id: "team", label: "Delegate to team", detail: "Agents", symbol: "person.2") { model.modal = .team(nil) })
             }

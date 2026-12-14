@@ -332,6 +332,7 @@ struct TaskCommands: View {
         if model.enabled(.focus) { Button("Focus on this task") { model.go(.focus, id: task.id) } }
         if model.enabled(.research) { Button("Research this…") { model.go(.research, id: task.id) } }
         if model.enabled(.agents) {
+            Button("Use playbook…", systemImage: "text.book.closed") { model.modal = .playbooks(task.id) }
             Button("Ask an agent…") { model.go(.agents, id: task.id) }
             if model.items(AgentRun.self).contains(where: { $0.taskID == task.id }) {
                 Button("Agent status", systemImage: "waveform") { model.go(.agents, id: task.id, section: .workerStatus) }

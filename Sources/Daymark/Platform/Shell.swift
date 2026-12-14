@@ -103,6 +103,7 @@ struct Shell: View {
                 case .batch(let project, let text): BatchCaptureSheet(projectID: project, text: text)
                 case .triage(let project): TriageSheet(projectID: project)
                 case .team(let task): TeamDelegation(taskID: task)
+                case .playbooks(let task): PlaybookLauncher(taskID: task)
                 case .templates(let seed, let project): TriageTemplates(seed: seed, projectID: project)
                 }
             }.environmentObject(model).tint(.brand)

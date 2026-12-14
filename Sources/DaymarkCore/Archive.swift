@@ -25,13 +25,14 @@ struct ArchiveContent: Codable, Sendable {
     var questions: [ResearchQuestion] = []
     var taskViews: [TaskViewRule] = []
     var taskTemplates: [TriageTemplate] = []
+    var playbooks: [Playbook] = []
     var workingHours: [WorkHours] = []
     var briefings: [ArchiveBrief] = []
 
     init() {}
 
     /// The original six keys remain required in v1. Older exports predate
-    /// the four planning sections and are interpreted as empty in those areas.
+    /// the optional planning sections and are interpreted as empty in those areas.
     init(from decoder: Decoder) throws {
         let box = try decoder.container(keyedBy: CodingKeys.self)
         format = try box.decode(String.self, forKey: .format)
@@ -45,6 +46,7 @@ struct ArchiveContent: Codable, Sendable {
         questions = try box.decode([ResearchQuestion].self, forKey: .questions)
         taskViews = try box.decodeIfPresent([TaskViewRule].self, forKey: .taskViews) ?? []
         taskTemplates = try box.decodeIfPresent([TriageTemplate].self, forKey: .taskTemplates) ?? []
+        playbooks = try box.decodeIfPresent([Playbook].self, forKey: .playbooks) ?? []
         workingHours = try box.decodeIfPresent([WorkHours].self, forKey: .workingHours) ?? []
         briefings = try box.decodeIfPresent([ArchiveBrief].self, forKey: .briefings) ?? []
     }
@@ -58,20 +60,21 @@ struct ArchiveContent: Codable, Sendable {
         questions = try db.all(ResearchQuestion.self)
         taskViews = try db.all(TaskViewRule.self)
         taskTemplates = try db.all(TriageTemplate.self)
+        playbooks = try db.all(Playbook.self)
         workingHours = try db.all(WorkHours.self)
         briefings = try db.all(BriefPlan.self).map(ArchiveBrief.init)
     }
 
     var count: Int {
         projects.count + tasks.count + notes.count + reflections.count + focusHistory.count + questions.count +
-            taskViews.count + taskTemplates.count + workingHours.count + briefings.count
+            taskViews.count + taskTemplates.count + playbooks.count + workingHours.count + briefings.count
     }
 
     var identifiers: [ArchiveSection: Set<UUID>] {
         [.projects: Set(projects.map(\.id)), .tasks: Set(tasks.map(\.id)), .notes: Set(notes.map(\.id)),
          .reflections: Set(reflections.map(\.id)), .focus: Set(focusHistory.map(\.id)), .research: Set(questions.map(\.id)),
          .views: Set(taskViews.map(\.id)), .templates: Set(taskTemplates.map(\.id)),
-         .hours: Set(workingHours.map(\.id)), .briefings: Set(briefings.map(\.id))]
+         .playbooks: Set(playbooks.map(\.id)), .hours: Set(workingHours.map(\.id)), .briefings: Set(briefings.map(\.id))]
     }
 }
 
@@ -82,6 +85,7 @@ public enum ArchiveFormat: String, CaseIterable, Sendable {
 public enum ArchiveSection: String, CaseIterable, Sendable {
     case projects = "Projects", tasks = "Tasks", notes = "Notes", reflections = "Reflections"
     case focus = "Focus history", research = "Research"
+    case playbooks = "Agent playbooks"
     case views = "Saved views", templates = "Task templates", hours = "Working hours", briefings = "Briefings"
 }
 
@@ -170,6 +174,7 @@ public struct ArchivePreview: Sendable, Identifiable {
             !viewNames.insert(viewName($0)).inserted
         }) { $0.name }
         draft.taskTemplates = compare(.templates, source.taskTemplates, local.taskTemplates) { $0.name }
+        draft.playbooks = compare(.playbooks, source.playbooks, local.playbooks) { $0.title }
         draft.workingHours = compare(.hours, source.workingHours, local.workingHours) { _ in "Weekly schedule" }
         draft.briefings = compare(.briefings, source.briefings.filter { !$0.empty }, local.briefings) { $0.dayKey }
         self.samples = draft.tasks.prefix(3).map { String($0.title.prefix(90)) }
@@ -227,6 +232,7 @@ public struct ArchivePreview: Sendable, Identifiable {
             if sections.contains(.research) { try insert(incoming.questions) }
             if sections.contains(.views) { try insert(incoming.taskViews) }
             if sections.contains(.templates) { try insert(incoming.taskTemplates) }
+            if sections.contains(.playbooks) { try insert(incoming.playbooks) }
             if sections.contains(.hours) { try insert(incoming.workingHours) }
             if sections.contains(.briefings) { try insert(incoming.briefings.map { try $0.restored() }) }
         }

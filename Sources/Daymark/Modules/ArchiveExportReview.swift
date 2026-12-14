@@ -4,6 +4,7 @@ import DaymarkCore
 extension ArchiveSection {
     var module: ModuleID {
         switch self {
+        case .playbooks: return .agents
         case .projects: return .projects
         case .tasks, .templates, .views: return .tasks
         case .notes: return .library

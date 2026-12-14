@@ -70,6 +70,7 @@ Every MCP tool is named after a CLI command. For example, `task list` becomes `d
 | `decision list`, `decision show` | [Decision log](Decisions.md) with due dates, revision history and checks on cited notes. |
 | `decision preview`, `decision record` | Review a choice or revision. Repeat the inputs with the returned ID and digest to save it. |
 | Task stage and filter | Use [progress](TaskBoard.md) values todo, doing and hold with task add or update (stage), task list (status) and view preview (state). |
+| Agent playbooks | Use [list, show, add, update and preview](Playbooks.md) to prepare a reusable prompt. With a profile, both playbook and agent previews return a digest you can supply to `agent run` to reject changed messages or connections. |
 | Reading list | Use reading list, show, preview, save, mark, review and apply to work with [collected articles and GitHub stars](ReadingQueue.md). |
 | `map find`, `map around`, `map route` | Trace saved connections and shortest paths across six kinds of records in the [workspace map](WorkspaceMap.md). |
 | `path show` | Open [dependency stages or the longest unfinished chain](Dependencies.md). Filter with `--view stages`, `chain` or `ready`. |

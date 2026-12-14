@@ -463,7 +463,9 @@ def local_model_checks(uid, note):
         args = {"profile": profile["id"], "prompt": "Summarize", "task": uid, "noteIDs": [note]}
         command("agent", "run", "--json", "-", stdin=args, fails=True)
         assert not Model.requests
-        result = command("agent", "run", "--allow-models", "--json", "-", stdin=args)
+        preview = command("agent", "preview", "--json", "-", stdin=args)
+        assert "Print sheets" in preview["message"] and preview["model"] == "fixture"
+        result = command("agent", "run", "--allow-models", "--json", "-", stdin=dict(args, digest=preview["digest"]))
         assert result["summary"] == "Processed." and result["usage"]["inputTokens"] == 27
         assert "Cyclus stock" in Model.requests[0] and "Print sheets" in Model.requests[0]
         assert "A multiline note" not in Model.requests[0]

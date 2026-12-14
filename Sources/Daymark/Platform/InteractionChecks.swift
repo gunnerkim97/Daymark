@@ -37,6 +37,7 @@ struct InteractionChecks {
         try await decisionChecks()
         try await archiveChecks()
         try await readingQueueChecks()
+        try await playbookChecks()
         print("All native interaction checks passed.")
     }
 

@@ -40,9 +40,11 @@ extension Command {
                 Field("estimatedCostUSD", "Cumulative cost estimate in US dollars.", .number)
             ] + counts),
             Command("agent cancel", "Request cancellation. For external agents this stops tracking only.", .write, [.id]),
-            Command("agent preview", "Show the exact message assembled from the prompt and selected task or notes.", .read, request),
+            Command("agent preview", "Show the exact message assembled from the prompt and selected task or notes.", .read,
+                    request + [Field("profile", "Include a connection to get a digest for agent run.")]),
             Command("agent run", "Call an approved model connection. Prompt and supplied context leave Daymark. May incur charges.",
-                    .model, request + [Field("profile", "Saved agent profile UUID.", required: true)]),
+                    .model, request + [Field("profile", "Saved agent profile UUID.", required: true),
+                                       Field("digest", "If provided, require an unchanged preview with this connection.")]),
             Command("usage report", "Aggregate measured tokens and estimated costs by provider, model, day and task.", .read,
                     scope + [Field("days", "Limit to this many calendar days through today.", .integer, bounds: 1...3660)])
         ]
@@ -145,8 +147,17 @@ extension DaymarkAPI {
                                            taskID: p.optionalID("task"), noteIDs: p.ids("noteIDs"),
                                            parentRunID: p.optionalID("parent"),
                                            historyLimit: p.has("historyLimit") ? p.integer("historyLimit") : nil)
-            if name == "agent preview" { return ["message": try service.message(for: request)] }
-            let run = try await service.run(request)
+            if name == "agent preview" { return try agentPreview(request, service: service) }
+            let run: AgentRun
+            if p.has("digest") {
+                let (review, expected) = try reviewedMessage(request, service: service)
+                guard expected == p.string("digest") else {
+                    throw DaymarkError("The request or connection changed. Preview it again before sending.")
+                }
+                run = try await service.execute(service.prepare(request, reviewed: review).id)
+            } else {
+                run = try await service.run(request)
+            }
             guard run.status == .completed else {
                 throw DaymarkError("Run \(run.id.uuidString) \(run.status.rawValue). \(run.summary)")
             }

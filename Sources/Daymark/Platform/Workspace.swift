@@ -34,6 +34,7 @@ struct Preferences: Record {
 
 enum Modal: Identifiable {
     case task(WorkItem, isNew: Bool, projectName: String? = nil), capture, search, project(Project), examples, shortcuts, guide, board
+    case playbooks(UUID?)
     case decision(DecisionDraft)
     case projectPlan(AgentRun?)
     case recall(String, note: UUID? = nil, task: UUID? = nil, project: UUID? = nil)
@@ -61,6 +62,7 @@ enum Modal: Identifiable {
         case .batch: return "batch"
         case .triage: return "triage"
         case .team: return "team"
+        case .playbooks: return "playbooks"
         case .templates: return "templates"
         }
     }
@@ -68,7 +70,7 @@ enum Modal: Identifiable {
 enum PageSection: Equatable {
     case citation(UUID)
     case mapItem(WorkReference)
-    case progressBoard, readingQueue, decisionLog, taskMap, reviewFocus, workerStatus, agentTeam, agentUsage
+    case progressBoard, readingQueue, decisionLog, taskMap, reviewTime, reviewFocus, workerStatus, agentTeam, agentUsage
     case main, inbox, activeAgents, waitingAgents, connections, latestFailures, enabledSchedules, pausedSchedules, thisMac, modules, dataTools, appearance, calendars
 }
 struct Location: Equatable {

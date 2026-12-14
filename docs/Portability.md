@@ -4,10 +4,10 @@ Open **Settings → Data & tools**. Use **Workspace JSON** to move your work to 
 
 | Format | What travels |
 | --- | --- |
-| Workspace JSON | Projects, tasks, notes, reflections, finished focus sessions, research, saved views, task templates, working hours and daily briefings. Choose which categories to include. |
+| Workspace JSON | Projects, tasks, notes, reflections, finished focus sessions, research, saved views, task templates, agent playbooks, working hours and daily briefings. Choose which categories to include. |
 | Project folder | A Markdown index and one file per selected project. Choose whether to include completed work, task notes and linked Library notes. |
 | Tasks CSV | All tasks, their notes, checklists, tags, project names and IDs. When Projects is off, the names stay hidden and the IDs travel with the tasks. Missing projects can be recreated with default settings. Use JSON to retain project details, colors and archive status. |
-| SQLite backup | **Save backup…** copies the entire database, including preferences, local links to agent runs, agent history and routines. **Recover…** can read the same ten categories as Workspace JSON. Use a complete backup you trust. |
+| SQLite backup | **Save backup…** copies the entire database, including preferences, local links to agent runs, agent history and routines. **Recover…** can read the same categories as Workspace JSON. Use a complete backup you trust. |
 
 Daymark processes these files locally. Exports and backups are readable without a password. Store them in a private folder. Notes can contain personal text, saved responses and routine summaries. Check the contents before sharing. Keychain credentials stay on the Mac. Imports skip agent profiles, run history, executable settings, routines and unfinished timers.
 
@@ -80,4 +80,4 @@ Daymark exports `tags` and `steps` as JSON arrays so punctuation and step IDs su
 
 Scheduled days, deadlines and reflection dates stay on the same calendar day across time zones. A scheduled 09:30 stays at 09:30 local time. Creation, completion and focus timestamps are instants. Use whole-second ISO 8601 with a zone, such as `2027-03-12T00:30:00Z`, in `created_at` and `completed_at`.
 
-Workspace JSON uses `format` set to `daymark.workspace` and `version` set to `1`. Files created before `taskViews`, `taskTemplates`, `workingHours` and `briefings` were added still open. Older Daymark builds may ignore these four sections. Import files can contain up to 50,000 records and 64 MiB. CSV supports up to 100 columns and 8 MiB per cell. Daymark checks the whole file before preview. Correct any invalid fields or duplicate IDs and try again. For larger workspaces, **Save backup…** still creates a full database copy. The same import limits apply to selective recovery.
+Workspace JSON uses `format` set to `daymark.workspace` and `version` set to `1`. Files created before `taskViews`, `taskTemplates`, `playbooks`, `workingHours` and `briefings` were added still open. Older Daymark builds may ignore these four sections. Import files can contain up to 50,000 records and 64 MiB. CSV supports up to 100 columns and 8 MiB per cell. Daymark checks the whole file before preview. Correct any invalid fields or duplicate IDs and try again. For larger workspaces, **Save backup…** still creates a full database copy. The same import limits apply to selective recovery.

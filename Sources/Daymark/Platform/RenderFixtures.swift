@@ -215,6 +215,12 @@ enum RenderFixtures {
             return (AnyView(BatchCaptureSheet(projectID: nil, text: text, review: plan)), .zero)
         case "triage": return (AnyView(TriageSheet()), .zero)
         case "templates": return (AnyView(TriageTemplates(seed: [seed])), .zero)
+        case "playbooks", "playbookEmpty":
+            let values = name == "playbooks" ? ["Goal": "select the cover image", "Minutes": "45"] : [:]
+            return (AnyView(PlaybookShelf(draft: AgentRequest(prompt: ""), example: Playbook.examples[0], inputs: values) { _ in }), .zero)
+        case "playbookEdit":
+            return (AnyView(PlaybookEditor(edit: .init(draft: Playbook(title: "Prepare a weekly handoff", role: .writer,
+                    body: Playbook.examples[2].body))) { _ in }), .zero)
         case "composer": return (AnyView(AgentComposer(draft: composed)), .zero)
         case "gemini": return (AnyView(AgentConnectionEditor(profile: AgentProfile(provider: .geminiCLI, model: "gemini-4-neon")) { _ in }), .zero)
         case "sessionFiles": return (AnyView(UsageImportPage().padding(22).background(.canvas)), pageSize)

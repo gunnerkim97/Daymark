@@ -78,6 +78,7 @@ enum ArchiveBackup {
             case FocusSession.kind: result.focusHistory.append(try read(FocusSession.self))
             case ResearchQuestion.kind: result.questions.append(try read(ResearchQuestion.self))
             case TaskViewRule.kind: result.taskViews.append(try read(TaskViewRule.self))
+            case Playbook.kind: result.playbooks.append(try read(Playbook.self))
             case TriageTemplate.kind: result.taskTemplates.append(try read(TriageTemplate.self))
             case WorkHours.kind: result.workingHours.append(try read(WorkHours.self))
             case BriefPlan.kind: result.briefings.append(ArchiveBrief(try read(BriefPlan.self)))

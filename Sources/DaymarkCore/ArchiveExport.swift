@@ -105,6 +105,7 @@ public struct ArchiveExport: Sendable, Identifiable {
             case .reflections: selected.reflections = []
             case .research: selected.questions = []
             case .views: selected.taskViews = []
+            case .playbooks: selected.playbooks = []
             case .templates: selected.taskTemplates = []
             case .hours: selected.workingHours = []
             case .briefings: selected.briefings = []
