@@ -44,6 +44,14 @@ A relationship has a subject, a directed predicate and an object. Its evidence i
 
 Use [Atlas](MemoryAtlas.md) for a neighborhood of connections, semantic neighbors or change over time. The existing **Map** and **Library** views can still navigate record links without enabling Memory. A search can rank results using words and connections while vectors are unavailable. The fallback label explains when semantic search was skipped.
 
+## Follow a connection
+
+Choose **Find a path** from the Memory view menu, or use the path icon beside a name in **Evidence**. Pick the start and destination. A prefix matches current names and aliases. Return chooses a unique match. Use **Direct only** for a single relationship or allow up to 2, 4, 8 or 16 steps. The swap button reverses the search. Use the project selector to keep every step within one project.
+
+For example, add “Mina prefers warm white” and “Harbor portraits uses cotton paper” alongside “Harbor portraits has owner Mina” in the same scope. Find the path from warm white to cotton paper. It first leads back to Mina, then to Harbor portraits, then to the paper. Each arrow preserves the original direction. **Read upward** marks steps followed in reverse.
+
+The Rust engine follows current relationships in order of distance. It does not use text similarity to invent missing steps. A shortest path can include a disputed claim, a proposal or a denial. Check the badges and open any step to read its evidence. **Timeline** shows the history of that name. A path offers a way to explore the records. It cannot prove that the two endpoints are directly related.
+
 ## Control the cost
 
 Choose a [local or compatible embedding model](Embeddings.md) in the **Embeddings** tab. Apple assets must be installed. For cross-language searches use one multilingual model for both languages. Daymark does not bundle the optional model weights. A server can receive passages and queries. Review the destination and exact text before sending. Automatic server indexing requires an explicitly approved loopback service with no saved credential. A server running on this Mac may still store or forward its input.

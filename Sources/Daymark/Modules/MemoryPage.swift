@@ -2,7 +2,7 @@ import SwiftUI
 import DaymarkCore
 
 enum MemoryDestination: String, CaseIterable, Identifiable {
-    case overview = "Overview", find = "Search", atlas = "Atlas", timeline = "Timeline"
+    case overview = "Overview", find = "Search", atlas = "Atlas", trace = "Find a path", timeline = "Timeline"
     case review = "Review", conflicts = "Conflicts", log = "Agent history", access = "Sources"
     var id: String { rawValue }
     var symbol: String {
@@ -10,6 +10,7 @@ enum MemoryDestination: String, CaseIterable, Identifiable {
         case .overview: "square.grid.2x2"
         case .find: "magnifyingglass"
         case .atlas: "point.3.connected.trianglepath.dotted"
+        case .trace: "point.topleft.down.to.point.bottomright.curvepath"
         case .timeline: "clock"
         case .review: "checklist"
         case .conflicts: "arrow.triangle.branch"
@@ -157,6 +158,7 @@ struct MemoryContent: View {
         case .find: MemorySearch()
         case .atlas:
             MemoryAtlasHost(revision: shelf.revision)
+        case .trace: MemoryTracePage(start: desk.entity).id(desk.focusRequest)
         case .timeline, .review: MemoryTimeline(review: desk.page == .review)
         case .conflicts: MemoryConflicts()
         case .log: MemoryHistory()

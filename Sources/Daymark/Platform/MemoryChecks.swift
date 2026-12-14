@@ -100,6 +100,50 @@ extension InteractionChecks {
         try expect(desk.page == .timeline && desk.filter == .current, "The relationship count opens the current timeline")
         home.orderOut(nil)
 
+        let start = try service.nameChoices("warm").first
+        let finish = try service.nameChoices("cotton").first
+        guard let start, let finish else { throw DaymarkError("Missing path endpoints.") }
+        let steps = try service.trace(from: start.id, to: finish.id)
+        try expect(steps.count == 3 && steps[1].contested, "The example path exposes competing owners")
+        desk.open(.trace)
+        let trace = try await host(MemoryTracePage(start: start, end: finish)
+            .frame(width: 804, height: 1020, alignment: .top))
+        try await click(trace, x: 133, y: 662)
+        try expect(desk.panel?.id == MemoryPanel.fact(steps[0].id).id, "The first reverse link opens its named evidence")
+        desk.panel = nil
+        try await click(trace, x: 402, y: 940)
+        try await Task.sleep(for: .milliseconds(240))
+        try await click(trace, x: 135, y: 662)
+        try expect(desk.panel?.id == MemoryPanel.fact(steps[2].id).id, "Swapping endpoints reverses evidence order")
+        desk.panel = nil
+        try await click(trace, x: 745, y: 746)
+        try expect(desk.page == .timeline && desk.entity?.id == finish.id, "A path stop opens its own timeline")
+        trace.orderOut(nil)
+        desk.open(.trace)
+        let related = try await host(MemoryRelatedEntities(fact: steps[0].fact, edit: { _ in })
+            .frame(width: 478, height: 125, alignment: .top))
+        try await click(related, x: 362, y: 90)
+        try expect(desk.page == .trace && desk.entity?.id == steps[0].fact.subject.id, "An evidence endpoint becomes the start of a path")
+        related.orderOut(nil)
+        desk.open(.trace)
+        let selection = try await host(MemoryNameChoices(prompt: "Choose a starting point", other: finish.id,
+                                                          cancel: nil, choose: { desk.entity = $0 })
+            .frame(width: 620, height: 465, alignment: .top))
+        func editor(_ view: NSView) -> NSTextView? {
+            if let text = view as? NSTextView { return text }
+            for sub in view.subviews { if let field = editor(sub) { return field } }
+            return nil
+        }
+        try await click(selection, x: 70, y: 425)
+        guard let root = selection.contentView, let field = editor(root) else { throw DaymarkError("Missing name search field.") }
+        field.insertText("war", replacementRange: NSRange(location: 0, length: 0))
+        try await Task.sleep(for: .milliseconds(440))
+        field.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        try await Task.sleep(for: .milliseconds(320))
+        try expect(desk.entity?.id == start.id, "Typing a unique prefix and pressing Return selects the exact entity")
+        selection.orderOut(nil)
+        desk.open(.overview)
+
         let another = try Database(url: db.url)
         let entry = try MemoryEntry(subject: "Willow", predicate: "uses", object: "Slate", category: .semantic)
         local.refreshMemory()

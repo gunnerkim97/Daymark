@@ -29,6 +29,13 @@ struct MemoryRelatedEntities: View {
             }
             Spacer()
             if item.kind != .value { Button("Names…") { edit(item) } }
+            if item.kind != .value && fact.active(at: Date()) {
+                IconButton("Find a path from this name", "point.topleft.down.to.point.bottomright.curvepath") {
+                    desk.open(.trace)
+                    desk.entity = item
+                    dismiss()
+                }
+            }
             Button("Timeline") {
                 desk.open(.timeline)
                 desk.entity = item

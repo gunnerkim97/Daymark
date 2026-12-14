@@ -45,6 +45,12 @@ import SwiftUI
     static func pane(_ name: String, model: Workspace, width: CGFloat, height: CGFloat) -> (AnyView, NSSize)? {
         let panel: MemoryPanel
         switch name {
+        case "memoryTraceReady":
+            let view = MemoryTracePage(start: .init(.concept, "warm white"), end: .init(.concept, "cotton paper"))
+                .environmentObject(MemoryDesk()).environmentObject(model.memoryShelf)
+                .environment(\.narrowPage, width < 760).padding(18)
+                .frame(width: width, height: height, alignment: .top)
+            return (AnyView(view), NSSize(width: width, height: height))
         case "memoryCard":
             return (AnyView(MemoryActivityWidget().padding(16)), NSSize(width: 266, height: 232))
         case "memoryPair":
@@ -71,6 +77,7 @@ import SwiftUI
             case "memorySources": destination = .access
             case "memoryTimeline": destination = .timeline
             case "memoryAtlas": destination = .atlas
+            case "memoryTrace": destination = .trace
             case "memorySearch": destination = .find
             default: return nil
             }
