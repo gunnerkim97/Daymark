@@ -281,4 +281,38 @@ final class RecurrenceTests: XCTestCase {
         try open.setRecurrence(.never)
         XCTAssertTrue(rule.filter([open, older, ordinary], projects: [], now: Date()).isEmpty)
     }
+
+    func testOrdinalWeekdaysWithinTheChosenMonth() throws {
+        var task = WorkItem(title: "Editorial meeting")
+        task.day = try day("2027-01-12")
+        try task.setRecurrence(.monthly, options: Recurrence(weekdays: [.tue], month: .second))
+        XCTAssertEqual(try dates(task), ["2027-02-09", "2027-03-09", "2027-04-13"])
+        try task.setRecurrence(.monthly, options: Recurrence(every: 2, weekdays: [.fri], month: .last))
+        XCTAssertEqual(try dates(task), ["2027-03-26", "2027-05-28", "2027-07-30"])
+        try task.setRecurrence(.monthly, options: Recurrence(weekdays: [.sun], month: .fourth))
+        XCTAssertEqual(try dates(task), ["2027-02-28", "2027-03-28", "2027-04-25"])
+        XCTAssertThrowsError(try task.setRecurrence(.monthly, options: Recurrence(month: .first)))
+        XCTAssertThrowsError(try task.setRecurrence(.monthly, options: Recurrence(weekdays: [.mon, .fri], month: .last)))
+    }
+
+    func testHalfHourGapAndSkippedCivilDate() throws {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = try XCTUnwrap(TimeZone(identifier: "Australia/Lord_Howe"))
+        var t = WorkItem(title: "Crossing")
+        t.day = try day("2027-10-02", in: cal)
+        t.minute = 130
+        t.repetition = .daily
+        XCTAssertEqual(try t.upcomingRepeats(count: 2, calendar: cal).map(\.minute), [150, 130])
+        cal.timeZone = try XCTUnwrap(TimeZone(identifier: "Pacific/Apia"))
+        t.day = try day("2011-12-29", in: cal)
+        t.repetition = .weekly
+        XCTAssertEqual(try dates(t, count: 1, calendar: cal), ["2012-01-05"])
+        try t.setRecurrence(.weekly, options: Recurrence(weekdays: [.fri, .mon]))
+        XCTAssertEqual(try dates(t, count: 2, calendar: cal), ["2012-01-02", "2012-01-06"])
+        t.day = try day("2011-10-31", in: cal)
+        t.repetition = .monthly
+        XCTAssertEqual(try dates(t, calendar: cal), ["2011-11-30", "2011-12-31", "2012-01-31"])
+        try t.setRecurrence(.monthly, options: Recurrence(weekdays: [.fri], month: .last))
+        XCTAssertEqual(try dates(t, count: 2, calendar: cal), ["2011-11-25", "2011-12-23"])
+    }
 }

@@ -89,6 +89,7 @@ struct Shell: View {
                 case .meeting(let draft): MeetingEditor(draft: draft)
                 case .views: TaskViewManager()
                 case .selection(let text): QuickCapture(initial: text)
+                case .decision(let draft): DecisionEditor(draft)
                 case .selectedNote(let note):
                     LibraryEditor(LibraryDraft(prefilled: note)) { id in model.go(.library, id: id) }
                 case .search: CommandPalette()
@@ -165,7 +166,7 @@ struct Sidebar: View {
                     }.frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .onChange(of: model.location, initial: true) { _, route in
-                    if let id = route.id, route.page == .tasks || route.page == .projects {
+                    if let id = route.id, route.section != .taskMap, route.page == .tasks || route.page == .projects {
                         proxy.scrollTo(id)
                     } else if route.page != .settings {
                         proxy.scrollTo(route.page)
@@ -220,7 +221,7 @@ struct NavigationRow: View {
     let module: ModuleID
     @State private var hovered = false
     var body: some View {
-        let selected = model.page == module && !(module == .tasks && model.selection != nil)
+        let selected = model.page == module && !(module == .tasks && model.selection != nil && model.location.section != .taskMap)
         Button { model.go(module) } label: {
             HStack(spacing: 10) {
                 Image(systemName: module.symbol).symbolVariant(selected ? .fill : .none)
@@ -295,7 +296,7 @@ struct PageTitle: View {
     var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(model.page.title).font(.system(size: width > 620 ? 28 : 24, weight: .bold))
+                Text(model.location.section == .taskMap ? "Dependency map" : model.location.section == .decisionLog ? "Decisions" : model.page.title).font(.system(size: width > 620 ? 28 : 24, weight: .bold))
                     .tracking(-0.75).lineLimit(1)
                 if model.page == .dashboard && model.prefs.showDate {
                     Text(model.now.formatted(.dateTime.weekday(.wide).month(.wide).day().year()))

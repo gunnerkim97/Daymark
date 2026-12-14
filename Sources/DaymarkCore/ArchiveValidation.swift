@@ -52,6 +52,7 @@ extension ArchiveContent {
         func issue(_ type: String, _ index: Int) -> DaymarkError {
             DaymarkError("Check \(type) \(index + 1) for invalid text, dates, links or values outside the supported range.")
         }
+        try validatePlanning()
         for (index, row) in projects.enumerated() {
             try RoadmapMilestone.validate(row.milestones ?? [])
             guard validTitle(row.name), validDate(row.createdAt), row.tint.utf8.count <= 80,
@@ -78,6 +79,7 @@ extension ArchiveContent {
             guard validTitle(row.title), validSite(row.sourceURL), validTags(row.tags),
                   row.digest == nil || row.displayDigest != nil,
                   row.meeting == nil || row.displayMeeting != nil,
+                  row.decision?.valid(in: row) != false, validDate(row.decision?.reviewOn),
                   row.origin.utf8.count <= 4096, row.body.utf8.count <= 8_388_608,
                   validDate(row.createdAt), validDate(row.updatedAt),
                   row.links.count <= 5_000, Set(row.links).count == row.links.count, !row.links.contains(row.id)

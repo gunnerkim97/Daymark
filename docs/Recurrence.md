@@ -6,7 +6,7 @@ Daymark keeps one upcoming copy of a repeating task. Finish it to create the nex
 
 1. Open **Task details** and choose **Plan for** to set the first occurrence. Pick a time and a deadline if needed.
 2. Open **Repeat**. The presets cover daily, weekdays, weekly, monthly and yearly. Choose **Custom…** to set the interval, selected days, month position or stop condition. A repeating task also has an **Edit schedule…** link.
-3. Choose **Planned day** to follow a regular schedule. Choose **Completion** to measure the next interval from the date you finish. For example, a filter changed three days late on a 30-day completion schedule will next be due 30 days after the actual change.
+3. Choose **Planned day** to follow a regular schedule. Choose **Completion** to measure the next interval from the date you finish. If you change a filter three days late, a 30-day interval from completion puts the next change 30 days after you finish.
 4. Check the next three dates, times and deadline flags. Choose **Use schedule** and then **Save** or **Add task**. Canceling the task editor discards the entire draft.
 
 | Need | Choose |
@@ -14,6 +14,7 @@ Daymark keeps one upcoming copy of a repeating task. Finish it to create the nex
 | Write on Monday and Thursday every other week | Weekly, every 2 weeks, Planned day, select Mon and Thu |
 | Water a plant four days after each watering | Daily, every 4 days, Completion |
 | Prepare the books before each month closes | Monthly, Planned day, Last weekday |
+| Meet on the second Tuesday | Monthly, Planned day, Second, Tuesday |
 | Attend six classes including this one | Weekly with **Ends → After** set to 6 |
 | Stop at the end of March | **Ends → On date**, then March 31 |
 
@@ -21,7 +22,7 @@ Set the interval from 1 to 365 units. The count can be 1 to 1,000 and includes t
 
 **Weekly patterns** use Monday through Sunday. The chosen first task stays on its planned day. Daymark takes the next selected day in the same week, then starts the next group after the specified number of weeks. For a Monday and Thursday pattern every two weeks starting Monday, January 4, 2027, the next dates are January 7, January 18 and January 21. Clearing the weekday choices follows the weekday of the planned date. Day groups and month positions are available when counting from the planned day.
 
-**Monthly and yearly patterns** keep the original day number when a shorter month intervenes. January 31 becomes February 28 in 2027, then March 31. February 29 returns in the next applicable leap year. Moving a copy to another day sets a new starting point. First and last weekday options follow the Mac’s weekend setting. They include holidays that fall on a working weekday.
+**Monthly and yearly patterns** keep the original day number when a shorter month intervenes. January 31 becomes February 28 in 2027, then March 31. February 29 returns in the next applicable leap year. Moving a copy to another day sets a new starting point. You can also choose a specific first, second, third, fourth or last weekday such as the last Friday. The separate first and last weekday options follow the Mac’s weekend setting. They include holidays that fall on a working weekday.
 
 **Timing** uses local calendar days. A missing clock time moves to the first available minute later that day. If no later minute exists, that copy is flexible. Following copies return to the intended clock time. For a repeated clock time, the first instant wins. A deadline moves by the same number of days as the task. Without a planned date, the first repeat interval uses the date you finish. For completion-based estimates, the preview assumes you finish today and finish later copies on schedule.
 
@@ -54,6 +55,7 @@ Set `VERSION` to the original task version in that response. To save the reviewe
 daymarkctl task update --id "$TASK_ID" --ifVersion "$VERSION" --repeat weekly \
   --repeatEvery 2 --repeatDays mon,thu --repeatCount 6
 daymarkctl task occurrences --id "$TASK_ID" --count 10
+daymarkctl task occurrences --id "$TASK_ID" --repeat monthly --repeatMonth second --repeatDays tue
 daymarkctl task list --status repeating
 daymarkctl view preview --state repeating
 ```
@@ -63,8 +65,8 @@ daymarkctl view preview --state repeating
 | `repeat` | A fresh `daily`, `weekdays`, `weekly`, `monthly` or `yearly` preset. `never` stops the repeat. Omit this field to keep other custom options while editing one of them. |
 | `repeatEvery` | Interval from 1 to 365 units |
 | `repeatBasis` | `planned` or `completion` |
-| `repeatDays` | Weekly plan only. Use `mon,tue,wed,thu,fri,sat,sun` or a subset. JSON and MCP use an array of strings. An empty array clears this choice. |
-| `repeatMonth` | Monthly plan only. Choose `sameDay`, `firstWeekday`, `lastWeekday` or `lastDay`. |
+| `repeatDays` | For a weekly plan or a named day of the month. Use `mon,tue,wed,thu,fri,sat,sun` or a subset. JSON and MCP use an array of strings. An empty array clears weekly choices. |
+| `repeatMonth` | Monthly plan only. Choose `sameDay`, `firstWeekday`, `lastWeekday` or `lastDay`. Use `first`, `second`, `third`, `fourth` or `last` with a single value in `repeatDays`. |
 | `repeatUntil` | Inclusive local date, or `none` to clear the date |
 | `repeatCount` | Remaining occurrences including this task, or 0 to clear the count |
 

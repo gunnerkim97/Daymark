@@ -1,5 +1,16 @@
 import Foundation
 
+private extension Project {
+    /// A portable project can refer to other portable records. A run belongs
+    /// to this Mac. Compare a copy so a local link never becomes a conflict
+    /// or gets overwritten when a project comes back.
+    var portableProject: Project {
+        var copy = self
+        copy.sourceRunID = nil
+        return copy
+    }
+}
+
 /// All import paths end in this typed allowlist. A backup can contain profiles,
 /// schedules and preferences, but no import path can write records of those kinds.
 struct ArchiveContent: Codable, Sendable {
@@ -12,30 +23,55 @@ struct ArchiveContent: Codable, Sendable {
     var reflections: [DailyRecord] = []
     var focusHistory: [FocusSession] = []
     var questions: [ResearchQuestion] = []
+    var taskViews: [TaskViewRule] = []
+    var taskTemplates: [TriageTemplate] = []
+    var workingHours: [WorkHours] = []
+    var briefings: [ArchiveBrief] = []
 
     init() {}
 
-    init(reading db: Database, tasksOnly: Bool = false) throws {
-        projects = try db.all(Project.self)
+    /// The original six keys remain required in v1. Older exports predate
+    /// the four planning sections and are interpreted as empty in those areas.
+    init(from decoder: Decoder) throws {
+        let box = try decoder.container(keyedBy: CodingKeys.self)
+        format = try box.decode(String.self, forKey: .format)
+        version = try box.decode(Int.self, forKey: .version)
+        exportedAt = try box.decode(Date.self, forKey: .exportedAt)
+        projects = try box.decode([Project].self, forKey: .projects)
+        tasks = try box.decode([WorkItem].self, forKey: .tasks)
+        notes = try box.decode([Note].self, forKey: .notes)
+        reflections = try box.decode([DailyRecord].self, forKey: .reflections)
+        focusHistory = try box.decode([FocusSession].self, forKey: .focusHistory)
+        questions = try box.decode([ResearchQuestion].self, forKey: .questions)
+        taskViews = try box.decodeIfPresent([TaskViewRule].self, forKey: .taskViews) ?? []
+        taskTemplates = try box.decodeIfPresent([TriageTemplate].self, forKey: .taskTemplates) ?? []
+        workingHours = try box.decodeIfPresent([WorkHours].self, forKey: .workingHours) ?? []
+        briefings = try box.decodeIfPresent([ArchiveBrief].self, forKey: .briefings) ?? []
+    }
+
+    init(reading db: Database) throws {
+        projects = try db.all(Project.self).map(\.portableProject)
         tasks = try db.all(WorkItem.self)
-        if tasksOnly {
-            let used = Set(tasks.compactMap(\.projectID))
-            projects.removeAll { !used.contains($0.id) }
-            return
-        }
         notes = try db.all(Note.self)
         reflections = try db.all(DailyRecord.self)
         focusHistory = try db.all(FocusSession.self)
         questions = try db.all(ResearchQuestion.self)
+        taskViews = try db.all(TaskViewRule.self)
+        taskTemplates = try db.all(TriageTemplate.self)
+        workingHours = try db.all(WorkHours.self)
+        briefings = try db.all(BriefPlan.self).map(ArchiveBrief.init)
     }
 
     var count: Int {
-        projects.count + tasks.count + notes.count + reflections.count + focusHistory.count + questions.count
+        projects.count + tasks.count + notes.count + reflections.count + focusHistory.count + questions.count +
+            taskViews.count + taskTemplates.count + workingHours.count + briefings.count
     }
 
     var identifiers: [ArchiveSection: Set<UUID>] {
         [.projects: Set(projects.map(\.id)), .tasks: Set(tasks.map(\.id)), .notes: Set(notes.map(\.id)),
-         .reflections: Set(reflections.map(\.id)), .focus: Set(focusHistory.map(\.id)), .research: Set(questions.map(\.id))]
+         .reflections: Set(reflections.map(\.id)), .focus: Set(focusHistory.map(\.id)), .research: Set(questions.map(\.id)),
+         .views: Set(taskViews.map(\.id)), .templates: Set(taskTemplates.map(\.id)),
+         .hours: Set(workingHours.map(\.id)), .briefings: Set(briefings.map(\.id))]
     }
 }
 
@@ -46,6 +82,7 @@ public enum ArchiveFormat: String, CaseIterable, Sendable {
 public enum ArchiveSection: String, CaseIterable, Sendable {
     case projects = "Projects", tasks = "Tasks", notes = "Notes", reflections = "Reflections"
     case focus = "Focus history", research = "Research"
+    case views = "Saved views", templates = "Task templates", hours = "Working hours", briefings = "Briefings"
 }
 
 public struct ArchiveCount: Identifiable, Sendable {
@@ -66,6 +103,8 @@ public struct ArchivePreview: Sendable, Identifiable {
     public let counts: [ArchiveCount]
     public let conflicts: [ArchiveConflict]
     public let skippedTimers: Int
+    public let ignoredRunLinks: Int
+    public let reminderCount: Int
     public let ignoredColumns: [String]
     public let samples: [String]
     public var additions: Int { counts.reduce(0) { $0 + $1.added } }
@@ -73,13 +112,7 @@ public struct ArchivePreview: Sendable, Identifiable {
     fileprivate let database: Database
     fileprivate let version: Int64
     fileprivate let incoming: ArchiveContent
-    private let links: [Link: Int]
-
-    private struct Link: Hashable, Sendable {
-        let owner: ArchiveSection
-        let target: ArchiveSection
-        let available: Bool
-    }
+    private let references: ArchiveReferences
 
     fileprivate init(_ source: ArchiveContent, local: ArchiveContent, db: Database, version: Int64,
                      ignored: [String]) throws {
@@ -92,9 +125,9 @@ public struct ArchivePreview: Sendable, Identifiable {
         var conflicts = [ArchiveConflict]()
         var draft = ArchiveContent()
 
-        func compare<T: Record>(_ section: ArchiveSection, _ rows: [T], _ saved: [T],
+        func compare<T: Identifiable & Equatable>(_ section: ArchiveSection, _ rows: [T], _ saved: [T],
                                 additionalConflict: (T) -> Bool = { _ in false },
-                                name: (T) -> String) -> [T] {
+                                name: (T) -> String) -> [T] where T.ID == UUID {
             let byID = Dictionary(saved.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
             var additions = [T]()
             var same = 0
@@ -113,8 +146,10 @@ public struct ArchivePreview: Sendable, Identifiable {
             return additions
         }
 
-        draft.projects = compare(.projects, source.projects, local.projects) { $0.name }
+        ignoredRunLinks = source.projects.filter { $0.sourceRunID != nil }.count
+        draft.projects = compare(.projects, source.projects.map(\.portableProject), local.projects) { $0.name }
         draft.tasks = compare(.tasks, source.tasks, local.tasks) { $0.title }
+        self.reminderCount = draft.tasks.filter { !$0.isDone && $0.reminder != nil }.count
         // Individually valid graphs can form a loop when missing tasks are recovered.
         if draft.tasks.contains(where: { !$0.waitsFor.isEmpty }) {
             try TaskDependencies(local.tasks + draft.tasks).checkForCycles()
@@ -127,9 +162,19 @@ public struct ArchivePreview: Sendable, Identifiable {
         self.skippedTimers = source.focusHistory.filter(\.active).count
         draft.focusHistory = compare(.focus, source.focusHistory.filter { !$0.active }, local.focusHistory) { $0.title }
         draft.questions = compare(.research, source.questions, local.questions) { $0.title }
+        func viewName(_ rule: TaskViewRule) -> String {
+            rule.name.folding(options: .caseInsensitive, locale: .current)
+        }
+        var viewNames = Set((local.taskViews + TaskViewRule.starters).map(viewName))
+        draft.taskViews = compare(.views, source.taskViews, local.taskViews, additionalConflict: {
+            !viewNames.insert(viewName($0)).inserted
+        }) { $0.name }
+        draft.taskTemplates = compare(.templates, source.taskTemplates, local.taskTemplates) { $0.name }
+        draft.workingHours = compare(.hours, source.workingHours, local.workingHours) { _ in "Weekly schedule" }
+        draft.briefings = compare(.briefings, source.briefings.filter { !$0.empty }, local.briefings) { $0.dayKey }
         self.samples = draft.tasks.prefix(3).map { String($0.title.prefix(90)) }
         self.incoming = draft
-        self.links = Self.linkCounts(draft, existing: localIDs)
+        self.references = ArchiveReferences(draft, existing: localIDs)
         self.counts = counts
         self.conflicts = conflicts
     }
@@ -137,51 +182,18 @@ public struct ArchivePreview: Sendable, Identifiable {
     /// Include available dependencies whenever possible. A deliberate partial
     /// restore can leave historical IDs unresolved until another import.
     public func unresolvedLinks(in sections: Set<ArchiveSection>) -> Int {
-        links.reduce(into: 0) { total, entry in
-            let link = entry.key
-            if sections.contains(link.owner), !link.available || !sections.contains(link.target) {
-                total += entry.value
-            }
-        }
+        references.unresolvedLinks(in: sections)
     }
 
-    // Count links once off the main thread. Selection changes in the sheet
-    // can then update immediately, even for a large library.
-    private static func linkCounts(_ draft: ArchiveContent, existing: [ArchiveSection: Set<UUID>]) -> [Link: Int] {
-        let proposed = draft.identifiers
-        var counts = [Link: Int]()
-        func reference(_ owner: ArchiveSection, _ target: ArchiveSection, _ id: UUID?) {
-            guard let id, existing[target]?.contains(id) != true else { return }
-            let link = Link(owner: owner, target: target, available: proposed[target]?.contains(id) == true)
-            counts[link, default: 0] += 1
-        }
-        for project in draft.projects {
-            for value in project.milestones ?? [] { reference(.projects, .tasks, value.taskID) }
-        }
-        for task in draft.tasks {
-            reference(.tasks, .projects, task.projectID)
-            reference(.tasks, .tasks, task.nextID)
-            for id in task.waitsFor { reference(.tasks, .tasks, id) }
-        }
-        for note in draft.notes {
-            for taskID in note.relatedTaskIDs { reference(.notes, .tasks, taskID) }
-            for id in note.links { reference(.notes, .notes, id) }
-        }
-        for session in draft.focusHistory {
-            reference(.focus, .tasks, session.taskID)
-        }
-        for question in draft.questions {
-            reference(.research, .tasks, question.taskID)
-            reference(.research, .notes, question.synthesisID)
-            for id in question.sourceIDs { reference(.research, .notes, id) }
-        }
-        return counts
+    public func missingSections(in sections: Set<ArchiveSection>) -> [ArchiveSection] {
+        references.missingSections(in: sections)
     }
 
     /// Writes are insert-only under BEGIN IMMEDIATE. VACUUM INTO cannot run
     /// inside that transaction, so recheck the connection version after backup.
     @discardableResult
-    public func merge(sections: Set<ArchiveSection> = Set(ArchiveSection.allCases)) throws -> URL {
+    public func merge(sections: Set<ArchiveSection> = Set(ArchiveSection.allCases),
+                      restoreReminders: Bool = true) throws -> URL {
         guard counts.contains(where: { sections.contains($0.id) && $0.added > 0 }) else {
             throw DaymarkError("There are no new records in this selection.")
         }
@@ -202,11 +214,21 @@ public struct ArchivePreview: Sendable, Identifiable {
                 }
             }
             if sections.contains(.projects) { try insert(incoming.projects) }
-            if sections.contains(.tasks) { try insert(incoming.tasks) }
+            if sections.contains(.tasks) {
+                var tasks = incoming.tasks
+                if !restoreReminders {
+                    for index in tasks.indices where !tasks[index].isDone { tasks[index].reminder = nil }
+                }
+                try insert(tasks)
+            }
             if sections.contains(.notes) { try insert(incoming.notes) }
             if sections.contains(.reflections) { try insert(incoming.reflections) }
             if sections.contains(.focus) { try insert(incoming.focusHistory) }
             if sections.contains(.research) { try insert(incoming.questions) }
+            if sections.contains(.views) { try insert(incoming.taskViews) }
+            if sections.contains(.templates) { try insert(incoming.taskTemplates) }
+            if sections.contains(.hours) { try insert(incoming.workingHours) }
+            if sections.contains(.briefings) { try insert(incoming.briefings.map { try $0.restored() }) }
         }
         return backup
     }
@@ -218,19 +240,34 @@ public enum ArchiveIO {
 
     public static func export(_ format: ArchiveFormat, from db: Database) throws -> Data {
         guard format != .sqlite else { throw DaymarkError("Use Save backup to create a complete SQLite copy.") }
-        var snapshot = try db.transaction { try ArchiveContent(reading: db, tasksOnly: format == .csv) }
-        snapshot.focusHistory.removeAll(where: \.active)
-        try snapshot.validate()
-        let bytes: Data
         if format == .json {
-            let encoder = Database.encoder()
-            encoder.outputFormatting.insert(.prettyPrinted)
-            bytes = try encoder.encode(snapshot)
-        } else {
-            bytes = try ArchiveCSV.encode(tasks: snapshot.tasks, projects: snapshot.projects)
+            return try workspace(in: db).data()
         }
-        guard bytes.count <= maximumBytes else { throw DaymarkError("The export exceeds 64 MB. Use Save backup for this workspace.") }
-        return bytes
+        return try taskCSV(from: db, includeProjectNames: true)
+    }
+
+    /// Keep IDs for round trips, even when the Projects module is turned off.
+    public static func taskCSV(from db: Database, includeProjectNames: Bool) throws -> Data {
+        let snapshot = try db.transaction {
+            var content = ArchiveContent()
+            content.tasks = try db.all(WorkItem.self)
+            if includeProjectNames {
+                let used = Set(content.tasks.compactMap(\.projectID))
+                content.projects = try db.all(Project.self).filter { used.contains($0.id) }
+            }
+            return content
+        }
+        try snapshot.validate()
+        return try ArchiveCSV.encode(tasks: snapshot.tasks, projects: snapshot.projects)
+    }
+
+    /// Capture one immutable version before the export sheet opens. A concurrent
+    /// worker cannot add new private records between the preview and the write.
+    public static func workspace(in db: Database) throws -> ArchiveExport {
+        var snapshot = try db.transaction { try ArchiveContent(reading: db) }
+        snapshot.focusHistory.removeAll(where: \.active)
+        snapshot.briefings.removeAll(where: \.empty)
+        return ArchiveExport(snapshot)
     }
 
     public static func preview(file url: URL, format: ArchiveFormat, in db: Database) throws -> ArchivePreview {

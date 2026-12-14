@@ -92,6 +92,9 @@ struct TasksPage: View {
                     if let project, !project.archived, model.enabled(.projects) {
                         Button("Show timeline", systemImage: ModuleID.projects.symbol) { model.go(.projects, id: project.id) }
                     }
+                    Button("Dependency map", systemImage: "point.3.connected.trianglepath.dotted") {
+                        model.openTaskMap(project: project?.id)
+                    }
                     Button("Add a list of tasks…", systemImage: "text.badge.plus") { model.modal = .batch(model.activeProjectID, "") }
                     Button("New project…") { model.modal = .project(Project(name: "")) }
                 } label: { Label(project?.name ?? "All projects", systemImage: "folder").lineLimit(1) }.frame(minWidth: 132, maxWidth: 184, alignment: .leading)
@@ -324,6 +327,10 @@ struct TaskLine: View {
                 Button("Agent status", systemImage: "waveform") { model.go(.agents, id: task.id, section: .workerStatus) }
             }
             Button("Delegate to team…") { model.modal = .team(task.id) }
+        }
+        if model.enabled(.tasks) {
+            Button("Dependency map", systemImage: "point.3.connected.trianglepath.dotted") { model.openTaskMap(task.id) }
+            PinToBoard(item: BoardItem(taskID: task.id))
         }
         if task.canDivide { Button("Split into parts…", systemImage: "rectangle.split.3x1") { model.modal = .divide(task) } }
         if model.enabled(.library) { Button("Recall related passages…") { model.modal = .recall("", task: task.id) } }

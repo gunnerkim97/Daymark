@@ -166,6 +166,11 @@ private struct RoadmapOverview: View {
                     .fixedSize(horizontal: false, vertical: true).help(row.project.details)
             }
             TagFlow(gap: 8) {
+                if model.enabled(.tasks), model.tasks.contains(where: { $0.projectID == row.id && !$0.waitsFor.isEmpty }) {
+                    Button { model.openTaskMap(project: row.id) } label: {
+                        InfoTag("Dependency map", symbol: "point.3.connected.trianglepath.dotted", color: .iris)
+                    }.buttonStyle(.plain)
+                }
                 if model.enabled(.agents), let id = row.project.sourceRunID, let run = model.item(AgentRun.self, id: id) {
                     Button { model.go(.agents, id: id) } label: {
                         InfoTag("Source run", symbol: "arrow.up.right", color: .brand)

@@ -174,10 +174,11 @@ struct LibraryEditor: View {
     }
 }
 
-private struct LibraryNotePicker: View {
+struct LibraryNotePicker: View {
     @EnvironmentObject private var model: Workspace
     let current: UUID
     @Binding var selection: [UUID]
+    var limit: Int = .max
     @State private var query = ""
 
     var body: some View {
@@ -203,6 +204,7 @@ private struct LibraryNotePicker: View {
                                 }
                             }
                             .toggleStyle(.checkbox).padding(.vertical, 4)
+                            .disabled(selection.count >= limit && !selection.contains(record.id))
                         }
                     }
                 }
@@ -211,7 +213,7 @@ private struct LibraryNotePicker: View {
     }
 }
 
-private struct LibraryTaskPicker: View {
+struct LibraryTaskPicker: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var model: Workspace
     @Binding var selection: UUID?

@@ -14,6 +14,8 @@ To spread a long task over several days, [split it into parts](TaskDivision.md).
 
 ## Preview a plan
 
+If you missed a block, a meeting ran late or two tasks overlap, choose [**Replan…**](Reschedule.md). Choose which timed tasks can move and review their new starts before saving.
+
 [Task prerequisites](Dependencies.md) set the order for linked work. Use **Plan** to schedule several related tasks. **Find opening** keeps other tasks in place.
 
 **Plan…** proposes slots for one, three or seven calendar days. Set the start, end and minimum gap between blocks. Choose [Working hours](WorkHours.md) for a different schedule each weekday, protected breaks and exceptions. Include undated Inbox tasks or limit the proposal to items already assigned to these days. When using simple hours for a multi-day plan, you can skip weekends. Untick a suggestion to see what else fits. Nothing moves until you apply the plan.

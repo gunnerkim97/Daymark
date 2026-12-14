@@ -6,16 +6,25 @@ import DaymarkCore
 struct BoardItem: Identifiable, Equatable, Hashable, Codable, Sendable {
     let module: ModuleID
     let target: UUID?
+    private enum TargetType: String, Codable, Sendable { case singleTask }
+    private let type: TargetType?
+    var singleTask: Bool { module == .tasks && type == .singleTask }
+    init(taskID: UUID) {
+        module = .tasks
+        target = taskID
+        type = .singleTask
+    }
     init(_ module: ModuleID, _ target: UUID? = nil) {
         self.module = module
         self.target = target
+        type = nil
     }
-    var id: String { target.map { module.rawValue + "-" + $0.uuidString } ?? module.rawValue }
+    var id: String { target.map { module.rawValue + (singleTask ? "-task-" : "-") + $0.uuidString } ?? module.rawValue }
     var isPin: Bool { target != nil }
     var symbol: String {
         guard isPin else { return module.symbol }
         switch module {
-        case .tasks: return "line.3.horizontal.decrease.circle"
+        case .tasks: return singleTask ? "checkmark.circle" : "line.3.horizontal.decrease.circle"
         case .projects: return "folder.fill"
         case .library: return "doc.text"
         case .research: return "text.quote"
@@ -26,7 +35,7 @@ struct BoardItem: Identifiable, Equatable, Hashable, Codable, Sendable {
     static let supported: [ModuleID] = [.tasks, .projects, .library, .research]
     var noun: String {
         switch module {
-        case .tasks: return "Task view"
+        case .tasks: return singleTask ? "Task" : "Task view"
         case .projects: return "Project"
         case .library: return "Note"
         case .research: return "Question"
@@ -38,7 +47,7 @@ struct BoardItem: Identifiable, Equatable, Hashable, Codable, Sendable {
         guard let target else { return module.widgetTitle }
         guard model.enabled(module) else { return nil }
         switch module {
-        case .tasks: return model.taskView(id: target)?.name
+        case .tasks: return singleTask ? model.dependencies.items[target]?.title : model.taskView(id: target)?.name
         case .projects: return model.projects.first { $0.id == target && !$0.archived }?.name
         case .library: return model.item(Note.self, id: target)?.title
         case .research: return model.item(ResearchQuestion.self, id: target)?.title
@@ -52,7 +61,8 @@ struct BoardItem: Identifiable, Equatable, Hashable, Codable, Sendable {
             return
         }
         guard title(in: model) != nil else { model.toast("This \(noun.lowercased()) is unavailable"); return }
-        model.go(module, id: target)
+        if singleTask { model.openTaskMap(target) }
+        else { model.go(module, id: target) }
     }
 }
 

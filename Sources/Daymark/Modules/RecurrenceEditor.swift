@@ -12,6 +12,7 @@ struct RecurrenceEditor: View {
     @State private var frequency: Repetition
     @State private var options: Recurrence
     @State private var ending: Ending
+    @State private var monthlyDay: Recurrence.Weekday
     @State private var every: String
     @State private var remaining: String
     @State private var until: Date
@@ -24,6 +25,8 @@ struct RecurrenceEditor: View {
         let rule = item.recurrence ?? Recurrence()
         _frequency = State(initialValue: item.repetition == .never ? .weekly : item.repetition)
         _options = State(initialValue: rule)
+        let index = (Calendar.current.component(.weekday, from: item.day ?? now) + 5) % 7
+        _monthlyDay = State(initialValue: rule.weekdays.first ?? Recurrence.Weekday.allCases[index])
         _every = State(initialValue: String(rule.every))
         _remaining = State(initialValue: String(rule.remaining ?? 5))
         _ending = State(initialValue: rule.until != nil ? .date : rule.remaining != nil ? .count : .never)
@@ -41,7 +44,8 @@ struct RecurrenceEditor: View {
     private var preview: Preview {
         var draft = item
         var rule = options
-        if !customWeek { rule.weekdays = [] }
+        if customMonth && rule.month.needsWeekday { rule.weekdays = [monthlyDay] }
+        else if !customWeek { rule.weekdays = [] }
         if !customMonth { rule.month = .sameDay }
         rule.every = Int(every) ?? 0
         rule.remaining = ending == .count ? (Int(remaining) ?? 0) : nil
@@ -156,11 +160,25 @@ struct RecurrenceEditor: View {
                     Text("Last day").tag(Recurrence.Month.lastDay)
                     Text("First weekday").tag(Recurrence.Month.firstWeekday)
                     Text("Last weekday").tag(Recurrence.Month.lastWeekday)
+                    Divider()
+                    ForEach(Recurrence.Month.allCases.filter(\.needsWeekday), id: \.self) {
+                        Text($0.rawValue.capitalized).tag($0)
+                    }
                 }.fixedSize()
-                Spacer()
-                Text(options.month == .sameDay ? "Short months use their last day." :
-                        options.month == .lastDay ? "Uses the last date of each month." : "Skips weekends, includes holidays.")
-                    .font(.callout).foregroundStyle(.mutedInk).lineLimit(2)
+                if options.month.needsWeekday {
+                    Picker("Weekday", selection: $monthlyDay) {
+                        ForEach(Recurrence.Weekday.allCases, id: \.self) { value in
+                            Text(Calendar.current.standaloneWeekdaySymbols[(value.order + 1) % 7]).tag(value)
+                        }
+                    }.labelsHidden().fixedSize()
+                    Text("of the month").foregroundStyle(.mutedInk)
+                    Spacer()
+                } else {
+                    Spacer()
+                    Text(options.month == .sameDay ? "Short months use their last day." :
+                            options.month == .lastDay ? "Uses the last date of each month." : "Skips weekends, includes holidays.")
+                        .font(.callout).foregroundStyle(.mutedInk).lineLimit(2)
+                }
             }
         } else {
             let message = options.basis == .completion

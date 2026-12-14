@@ -347,6 +347,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 if let question { layout.pin(BoardItem(.research, question.id)) }
                 if let fav { layout.pin(BoardItem(.library, fav.id)) }
                 if let project { layout.pin(BoardItem(.projects, project.id)) }
+                if let task = model.tasks.first(where: { !$0.steps.isEmpty }) { layout.pin(BoardItem(taskID: task.id)) }
                 layout.pin(BoardItem(.tasks, TaskViewRule.starters[0].id))
                 model.prefs = layout
             }
@@ -359,7 +360,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                     continue
                 }
                 #endif
-                let key = name == "answer" || name == "workerStatus" ? "agents" : name == "arrange" ? "dashboard" : name == "saved" ? "tasks" : name
+                let key = name == "decisions" ? "library" : name == "taskMap" ? "tasks" : name == "answer" || name == "workerStatus" ? "agents" : name == "arrange" ? "dashboard" : name == "saved" ? "tasks" : name
                 guard let m = ModuleID(rawValue: key) else { throw DaymarkError("Unknown preview page " + name) }
                 let runID = model.items(AgentRun.self).first { $0.role == .planner }?.id
                 var destination = m == .library ? model.items(Note.self).first?.id : name == "answer" ? runID : nil
@@ -370,7 +371,16 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                     destination = try TaskViewStore(database: model.db).save(rule).id
                     model.reload()
                 }
-                model.go(m, id: destination, section: name == "workerStatus" ? .workerStatus : .main)
+                if name == "decisions" {
+                    #if DEBUG
+                    model.openDecisions(try RenderFixtures.decisionHistory(model))
+                    #endif
+                } else if name == "taskMap" {
+                    #if DEBUG
+                    let id = try RenderFixtures.taskNetwork(model)
+                    model.go(.tasks, id: id, section: .taskMap)
+                    #endif
+                } else { model.go(m, id: destination, section: name == "workerStatus" ? .workerStatus : .main) }
                 model.editingDashboard = name == "arrange"
                 try await Task.sleep(for: .milliseconds(440))
                 content.layoutSubtreeIfNeeded()

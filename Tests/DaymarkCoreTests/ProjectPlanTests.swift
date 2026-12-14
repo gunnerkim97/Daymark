@@ -159,7 +159,7 @@ final class ProjectPlanTests: XCTestCase {
         XCTAssertThrowsError(try ProjectPlanOutline.request(for: "Do this\nthen more"))
     }
 
-    func testJSONKeepsMilestoneAndSourceIDWhileAnswerRemainsLocal() throws {
+    func testJSONKeepsMilestoneWhileRunIDAndAnswerRemainLocal() throws {
         let sourceDB = try database()
         let run = try source()
         try sourceDB.save(run)
@@ -177,7 +177,9 @@ final class ProjectPlanTests: XCTestCase {
         try ArchiveIO.preview(data, format: .json, in: restored).merge()
         XCTAssertTrue(try restored.all(AgentRun.self).isEmpty)
         let project = try restored.get(Project.self, id: receipt.project.id)
-        XCTAssertEqual(project?.sourceRunID, run.id)
+        XCTAssertNil(project?.sourceRunID)
+        XCTAssertFalse(text.contains(run.id.uuidString))
+        XCTAssertEqual(try sourceDB.get(Project.self, id: receipt.project.id)?.sourceRunID, run.id)
         XCTAssertEqual(project?.milestones?.first?.day, TaskCapture.date("2027-03-14"))
         XCTAssertEqual(project?.milestones?.first?.taskID, receipt.tasks[2].id)
         let retrieved = try restored.get(WorkItem.self, id: receipt.tasks[2].id)

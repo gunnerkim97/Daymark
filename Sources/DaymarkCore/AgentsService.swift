@@ -141,12 +141,18 @@ public final class AgentService: Sendable {
             if !item.notes.isEmpty { lines.append(item.notes) }
             blocks.append(Self.excerpt(lines.joined(separator: "\n")))
         }
+        var decisions: DecisionIndex?
         for id in request.noteIDs {
             guard let note = try database.get(Note.self, id: id) else {
                 throw DaymarkError("A selected note was removed. Review your context before sending.")
             }
             let source = note.sourceURL.map { "\nSource: " + $0 } ?? ""
-            blocks.append(Self.excerpt("Note: " + note.title + source + "\n" + note.body))
+            var label = "Note"
+            if note.decision != nil {
+                if decisions == nil { decisions = try DecisionIndex(notes: database.all(Note.self)) }
+                label = decisions?.contextLabel(note) ?? "Decision"
+            }
+            blocks.append(Self.excerpt(label + ": " + note.title + source + "\n" + note.body))
         }
         var text = """
         \(request.role.instruction)

@@ -27,6 +27,10 @@ public struct TaskDependencies: Sendable {
         !task.isDone && task.waitsFor.contains { items[$0]?.isDone != true }
     }
 
+    public func hasDependents(_ id: UUID) -> Bool {
+        following[id]?.isEmpty == false
+    }
+
     public func unlocks(_ id: UUID) -> [WorkItem] {
         (following[id] ?? []).compactMap { items[$0] }.sorted(by: WorkItem.plannedOrder)
     }

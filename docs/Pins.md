@@ -4,10 +4,13 @@ In Dashboard, open **Choose widgets** and select **Pin from workspace**. Choose 
 
 | Pin | What the card shows | Action |
 | --- | --- | --- |
+| Individual task | Prerequisites, progress, open steps or following work | Open the [dependency map](Dependencies.md), complete steps, edit the task or start Focus |
 | Saved task view | Matching tasks and the time left for open work | Complete a task, open its editor or visit the full filter |
 | Project | Completed work, remaining effort, next milestone and open tasks | Visit the project or jump to the milestone’s day |
 | Note | Formatted excerpt, tags and date, or the decisions from a meeting | Read the note or explore its connections with Recall |
 | Research question | Reading progress, highlights and unread sources | Open an unread source in the reader or visit the question |
+
+For a single task, choose **Tasks → Individual tasks** in the pin chooser or use the menu on an open task. Select the step progress bar to see the complete checklist.
 
 The card follows the original record. For example, make a saved view for short, ready tasks with the “errands” tag. Pin the view to see items enter and leave it as their tags, estimates or dependencies change. Selecting the card title opens the same record on its full page.
 

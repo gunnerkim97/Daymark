@@ -94,6 +94,7 @@ public struct Note: Record {
     public var body: String { didSet { if oldValue != body { digest = nil; meeting = nil } } }
     public var digest: NoteDigest?
     public var meeting: MeetingRecord?
+    public var decision: DecisionRecord?
     public var sourceURL: String?
     public var taskID: UUID?
     public var links: [UUID] = []

@@ -270,6 +270,8 @@ struct AgentSteps: View {
     @State private var selected = Set<String>()
     @State private var error: String?
 
+    private var canAdd: Bool { model.enabled(.agents) && model.enabled(.tasks) && !selected.isEmpty }
+
     private var choices: [String] {
         let existing = Set(task.steps.map { $0.title.lowercased() })
         return steps.filter { !existing.contains($0.lowercased()) }
@@ -298,12 +300,13 @@ struct AgentSteps: View {
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("Add \(selected.count)") { save() }
-                    .keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent).disabled(selected.isEmpty)
+                    .keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent).disabled(!canAdd)
             }
         }.padding(24).frame(width: 470).onAppear { selected = Set(choices) }
     }
 
     private func save() {
+        guard canAdd else { return }
         do {
             let added = try model.db.transaction {
                 guard var fresh = try model.db.get(WorkItem.self, id: task.id) else {

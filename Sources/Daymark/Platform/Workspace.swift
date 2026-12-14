@@ -34,6 +34,7 @@ struct Preferences: Record {
 
 enum Modal: Identifiable {
     case task(WorkItem, isNew: Bool, projectName: String? = nil), capture, search, project(Project), examples, shortcuts, guide, board
+    case decision(DecisionDraft)
     case projectPlan(AgentRun?)
     case recall(String, note: UUID? = nil, task: UUID? = nil, project: UUID? = nil)
     case divide(WorkItem), fit(Date, UUID?), meeting(MeetingDraft), views, selection(String), selectedNote(Note)
@@ -49,6 +50,7 @@ enum Modal: Identifiable {
         case .shortcuts: return "shortcuts"
         case .board: return "board"
         case .selection: return "selection"
+        case .decision(let draft): return "decision-" + draft.id.uuidString
         case .projectPlan: return "projectPlan"
         case .recall: return "recall"
         case .divide(let task): return "divide-" + task.id.uuidString
@@ -65,7 +67,7 @@ enum Modal: Identifiable {
 }
 enum PageSection: Equatable {
     case citation(UUID)
-    case reviewFocus, workerStatus, agentTeam, agentUsage
+    case decisionLog, taskMap, reviewFocus, workerStatus, agentTeam, agentUsage
     case main, inbox, activeAgents, waitingAgents, connections, latestFailures, enabledSchedules, pausedSchedules, thisMac, modules, dataTools, appearance, calendars
 }
 struct Location: Equatable {
@@ -130,6 +132,16 @@ final class Workspace: ObservableObject {
         sortedProjects = (stamp, values)
         return values
     }
+
+    private var decisionCache: (version: UUID, log: DecisionIndex)?
+    var decisions: DecisionIndex {
+        guard let version = stamp(Note.self) else { return DecisionIndex(notes: []) }
+        if let saved = decisionCache, saved.version == version { return saved.log }
+        let log = DecisionIndex(notes: items(Note.self))
+        decisionCache = (version, log)
+        return log
+    }
+    func openDecisions(_ id: UUID? = nil) { go(.library, id: id, section: .decisionLog) }
 
     var dependencies: TaskDependencies {
         guard let version = stamp(WorkItem.self) else { return TaskDependencies([]) }
@@ -249,6 +261,11 @@ final class Workspace: ObservableObject {
     }
     var activeProjectID: UUID? {
         guard page == .tasks || page == .projects, let selection else { return nil }
+        if location.section == .taskMap {
+            guard let project = dependencies.items[selection]?.projectID,
+                  item(Project.self, id: project)?.archived == false else { return nil }
+            return project
+        }
         let id = page == .tasks ? taskView(id: selection)?.projectID ?? selection : selection
         return item(Project.self, id: id)?.archived == false ? id : nil
     }

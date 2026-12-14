@@ -20,6 +20,10 @@ def check():
     for change in [{"repeatDays": ["mon", "MON"]}, {"repeatDays": ["holiday"]}, {"repeatEvery": 0},
                    {"repeatBasis": "completion"}, {"repeatUntil": "2027-01-31"}, {"repeatMonth": "lastDay"}]:
         command("task", "update", "--json", "-", stdin={**options, **change}, fails=True)
+    ordinal = command("task", "occurrences", "--id", uid, "--repeat", "monthly",
+                      "--repeatMonth", "second", "--repeatDays", "tue", "--count", "3")
+    assert [i["localDay"] for i in ordinal["items"]] == ["2027-02-09", "2027-03-09", "2027-04-13"]
+    command("task", "occurrences", "--id", uid, "--repeat", "monthly", "--repeatMonth", "last", fails=True)
     updated = command("task", "update", "--json", "-", stdin={**options, "ifVersion": preview["version"]})
     assert updated["repeatPreview"] == preview["items"]
     assert command("task", "list", "--status", "repeating")["total"] == 1

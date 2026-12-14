@@ -11,7 +11,7 @@ Choose **Briefing** in the sidebar, the navigation bar or on Dashboard. By defau
 
 ## Clear an item from the briefing
 
-**Needs attention** includes tasks due by this day, overlapping blocks, work waiting on prerequisites, and open milestones due by this day. Each task appears once, with deadlines first. Today also includes agents waiting for you, failed agent runs since yesterday and enabled routines needing attention. Selecting an item opens the relevant task, project, run or routine.
+**Needs attention** includes tasks due by this day, overlapping blocks, work waiting on prerequisites, open milestones and [decision reviews](Decisions.md) due by this day. Each task appears once, with deadlines first. Today also includes agents waiting for you, failed agent runs since yesterday and enabled routines needing attention. Selecting an item opens the relevant task, project, decision, run or routine.
 
 A checkmark moves an item to **Reviewed** for this date. It never completes a task, changes a deadline, dismisses an agent request or retries a job. Restore an item from Reviewed or use Undo. Resolved items leave both lists. A changed deadline or new agent update can bring a previously reviewed item back.
 

@@ -49,12 +49,27 @@ struct CommandPalette: View {
                 model.modal = .recall("", project: model.enabled(.projects) ? model.activeProjectID : nil)
             })
         }
+        if model.enabled(.library), matches("Decision log choices history revisions evidence") {
+            results.append(Entry(id: "decisions", label: "Decision log", detail: "Library", symbol: "checkmark.seal") {
+                model.openDecisions()
+            })
+        }
+        if model.enabled(.library), matches("New decision record choice why") {
+            results.append(Entry(id: "create-decision", label: "New decision", detail: "Library", symbol: "square.and.pencil") {
+                model.modal = .decision(DecisionDraft())
+            })
+        }
         if model.enabled(.library), matches("New meeting note decisions actions") {
             results.append(Entry(id: "meeting", label: "New meeting note", detail: "⇧⌘M", symbol: "person.2") {
                 model.modal = .meeting(MeetingDraft())
             })
         }
         if model.enabled(.tasks) {
+            if matches("Dependency map prerequisites longest chain task links") {
+                results.append(Entry(id: "taskMap", label: "Dependency map", detail: "Tasks", symbol: "point.3.connected.trianglepath.dotted") {
+                    model.openTaskMap(project: model.activeProjectID)
+                })
+            }
             if matches("Manage saved views filters") {
                 results.append(Entry(id: "views", label: "Manage saved views", detail: "Tasks", symbol: "rectangle.stack") {
                     model.modal = .views

@@ -14,6 +14,7 @@ struct TaskDivisionSheet: View {
     @State private var span = 7
     @State private var names = [Int: String]()
     @State private var error: String?
+    @State private var shownParts: [WorkItem] = []
 
     init(_ task: WorkItem) {
         original = task
@@ -78,12 +79,12 @@ struct TaskDivisionSheet: View {
                 if !names.isEmpty { Button("Reset titles") { names = [:] }.buttonStyle(.link) }
                 Spacer()
                 Button("Cancel") { model.modal = nil }.keyboardShortcut(.cancelAction)
-                Button("Split into \(total) parts") {
-                    if case .success(let preview) = proposal { commit(preview) }
-                }.buttonStyle(.borderedProminent).keyboardShortcut(.return, modifiers: .command)
+                Button("Split into \(total) parts", action: commit)
+                    .buttonStyle(.borderedProminent).keyboardShortcut(.return, modifiers: .command)
                     .disabled(!titlesValid || (try? proposal.get().ready) != true)
             }
         }.padding(21).frame(width: 568, height: 516)
+            .onChange(of: (try? proposal.get().parts) ?? [], initial: true) { _, parts in shownParts = parts }
             .onChange(of: count) { _, new in names = names.filter { $0.key < new }; error = nil }
             .onChange(of: steps) { _, _ in names = [:]; error = nil }
             .onChange(of: day) { _, current in model.calendarConnection.load(around: current); error = nil }
@@ -183,10 +184,12 @@ struct TaskDivisionSheet: View {
         }
     }
 
-    private func commit(_ proposal: TaskDivision) {
+    private func commit() {
+        guard titlesValid else { return }
         do {
-            if schedule && !model.calendarConnection.ready(for: day, days: span) {
-                throw DaymarkError(model.calendarConnection.status)
+            let proposal = try build()
+            guard proposal.ready, proposal.parts == shownParts else {
+                throw DaymarkError("The split changed. Review the titles and times again.")
             }
             try proposal.apply(in: model.db, calendarBlocks: model.calendarConnection.blocks)
             model.reload()

@@ -16,7 +16,7 @@ The first launch creates an empty workspace. Press **⇧⌘/** to open the [Daym
 
 1. Press **⌘N** for [quick capture in English or Korean](docs/Capture.md) and type `Review the proof tomorrow 09:45 45m #print +Studio !!`. Check the preview card. **Return** adds the task. **⌘Return** opens its details. Choose **Keep original text** to preserve every word literally.
 2. Press **⇧⌘L** to [review a pasted list](docs/Batch.md). In **Tasks**, open a task and add steps or [link prerequisites](docs/Dependencies.md). [Split a larger task](docs/TaskDivision.md) into sessions with their own times. The planned day reserves a place in your schedule. A separate deadline tells you when the work is due. Use **⇧⌘I** to [sort the inbox](docs/Triage.md) and **⇧⌘T** to turn a process into a reusable template.
-3. Use [What fits?](docs/WhatFits.md) to pick work for a free opening. Open [Planner](docs/Planner.md) and choose **Plan**. Adjust [working hours, breaks and exceptions](docs/WorkHours.md). Review the proposed blocks and any tasks that did not fit. Apply the plan or drag tasks to a time yourself. [Apple Calendar availability and .ics export](docs/Calendar.md) are optional.
+3. Use [What fits?](docs/WhatFits.md) to pick work for a free opening. Open [Planner](docs/Planner.md) and choose **Plan**. Adjust [working hours, breaks and exceptions](docs/WorkHours.md). Review the proposed blocks and any tasks that did not fit. Apply the plan or drag tasks to a time yourself. [Replan](docs/Reschedule.md) can move missed or overlapping blocks after a disruption. [Apple Calendar availability and .ics export](docs/Calendar.md) are optional.
 4. Start [Focus](docs/Focus.md) from a task. Check off steps as you go, leave a note for the next session or start a break. The running clock appears in the menu bar. At the end, open [Review](docs/Review.md) to compare the last seven days, record a reflection and choose unfinished work to carry forward.
 5. Press **⌘K** to find another task, note, research question, routine, project or agent run. Use **⌘[** to go back. Other shortcuts are under **Help → Keyboard Shortcuts**.
 
@@ -26,13 +26,13 @@ Pin [saved task views](docs/TaskViews.md) such as short errands or upcoming dead
 
 ## Arrange the workspace
 
-Use the sliders on **Dashboard** to drag, resize and hide widgets. **Choose widgets** also offers up and down controls. [Pin a saved task view, project, note or research question](docs/Pins.md) to keep live details on the dashboard. The layout menu saves arrangements by name and offers starting points for planning, reading or checking on delegated work. Changing a layout leaves module switches alone.
+Use the sliders on **Dashboard** to drag, resize and hide widgets. **Choose widgets** also offers up and down controls. [Pin a task, saved view, project, note or research question](docs/Pins.md) to keep live details on the dashboard. The layout menu saves arrangements by name and offers starting points for planning, reading or checking on delegated work. Changing a layout leaves module switches alone.
 
 **Settings → Modules** explains each feature and controls its navigation and dashboard visibility. Turning a module off preserves its records. Other modules and authorized tools can still use shared records. Turn off **Routines** to stop future scheduled checks. Use **Appearance** for system, light or dark colors and automatic, sidebar or horizontal navigation. [This Mac](docs/Mac.md) contains the global capture shortcut, optional Today menu, login and background options. The packaged app supports selected text from other apps and local links to records.
 
 ## Keep the evidence with the work
 
-- [Library](docs/Library.md) links notes by ID or a unique `[[title]]`. Explore incoming and outgoing links and suggestions from shared tags. Import a Markdown collection or export notes for another editor.
+- [Library](docs/Library.md) links notes by ID or a unique `[[title]]`. Explore incoming and outgoing links and suggestions from shared tags. Keep a [decision log](docs/Decisions.md) with evidence, review dates and prior versions. Import a Markdown collection or export notes for another editor.
 - [Meeting notes](docs/Meetings.md) keep decisions, owners and due dates together. Review the follow-ups and choose which to turn into tasks or link to existing work.
 - [Research](docs/Research.md) keeps a question, source list and verbatim highlights together. Import selected PDF pages, paste material, fetch an article or search Crossref. Each saved answer is a new Library note with a reference list.
 - [Routines](docs/Routines.md) can create a morning plan or evening review, collect feed items and GitHub stars, or run an approved model prompt. The optional background helper only runs non-model jobs. Model schedules require the app to be open.

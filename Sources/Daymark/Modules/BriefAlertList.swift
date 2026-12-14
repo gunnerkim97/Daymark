@@ -9,6 +9,7 @@ extension BriefAlert.Reason {
         case .overlap: return ("rectangle.on.rectangle", .amber)
         case .due: return ("flag", .amber)
         case .waiting: return ("link", .mutedInk)
+        case .decisionReview: return ("checkmark.seal", .tide)
         case .milestone: return ("diamond.fill", .iris)
         case .agentFailure: return ("bubble.left.and.exclamationmark.bubble.right", .coral)
         case .routineFailure: return ("arrow.triangle.2.circlepath", .coral)
@@ -23,7 +24,7 @@ extension BriefAlert {
     var timeLabel: String? {
         guard let date else { return nil }
         switch reason {
-        case .milestone, .overdue, .due: return date.formatted(.dateTime.month(.abbreviated).day())
+        case .decisionReview, .milestone, .overdue, .due: return date.formatted(.dateTime.month(.abbreviated).day())
         case .overlap: return date.formatted(date: .omitted, time: .shortened)
         default: return date.formatted(.dateTime.month(.abbreviated).day().hour().minute())
         }

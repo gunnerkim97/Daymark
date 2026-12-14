@@ -66,6 +66,10 @@ Every MCP tool is named after a CLI command. For example, `task list` becomes `d
 | Commands | Common use |
 | --- | --- |
 | `workspace today`, `review days` | Check today’s load and active agents, or summarize a period ending on `--day` with `--days`. |
+| `replan preview`, `replan apply` | [Move missed or overlapping work](Reschedule.md) across one, three or seven days. Use the app to include Apple Calendar. |
+| `decision list`, `decision show` | [Decision log](Decisions.md) with due dates, revision history and checks on cited notes. |
+| `decision preview`, `decision record` | Review a choice or revision. Repeat the inputs with the returned ID and digest to save it. |
+| `path show` | Open [dependency stages or the longest unfinished chain](Dependencies.md). Filter with `--view stages`, `chain` or `ready`. |
 | `task occurrences`, `task advance` | Preview upcoming [repeats](Recurrence.md) or review and apply a skip without marking missed dates complete. |
 | `task list`, `task show` | Filter by assigned day, status, project, tag or text. Use `--status ready` or `--status waiting` for [linked tasks](Dependencies.md). Use `--id` for notes, steps and warnings. |
 | `task add`, `task update`, `task step` | Set a literal title, notes, project, checklist, tags, priority, duration, repeat rule, day, start, deadline or reminder. Use `task step --id TASK --title TEXT` to append or include `--step STEP --done true` to check one step. |

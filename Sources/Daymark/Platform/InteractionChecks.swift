@@ -29,6 +29,10 @@ struct InteractionChecks {
         try await agentThreadChecks()
         try await reviewChecks()
         try await recurrenceChecks()
+        try await rescheduleChecks()
+        try await keyboardSafetyChecks()
+        try await decisionChecks()
+        try await archiveChecks()
         print("All native interaction checks passed.")
     }
 
@@ -338,15 +342,15 @@ struct InteractionChecks {
     }
 
     private func boardChecks(_ pack: ExamplePack) async throws {
-        guard let project = pack.projectIDs.first, let note = pack.notes.first,
+        guard let project = pack.projectIDs.first, let note = pack.notes.first, let task = pack.tasks.first,
               let question = model.items(ResearchQuestion.self).first?.id else { throw DaymarkError("Missing pin fixtures") }
         let baseline = model.prefs
         let view = BoardItem(.tasks, TaskViewRule.starters[0].id)
-        let pins = [view, BoardItem(.projects, project), BoardItem(.library, note), BoardItem(.research, question)]
+        let pins = [view, BoardItem(.projects, project), BoardItem(.library, note), BoardItem(.research, question), BoardItem(taskID: task)]
         var layout = baseline
         for pin in pins.reversed() { layout.pin(pin) }
         layout.pin(view)
-        try expect(layout.visibleBoard.prefix(4).elementsEqual(pins) && layout.pins?.count == 4, "Pin sources once in order")
+        try expect(layout.visibleBoard.prefix(pins.count).elementsEqual(pins) && layout.pins?.count == pins.count, "Pin sources once in order")
         layout.widthToggle(view)
         layout.reposition(pins[2], at: BoardItem(.planner))
         let saved = DashboardLayout(name: "Today’s references", from: layout)
@@ -375,6 +379,7 @@ struct InteractionChecks {
             defer { panel.orderOut(nil) }
             try await Task.sleep(for: .milliseconds(420))
             try await click(panel, x: 65, y: 242)
+            if item.singleTask { try expect(model.location.section == .taskMap, "Task pin opens its dependency map") }
             try expect(model.page == item.module && model.selection == item.target, "Open pinned \(item.noun.lowercased()) from dashboard")
         }
         model.go(.dashboard)

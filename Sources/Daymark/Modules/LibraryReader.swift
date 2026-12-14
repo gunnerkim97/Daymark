@@ -24,7 +24,19 @@ struct LibraryReader: View {
                         LibraryMap(root: note, connections: related, open: select, read: { map = false })
                     }
                 } else {
-                    if !note.tags.isEmpty { tags }
+                    if let decision = note.decision {
+                        Button { model.openDecisions(note.id) } label: {
+                            HStack(spacing: 10) {
+                                DecisionStatus(note: note, index: model.decisions)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(decision.topic).font(.headline).lineLimit(2)
+                                    Text("Review history and sources").font(.callout).foregroundStyle(.brand)
+                                }
+                                Spacer(minLength: 4)
+                                Image(systemName: "chevron.right").foregroundStyle(.mutedInk)
+                            }.padding(12).background(.canvas, in: RoundedRectangle(cornerRadius: 10))
+                        }.buttonStyle(.plain)
+                    } else if !note.tags.isEmpty { tags }
                     if let meeting = note.displayMeeting {
                         MeetingReader(note: note, meeting: meeting, index: index, select: select)
                     } else if let digest = note.displayDigest {
@@ -66,11 +78,22 @@ struct LibraryReader: View {
                 Text(note.updatedAt.formatted(date: .abbreviated, time: .shortened))
                     .font(.system(size: 12)).foregroundStyle(.mutedInk).lineLimit(1)
                 Spacer(minLength: 0)
-                IconButton("Edit note", "square.and.pencil") { editNote() }
+                if note.decision == nil {
+                    IconButton("Edit note", "square.and.pencil") { editNote() }
+                } else {
+                    IconButton("Decision history", "clock.arrow.circlepath") { model.openDecisions(note.id) }
+                }
                 Menu {
                     CopyRecordLink(.note, note.id)
                     PinToBoard(item: BoardItem(.library, note.id))
-                    Button("Edit note…", systemImage: "square.and.pencil") { editNote() }
+                    if note.decision == nil {
+                        Button("Edit note…", systemImage: "square.and.pencil") { editNote() }
+                    } else {
+                        Button("Decision history", systemImage: "clock.arrow.circlepath") { model.openDecisions(note.id) }
+                    }
+                    Button("Use as decision evidence…", systemImage: "checkmark.seal") {
+                        model.modal = .decision(DecisionDraft(evidence: [note]))
+                    }
                     Button("New linked note…", systemImage: "link.badge.plus") { draft = LibraryDraft(linking: note.id) }
                     Button("Find passages in this note…", systemImage: "text.quote") {
                         model.modal = .recall("", note: note.id)

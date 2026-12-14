@@ -44,6 +44,14 @@ struct LibraryPage: View {
     @FocusState private var searching: Bool
 
     var body: some View {
+        if model.location.section == .decisionLog {
+            DecisionLog()
+        } else {
+            notesPage
+        }
+    }
+
+    @ViewBuilder private var notesPage: some View {
         let index = snapshot.get(model.items(Note.self))
         let matches = index.search(query, limit: index.notes.count).filter { filter.accepts($0, index: index) }
         let selected = matches.first(where: { $0.id == model.selection }) ?? matches.first
@@ -51,7 +59,7 @@ struct LibraryPage: View {
             let compact = size.size.width < 675
             let single = compact && showDetails && selected != nil
             VStack(alignment: .leading, spacing: 14) {
-                toolbar(index, single: single, compact: compact, hasSelection: selected != nil)
+                toolbar(index, room: size.size.width, single: single, compact: compact, hasSelection: selected != nil)
                 if index.notes.isEmpty {
                     VStack(spacing: 14) {
                         EmptyPanel("Keep a useful thought", symbol: "books.vertical",
@@ -130,7 +138,7 @@ struct LibraryPage: View {
         }
     }
 
-    private func toolbar(_ index: LibraryIndex, single: Bool, compact: Bool, hasSelection: Bool) -> some View {
+    private func toolbar(_ index: LibraryIndex, room: CGFloat, single: Bool, compact: Bool, hasSelection: Bool) -> some View {
         ModuleToolbar {
             if single {
                 Button("Notes", systemImage: "chevron.left") { showDetails = false }
@@ -174,12 +182,19 @@ struct LibraryPage: View {
                 Button("Recall", systemImage: "text.quote") { model.modal = .recall(query) }
                     .fixedSize().help("Find and cite passages (⇧⌘R)").disabled(index.notes.isEmpty)
             }
+            if room > 820 {
+                Button("Decisions", systemImage: "checkmark.seal") { model.openDecisions() }
+                    .fixedSize().help("Review decisions and their sources")
+            }
             Button("Paths", systemImage: "point.topleft.down.curvedto.point.bottomright.up") { paths = true }
                 .fixedSize().help("Explore connections between notes").disabled(index.notes.isEmpty)
             if transferring {
                 ProgressView().controlSize(.small).frame(width: 28).accessibilityLabel("Transferring notes")
             } else {
                 Menu {
+                    Button("Decision log", systemImage: "checkmark.seal") { model.openDecisions() }
+                    Button("New decision…", systemImage: "square.and.pencil") { model.modal = .decision(DecisionDraft()) }
+                    Divider()
                     Button("Recall passages…", systemImage: "text.quote") { model.modal = .recall(query) }
                     Button("New meeting note…", systemImage: "person.2") { model.modal = .meeting(MeetingDraft()) }
                     Divider()
@@ -191,7 +206,7 @@ struct LibraryPage: View {
                         .frame(width: 28, height: 28)
                 }
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                .help("Recall, meeting notes, import and export").accessibilityLabel("Library actions")
+                .help("Decisions, Recall, meeting notes, import and export").accessibilityLabel("Library actions")
             }
             Button("New note", systemImage: "plus") { draft = LibraryDraft() }
                 .buttonStyle(.borderedProminent).fixedSize()

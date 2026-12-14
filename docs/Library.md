@@ -6,6 +6,8 @@ Press **⇧⌘M** to [take meeting notes](Meetings.md). Keep decisions with the 
 
 Capture a note, follow an idea to its source and turn the result into a task. Notes and relationships work without an agent connection. [Design research](research/memory.md) explains the choices.
 
+Use the [decision log](Decisions.md) to keep a choice, its evidence, and later revisions together. Open a note’s actions menu to cite it.
+
 ## A first session
 
 1. Choose **New note** in Library or on its dashboard widget. Give the note a title. Add text, an optional HTTP or HTTPS source and comma-separated tags. Save with ⌘S.

@@ -44,7 +44,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
     @MainActor @ViewBuilder var page: some View {
         switch self {
         case .dashboard: DashboardPage()
-        case .tasks: TasksPage()
+        case .tasks: TaskModule()
         case .planner: PlannerPage()
         case .focus: FocusPage()
         case .review: ReviewPage()

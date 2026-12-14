@@ -29,10 +29,11 @@ struct PlannerActions {
 }
 
 private enum PlannerDialog: Identifiable {
-    case preview, slot(WorkItem), calendars, event(UUID), hours
+    case preview, replan, slot(WorkItem), calendars, event(UUID), hours
     var id: String {
         switch self {
         case .preview: return "preview"
+        case .replan: return "replan"
         case .hours: return "hours"
         case .calendars: return "calendars"
         case .event(let id): return "event-\(id)"
@@ -88,7 +89,7 @@ struct PlannerPage: View {
             let canDock = width >= (scope == .day ? 686 : 744)
             let trayWidth = min(290, max(222, width * 0.29))
             VStack(spacing: 12) {
-                toolbar(canDock: canDock, compact: width < 730)
+                toolbar(canDock: canDock, compact: width < 840)
                 if !model.calendarConnection.ready(for: date) && !model.calendarConnection.loading {
                     Button("Check Calendar access before scheduling", systemImage: "exclamationmark.triangle") {
                         dialog = .calendars
@@ -148,6 +149,13 @@ struct PlannerPage: View {
                 CalendarConnectionSheet()
             case .hours:
                 WorkHoursSheet(original: model.workHours, date: date, fallback: hours)
+            case .replan:
+                RescheduleSheet(date: date) { first in
+                    if let day = first.day { date = day }
+                    if let minute = first.minute { scroll = PlannerScrollTarget(minute: minute) }
+                    scope = .day
+                    dialog = nil
+                }
             case .preview:
                 PlannerPreviewSheet(date: date, initialHours: hours, reviewed: { changes, request in
                     guard apply(changes, request: request) else { return false }
@@ -195,6 +203,7 @@ struct PlannerPage: View {
                     scopePicker
                     Spacer(minLength: 0)
                     trayButton(canDock: canDock)
+                    replanButton
                     planButton
                 }
             }
@@ -206,6 +215,7 @@ struct PlannerPage: View {
                 hoursButton
                 calendarsButton
                 trayButton(canDock: canDock)
+                replanButton
                 planButton
                 addButton
             }
@@ -284,6 +294,11 @@ struct PlannerPage: View {
             PlannerTray(date: date, actions: actions, docked: false)
                 .frame(width: 284, height: 380)
         }
+    }
+
+    private var replanButton: some View {
+        Button("Replan…", systemImage: "arrow.triangle.2.circlepath") { dialog = .replan }
+            .fixedSize().help("Review missed or conflicting time blocks and find later openings")
     }
 
     private var planButton: some View {

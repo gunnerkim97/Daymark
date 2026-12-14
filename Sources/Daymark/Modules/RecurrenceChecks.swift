@@ -36,8 +36,10 @@ extension InteractionChecks {
         try expect(edits?.recurrence?.weekdays == [.mon, .tue, .wed, .fri], "Choose weekdays and review the in-memory draft")
         try expect(try model.db.get(WorkItem.self, id: task.id) == stored, "Repeat preview leaves the task unchanged")
         var moved: WorkItem?
-        let skipped = try await mount(RecurrenceAdvanceView(item: stored, now: stored.day ?? model.now, back: {}) { moved = $0 })
+        let later = Planner().addingDays(5, to: stored.day ?? model.now)
+        let skipped = try await mount(RecurrenceAdvanceView(item: stored, now: later, back: {}) { moved = $0 })
         defer { skipped.orderOut(nil) }
+        try await click(skipped, x: 65, y: skipped.frame.height - 106) // Next date, instead of catch-up.
         try await key(skipped, "\r", code: 36, flags: [])
         try expect(moved?.id == task.id && moved?.day == TaskCapture.date("2027-01-06") && moved?.steps == task.steps,
                    "Skip preview preserves identity and checked steps")

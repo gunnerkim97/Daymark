@@ -36,6 +36,14 @@ public enum LibraryDocuments {
             guard try matches(db.get(Note.self, id: note.id), original) else {
                 throw DaymarkError("This note changed elsewhere. Save a copy to keep your draft.")
             }
+            if let original, let decision = original.decision {
+                let reserved = Set(decision.sources.map(\.id) + [decision.previousID].compactMap { $0 })
+                let attached = reserved.intersection(original.links)
+                guard note.decision == decision, note.title == original.title, note.body == original.body,
+                      attached.isSubset(of: Set(note.links)) else {
+                    throw DaymarkError("Record a new decision to preserve the previous reasoning and evidence.")
+                }
+            }
             var item = note
             item.title = note.title.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !item.title.isEmpty else { throw DaymarkError("Enter a title.") }

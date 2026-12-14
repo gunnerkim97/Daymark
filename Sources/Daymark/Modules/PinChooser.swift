@@ -6,6 +6,7 @@ struct PinChooser: View {
     @Environment(\.dismiss) private var dismiss
     @State private var selection: ModuleID
     @State private var query = ""
+    @State private var singleTask = false
     @FocusState private var focused: Bool
     let choose: (BoardItem) -> Void
 
@@ -26,6 +27,13 @@ struct PinChooser: View {
         func match(_ title: String) -> Bool { term.isEmpty || title.localizedCaseInsensitiveContains(term) }
         switch module {
         case .tasks:
+            if singleTask {
+                return model.tasks.filter { !$0.isDone && match($0.title) }
+                    .sorted(by: WorkItem.plannedOrder).prefix(101).map { item in
+                        let info = model.dependencies.blocked(item) ? "Waiting" : Display.minutes(item.duration)
+                        return Choice(item: BoardItem(taskID: item.id), title: item.title, info: info)
+                    }
+            }
             return (model.taskViews + TaskViewRule.starters).filter { match($0.name) }.map { view in
                 Choice(item: BoardItem(.tasks, view.id), title: view.name, info: view.isStarter ? "Starter" : "Saved view")
             }
@@ -59,11 +67,23 @@ struct PinChooser: View {
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
             }
             Picker("Type", selection: $selection) {
-                ForEach(modules) { module in Text(module == .tasks ? "Task views" : module.title).tag(module) }
+                ForEach(modules) { module in Text(module.title).tag(module) }
             }.labelsHidden().pickerStyle(.segmented)
+            if active == .tasks {
+                HStack {
+                    Picker("Show", selection: $singleTask) {
+                        Text("Saved views").tag(false)
+                        Text("Individual tasks").tag(true)
+                    }.pickerStyle(.segmented).frame(maxWidth: 289)
+                    Spacer()
+                    if singleTask { Text("Open tasks").foregroundStyle(.mutedInk).font(.callout) }
+                }.onChange(of: singleTask) { query = ""; focused = true }
+            }
             TextField("Search by name", text: $query).focused($focused)
                 .onSubmit {
-                    if list.count == 1, let item = list.first?.item, !pinned.contains(item) { choose(item) }
+                    let current = BoardItem.supported.filter(model.enabled)
+                    let results = (current.contains(selection) ? selection : current.first).map(choices) ?? []
+                    if results.count == 1, let item = results.first?.item, !model.prefs.visibleBoard.contains(item) { choose(item) }
                 }
             if list.isEmpty {
                 EmptyPanel(query.isEmpty ? "Nothing to pin yet" : "No matches", symbol: "pin",
@@ -91,7 +111,7 @@ struct PinChooser: View {
                         }
                         if list.count >= 100 { Text("Search for more results.").foregroundStyle(.mutedInk) }
                     }
-                }.id(selection)
+                }.id((active?.rawValue ?? "") + String(singleTask))
             }
             Text("Pinned cards stay in sync. You can resize or move them like other widgets.")
                 .font(.callout).foregroundStyle(.mutedInk)

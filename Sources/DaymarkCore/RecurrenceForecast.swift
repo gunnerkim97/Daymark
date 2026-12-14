@@ -80,9 +80,12 @@ extension WorkItem {
         guard let nominal, (0..<1440).contains(nominal) else { return nil }
         let planner = Planner(calendar: calendar)
         if planner.date(on: day, minute: nominal) != nil { return nominal }
-        guard let date = calendar.date(bySettingHour: nominal / 60, minute: nominal % 60, second: 0,
-                                       of: day, matchingPolicy: .nextTime, repeatedTimePolicy: .first),
-              calendar.isDate(day, inSameDayAs: date), planner.minute(of: date) > nominal else { return nil }
-        return planner.minute(of: date)
+        // Some DST boundaries skip just 30 minutes. Foundation's relaxed
+        // matcher can return another day for those gaps, so check local
+        // minute boundaries explicitly using the same rule as Planner.
+        for candidate in (nominal + 1)..<1440 where planner.date(on: day, minute: candidate) != nil {
+            return candidate
+        }
+        return nil
     }
 }

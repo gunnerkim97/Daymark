@@ -32,3 +32,13 @@ JSON
 `task show` reports the unfinished or missing IDs in `waitingOn`, missing IDs in `missingPrerequisites`, open downstream tasks in `unlocks` and the current `blocked` flag. A task can have up to 64 direct prerequisites. Repeated IDs, self-links, new missing references and cycles are rejected.
 
 [Portable workspace JSON](Portability.md) preserves links and checks for cycles, including links across recovered records and existing tasks. CSV is a flat list for spreadsheets. Use JSON or a full database backup to move links.
+
+## Read the dependency map
+
+Open **Dependency map** from a task’s menu, a linked project or ⌘K. **Choose task** searches titles and tags. Include completed or unlinked tasks when you need to revisit previous work. Use the pin to follow this task from your [dashboard](Pins.md).
+
+* **Direct links** shows prerequisites on the left and dependent tasks on the right. A narrow window stacks those groups above and below the task. Choose a task to center it. ⌘[ returns to the previous one. A purple link marks the incoming step from the longest chain.
+* **All stages** follows unfinished prerequisites all the way back, including linked work in other projects. Within a stage, recorded dependencies do not require a particular order. **Ready only** hides waiting tasks. A completed prerequisite satisfies that branch without reopening its earlier work.
+* **Longest chain** traces a single route with the largest sum of estimated minutes through to the selected task. **Open effort** adds all the unfinished work once, including shared prerequisites. Estimates omit calendar gaps, breaks, other commitments and resource limits. Missing links make these times partial.
+
+From the [CLI](CLI.md) or MCP, call `path show --id TASK_ID`. Choose `--view chain` or `--view ready` to narrow the result. Pages include the total estimated minutes, ready count and number of missing links. See the [design references](research/task-map.md).

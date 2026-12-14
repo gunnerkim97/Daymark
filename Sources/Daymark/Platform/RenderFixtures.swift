@@ -7,6 +7,65 @@ import DaymarkCore
 /// cause a provider request, retrieve an account key, or start a scheduled job.
 @MainActor
 enum RenderFixtures {
+    static func decisionHistory(_ model: Workspace) throws -> UUID {
+        let service = DecisionService(database: model.db)
+        var first = DecisionDraft()
+        @discardableResult func save(_ draft: DecisionDraft, _ days: Int) throws -> Note {
+            try service.apply(service.preview(draft), now: Planner().addingDays(-days, to: model.now)).note
+        }
+        first.title = "Print the first edition on a coated stock"
+        first.topic = "Paper selection"
+        first.rationale = "Keep as much detail as possible in the shadow areas."
+        let original = try save(first, 21)
+        first = DecisionDraft()
+        first.title = "Include one full spread per location"
+        first.topic = "Opening sequence"
+        first.rationale = "Let readers find their bearings before they meet each contributor."
+        try save(first, 12)
+        first = DecisionDraft()
+        first.title = "Send a digital proof to each interviewee"
+        first.topic = "Contributor review"
+        first.rationale = "Check names and captions before we go to print."
+        first.reviewOn = Planner().addingDays(-1, to: model.now)
+        try save(first, 7)
+        first = DecisionDraft()
+        first.topic = "Distribution"
+        first.title = "Start with the two independent bookshops"
+        first.rationale = "Both shops offered window space for launch week."
+        try save(first, 5)
+        var chosen = DecisionDraft(replacing: original, evidence: Array(model.items(Note.self).prefix(2)))
+        chosen.title = "Use warm uncoated paper for the first edition"
+        chosen.rationale = "We compared three proofs in daylight. The warm sheet kept the sky detail, softened the grain, and had less glare across a full spread."
+        chosen.taskID = model.tasks.first(where: { !$0.isDone })?.id
+        chosen.reviewOn = Planner().addingDays(6, to: model.now)
+        let latest = try save(chosen, 2)
+        model.reload()
+        return latest.id
+    }
+    static func taskNetwork(_ model: Workspace) throws -> UUID {
+        let project = model.projects.first?.id
+        let extended = ProcessInfo.processInfo.environment["DAYMARK_LONG"] == "1"
+        func add(_ name: String, _ duration: Int, _ previous: [UUID] = [], done: Bool = false) throws -> UUID {
+            var task = WorkItem(title: name)
+            task.duration = duration
+            task.waitsFor = previous
+            task.projectID = project
+            task.deadline = Planner().addingDays(2, to: model.now)
+            if done { task.completedAt = Date() }
+            try model.db.storeTask(task)
+            return task.id
+        }
+        let files = try add("Collect contact sheets", 15)
+        let images = try add("Choose five photographs", 45, [files])
+        let interview = try add("Check the interview transcript", 25, [files])
+        let approval = try add("Request photo permissions", 20, done: true)
+        let target = try add(extended ? "다음 주 녹음 인터뷰 최종 원고를 확인하고 인쇄용 샘플을 발송하기" : "Prepare the first proof", 60, [images, interview, approval])
+        _ = try add("Confirm captions with Mina", 20, [target])
+        _ = try add("Review the paper sample", 25, [target])
+        model.reload()
+        return target
+    }
+
     static func longText(in db: Database) throws {
         guard var task = try db.all(WorkItem.self).first(where: { !$0.steps.isEmpty }) else { return }
         task.title = "다음 주 녹음 인터뷰 확인 및 스튜디오 사진 인쇄용 최종 표지 점검과 인터뷰 승인"
@@ -75,6 +134,14 @@ enum RenderFixtures {
         let composed = AgentRequest(prompt: AgentRole.planner.example, profileID: model.items(AgentProfile.self).first?.id, role: .planner,
                                     taskID: seed.id, noteIDs: Array(notes.prefix(2).map(\.id)))
         switch name {
+        case "decisionForm", "decisionReview":
+            var value = DecisionDraft(evidence: Array(notes.prefix(2)))
+            value.title = "Review the color proofs in daylight"
+            value.rationale = "The studio lights add a blue cast to the midtones."
+            value.topic = "Proofing"
+            value.reviewOn = Planner().addingDays(7, to: model.now)
+            let preview = name == "decisionReview" ? try? DecisionService(database: model.db).preview(value) : nil
+            return (AnyView(DecisionEditor(value, preview: preview)), .zero)
         case "prerequisites":
             var linked = seed
             linked.waitsFor = Array(model.tasks.filter { $0.id != seed.id }.sorted(by: WorkItem.plannedOrder).prefix(3).map(\.id))

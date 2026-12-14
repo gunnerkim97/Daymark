@@ -17,7 +17,9 @@ struct BoardContent: View {
             } else {
                 switch item.module {
                 case .tasks:
-                    if let view = model.taskView(id: id) { BoardTaskList(view: view) }
+                    if item.singleTask, let task = model.dependencies.items[id] {
+                        BoardTask(item: task)
+                    } else if let view = model.taskView(id: id) { BoardTaskList(view: view) }
                 case .projects:
                     if let project = model.projects.first(where: { $0.id == id }) { BoardProject(project: project) }
                 case .library:
@@ -156,7 +158,11 @@ private struct BoardNote: View {
             Button { model.go(.library, id: note.id) } label: {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
-                        InfoTag(meeting == nil ? note.origin : "Meeting", symbol: meeting == nil ? "doc.text" : "person.2", color: .tide)
+                        if note.decision != nil {
+                            DecisionStatus(note: note, index: model.decisions)
+                        } else {
+                            InfoTag(meeting == nil ? note.origin : "Meeting", symbol: meeting == nil ? "doc.text" : "person.2", color: .tide)
+                        }
                         Spacer()
                         Text((meeting?.day ?? note.updatedAt).formatted(.dateTime.month(.abbreviated).day()))
                             .font(.caption).foregroundStyle(.mutedInk).lineLimit(1)
@@ -168,7 +174,10 @@ private struct BoardNote: View {
             }.buttonStyle(.plain)
             Spacer(minLength: 0)
             HStack(spacing: 5) {
-                if let meeting, !meeting.actions.isEmpty {
+                if let decision = note.decision {
+                    InfoTag(model.decisions.due(note, now: model.now) ? "Review due" : "Version \(decision.number)",
+                            symbol: "checkmark.seal", color: model.decisions.due(note, now: model.now) ? .amber : .iris, dense: true)
+                } else if let meeting, !meeting.actions.isEmpty {
                     InfoTag(meeting.actions.count == 1 ? "1 action" : "\(meeting.actions.count) actions",
                             symbol: "checklist", color: .brand, dense: true)
                 } else {
@@ -177,8 +186,13 @@ private struct BoardNote: View {
                     }
                 }
                 Spacer(minLength: 1)
-                Button("Recall", systemImage: "text.quote") { model.modal = .recall("", note: note.id) }
-                    .font(.system(size: 12, weight: .medium)).buttonStyle(.plain).foregroundStyle(.brand).fixedSize()
+                if note.decision != nil {
+                    Button("History", systemImage: "clock.arrow.circlepath") { model.openDecisions(note.id) }
+                        .font(.system(size: 12, weight: .medium)).buttonStyle(.plain).foregroundStyle(.brand).fixedSize()
+                } else {
+                    Button("Recall", systemImage: "text.quote") { model.modal = .recall("", note: note.id) }
+                        .font(.system(size: 12, weight: .medium)).buttonStyle(.plain).foregroundStyle(.brand).fixedSize()
+                }
             }
         }
     }

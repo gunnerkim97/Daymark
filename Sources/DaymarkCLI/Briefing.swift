@@ -39,7 +39,8 @@ extension DaymarkAPI {
         }
         let snapshot = try BriefSnapshot(day: day, plan: plan,
                                          tasks: db.all(WorkItem.self), projects: db.all(Project.self),
-                                         agents: db.all(AgentRun.self), routines: db.all(Routine.self))
+                                         agents: db.all(AgentRun.self), routines: db.all(Routine.self),
+                                         decisions: DecisionIndex(notes: db.all(Note.self)))
         func task(_ item: WorkItem) -> Object {
             ["id": item.id.uuidString, "title": item.title, "minutes": item.duration, "done": item.isDone]
         }
@@ -48,7 +49,7 @@ extension DaymarkAPI {
                                   "title": item.title, "detail": item.detail]
             if let date = item.date {
                 switch item.reason {
-                case .milestone, .overdue, .due: value["day"] = AgentUsageReport.dayKey(date, calendar: Calendar(identifier: .gregorian))
+                case .decisionReview, .milestone, .overdue, .due: value["day"] = AgentUsageReport.dayKey(date, calendar: Calendar(identifier: .gregorian))
                 default: value["at"] = ISO8601DateFormatter().string(from: date)
                 }
             }

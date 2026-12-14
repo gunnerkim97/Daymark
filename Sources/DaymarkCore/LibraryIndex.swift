@@ -88,7 +88,14 @@ public struct LibraryIndex: Sendable {
         var results: [LibraryConnection] = []
         func append(_ ids: Set<UUID>, _ kind: LibraryConnection.Kind, _ reason: String) {
             for other in ids.compactMap({ byID[$0] }).sorted(by: Self.recentFirst) {
-                results.append(.init(id: other.id, title: other.title, kind: kind, reason: reason))
+                var label = reason
+                if kind == .link || kind == .backlink || kind == .reciprocal {
+                    if root.decision?.previousID == other.id { label = "Previous decision" }
+                    else if other.decision?.previousID == root.id { label = "Later decision" }
+                    else if root.decision?.sources.contains(where: { $0.id == other.id }) == true { label = "Cited as evidence" }
+                    else if other.decision?.sources.contains(where: { $0.id == root.id }) == true { label = "Cited by decision" }
+                }
+                results.append(.init(id: other.id, title: other.title, kind: kind, reason: label))
             }
         }
         let forwardOnly = out.subtracting(back), reverseOnly = back.subtracting(out)
@@ -108,6 +115,7 @@ public struct LibraryIndex: Sendable {
             seen.formUnion(peers)
         }
         for tag in root.tags {
+            if root.decision != nil, Self.key(tag) == "decision" { continue }
             let peers = Set(tags[Self.key(tag)] ?? []).subtracting(seen)
             append(peers, .sharedTag, "Also tagged #\(tag)")
             seen.formUnion(peers)
@@ -169,11 +177,12 @@ public struct LibraryIndex: Sendable {
             }
         }
 
+        let log = candidates.contains { $0.0.decision != nil } ? DecisionIndex(notes: notes) : nil
         var result: [LibraryExcerpt] = []
         for (offset, candidate) in candidates.enumerated() {
             let (note, why) = candidate
             let title = String(note.title.prefix(160))
-            let origin = String(note.origin.prefix(80))
+            let origin = log?.contextLabel(note) ?? String(note.origin.prefix(80))
             let fixed = title.count + why.count + origin.count
             guard remaining >= fixed else { continue }
             remaining -= fixed

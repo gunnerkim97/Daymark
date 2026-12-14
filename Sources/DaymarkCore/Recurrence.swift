@@ -16,6 +16,14 @@ public struct Recurrence: Codable, Equatable, Sendable {
 
     public enum Month: String, Codable, CaseIterable, Sendable {
         case sameDay, lastDay, firstWeekday, lastWeekday
+        case first, second, third, fourth, last
+
+        public var needsWeekday: Bool {
+            switch self {
+            case .first, .second, .third, .fourth, .last: return true
+            default: return false
+            }
+        }
     }
 
     public static let intervalRange = 1...365
@@ -60,9 +68,12 @@ public struct Recurrence: Codable, Equatable, Sendable {
         guard remaining.map(Self.countRange.contains) ?? true, remaining == nil || until == nil else {
             throw DaymarkError("Choose either an end date or a count from 1 to 1,000.")
         }
-        guard weekdays.isEmpty || (frequency == .weekly && basis == .planned && weekdays.count <= 7 &&
-                                   Set(weekdays).count == weekdays.count) else {
-            throw DaymarkError("Select different days on a weekly schedule based on the planned day.")
+        if month.needsWeekday {
+            guard weekdays.count == 1 else { throw DaymarkError("Choose one weekday for this monthly pattern.") }
+        } else if !weekdays.isEmpty {
+            guard frequency == .weekly, basis == .planned, weekdays.count <= 7, Set(weekdays).count == weekdays.count else {
+                throw DaymarkError("Select different days on a weekly schedule based on the planned day.")
+            }
         }
         guard month == .sameDay || (frequency == .monthly && basis == .planned) else {
             throw DaymarkError("Month positions require a monthly schedule based on the planned day.")
@@ -77,47 +88,94 @@ public struct Recurrence: Codable, Equatable, Sendable {
 
     func nextDay(after date: Date, frequency: Repetition, nominalDay: Int?, calendar: Calendar) -> Date? {
         let day = calendar.startOfDay(for: date)
-        func adding(_ count: Int, to base: Date) -> Date? {
-            calendar.date(byAdding: .day, value: count, to: base).map(calendar.startOfDay(for:))
-        }
         switch frequency {
         case .never: return nil
-        case .daily: return adding(every, to: day)
+        case .daily:
+            if every == 1 { return calendar.date(byAdding: .day, value: 1, to: day).map(calendar.startOfDay(for:)) }
+            return calendar.recurrenceDate(days: every, after: day)
         case .weekdays:
             var cursor = day
             var needed = every
             for _ in 0..<(7 * every) {
-                guard let next = adding(1, to: cursor) else { return nil }
+                guard let next = calendar.date(byAdding: .day, value: 1, to: cursor) else { return nil }
                 if !calendar.isDateInWeekend(next) { needed -= 1 }
-                if needed == 0 { return next }
+                if needed == 0 { return calendar.startOfDay(for: next) }
                 cursor = next
             }
             return nil
         case .weekly:
-            guard !weekdays.isEmpty else { return adding(7 * every, to: day) }
-            let index = (calendar.component(.weekday, from: day) + 5) % 7
-            let indexes = weekdays.map(\.order).sorted()
-            // Within the active week visit every selected day. After the last
-            // one, use the first selected day in the next active ISO week.
-            let target = indexes.first { $0 > index } ?? (every * 7 + indexes[0])
-            return adding(target - index, to: day)
+            let index = calendar.recurrenceWeekday(day)
+            let indexes = weekdays.isEmpty ? [index] : weekdays.map(\.order).sorted()
+            // Within the active week visit every selected day. A time-zone
+            // boundary may have removed one of those civil dates entirely.
+            for group in 0...2 {
+                for selected in indexes {
+                    let delta = group * every * 7 + selected - index
+                    guard delta > 0, let result = calendar.recurrenceDate(days: delta, after: day),
+                          calendar.recurrenceWeekday(result) == selected else { continue }
+                    return result
+                }
+            }
+            return nil
         case .monthly, .yearly:
             guard let current = calendar.dateInterval(of: .month, for: day)?.start,
-                  let first = calendar.date(byAdding: frequency == .monthly ? .month : .year, value: every, to: current),
-                  let range = calendar.range(of: .day, in: .month, for: first) else { return nil }
-            let last = range.count - 1
+                  let target = calendar.date(byAdding: frequency == .monthly ? .month : .year, value: every, to: current),
+                  let span = calendar.dateInterval(of: .month, for: target) else { return nil }
+            let last = calendar.startOfDay(for: span.end.addingTimeInterval(-1))
             switch month {
             case .sameDay:
-                return adding(min(last, (nominalDay ?? calendar.component(.day, from: day)) - 1), to: first)
-            case .lastDay: return adding(last, to: first)
+                var components = calendar.dateComponents([.era, .year, .month], from: target)
+                let number = nominalDay ?? calendar.component(.day, from: day)
+                components.day = min(calendar.component(.day, from: last), number)
+                guard let candidate = calendar.date(from: components) else { return nil }
+                return calendar.startOfDay(for: min(last, candidate))
+            case .lastDay: return last
             case .firstWeekday, .lastWeekday:
+                let fromEnd = month == .lastWeekday
                 for offset in 0..<7 {
-                    let index = month == .lastWeekday ? last - offset : offset
-                    if let candidate = adding(index, to: first), !calendar.isDateInWeekend(candidate) { return candidate }
+                    if let candidate = calendar.date(byAdding: .day, value: fromEnd ? -offset : offset,
+                                                     to: fromEnd ? last : span.start), !calendar.isDateInWeekend(candidate) {
+                        return calendar.startOfDay(for: candidate)
+                    }
+                }
+                return nil
+            case .first, .second, .third, .fourth, .last:
+                guard let selected = weekdays.first?.order else { return nil }
+                let ordinal = [.first, .second, .third, .fourth].firstIndex(of: month) ?? 0
+                let fromEnd = month == .last
+                var cursor = fromEnd ? last : span.start
+                var index = 0
+                // Count real local occurrences, including months where an
+                // entire civil date was skipped during a change of time zone.
+                while span.contains(cursor) {
+                    if calendar.recurrenceWeekday(cursor) == selected {
+                        if index == ordinal { return calendar.startOfDay(for: cursor) }
+                        index += 1
+                    }
+                    guard let next = calendar.date(byAdding: .day, value: fromEnd ? -1 : 1, to: cursor),
+                          next != cursor else { return nil }
+                    cursor = next
                 }
                 return nil
             }
         }
+    }
+}
+
+private extension Calendar {
+    func recurrenceWeekday(_ day: Date) -> Int { (component(.weekday, from: day) + 5) % 7 }
+
+    /// Count nominal civil dates in a fixed offset, then resolve local midnight.
+    /// Counting elapsed dates can put a weekly task on the wrong weekday when
+    /// a zone skipped a whole day, for example Pacific/Apia in December 2011.
+    func recurrenceDate(days: Int, after day: Date) -> Date? {
+        var civil = self
+        civil.timeZone = .gmt
+        let fields: Set<Component> = [.era, .year, .month, .day]
+        guard let base = civil.date(from: dateComponents(fields, from: day)),
+              let target = civil.date(byAdding: .day, value: days, to: base),
+              let local = date(from: civil.dateComponents(fields, from: target)) else { return nil }
+        return startOfDay(for: local)
     }
 }
 
@@ -157,6 +215,9 @@ extension WorkItem {
         if rule.month == .firstWeekday { return "First weekday" }
         if rule.month == .lastWeekday { return "Last weekday" }
         if rule.month == .lastDay { return "Last day" }
+        if rule.month.needsWeekday, let weekday = rule.weekdays.first {
+            return rule.month.rawValue.capitalized + " " + Calendar.current.shortStandaloneWeekdaySymbols[(weekday.order + 1) % 7]
+        }
         if !rule.weekdays.isEmpty { return "Selected days" }
         guard rule.every > 1 else { return preset }
         return "Every \(rule.every) \(repetition.units)"

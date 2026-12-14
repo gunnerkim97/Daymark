@@ -22,6 +22,7 @@ struct PlannerSlotSheet: View {
     @State private var assignment = Assignment.timed
     @State private var hint: String?
     @State private var initialSuggestion = true
+    @State private var shownWarnings: [String] = []
     private let planner = Planner()
 
     init(task: WorkItem, date: Date, hours: Range<Int>, save: @escaping (PlannerChange, PlannerSlotReview) -> Bool) {
@@ -34,14 +35,22 @@ struct PlannerSlotSheet: View {
         _duration = State(initialValue: String(task.duration))
     }
 
-    var body: some View {
+    private var currentChange: PlannerChange {
         let day = assignment == .inbox ? nil : planner.calendar.startOfDay(for: selected)
         let minute = assignment == .timed ? planner.minute(of: clock) : nil
-        let estimate = Int(duration) ?? 0
-        let change = PlannerChange(task, day: day, minute: minute, duration: estimate)
-        let invalidTime = minute.map { planner.date(on: selected, minute: $0) == nil } ?? false
+        return PlannerChange(task, day: day, minute: minute, duration: Int(duration) ?? 0)
+    }
+
+    private var available: Bool { assignment != .timed || model.calendarConnection.ready(for: selected) }
+    private var invalidTime: Bool {
+        assignment == .timed && planner.date(on: selected, minute: planner.minute(of: clock)) == nil
+    }
+
+    var body: some View {
+        let change = currentChange
+        let minute = change.after.minute
+        let estimate = change.after.duration
         let valid = (1...1440).contains(estimate) && !invalidTime
-        let available = assignment != .timed || model.calendarConnection.ready(for: selected)
         let warnings = planner.moveWarnings(change, tasks: model.planningTasks, workHours: model.weeklyHours)
         VStack(alignment: .leading, spacing: 16) {
             Text("Schedule task").font(.system(size: 19, weight: .semibold))
@@ -91,13 +100,9 @@ struct PlannerSlotSheet: View {
                 }
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button(warnings.isEmpty ? "Save" : "Save Anyway") {
-                    let request = warnings.isEmpty && suggestion?.0 == change ? suggestion?.1 : nil
-                    if !save(change, PlannerSlotReview(warnings: warnings, suggestion: request)) {
-                        issue = model.errorText ?? "Review the selected time and try again."
-                        model.errorText = nil
-                    }
-                }.keyboardShortcut(.defaultAction).disabled(!valid || !available || change.before == change.after)
+                Button(warnings.isEmpty ? "Save" : "Save Anyway", action: saveCurrent)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(!model.enabled(.planner) || !valid || !available || change.before == change.after)
             }
         }
         .padding(24).frame(width: 440)
@@ -114,8 +119,22 @@ struct PlannerSlotSheet: View {
                 if task.minute == nil { suggest(on: selected, quietly: true) }
             }
         }
+        .onChange(of: warnings, initial: true) { _, current in shownWarnings = current }
         .onChange(of: duration) { _, _ in hint = nil }
         .onChange(of: clock) { _, _ in hint = nil }
+    }
+
+    // AppKit may retain the initial shortcut handler. Read the controls at
+    // activation, and let the planner recheck exactly the warnings shown.
+    private func saveCurrent() {
+        let change = currentChange
+        guard model.enabled(.planner), available, !invalidTime, change.before != change.after,
+              (1...1440).contains(change.after.duration) else { return }
+        let request = shownWarnings.isEmpty && suggestion?.0 == change ? suggestion?.1 : nil
+        if !save(change, PlannerSlotReview(warnings: shownWarnings, suggestion: request)) {
+            issue = model.errorText ?? "Review the selected time and try again."
+            model.errorText = nil
+        }
     }
 
     private func suggest(on date: Date, quietly: Bool = false) {
@@ -155,6 +174,7 @@ struct PlannerPreviewSheet: View {
     @State private var anchor: Date
     @State private var editingWeek = false
     @State private var alert: String?
+    @State private var shownChanges: [PlannerChange] = []
     private let apply: ([PlannerChange], PlannerRequest) -> Bool
     private let planner = Planner()
 
@@ -165,12 +185,17 @@ struct PlannerPreviewSheet: View {
         self.apply = reviewed
     }
 
+    private var currentRequest: PlannerRequest {
+        let profile = model.weeklyHours
+        return PlannerRequest(day: anchor, days: days, start: profile == nil ? start : 0,
+                              end: profile == nil ? end : 1440, gap: gap,
+                              skipWeekends: profile == nil && days > 1 && weekends,
+                              includeBacklog: backlog, excluded: excluded, workHours: profile)
+    }
+
     var body: some View {
         let profile = model.weeklyHours
-        let request = PlannerRequest(day: anchor, days: days, start: profile == nil ? start : 0,
-                                     end: profile == nil ? end : 1440, gap: gap,
-                                     skipWeekends: profile == nil && days > 1 && weekends,
-                                     includeBacklog: backlog, excluded: excluded, workHours: profile)
+        let request = currentRequest
         let available = model.calendarConnection.ready(for: anchor, days: days)
         let preview = planner.preview(tasks: model.planningTasks, request: request)
         let capacity = planner.capacities(tasks: model.planningTasks, request: request)
@@ -245,22 +270,11 @@ struct PlannerPreviewSheet: View {
                 }
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button(preview.changes.isEmpty ? (profile == nil ? "Save hours" : "Done") : "Apply plan") {
-                    guard apply(preview.changes, request) else {
-                        alert = model.errorText ?? "Check the plan again before applying."
-                        model.errorText = nil
-                        return
-                    }
-                    if !model.isPreview {
-                        if profile == nil {
-                            savedStart = start
-                            savedEnd = end
-                        }
-                        savedGap = gap
-                    }
-                }.keyboardShortcut(.defaultAction).disabled(!request.valid || !available)
+                Button(preview.changes.isEmpty ? (profile == nil ? "Save hours" : "Done") : "Apply plan", action: applyCurrent)
+                    .keyboardShortcut(.defaultAction).disabled(!model.enabled(.planner) || !request.valid || !available)
             }
         }
+        .onChange(of: preview.changes, initial: true) { _, changes in shownChanges = changes }
         .onChange(of: anchor, initial: true) { model.calendarConnection.load(around: anchor) }
         .onAppear { gap = savedGap }
         .padding(21).frame(width: 536, height: 484)
@@ -270,6 +284,25 @@ struct PlannerPreviewSheet: View {
         .alert("Review this plan", isPresented: Binding(get: { alert != nil }, set: { if !$0 { alert = nil } })) {
             Button("OK") { alert = nil }
         } message: { Text(alert ?? "") }
+    }
+
+    private func applyCurrent() {
+        let request = currentRequest
+        guard model.enabled(.planner), request.valid, model.calendarConnection.ready(for: anchor, days: days) else { return }
+        // The transaction checks this exact set of visible changes against
+        // the current request, task list and calendar before writing.
+        guard apply(shownChanges, request) else {
+            alert = model.errorText ?? "Check the plan again before applying."
+            model.errorText = nil
+            return
+        }
+        if !model.isPreview {
+            if request.workHours == nil {
+                savedStart = start
+                savedEnd = end
+            }
+            savedGap = gap
+        }
     }
 
     private func nextWorkday(_ capacity: [WorkHoursCapacity]) -> Date? {
@@ -336,7 +369,9 @@ struct PlannerPreviewSheet: View {
                 }
                 if !excluded.isEmpty {
                     Text("Left out").font(.system(size: 13, weight: .semibold)).padding(.top, 3)
-                    ForEach(model.tasks.filter { excluded.contains($0.id) }) { item in
+                    // Distinct row IDs keep the lazy stack from reusing a timed
+                    // suggestion when it moves to the unchecked group.
+                    ForEach(model.tasks.filter { excluded.contains($0.id) }, id: \.id.uuidString) { item in
                         Toggle(item.title, isOn: include(item.id)).lineLimit(1)
                     }
                 }

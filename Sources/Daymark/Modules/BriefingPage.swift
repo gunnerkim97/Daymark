@@ -12,7 +12,8 @@ extension Workspace {
                              agents: enabled(.agents) ? items(AgentRun.self) : [],
                              routines: enabled(.routines) ? items(Routine.self) : [],
                              calendarBlocks: useCalendar ? calendarConnection.blocks : [],
-                             now: now, dependencies: enabled(.tasks) ? dependencies : nil)
+                             now: now, dependencies: enabled(.tasks) ? dependencies : nil,
+                             decisions: enabled(.library) ? decisions : nil)
     }
 
     @discardableResult func updateBrief(_ original: BriefPlan, proposal: BriefPlan, message: String) -> Bool {
@@ -31,6 +32,7 @@ extension Workspace {
         switch alert.reason {
         case .blocked, .agentFailure: go(.agents, id: alert.source)
         case .routineFailure: go(.routines, id: alert.source)
+        case .decisionReview: openDecisions(alert.source)
         case .milestone: go(.projects, id: alert.source, date: alert.date)
         case .overdue, .due, .overlap, .waiting:
             guard let task = item(WorkItem.self, id: alert.source) else { toast("Task no longer available"); return }

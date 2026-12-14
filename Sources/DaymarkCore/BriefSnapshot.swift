@@ -5,7 +5,7 @@ import CryptoKit
 /// belongs only to this briefing, and only to this version of the source.
 public struct BriefAlert: Identifiable, Equatable, Sendable {
     public enum Reason: String, Codable, Sendable, CaseIterable {
-        case blocked, overdue, overlap, due, waiting, milestone, agentFailure, routineFailure
+        case blocked, overdue, overlap, due, waiting, milestone, decisionReview, agentFailure, routineFailure
         public var title: String {
             switch self {
             case .blocked: return "Agent needs you"
@@ -13,6 +13,7 @@ public struct BriefAlert: Identifiable, Equatable, Sendable {
             case .overlap: return "Overlapping blocks"
             case .due: return "Due today"
             case .waiting: return "Waiting on tasks"
+            case .decisionReview: return "Review decision"
             case .milestone: return "Milestone"
             case .agentFailure: return "Agent failed"
             case .routineFailure: return "Check routine"
@@ -55,7 +56,8 @@ public struct BriefSnapshot: Sendable {
 
     public init(day: Date, plan: BriefPlan?, tasks: [WorkItem], projects: [Project],
                 agents: [AgentRun], routines: [Routine], calendarBlocks: [WorkItem] = [],
-                now: Date = Date(), calendar: Calendar = .current, dependencies: TaskDependencies? = nil) {
+                now: Date = Date(), calendar: Calendar = .current, dependencies: TaskDependencies? = nil,
+                decisions: DecisionIndex? = nil) {
         let empty = BriefPlan(day: day, calendar: calendar)
         let plan = plan.flatMap { $0.id == empty.id ? $0 : nil } ?? empty
         self.plan = plan
@@ -100,6 +102,14 @@ public struct BriefSnapshot: Sendable {
                 let key = AgentUsageReport.dayKey(mark.day, calendar: calendar)
                 queue.append(BriefAlert(.milestone, source: project.id, title: mark.title, detail: project.name,
                                         date: mark.day, version: mark.id.uuidString + key))
+            }
+        }
+        if let decisions {
+            for note in decisions.latest where decisions.due(note, now: start, calendar: calendar) {
+                guard let record = note.decision, let date = record.reviewOn else { continue }
+                let key = AgentUsageReport.dayKey(date, calendar: calendar)
+                queue.append(BriefAlert(.decisionReview, source: note.id, title: note.title, detail: record.topic,
+                                        date: date, version: key))
             }
         }
         if today {

@@ -42,7 +42,7 @@ A project name must be unique, including archived projects, with at most 150 cha
 
 Use **Undo** or **⌘Z** while the confirmation is visible. Daymark keeps the project and its tasks if another edit or link would be lost, including a new dashboard pin. Deleting the project later leaves the tasks unassigned. Drafts disappear when discarded or when the app quits.
 
-[Workspace JSON](Portability.md) includes task links, milestone dates and any saved run ID. A full SQLite backup also contains run history. A source shortcut appears only when Agents is enabled and the original run is available. A task CSV omits links and project milestones.
+[Workspace JSON](Portability.md) includes task links and milestone dates. Project links to agent runs stay local. A complete SQLite backup keeps those links and the run history. Import and selective recovery skip incoming run IDs and preserve any link already saved on a local project. A source shortcut appears only when Agents is enabled and the original run is available. A task CSV omits links and project milestones.
 
 ## Local tools
 
