@@ -17,7 +17,7 @@ If a task, timer, schedule or opening changed during review, Daymark checks the 
 | --- | --- |
 | Unchanged | A different block moved away from this one, or you left it unchecked. |
 | No opening | Read the reason under the task. Try more days, adjust a deadline or review a [prerequisite](Dependencies.md). A task without a safe opening keeps its original time. |
-| Locked | Finish the active or paused focus session, restore the archived project, or correct an invalid local clock time in task details. |
+| Locked | Review both visits together in [Return windows](ReturnWindows.md) if a task is part of a pair. Finish the active or paused focus session, restore the archived project, or correct an invalid local clock time in task details. |
 
 The list covers unfinished timed tasks **starting on the selected day**. A task that ran past midnight belongs to the day it began. Missed starts, overlaps, interruptions, protected breaks, off-hours, expired deadlines and ordering problems can all bring a task into the list. Use [Plan…](Planner.md#preview-a-plan) for untimed tasks.
 

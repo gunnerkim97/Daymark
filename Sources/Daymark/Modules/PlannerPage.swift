@@ -89,7 +89,7 @@ struct PlannerPage: View {
             let canDock = width >= (scope == .day ? 686 : 744)
             let trayWidth = min(290, max(222, width * 0.29))
             VStack(spacing: 12) {
-                toolbar(canDock: canDock, compact: width < (model.enabled(.days) ? 882 : 840))
+                toolbar(canDock: canDock, compact: width < (model.enabled(.days) ? 882 : 840) + (model.returnAvailable ? 42 : 0))
                 if !model.calendarConnection.ready(for: date) && !model.calendarConnection.loading {
                     Button("Check Calendar access before scheduling", systemImage: "exclamationmark.triangle") {
                         dialog = .calendars
@@ -175,7 +175,8 @@ struct PlannerPage: View {
             Button("Cancel", role: .cancel) {}
             Button("Move Anyway") { apply([change], allowConflicts: true) }
         } message: { change in
-            let warnings = planner.moveWarnings(change, tasks: model.planningTasks, workHours: model.weeklyHours)
+            let warnings = planner.moveWarnings(change, tasks: model.planningTasks, workHours: model.weeklyHours,
+                                               returnWindows: model.items(ReturnWindow.self))
             Text(([change.after.title] + warnings.prefix(4)).joined(separator: "\n"))
         }
     }
@@ -253,6 +254,11 @@ struct PlannerPage: View {
     }
 
     @ViewBuilder private var daysButton: some View {
+        if model.returnAvailable {
+            IconButton("Plan two visits from this date", ModuleID.returnWindows.symbol) {
+                model.go(.returnWindows, date: date, section: .returnNew)
+            }
+        }
         if model.enabled(.days) {
             IconButton("Plan days together from this date", ModuleID.days.symbol) {
                 model.go(.days, date: date, section: .daysNew)
@@ -330,7 +336,8 @@ struct PlannerPage: View {
         guard let item = model.item(WorkItem.self, id: id) else { return }
         let change = PlannerChange(item, day: day, minute: minute)
         guard change.after != change.before else { return }
-        if planner.moveWarnings(change, tasks: model.planningTasks, workHours: model.weeklyHours).isEmpty { apply([change]) }
+        if planner.moveWarnings(change, tasks: model.planningTasks, workHours: model.weeklyHours,
+                                returnWindows: model.items(ReturnWindow.self)).isEmpty { apply([change]) }
         else { pending = change }
     }
 
@@ -339,6 +346,7 @@ struct PlannerPage: View {
                        request: PlannerRequest? = nil, review: PlannerSlotReview? = nil) -> Bool {
         guard !changes.isEmpty else { return true }
         let planner = planner
+        let visits = allowConflicts ? model.items(ReturnWindow.self) : []
         guard model.write({ db in
             try model.calendarConnection.check(changes, allowConflicts: allowConflicts)
             if let request {
@@ -352,7 +360,8 @@ struct PlannerPage: View {
                 }
                 if let review, let change = changes.first {
                     let updates = try db.all(WorkItem.self) + model.calendarConnection.blocks
-                    guard planner.moveWarnings(change, tasks: updates, workHours: model.weeklyHours) == review.warnings else {
+                    guard try planner.moveWarnings(change, tasks: updates, workHours: model.weeklyHours,
+                                                   returnWindows: db.all(ReturnWindow.self)) == review.warnings else {
                         throw DaymarkError("The schedule changed. Review the warnings before saving.")
                     }
                     if let suggestion = review.suggestion {
@@ -362,7 +371,7 @@ struct PlannerPage: View {
                         try planner.checkOpening(change, tasks: updates, request: suggestion)
                     }
                 }
-                try planner.apply(changes, to: db, allowConflicts: allowConflicts)
+                try planner.apply(changes, to: db, allowConflicts: allowConflicts, reviewedVisits: visits)
             }
         }) else { model.reload(); return false }
         if let first = changes.first?.after {
@@ -376,7 +385,7 @@ struct PlannerPage: View {
                 + (changes[0].after.minute.map { " at " + Display.time($0) } ?? "")
         } else { label = "Returned to Inbox" }
         model.toast(label) { [weak model] in
-            model?.write { try planner.apply(changes.map(\.reversed), to: $0, allowConflicts: true) }
+            model?.write { try planner.apply(changes.map(\.reversed), to: $0, allowConflicts: true, reviewedVisits: visits) }
         }
         return true
     }

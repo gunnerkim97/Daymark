@@ -102,7 +102,7 @@ public struct TogetherService {
             guard let seq = try db.proposalSequence(WorkItem.self, id: change.id) else { throw stale }
             rows[change.id] = seq
         }
-        let kinds = [WorkItem.kind, WorkHours.kind, FocusSession.kind, Project.kind, DispatchPlan.kind, TogetherPlan.kind]
+        let kinds = [WorkItem.kind, WorkHours.kind, FocusSession.kind, Project.kind, DispatchPlan.kind, TogetherPlan.kind, ReturnWindow.kind]
         return .init(zone: planner.calendar.timeZone.identifier, sources: try db.memoryCounts(kinds), tasks: rows)
     }
 
@@ -122,7 +122,7 @@ public struct TogetherService {
         }
         let schedule = try TogetherSchedule(now: now, planner: planner, tasks: db.all(WorkItem.self),
             projects: db.all(Project.self), sessions: db.all(FocusSession.self), dispatch: db.all(DispatchPlan.self),
-            hours: WorkHours.active(in: db), context: context)
+            hours: WorkHours.active(in: db), context: context, returnWindows: db.all(ReturnWindow.self))
         guard let board = TogetherBoard(plan: plan, schedule: schedule) else { throw stale }
         return board
     }

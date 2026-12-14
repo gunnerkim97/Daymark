@@ -167,12 +167,15 @@ extension Planner {
     }
 
     public func moveWarnings(_ change: PlannerChange, tasks: [WorkItem], workHours: WorkHours?,
-                             now: Date = Date()) -> [String] {
+                             now: Date = Date(), returnWindows: [ReturnWindow] = []) -> [String] {
         var result = warnings(for: change.after, tasks: tasks, workHours: workHours)
         if change.before.day != change.after.day || change.before.minute != change.after.minute,
            let day = change.after.day, let minute = change.after.minute, let proposed = date(on: day, minute: minute),
            proposed < now {
             result.insert("This start time has passed.", at: 0)
+        }
+        if change.before != change.after, returnWindows.contains(where: { $0.taskIDs.contains(change.id) }) {
+            result.insert("This task is one of two reserved visits. Check the return window after moving it.", at: 0)
         }
         return result
     }

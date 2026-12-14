@@ -68,6 +68,12 @@ struct CommandPalette: View {
                 })
             }
         }
+        if model.returnAvailable, scope == nil, !request.text.isEmpty, matches("New pair of visits for a return window") {
+            results.append(Entry(id: "returnWindows.new", label: "New pair", detail: "Return windows",
+                                 symbol: ModuleID.returnWindows.symbol) {
+                model.go(.returnWindows, section: .returnNew)
+            })
+        }
         if model.enabled(.briefReview), scope == nil, !request.text.isEmpty {
             if matches("New brief to check requirements") {
                 results.append(Entry(id: "briefReview.new", label: "New brief", detail: "Check the brief", symbol: ModuleID.briefReview.symbol) {

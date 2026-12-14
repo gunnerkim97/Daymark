@@ -2,7 +2,7 @@
 
 The Schedule widget and Planner use the same task records and the Mac’s current calendar. The widget shows today’s booked time, a line at the current minute and up to three unfinished blocks still ahead or in progress. After the last block it shows the last three. Open the rail to see the day. Open a row to edit that task. An amber symbol marks an overlap or a missed deadline.
 
-Use the sun button to open [Days together](DaysTogether.md) from the selected date and compare breaks against your work.
+Use the circular clock button for [Return windows](ReturnWindows.md) to reserve two short visits around a wait and see whether you can get back in time. Use the sun button to open [Days together](DaysTogether.md) from the selected date and compare breaks against your work.
 
 When an event could happen at two or three different times, [Plan B](PlanB.md) finds tasks you can start before you know the outcome.
 

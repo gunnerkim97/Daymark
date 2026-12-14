@@ -50,6 +50,7 @@ struct InteractionChecks {
         try await paperReturnChecks()
         try await decisionUpdateChecks()
         try await trialChecks()
+        try await returnWindowChecks()
         try await daysTogetherChecks()
         try await memoryAtlasChecks()
         try await agentMemoryChecks()

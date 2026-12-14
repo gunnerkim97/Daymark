@@ -220,7 +220,8 @@ struct RescheduleSheet: View {
             func make(_ request: Reschedule.Options) throws -> Reschedule {
                 try Reschedule.preview(request, tasks: model.tasks, projects: model.projects,
                                        sessions: model.items(FocusSession.self), workHours: model.weeklyHours,
-                                       calendarBlocks: model.calendarConnection.blocks, now: now)
+                                       calendarBlocks: model.calendarConnection.blocks, now: now,
+                                       returnWindows: model.items(ReturnWindow.self))
             }
             var request = options
             let recommended = try make(request)

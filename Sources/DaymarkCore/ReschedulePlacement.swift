@@ -16,7 +16,7 @@ struct RescheduleContext {
         let lock: String?
     }
 
-    func candidates(in blocks: [WorkItem], archived: Set<UUID>, active: Set<UUID>) -> [Candidate] {
+    func candidates(in blocks: [WorkItem], archived: Set<UUID>, active: Set<UUID>, visits: Set<UUID> = []) -> [Candidate] {
         let day = options.day
         let report = planner.days(starting: day, count: 2, tasks: blocks)
         let spill = Set(report[1].blocks.lazy.filter { $0.continuesFromYesterday && $0.hasConflict }.map(\.id))
@@ -51,6 +51,7 @@ struct RescheduleContext {
             if entry.isLate { causes.append(.late) }
             if causes.isEmpty { continue }
             if item.projectID.map(archived.contains) == true { lock = "Restore the archived project first." }
+            if visits.contains(item.id) { lock = "This visit is reserved. Review both appointments before moving it." }
             if active.contains(item.id) { lock = "Finish the active focus session first." }
             list.append(Candidate(item: item, causes: causes, lock: lock))
         }

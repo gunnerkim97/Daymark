@@ -200,6 +200,9 @@ public struct ErrandService: Sendable {
         let report = try plan.solve(tasks: tasks, calendarBlocks: calendarBlocks, hours: hours, planner: planner, now: now)
         guard report.routes.contains(route) else { throw changed }
         let linked = Set(plan.stops.compactMap(\.taskID))
+        guard !(try database.all(ReturnWindow.self)).contains(where: { !linked.isDisjoint(with: $0.taskIDs) }) else {
+            throw DaymarkError("A linked task belongs to a reserved visit. Review its schedule before reserving this trip.")
+        }
         let chosen = Dictionary(uniqueKeysWithValues: tasks.filter { linked.contains($0.id) }.map { ($0.id, $0) })
         let blocks = try ErrandReview.partition(plan, route: route, tasks: chosen)
         var versions = [UUID: Int64]()

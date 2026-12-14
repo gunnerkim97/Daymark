@@ -150,6 +150,7 @@ public struct Triage: Sendable {
                 plan.jobs.contains { linked($0.taskID) } ||
                     (plan.reserved + plan.finalBookings).contains { linked($0.taskID) }
             }
+            || database.all(ReturnWindow.self).contains { $0.taskIDs.contains(where: ids.contains) }
             || database.all(DispatchPlan.self).contains { trip in
                 trip.stops.contains { linked($0.taskID) } || trip.booking?.blocks.contains { linked($0.id) } == true
             }

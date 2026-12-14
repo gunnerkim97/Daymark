@@ -401,6 +401,12 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 print("Memory outcome checks passed.")
                 exit(0)
             }
+            if env["DAYMARK_RETURN_CHECKS"] == "1" {
+                try await InteractionChecks(window: window, model: model).returnWindowChecks(in: out)
+                try FileManager.default.removeItem(at: model.db.url.deletingLastPathComponent())
+                print("Return window checks passed.")
+                exit(0)
+            }
             if env["DAYMARK_IMPACT_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).memoryImpactChecks(in: out)
                 try FileManager.default.removeItem(at: model.db.url.deletingLastPathComponent())
@@ -662,6 +668,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("trial") }) {
                 try TrialFixture.install(model, long: env["DAYMARK_LONG"] == "1")
             }
+            if env["DAYMARK_EMPTY"] != "1", env["DAYMARK_PAGES"] != nil, pageNames.contains(where: { $0.hasPrefix("return") }) {
+                try ReturnFixture.install(model, long: env["DAYMARK_LONG"] == "1")
+            }
             if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("days") }) {
                 try DaysFixture.install(model, long: env["DAYMARK_LONG"] == "1")
             }
@@ -699,6 +708,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 case "updatesGrid": "updates"
                 case "beforeTask", "beforeRule", "beforeRules", "beforeReviewed", "beforeWeek", "beforeFocus": "before"
                 case "trialQueue", "trialResults", "trialLosses", "trialDraft": "trials"
+                case "returnNew", "returnExample", "returnDetail": "returnWindows"
                 case "daysImpact", "daysCompare", "daysPlans": "days"
                 case "planBRestricted", "planBList", "planBReserved", "planBConfirmed", "planBThree": "planB"
                 case "dispatchVisit", "dispatchMiss", "dispatchReserved", "dispatchList": "dispatch"
@@ -767,6 +777,10 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 } else if m == .trials {
                     #if DEBUG
                     TrialFixture.route(name, model: model)
+                    #endif
+                } else if m == .returnWindows {
+                    #if DEBUG
+                    ReturnFixture.route(name, model: model)
                     #endif
                 } else if m == .days {
                     #if DEBUG

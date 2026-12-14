@@ -37,7 +37,7 @@ extension ModuleID {
         guard workspaceSection else { return nil }
         switch self {
         case .library, .research, .rehearsal, .writing, .diary, .memory, .watchlist: return .knowledge
-        case .projects, .people, .canvas, .workspaceMap, .desks, .dispatch, .updates, .before, .days, .planB: return .teamwork
+        case .projects, .people, .canvas, .workspaceMap, .desks, .dispatch, .updates, .before, .days, .planB, .returnWindows: return .teamwork
         case .agents, .routines, .proposals, .questions, .claims, .drafts, .packs, .trials: return .automation
         default: return .studio
         }

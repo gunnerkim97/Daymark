@@ -212,9 +212,18 @@ extension Planner {
 
     /// Recheck the records inside a write transaction. An edit made by another
     /// window, a CLI or an agent can't be overwritten by an older preview.
-    public func apply(_ changes: [PlannerChange], to db: Database, allowConflicts: Bool = false) throws {
+    /// A manual move with reviewed warnings may change a linked visit.
+    /// An automatic move or an older Undo cannot break a newer reservation.
+    public func apply(_ changes: [PlannerChange], to db: Database, allowConflicts: Bool = false,
+                      reviewedVisits: [ReturnWindow] = []) throws {
         guard !changes.isEmpty else { return }
         try db.transaction {
+            let moving = Set(changes.lazy.filter { $0.before != $0.after }.map(\.id))
+            let expected = reviewedVisits.filter { !moving.isDisjoint(with: $0.taskIDs) }
+            let current = try db.all(ReturnWindow.self).filter { !moving.isDisjoint(with: $0.taskIDs) }
+            guard current.count == expected.count, current.allSatisfy(expected.contains) else {
+                throw DaymarkError("A reserved visit needs review. Check the task in Planner before changing its time.")
+            }
             var updated = [UUID: WorkItem]()
             for change in changes {
                 let id = change.id, after = change.after

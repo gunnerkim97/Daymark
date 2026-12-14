@@ -130,6 +130,7 @@ enum RenderFixtures {
         if name.hasPrefix("updates"), let pane = UpdateFixture.pane(name, model: model) { return pane }
         if name.hasPrefix("before"), let pane = BeforeFixture.pane(name, model: model) { return pane }
         if name.hasPrefix("trial"), let pane = TrialFixture.pane(name, model: model) { return pane }
+        if name.hasPrefix("return"), let pane = ReturnFixture.pane(name, model: model, width: width, height: height) { return pane }
         if name.hasPrefix("days"), let pane = DaysFixture.pane(name, model: model) { return pane }
         if name.hasPrefix("dispatch"), let pane = ErrandFixture.pane(name, model: model) { return pane }
         if name.hasPrefix("figures"), let pane = FigureFixture.pane(name, model: model, width: width) { return pane }

@@ -86,26 +86,14 @@ extension Workspace {
 
     func daysContext(_ plans: [TogetherPlan]) -> TogetherContext {
         guard daysAvailable else { return .init() }
-        let defaults = UserDefaults.standard
-        func setting(_ key: String, _ fallback: Int) -> Int {
-            isPreview ? fallback : defaults.object(forKey: key) as? Int ?? fallback
-        }
-        let hours = PlannerPreference.hours(start: setting(PlannerPreference.start, 540), end: setting(PlannerPreference.end, 1020))
-        let gap = max(0, min(1440, setting(PlannerPreference.gap, 0)))
-        let calendar = calendarConnection
-        guard calendar.enabled, !calendar.chosen.isEmpty else {
-            return .init(start: hours.lowerBound, end: hours.upperBound, gap: gap)
-        }
-        let range = Set(plans.flatMap(\.daysWindow))
-        let coverage = range.filter { calendar.ready(for: $0) }
-        let blocks = calendar.blocks.filter { $0.day.map(range.contains) == true }
-        return .init(covered: coverage, busy: blocks, start: hours.lowerBound, end: hours.upperBound, gap: gap)
+        return plannerAvailability(Set(plans.flatMap(\.daysWindow)))
     }
 
     func daysSchedule(_ plans: [TogetherPlan]) -> TogetherSchedule {
         guard daysAvailable else { return .init(now: now, checkWork: false) }
         return .init(now: now, tasks: tasks, projects: items(Project.self), sessions: items(FocusSession.self),
-                     dispatch: items(DispatchPlan.self), hours: weeklyHours, context: daysContext(plans))
+                     dispatch: items(DispatchPlan.self), hours: weeklyHours, context: daysContext(plans),
+                     returnWindows: items(ReturnWindow.self))
     }
 
     func changedDays(_ plan: TogetherPlan, to draft: TogetherPlan, message: String) {

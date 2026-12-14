@@ -130,7 +130,7 @@ struct DaysImpact: View {
 
     private func lockLabel(_ lock: TogetherWork.Lock) -> String {
         if (lock == .focus && !model.enabled(.focus)) || (lock == .booked && !model.enabled(.dispatch)) ||
-            (lock == .archived && !model.enabled(.projects)) {
+            (lock == .visit && !model.enabled(.returnWindows)) || (lock == .archived && !model.enabled(.projects)) {
             return "Fixed"
         }
         return lock.rawValue

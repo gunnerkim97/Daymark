@@ -38,6 +38,7 @@ struct Shell: View {
             case .writing: 1380
             case .diary, .watchlist, .dispatch, .updates, .days, .trials, .planB: 1200
             case .figures: 1110
+            case .returnWindows: 990
             case .briefReview: 1160
             case .paperReturn: 1060
             case .briefing: 1160
@@ -96,7 +97,7 @@ struct Shell: View {
                 case .recall(let query, let note, let task, let project):
                     RecallSheet(initial: query, noteID: note, taskID: task, projectID: project)
                 case .divide(let task): TaskDivisionSheet(task)
-                case .fit(let day, let projectID): TaskFitSheet(day: day, projectID: projectID)
+                case .fit(let day, let projectID, let ending): TaskFitSheet(day: day, projectID: projectID, endingAt: ending)
                 case .capture: QuickCapture()
                 case .todayCapture(let text): QuickCapture(initial: text, fromToday: true)
                 case .meeting(let draft): MeetingEditor(draft: draft)

@@ -70,6 +70,7 @@ Every MCP tool is named after a CLI command. For example, `task list` becomes `d
 | --- | --- |
 | `workspace backup` | Compare seven workspace categories with the [last verified backup](Backups.md). Private categories and overall recovery counts stay in the app. Read-only. No file access to the saved backup. |
 | `workspace today`, `review days` | Check today’s load and active agents, or summarize a period ending on `--day` with `--days`. |
+| `returns status` | Count explicitly shared [Return windows](ReturnWindows.md), readiness marks and overnight pairs. Read-only. Ordinary task access applies separately. |
 | `replan preview`, `replan apply` | [Move missed or overlapping work](Reschedule.md) across one, three or seven days. Use the app to include Apple Calendar. |
 | `decision list`, `decision show` | [Decision log](Decisions.md) with due dates, revision history and checks on cited notes. |
 | `decision preview`, `decision record` | Review a choice or revision. Repeat the inputs with the returned ID and digest to save it. |

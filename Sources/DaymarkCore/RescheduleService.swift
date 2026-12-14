@@ -58,17 +58,19 @@ extension Reschedule {
         let projects: [Project]
         let sessions: [FocusSession]
         let hours: WorkHours?
+        let returnWindows: [ReturnWindow]
 
         init(in db: Database) throws {
             tasks = try db.all(WorkItem.self)
             projects = try db.all(Project.self)
             sessions = try db.all(FocusSession.self).filter(\.active)
             hours = try WorkHours.active(in: db)
+            returnWindows = try db.all(ReturnWindow.self)
         }
 
         func proposal(_ options: Options, busy: [WorkItem], planner: Planner, now: Date) throws -> Reschedule {
             try Reschedule.preview(options, tasks: tasks, projects: projects, sessions: sessions, workHours: hours,
-                                   calendarBlocks: busy, planner: planner, now: now)
+                                   calendarBlocks: busy, planner: planner, now: now, returnWindows: returnWindows)
         }
     }
 
@@ -97,6 +99,7 @@ extension Reschedule {
         let workHours: WorkHours?
         let archived: Set<UUID>
         let active: Set<UUID>
+        let reserved: Set<UUID>
         let neighbors: [UUID: Neighbor]
 
         init(changes: [PlannerChange], options: Options, snapshot: Snapshot, busy: [WorkItem], planner: Planner) {
@@ -106,6 +109,7 @@ extension Reschedule {
             let projects = Set(changes.compactMap { $0.before.projectID })
             archived = projects.intersection(snapshot.projects.lazy.filter(\.archived).map(\.id))
             active = moved.intersection(snapshot.sessions.compactMap(\.taskID))
+            reserved = moved.intersection(snapshot.returnWindows.flatMap(\.taskIDs))
             let inputs = Set(changes.flatMap { $0.before.waitsFor })
             let intervals = changes.map { change -> Range<Int> in
                 let first = change.before.minute ?? 0

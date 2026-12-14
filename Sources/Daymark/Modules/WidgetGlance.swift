@@ -27,6 +27,7 @@ struct WidgetGlance: View {
         case .trials: TrialsWidget(glance: true)
         case .days: DaysTogetherWidget(glance: true)
         case .planB: PlanBWidget(glance: true)
+        case .returnWindows: ReturnWidget(glance: true)
         case .dispatch: DispatchPlanWidget(glance: true)
         case .watchlist: WatchlistWidget(glance: true)
         case .figures: FigureWidget(glance: true)

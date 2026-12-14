@@ -17,7 +17,8 @@ struct TaskFitSheet: View {
     @State private var issue: String?
     private let planner = Planner()
 
-    init(day: Date, projectID: UUID? = nil) {
+    init(day: Date, projectID: UUID? = nil, endingAt: Int? = nil) {
+        _endingAt = State(initialValue: endingAt)
         _day = State(initialValue: Calendar.current.startOfDay(for: day))
         _projectID = State(initialValue: projectID)
     }
@@ -25,7 +26,8 @@ struct TaskFitSheet: View {
     private var hours: Range<Int> { PlannerPreference.hours(start: start, end: end) }
     private var settings: TaskFit.Options {
         .init(request: .init(day: day, now: model.now, start: hours.lowerBound, end: hours.upperBound, gap: gap,
-                             includeBacklog: inbox, workHours: model.weeklyHours),
+                             includeBacklog: inbox, excluded: Set(model.items(ReturnWindow.self).flatMap(\.taskIDs)),
+                             workHours: model.weeklyHours),
               maximum: maximum, projectID: projectID, endingAt: endingAt, shortestFirst: shortest)
     }
 
@@ -59,10 +61,10 @@ struct TaskFitSheet: View {
                 Button("Done") { model.modal = nil }.keyboardShortcut(.cancelAction)
             }
         }.padding(21).frame(width: 576, height: issue == nil ? panelHeight : 514).foregroundStyle(.ink)
-            .onChange(of: day, initial: true) { _, current in
+            .onChange(of: day, initial: true) { previous, current in
                 model.calendarConnection.load(around: current)
                 issue = nil
-                endingAt = nil
+                if previous != current { endingAt = nil }
             }
             .onChange(of: projectID) { _, _ in issue = nil }
             .onChange(of: maximum) { _, _ in issue = nil }

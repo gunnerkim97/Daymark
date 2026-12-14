@@ -24,6 +24,8 @@ Preview [repeating tasks](docs/Recurrence.md) before committing dates. Start a [
 
 Set [Before I start](docs/Before.md) to show a personal check or confirmed lesson on matching tasks in Focus or while preparing an agent request. Review the next week of checks without putting private instructions on the dashboard.
 
+Use [Return windows](docs/ReturnWindows.md) to book a setup and a follow-up around an unattended job. Check when you need to get back and find work that fits in between.
+
 Use [Days together](docs/DaysTogether.md) to find dates that fit several leave budgets, compare two possible breaks and review the work that would have to move.
 
 Use [Plan B](docs/PlanB.md) to compare possible event times and reserve work you can safely start before the time is confirmed.

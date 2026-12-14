@@ -36,6 +36,8 @@ These files are unencrypted. Text entered into notes, prompts or tasks can inclu
 
 For linked Markdown copies, spreadsheets, or the full import rules, see [Move and recover Daymark data](Portability.md).
 
+A full backup keeps [Return windows](ReturnWindows.md), their timing rules, readiness marks and tool sharing choices. A portable task export or task recovery retains ordinary visits without their pairing.
+
 ## What verification covers
 
 - **Save backup…** creates a consistent database copy in a private staging folder. Daymark runs SQLite’s integrity check and compares the saved bytes with the staged file using SHA-256. Existing backup names are protected.

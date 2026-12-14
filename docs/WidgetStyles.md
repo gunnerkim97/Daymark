@@ -24,6 +24,7 @@ To keep both views, choose **Tall** or **Large**. To place them separately, sele
 | Tasks | Today | **[Task board](TaskBoard.md)** shows open work across days. Select To do, In progress or On hold. The estimate covers the whole stage. Use the arrows to see more tasks, choose a name to edit it or use Add to start a draft in the selected stage. |
 | Planner | Schedule | **[Month](Planner.md)** underlines days with time blocks, flexible tasks or open deadlines. The warning symbol marks an overlap. Use the arrows to browse and select any date, including an empty one, to open it in Planner. At wide widths, Days to review puts overlaps first, followed by deadlines. |
 | Before I start | Today’s tasks with checks | **[Upcoming checks](Before.md)** opens any date in the next seven days to show matching tasks, including tasks due that day. |
+| Return windows | Next return | **[Saved windows](ReturnWindows.md)** opens the next three pairs by their return tasks, with a separate count for all windows. |
 | Days together | Shared break | **[Pinned breaks](DaysTogether.md)** compares leave days per person and displaced work for two dates. Select a date to review its tasks and deadlines. |
 | Plan B | Shared starts | **[Saved comparisons](PlanB.md)** opens an individual decision or the full list. Choose a first action to inspect all its completion schedules. |
 | Dispatch | Next stop | **[Trips](Dispatch.md)** opens a saved itinerary by its departure date. The total opens the searchable trip list. |

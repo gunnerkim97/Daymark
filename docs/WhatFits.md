@@ -2,6 +2,8 @@
 
 Press **⇧⌘F** or open **What fits?** from the dashboard, Tasks or Planner. Both Tasks and Planner need to be enabled. Starting from a project selects that project. Starting from Planner uses its selected date if it is still ahead.
 
+From a saved [Return window](ReturnWindows.md), choose **What fits?** beside a free interval to select that opening. Changing the date resets the selection.
+
 1. Choose a day. The teal segments mark free time. Use the time menu to choose another opening. The first suggestion uses the earliest opening that fits any eligible task.
 2. Select a maximum duration or **Full gap**. Choose **Shortest first** for a quick task. The same menu lets you include or leave out the Inbox.
 3. Review the proposed end time. Click a title to open task details. **Reserve** assigns one task to the start of the opening and leaves the other tasks alone. Press **⌘Z** while the confirmation is visible to undo it.

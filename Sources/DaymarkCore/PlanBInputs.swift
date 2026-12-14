@@ -24,7 +24,8 @@ public struct PlanBInputs: Sendable {
     init(database: Database, calendarBlocks: [WorkItem]) throws {
         self.init(tasks: try database.all(WorkItem.self), projects: try database.all(Project.self),
                   focus: try database.all(FocusSession.self), policy: try MemoryPolicy.current(database),
-                  hours: try WorkHours.active(in: database), calendarBlocks: calendarBlocks)
+                  hours: try WorkHours.active(in: database), calendarBlocks: calendarBlocks,
+                  protecting: Set(try database.all(ReturnWindow.self).flatMap(\.taskIDs)))
     }
 
     private func visible(_ task: WorkItem) -> Bool {

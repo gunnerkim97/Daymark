@@ -284,7 +284,7 @@ extension DaymarkAPI {
         let request = try PlannerRequest(day: date, days: p.integer("days", alternative || name == "plan forecast" ? 7 : 1),
             start: p.minute("start", fallback: "09:00"), end: p.minute("end", fallback: "17:00", midnight: true),
             gap: p.integer("gap"), skipWeekends: p.flag("skipWeekends"), includeBacklog: p.flag("includeBacklog", true),
-            excluded: Set(p.ids("excluded")), workHours: hours)
+            excluded: Set(p.ids("excluded")).union(db.all(ReturnWindow.self).flatMap(\.taskIDs)), workHours: hours)
         guard request.valid else { throw DaymarkError("Use working hours with a start earlier than the end.") }
         if alternative { return try timeOptions(name, p, request: request, tasks: tasks) }
         if name == "plan forecast" { return try forecast(p, request: request, tasks: tasks) }

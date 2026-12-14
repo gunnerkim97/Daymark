@@ -76,7 +76,7 @@ public struct Reschedule: Sendable {
     public static func preview(_ options: Options, tasks: [WorkItem], projects: [Project] = [],
                                sessions: [FocusSession] = [], workHours: WorkHours? = nil,
                                calendarBlocks: [WorkItem] = [], planner: Planner = Planner(),
-                               now: Date = Date()) throws -> Self {
+                               now: Date = Date(), returnWindows: [ReturnWindow] = []) throws -> Self {
         var options = options
         let calendar = planner.calendar
         let source = calendar.startOfDay(for: options.day)
@@ -100,7 +100,8 @@ public struct Reschedule: Sendable {
         let active = Set(sessions.lazy.filter(\.active).compactMap(\.taskID))
         let context = RescheduleContext(planner: planner, options: options, request: request, graph: graph)
         let blocks = tasks + calendarBlocks
-        let candidates = context.candidates(in: blocks, archived: archived, active: active)
+        let candidates = context.candidates(in: blocks, archived: archived, active: active,
+                                            visits: Set(returnWindows.flatMap(\.taskIDs)))
         let selected: Set<UUID>
         if let choice = options.selection {
             let IDs = Set(choice)

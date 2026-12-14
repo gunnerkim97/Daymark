@@ -5,6 +5,7 @@ import SwiftUI
 /// alone so older clients can still display and rearrange the rest of a board.
 enum DashboardStyle: String, Sendable, Identifiable {
     case figureQueue
+    case returnQueue
     case briefChecks
     case paperReceipts
     case standard, progress, month, usage, decisions, reading, estimates
@@ -39,6 +40,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
         case .updateReplies: return "Waiting for replies"
         case .beforeWeek: return "Upcoming checks"
         case .trialResults: return "Trial results"
+        case .returnQueue: return "Saved windows"
         case .daysPins: return "Pinned breaks"
         case .planBList: return "Saved comparisons"
         case .dispatchTrips: return "Trips"
@@ -63,6 +65,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
         case .claims: return "Overlaps"
         case .paperReturn: return "Checklists"
         case .planB: return "Shared starts"
+        case .returnWindows: return "Next return"
         case .dispatch: return "Next stop"
         default: return title(for: module)
         }
@@ -98,6 +101,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
         case .trialResults: return "Open the exact wins, losses and ties in the latest revealed trial."
         case .daysPins: return "Compare leave days per person and displaced work for two pinned breaks."
         case .planBList: return "Open a saved decision or revisit the tasks you reserved."
+        case .returnQueue: return "Review upcoming pairs and open a saved return time."
         case .dispatchTrips: return "Open the trip list or inspect a saved departure and its stops."
         case .watchTasks: return "Open a task created during a review or trace it back to the exact change."
         case .workshopResults: return "Open a task from an approved batch or revisit the full batch."
@@ -123,6 +127,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
         case .trialResults: TrialsWidget(results: true)
         case .daysPins: DaysTogetherWidget(pins: true)
         case .planBList: PlanBWidget(list: true)
+        case .returnQueue: ReturnWidget(queue: true)
         case .dispatchTrips: DispatchPlanWidget(list: true)
         case .watchTasks: WatchlistWidget(followUps: true)
         case .progress: TaskProgressWidget()
@@ -147,6 +152,8 @@ enum DashboardStyle: String, Sendable, Identifiable {
         case .trialResults: model.openTrial(results: true)
         case .daysPins: model.go(.days, section: .daysCompare)
         case .planBList: model.go(.planB, section: .planBList)
+        case .standard where module == .returnWindows: model.openNextReturn()
+        case .returnQueue: model.go(.returnWindows)
         case .dispatchTrips: model.go(.dispatch, section: .dispatchTrips)
         case .figureQueue: model.go(.figures, section: .figureRows(.pending))
         case .briefChecks: model.go(.briefReview, section: .briefRows(.awaiting, nil))
@@ -192,6 +199,7 @@ extension BoardItem {
         case .trials: return [.standard, .trialResults]
         case .days: return [.standard, .daysPins]
         case .planB: return [.standard, .planBList]
+        case .returnWindows: return [.standard, .returnQueue]
         case .dispatch: return [.standard, .dispatchTrips]
         case .watchlist: return [.standard, .watchTasks]
         default: return [.standard]
@@ -208,6 +216,7 @@ extension Preferences {
         case .routines, .updates: required = [.library]
         case .watchlist, .paperReturn, .before: required = [.tasks]
         case .workshop: required = [.library, .tasks]
+        case .returnWindows: required = [.tasks, .planner]
         case .review: required = [.tasks, .focus]
         default: return []
         }

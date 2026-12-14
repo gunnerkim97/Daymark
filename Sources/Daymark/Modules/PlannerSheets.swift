@@ -51,7 +51,8 @@ struct PlannerSlotSheet: View {
         let minute = change.after.minute
         let estimate = change.after.duration
         let valid = (1...1440).contains(estimate) && !invalidTime
-        let warnings = planner.moveWarnings(change, tasks: model.planningTasks, workHours: model.weeklyHours)
+        let warnings = planner.moveWarnings(change, tasks: model.planningTasks, workHours: model.weeklyHours,
+                                            returnWindows: model.items(ReturnWindow.self))
         VStack(alignment: .leading, spacing: 16) {
             Text("Schedule task").font(.system(size: 19, weight: .semibold))
             Text(task.title).font(.system(size: 14, weight: .medium)).lineLimit(3).textSelection(.enabled)
@@ -190,7 +191,8 @@ struct PlannerPreviewSheet: View {
         return PlannerRequest(day: anchor, days: days, start: profile == nil ? start : 0,
                               end: profile == nil ? end : 1440, gap: gap,
                               skipWeekends: profile == nil && days > 1 && weekends,
-                              includeBacklog: backlog, excluded: excluded, workHours: profile)
+                              includeBacklog: backlog, excluded: excluded.union(model.items(ReturnWindow.self).flatMap(\.taskIDs)),
+                              workHours: profile)
     }
 
     var body: some View {

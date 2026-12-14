@@ -80,6 +80,8 @@ struct DashboardLayout: Record {
              sizes: [.days: .large, .tasks: .glance]),
         Self(name: "Keep options open", widgets: [.planB, .planner, .tasks, .forecast], wide: [.planner],
              sizes: [.planB: .large, .tasks: .glance]),
+        Self(name: "Between visits", widgets: [.returnWindows, .planner, .focus, .tasks], wide: [.planner],
+             sizes: [.returnWindows: .tall, .tasks: .glance]),
         Self(name: "On the go", widgets: [.dispatch, .planner, .tasks, .briefing], wide: [.planner],
              sizes: [.dispatch: .tall, .tasks: .glance]),
         Self(name: "Studio", widgets: [.proofs, .canvas, .tables, .show, .desks], wide: [.proofs]),

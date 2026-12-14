@@ -51,7 +51,7 @@ enum Modal: Identifiable {
     case decision(DecisionDraft)
     case projectPlan(AgentRun?)
     case recall(String, note: UUID? = nil, task: UUID? = nil, project: UUID? = nil)
-    case divide(WorkItem), fit(Date, UUID?), meeting(MeetingDraft), views, selection(String), selectedNote(Note)
+    case divide(WorkItem), fit(Date, UUID?, endingAt: Int? = nil), meeting(MeetingDraft), views, selection(String), selectedNote(Note)
     case todayCapture(String)
     case copyReminders(UUID?)
     case batch(UUID?, String), triage(UUID?), templates([WorkItem], UUID?), team(UUID?)
@@ -113,6 +113,7 @@ enum PageSection: Equatable {
     case updatesNeeded, updatesWaiting, updatesMember(UUID)
     case beforeWeek, beforeReviewed, beforeRules, beforeNew
     case trialNew, trialImport, trialCases(TrialFilter), trialCase(UUID)
+    case returnNew, returnExample, returnEdit
     case daysNew, daysTrial, daysPlans, daysCompare, daysImpact
     case planBList, planBNew, planBOption(PlanBOption.Key)
     case dispatchNew, dispatchTrips, dispatchVisit(UUID)
