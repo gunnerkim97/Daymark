@@ -37,7 +37,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .tables: return ("Table Lab", "tablecells", .tide, "Explore a CSV with interactive charts. See the rows behind a number and compare saved versions.")
         case .desks: return ("Desks", "macwindow.on.rectangle", .brand, "Gather files, websites and a Daymark view for a project. Review what opens each time.")
         case .show: return ("Run of show", "play.rectangle.on.rectangle", .showInk, "Time a rehearsal or live event, protect fixed cues and review cuts before the next deadline.")
-        case .claims: return ("File claims", "doc.on.doc", .tide, "Coordinate files across agent runs and review overlapping edits before work starts.")
+        case .claims: return ("File claims", "folder.badge.person.crop", .tide, "Coordinate files across agent runs and review overlapping edits before work starts.")
         case .questions: return ("Questions", "bubble.left.and.exclamationmark.bubble.right", .tide, "Answer selected local workers together and see which ones collected the reply.")
         case .drafts: return ("Private drafts", "lock.doc", .tide, "Protect details before a rewrite. Review the new wording and restore the details on this Mac.")
         case .packs: return ("Reading packs", "books.vertical.fill", .iris, "Choose exact excerpts for an agent, preview a fixed MCP reader and check the citations in its reply.")

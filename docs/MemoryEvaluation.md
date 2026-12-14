@@ -92,3 +92,21 @@ On a single database connection, repeated source scans can reuse two numbers per
 With the revised ranking from `555431f` and count reuse, a new 100,000-source run measured warm medians of 59, 71 and 77 ms in the same query order as above. The corresponding p95 times were 74, 182 and 112 ms. Building took 147.423 s, a one-record edit took 2.543 s, and statistics took 182 ms. Other builds ran concurrently. The change in ranking, fluctuating load and randomly generated records prevent attributing a precise speedup to this one optimization.
 
 Regression tests cover a writer committing while another client holds a read snapshot, deletion of an older row while the newest sequence stays unchanged, 30 replacements, a nested rollback and revocation after a receipt was opened repeatedly. A deleted source is absent from the replay. Revoking access through the policy removes the receipt itself.
+
+### Per-project totals and larger workspaces
+
+After the transactional source totals change in `d246749`, the study also verifies the exact target in its project, a smaller in-scope baseline and the absence of the replaced text after one edit. Each source contributes its projected text once to the baseline. The project and global totals update in the same catalog transaction as its projection. A disallowed or fully forgotten record contributes zero.
+
+| Synthetic sources | Relationships | Indexing | First query | One edit | Statistics | Catalog / Rust | Peak RSS |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10,000 | 21,200 | 6.315 s | 19 ms | 0.215 s | 16 ms | 82.02 / 8.58 MB | 189 MiB |
+| 100,000 | 212,000 | 89.125 s | 39 ms | 1.954 s | 140 ms | 819.73 / 86.18 MB | 649 MiB |
+| 250,000 | 530,000 | 411.860 s | 211 ms | 5.443 s | 374 ms | 2,050.95 / 216.17 MB | 1,174 MiB |
+
+| Warm briefing | 10,000 median / p95 | 100,000 median / p95 | 250,000 median / p95 |
+|---|---:|---:|---:|
+| KestrelPilot | 12.23 / 17.52 ms | 9.39 / 10.83 ms | 9.41 / 11.08 ms |
+| planning notes | 17.25 / 19.70 ms | 17.55 / 18.22 ms | 17.93 / 19.24 ms |
+| 표지판 | 17.03 / 20.53 ms | 16.44 / 18.49 ms | 16.65 / 17.20 ms |
+
+These are release runs with 21 repetitions per query, concurrent builds, randomly generated record IDs and embeddings off. The mix includes a small set of repeated phrases and one rare identifier. It measures access and invalidation costs. It cannot establish relevance on a personal archive. A first query opens a fresh connection without flushing the OS cache. The high edit cost includes compacting the Rust snapshot to retire old bytes even though only three facts changed. The 250,000-source baseline was 10,681,247 estimated tokens overall and 10,221 for the selected project.
