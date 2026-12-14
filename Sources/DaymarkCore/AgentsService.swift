@@ -340,6 +340,25 @@ public final class AgentService: Sendable {
         return run
     }
 
+    /// Reflect the desktop exchange without advancing the worker's report
+    /// sequence. No question or reply content enters ordinary run history.
+    func questionStatus(_ post: WorkerQuestion) throws {
+        _ = try change(post.runID) { run in
+            guard run.provider == .external, run.acceptsQuestions == true, run.sequence == post.sequence,
+                  run.status == .blocked || run.status == .awaitingWorker else {
+                throw DaymarkError("The worker already moved on.")
+            }
+            if let reply = post.reply {
+                run.status = .awaitingWorker
+                run.summary = reply.collected == nil ? "Reply ready for the worker to collect" :
+                    "Reply collected. Waiting for the next progress report."
+            } else {
+                run.status = .blocked
+                run.summary = "Waiting for your reply in Questions"
+            }
+        }
+    }
+
     /// External reports carry cumulative usage. Ignore repeats and out-of-order reports.
     @discardableResult
     public func report(id: UUID, status: AgentStatus, summary: String, sequence: Int,
@@ -347,7 +366,7 @@ public final class AgentService: Sendable {
         try change(id) { run in
             guard run.provider == .external else { throw DaymarkError("Only external agents accept status reports.") }
             guard !run.status.isTerminal, sequence > run.sequence else { return }
-            guard status != .queued, !summary.agentTrimmed.isEmpty else {
+            guard status != .queued, status != .awaitingWorker, !summary.agentTrimmed.isEmpty else {
                 throw DaymarkError("Include an activity summary and the current state.")
             }
             if let usage {

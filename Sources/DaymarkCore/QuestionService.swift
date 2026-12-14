@@ -132,7 +132,11 @@ public struct QuestionService: Sendable {
                 post.reply = reply
                 changes.append(post)
             }
-            for item in changes { try database.save(item) }
+            let agents = AgentService(database: database)
+            for item in changes {
+                try database.save(item)
+                try agents.questionStatus(item)
+            }
             return changes
         }
     }
@@ -154,7 +158,12 @@ public struct QuestionService: Sendable {
                     throw DaymarkError("A recipient collected the reply or moved on. The replies were kept.")
                 }
             }
-            for var post in batch { post.reply = nil; try database.save(post) }
+            let agents = AgentService(database: database)
+            for var post in batch {
+                post.reply = nil
+                try database.save(post)
+                try agents.questionStatus(post)
+            }
         }
     }
 
@@ -179,6 +188,7 @@ public struct QuestionService: Sendable {
                 if let choice = post.choice, status == .answered { try requireLink(choice, taskID: post.taskID) }
                 post.reply?.receive(at: Date())
                 try database.save(post)
+                try AgentService(database: database).questionStatus(post)
                 status = .collected
             }
             let delivered = status == .collected && receive

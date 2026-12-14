@@ -184,13 +184,25 @@ struct InteractionChecks {
         func isDay(_ date: Date) -> Bool {
             Calendar.current.isDate(model.selectedDate ?? .distantPast, inSameDayAs: date)
         }
+        let previousGroups = model.prefs.foldedSidebarGroups
+        model.prefs.folded = []
+        defer { model.prefs.foldedSidebarGroups = previousGroups }
         let route = ModuleRoute(model.prefs)
-        let projectY = CGFloat(772 + 38 * (route.all.count - 15))
+        var row = route.primary.count
+        var vertical = [ModuleID: CGFloat]()
+        for section in route.sections {
+            row += 1
+            for item in section.items {
+                vertical[item] = 116 + 38 * CGFloat(row)
+                row += 1
+            }
+        }
+        let projectY = CGFloat(158 + 38 * row)
         let testHeight = max(1000, projectY + 110)
         if testHeight > 1000 { window.setContentSize(NSSize(width: 1220, height: testHeight)) }
         defer { if testHeight > 1000 { window.setContentSize(NSSize(width: 1220, height: 1000)) } }
         func linkY(_ page: ModuleID) -> CGFloat {
-            692 + 38 * CGFloat((route.all.firstIndex(of: page) ?? 14) - 14)
+            vertical[page] ?? -100
         }
         let tests: [(String, CGFloat, CGFloat, () -> Bool)] = [
             ("Today heading",300,125,{ model.page == .tasks && isDay(today) }),

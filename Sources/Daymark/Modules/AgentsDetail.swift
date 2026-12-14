@@ -162,7 +162,7 @@ struct AgentDetail: View {
                     VStack(alignment: .leading, spacing: 5) {
                         Label("Elapsed", systemImage: "timer").font(.caption).foregroundStyle(.mutedInk)
                         HStack {
-                            if !run.status.isTerminal && run.status != .blocked { ProgressView().controlSize(.small) }
+                            if run.status == .running || run.status == .queued { ProgressView().controlSize(.small) }
                             Text(run.startedAt ?? run.createdAt, style: .timer).font(.system(size: 13.5, weight: .semibold)).monospacedDigit()
                         }
                     }.frame(maxWidth: .infinity, alignment: .leading)

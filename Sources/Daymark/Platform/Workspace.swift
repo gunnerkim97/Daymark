@@ -32,6 +32,7 @@ struct Preferences: Record {
     var rehearsalLimit: Int?
     var rehearsalDeckLimits: [String: Int]?
     var favoriteModules: [ModuleID]?
+    var foldedSidebarGroups: Set<SidebarGroup>?
     var widgets: [ModuleID] {
         let sorted = order + ModuleID.features.filter { !order.contains($0) }
         return sorted.filter { !hiddenWidgets.contains($0) && !disabled.contains($0) }

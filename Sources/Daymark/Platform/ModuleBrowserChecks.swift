@@ -47,6 +47,25 @@ extension InteractionChecks {
             try await Task.sleep(for: .milliseconds(440))
             return panel
         }
+        let groups = route.sections.flatMap(\.items)
+        try expect(Set(groups) == Set(route.secondary) && groups.count == route.secondary.count,
+                   "Every workspace module belongs to exactly one sidebar group")
+        let studio = ModuleRoute.Section(group: .studio, items: [.tables,.proofs,.show])
+        try expect(studio.displayed(folded: true, active: .show) == [.show] &&
+                   studio.displayed(folded: true, active: .library).isEmpty,
+                   "A folded group keeps only its active destination visible")
+        local.prefs.toggleSidebarGroup(.teamwork, alone: true)
+        let reopened = Workspace(database: read)
+        try expect(reopened.prefs.folded == Set(SidebarGroup.allCases).subtracting([.teamwork]),
+                   "Focusing a sidebar group persists across launches")
+        let toggle = try await present(SidebarDisclosure(section: studio, compact: false).frame(width: 184))
+        defer { toggle.orderOut(nil) }
+        try await click(toggle, x: 67, y: 18)
+        try expect(!local.prefs.folded.contains(.studio), "The sidebar header expands its own group")
+        try await click(toggle, x: 167, y: 18)
+        try expect(local.prefs.folded.contains(.studio) && local.prefs.widgets == board,
+                   "Folding a group leaves all Dashboard widgets intact")
+        toggle.orderOut(nil)
         local.go(.workspaceMap)
         let bar = try await present(TopNavigation().frame(width: 610, height: 52))
         defer { bar.orderOut(nil) }

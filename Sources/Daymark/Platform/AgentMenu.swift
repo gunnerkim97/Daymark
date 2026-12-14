@@ -10,7 +10,7 @@ struct AgentMenuReport {
     var active: Int { waiting.count + working.count }
     var menuCount: Int { waiting.isEmpty ? working.count : waiting.count }
     var menuSymbol: String { waiting.isEmpty ? "waveform" : "hand.raised" }
-    var hint: String { waiting.isEmpty ? "\(working.count) working" : "\(waiting.count) need your attention" }
+    var hint: String { waiting.isEmpty ? "\(working.count) active" : "\(waiting.count) need your attention" }
     static let empty = Self(runs: [], summaries: [])
 
     init(runs: [AgentRun], summaries: [WorkerSummary]) {
@@ -20,7 +20,7 @@ struct AgentMenuReport {
             return a.updatedAt == b.updatedAt ? a.id.uuidString < b.id.uuidString : a.updatedAt > b.updatedAt
         }
         waiting = rows.filter { $0.source.status == .blocked }.sorted(by: newest)
-        working = rows.filter { $0.source.status == .running || $0.source.status == .queued }.sorted(by: newest)
+        working = rows.filter { !$0.source.status.isTerminal && $0.source.status != .blocked }.sorted(by: newest)
         recent = Array(rows.filter { $0.source.status.isTerminal }.sorted(by: newest).prefix(8))
     }
 }

@@ -49,7 +49,10 @@ final class QuestionTests: XCTestCase {
         XCTAssertThrowsError(try api.poll(id: first.id, runID: second.runID, receive: true))
         XCTAssertThrowsError(try api.send(plan))
         XCTAssertThrowsError(try api.withdraw([receipt[0]]))
+        XCTAssertEqual(try api.database.get(AgentRun.self, id: first.runID)?.status, .awaitingWorker)
+        XCTAssertThrowsError(try AgentService(database: api.database).report(id: first.runID, status: .awaitingWorker, summary: "Forged", sequence: 2))
         try api.withdraw(receipt)
+        XCTAssertEqual(try api.database.get(AgentRun.self, id: first.runID)?.status, .blocked)
         XCTAssertEqual(try api.index().recipients, 6)
         XCTAssertEqual(try api.index().outbox.count, 0)
     }
@@ -72,7 +75,7 @@ final class QuestionTests: XCTestCase {
         XCTAssertEqual(try api.index().outbox.count, 1)
         XCTAssertEqual(try api.index().collected, 1)
         XCTAssertThrowsError(try api.withdraw(approved))
-        XCTAssertEqual(try api.database.get(AgentRun.self, id: first.runID)?.status, .blocked)
+        XCTAssertEqual(try api.database.get(AgentRun.self, id: first.runID)?.status, .awaitingWorker)
         XCTAssertThrowsError(try api.remove(first))
         guard let collected = try api.database.get(WorkerQuestion.self, id: first.id) else { throw DaymarkError("Missing reply") }
         try api.remove(collected)

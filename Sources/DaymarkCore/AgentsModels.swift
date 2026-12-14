@@ -151,11 +151,12 @@ public enum AgentRole: String, Codable, CaseIterable, Sendable {
 }
 
 public enum AgentStatus: String, CaseIterable, Codable, Sendable {
-    case queued, running, blocked, completed, failed, cancelled
+    case queued, running, blocked, completed, failed, cancelled, awaitingWorker
     public var isTerminal: Bool { self == .completed || self == .failed || self == .cancelled }
     public var label: String {
         switch self {
         case .blocked: return "Needs you"
+        case .awaitingWorker: return "Replied"
         case .completed: return "Complete"
         default: return rawValue.capitalized
         }

@@ -10,11 +10,11 @@ struct WorkerStatusPage: View {
     @State private var comparison: AnswerComparisonGroup?
     @State private var search = ""
     private enum Filter: String, CaseIterable {
-        case all = "All", working = "Working", waiting = "Needs you", finished = "Finished"
+        case all = "All", working = "In progress", waiting = "Needs you", finished = "Finished"
         func include(_ status: AgentStatus) -> Bool {
             switch self {
             case .all: return true
-            case .working: return status == .running || status == .queued
+            case .working: return !status.isTerminal && status != .blocked
             case .waiting: return status == .blocked
             case .finished: return status.isTerminal
             }

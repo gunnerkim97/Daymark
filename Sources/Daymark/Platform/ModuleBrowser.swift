@@ -57,6 +57,7 @@ struct ModuleBrowser: View {
     @State private var query = ""
     @State private var selection = 0
     @State private var filter = Category.all
+    @State private var group: SidebarGroup?
     @FocusState private var searching: Bool
     private enum Category: String, CaseIterable { case all = "All", plan = "Plan", work = "Workspace", pins = "Favorites" }
 
@@ -67,7 +68,9 @@ struct ModuleBrowser: View {
         let input: [ModuleID]
         switch filter {
         case .all: input = ordered
-        case .work: input = ordered.filter(\.workspaceSection)
+        case .work:
+            if let group { input = ordered.filter { $0.sidebarGroup == group } }
+            else { input = ordered.filter(\.workspaceSection) }
         case .plan: input = ordered.filter { !$0.workspaceSection }
         case .pins: input = route.favorites
         }
@@ -102,8 +105,21 @@ struct ModuleBrowser: View {
                 Picker("Show", selection: $filter) {
                     ForEach(Category.allCases, id: \.self) { choice in Text(choice.rawValue).tag(choice) }
                 }.pickerStyle(.segmented).fixedSize().labelsHidden()
+                    .onChange(of: filter) { _, category in
+                        if category != .work { group = nil }
+                    }
+                if filter == .work {
+                    Picker("Group", selection: $group) {
+                        Text("All groups").tag(nil as SidebarGroup?)
+                        ForEach(SidebarGroup.allCases) { value in
+                            if ModuleID.features.contains(where: { model.enabled($0) && $0.sidebarGroup == value }) {
+                                Text(value.title).tag(Optional(value))
+                            }
+                        }
+                    }.labelsHidden().frame(maxWidth: 154, alignment: .leading)
+                }
                 Spacer()
-                Text(items.count == 1 ? "1 module" : "\(items.count) modules").font(.callout).foregroundStyle(.mutedInk)
+                Text(items.count == 1 ? "1 module" : "\(items.count) modules").fixedSize().font(.callout).foregroundStyle(.mutedInk)
             }
             if items.isEmpty {
                 VStack(spacing: 9) {

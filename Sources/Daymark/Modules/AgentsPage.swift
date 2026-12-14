@@ -10,7 +10,7 @@ private enum AgentFilter: String, CaseIterable {
     func includes(_ status: AgentStatus) -> Bool {
         switch self {
         case .all: return true
-        case .active: return status == .running || status == .queued
+        case .active: return !status.isTerminal && status != .blocked
         case .blocked: return status == .blocked
         case .complete: return status == .completed
         case .failed: return status == .failed
@@ -24,6 +24,7 @@ extension AgentStatus {
         switch self {
         case .running: return .brand
         case .blocked: return .amber
+        case .awaitingWorker: return .tide
         case .cancelled, .queued: return .mutedInk
         case .completed: return .good
         case .failed: return .coral
@@ -33,6 +34,7 @@ extension AgentStatus {
         switch self {
         case .running: return "waveform"
         case .blocked: return "hand.raised.fill"
+        case .awaitingWorker: return "arrowshape.turn.up.left"
         case .queued: return "clock"
         case .cancelled: return "stop.circle"
         case .completed: return "checkmark.circle.fill"

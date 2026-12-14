@@ -30,7 +30,7 @@ def check():
     assert receipt["answer"] == "Private reply" and receipt["state"] == "collected"
     assert receipt == command(*poll, "--receive", "true")
     status = command("agent", "show", "--id", run["id"])
-    assert "Private" not in str(status) and status["status"] == "blocked"
+    assert "Private" not in str(status) and status["status"] == "awaitingWorker"
     assert "Private" not in str(command(*poll))
     for modern in [True, False]:
         with mcp("--write") as pipe:

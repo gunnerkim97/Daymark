@@ -35,7 +35,7 @@ extension Command {
                      Field("questions", "Opt in to local questions through the CLI. Does not forward messages.", .boolean)]),
             Command("agent report", "Update an external run with a short summary and optional cumulative usage.", .write, [
                 .id, Field("sequence", "Monotonically increasing number.", .integer, required: true, bounds: 1...9_007_199_254_740_991),
-                Field("status", "Current state.", required: true, options: AgentStatus.allCases.filter { $0 != .queued }.map(\.rawValue)),
+                Field("status", "Current state.", required: true, options: AgentStatus.allCases.filter { $0 != .queued && $0 != .awaitingWorker }.map(\.rawValue)),
                 Field("summary", "One plain sentence about the latest action.", required: true),
                 Field("output", "Full result, separate from the summary."),
                 Field("estimatedCostUSD", "Cumulative cost estimate in US dollars.", .number)

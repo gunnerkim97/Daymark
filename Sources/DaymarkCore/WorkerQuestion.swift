@@ -114,7 +114,7 @@ public struct WorkerQuestion: Record {
     public func state(for run: AgentRun?) -> State {
         if reply?.collected != nil { return .collected }
         guard let run, run.id == runID, run.sequence == sequence, run.acceptsQuestions == true,
-              run.status == .blocked, run.provider == .external, run.taskID == taskID else { return .closed }
+              run.status == .blocked || run.status == .awaitingWorker, run.provider == .external, run.taskID == taskID else { return .closed }
         guard let reply else { return .waiting }
         return reply.text == nil ? .declined : .answered
     }

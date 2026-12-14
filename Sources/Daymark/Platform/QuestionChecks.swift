@@ -58,7 +58,7 @@ extension InteractionChecks {
         try expect(local.questionIndex.collected == 2 && local.questionIndex.recipients == 2, "Example collection leaves unselected workers waiting")
         let firstReply = try service.poll(id: audience[0].id, runID: audience[0].runID, receive: true)
         try expect(firstReply.text == "A5", "A second connection reads the original delivery")
-        try expect(local.menuAgents.waiting.count == 4, "Collection does not pretend the workers resumed")
+        try expect(local.menuAgents.waiting.count == 2 && local.menuAgents.working.allSatisfy { $0.source.status == .awaitingWorker }, "Collection clears attention without claiming the workers resumed")
         try AgentService(database: db).cancel(shared.posts[2].runID)
         local.tick()
         try expect(local.questionIndex.recipients == 1, "A cancelled worker leaves the cached waiting count")

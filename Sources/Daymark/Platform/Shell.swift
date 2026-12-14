@@ -128,11 +128,12 @@ struct Sidebar: View {
     @EnvironmentObject var model: Workspace
     var compact = false
     private var primary: [ModuleID] { ModuleRoute(model.prefs).primary }
-    private var secondary: [ModuleID] { ModuleRoute(model.prefs).secondary }
+    private var sections: [ModuleRoute.Section] { ModuleRoute(model.prefs).sections }
     var body: some View {
         VStack(spacing: 0) {
             HStack {
                 Spacer()
+                if !sections.isEmpty { SidebarDisplayMenu() }
                 IconButton("Hide sidebar", "sidebar.left") { model.sidebarCollapsed = true }
             }.frame(height: 40)
             HStack(spacing: 10) {
@@ -153,9 +154,10 @@ struct Sidebar: View {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: compact ? 1 : 3) {
                         ForEach(primary.dropFirst()) { item in NavigationRow(module: item, compact: compact).id(item) }
-                        if secondary.contains(where: model.enabled) {
-                            label("Workspace")
-                            ForEach(secondary.filter(model.enabled)) { item in NavigationRow(module: item, compact: compact).id(item) }
+                        ForEach(sections) { section in
+                            SidebarDisclosure(section: section, compact: compact)
+                            let rows = section.displayed(folded: model.prefs.folded.contains(section.group), active: model.page)
+                            ForEach(rows) { item in NavigationRow(module: item, compact: compact).id(item) }
                         }
                         if model.enabled(.tasks) {
                             let pinned = model.taskViews.filter(\.pinned)

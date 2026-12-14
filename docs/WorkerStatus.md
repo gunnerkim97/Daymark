@@ -1,6 +1,6 @@
 # Follow work by task
 
-Choose **Agents → Status**. Filter by task or worker, then choose **Working**, **Needs you** or **Finished**. The task menu includes tasks with recorded runs. The task link opens the original item, and **Open run** shows the complete request, reply and usage. From a group in Runs, the **Status** link narrows the cards to that task. The same action appears in the task’s menu once a worker is linked.
+Choose **Agents → Status**. Filter by task or worker, then choose **In progress**, **Needs you** or **Finished**. The task menu includes tasks with recorded runs. The task link opens the original item, and **Open run** shows the complete request, reply and usage. From a group in Runs, the **Status** link narrows the cards to that task. The same action appears in the task’s menu once a worker is linked.
 
 Every card belongs to a single run. The upper label is the team member’s name when available, or the connection or external worker name. The role, run state, linked task and activity are separate. Expand the activity count for up to 32 changes. Activity shows what was reported. A worker can continue without reporting progress. In particular, [terminal hooks](AgentHooks.md) may identify only a tool or a lifecycle event.
 

@@ -38,7 +38,7 @@ def run(args):
         run_id, question_id = args.resume
         worker = cli("agent", "show", "--id", run_id)
         if (worker["provider"] != "external" or not worker["title"].startswith("Example / ")
-                or not worker.get("acceptsQuestions") or worker["sequence"] != 1 or worker["status"] != "blocked"):
+                or not worker.get("acceptsQuestions") or worker["sequence"] != 1 or worker["status"] not in {"blocked", "awaitingWorker"}):
             raise RuntimeError("Resume needs a waiting run from this example.")
     else:
         task = ["--task", args.task] if args.task else []

@@ -8,6 +8,8 @@ Click the Daymark symbol or press **⇧⌘U**. Search by name or by what you wan
 
 Choose a star or use the contextual menu on a page in navigation. The **Favorites** tab lets you move a page earlier or later with the arrow buttons. Favorites come right after Dashboard in both layouts. The compact bar keeps the current module visible and offers an ellipsis to open the full list. Number shortcuts and the widget grid keep their own order.
 
+In sidebar mode the workspace is grouped by purpose. Click a group heading to expand or collapse it. **Option-click** to open just that group. For more options choose the ellipsis beside the sidebar button. The active page stays visible in a folded group. Folding leaves dashboard widgets and module switches alone. The Workspace tab of the module browser also lets you filter by these groups.
+
 Use **Manage modules** for disabled features. Turn a favorite back on to restore it to its saved place.
 
 See [Focus](Focus.md) for task steps, break timers and session notes.
