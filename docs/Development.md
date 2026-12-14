@@ -30,3 +30,9 @@ This log is part of the source checkout. Use the latest entry, the [module contr
 ### 23:02 aligned controls and navigation
 
 Editing by example passed the full isolated suite in `b210ade`. The new default layout, saved-board migration and module search fixes passed the native suite. See [visual review 7](audits/visual-7.md). Follow-up checks for repeated visits, locating a module by keyboard, table selection and PDF preview passed in the focused harness. The updated table sharing sheet uses a measured Grid. Use [the column guide](Platform.md#keep-the-columns-stable) on other pages. Diary, Writing room, widget sizes and the memory engine remain independent workstreams.
+
+### 23:20 writing, reading and reflection
+
+Writing room (`d110603`), Reading packs (`4698246`) and Diary (`11c200c`) are integrated. The shared snapshot passed 560 local test methods, the CLI suite and all hidden native interactions. See [Diary](Diary.md), [Reading packs](ReadingPacks.md) and their linked reviews. The earlier disk image built from `8d8002f` passed checksum, signature, mounting and packaged CLI checks with both Apple silicon and Intel slices. Intel execution remains unverified.
+
+The in-progress memory build has a working Rust bridge, typed record adapters, policy checks, a source revision ledger and persistent vectors. One synthetic integration check merged two independent sources, rejected an unapproved diary entry, reused vectors and removed old search results on source changes. Continue with ranked briefings, review, tool access, visualization, the desktop module, packaging and independent evaluation. Keep semantic relevance and approximate vector index recall separate. No user records are needed to reproduce these checks.
