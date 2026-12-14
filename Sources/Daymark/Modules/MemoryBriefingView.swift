@@ -18,10 +18,28 @@ struct MemoryBriefingView: View {
                 TagFlow {
                     InfoTag(result.facts.count == 1 ? "1 claim" : "\(result.facts.count) claims", symbol: "link", color: .tide)
                     InfoTag(receipt.model ?? "Text and links", symbol: receipt.model == nil ? "text.magnifyingglass" : "brain", color: .memoryInk)
+                    if receipt.numberedCitations == true {
+                        InfoTag("Numbered citations", symbol: "list.number", color: .iris)
+                    }
                     if let fallback = receipt.fallback { InfoTag(fallback, color: .amber) }
+                }
+                if receipt.numberedCitations == true {
+                    DisclosureGroup("How to use these numbers") {
+                        VStack(alignment: .leading, spacing: 7) {
+                            Text("Each number belongs to this receipt. Choose the matching claim to open its evidence. Unavailable claims leave gaps in the numbering.")
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(verbatim: receipt.id.uuidString)
+                                .font(.system(.callout, design: .monospaced)).textSelection(.enabled)
+                                .accessibilityLabel("Receipt \(receipt.id.uuidString)")
+                        }.font(.callout).foregroundStyle(.mutedInk)
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 6)
+                    }
                 }
                 if let run = receipt.run { MemoryMeasurement("Agent run", run.uuidString).textSelection(.enabled) }
                 MemoryMeasurement("Estimated tokens", "\(receipt.estimatedTokens.formatted()) of \(receipt.budget.formatted())")
+                if let bytes = receipt.contextByteLimit {
+                    MemoryMeasurement("Context byte limit", bytes.formatted())
+                }
                 if let metrics = receipt.reuse {
                     MemoryMeasurement("Estimated tokens in new text", metrics.incrementalTokens.formatted())
                     MemoryMeasurement("Reused lines", metrics.reused.formatted())
@@ -41,11 +59,18 @@ struct MemoryBriefingView: View {
             }.panel()
             if result.facts.isEmpty && !result.changed {
                 EmptyPanel("No matching claims", symbol: "magnifyingglass",
-                           message: "Try a different project, a shorter phrase or a larger token budget.")
+                           message: receipt.contextByteLimit == nil ?
+                            "Try a different project, a shorter phrase or a larger token budget." :
+                            "Try a larger byte limit, a different project or a shorter search phrase.")
                     .frame(minHeight: 150)
             }
             ForEach(result.facts) { fact in
                 VStack(alignment: .leading, spacing: 10) {
+                    if let number = receipt.selections.first(where: { $0.id == fact.id })?.citation {
+                        Button("Citation #\(number)", systemImage: "doc.text.magnifyingglass") { inspect(fact) }
+                            .buttonStyle(.link).font(.callout.weight(.medium)).monospacedDigit()
+                            .accessibilityLabel("Open evidence for citation \(number)")
+                    }
                     MemoryClaimRow(fact: fact) { inspect(fact) }
                     if let citation = fact.evidence.first {
                         Text(verbatim: citation.quote).font(.callout).lineLimit(3)

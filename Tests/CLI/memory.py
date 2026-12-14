@@ -61,6 +61,16 @@ def check():
     command("memory", "evidence", "--fact", hit["id"], "--revision", "stale", fails=True)
     command("memory", "retrieve", "--query", "Mayfair", "--budget", "250", fails=True)
     command("memory", "consolidate", "--subject", "Team", "--predicate", "uses", "--object", "Copper", fails=True)
+    short = command("memory", "retrieve", "--query", "Mayfair", "--numbered", "true", "--bytes", "500")
+    assert short["numbered"] and 0 < len(short["context"].encode()) <= 500
+    reference = ("memory", "evidence", "--receipt", short["receipt"], "--position", "1")
+    origin = command(*reference)
+    assert origin["items"] == evidence["items"] and origin["fact"]["id"] == hit["id"]
+    command(*reference, "--fact", hit["id"], fails=True)
+    command("memory", "evidence", "--receipt", short["receipt"], fails=True)
+    command("memory", "evidence", "--position", "1", fails=True)
+    command("memory", "evidence", fails=True)
+    command("memory", "retrieve", "--query", "Mayfair", "--bytes", "24001", fails=True)
     assert command("memory", "search", "--query", "Lavender")["items"] == []
     assert len(command("memory", "contradictions")["items"]) == 1
     assert command("memory", "timeline", "--limit", "1")["nextOffset"] == 1
@@ -108,9 +118,23 @@ def check():
                 assert call("changes", receipt=session, project=new())["result"]["isError"]
                 marker = command("note", "add", "--title", "Studio", "--body", "Alhambra uses Marigold.")
                 local = invoke("retrieve", query="Alhambra", budget=500, limit=1)
+                short = invoke("retrieve", query="Alhambra", budget=500, numbered=True, bytes=500)
+                assert short["numbered"] and 0 < len(short["context"].encode()) <= 500
+                line = json.loads(short["context"].split("\n")[1])
+                assert line["id"] == "1" and "location" not in line and line["source"] == "note"
+                ref = invoke("evidence", receipt=short["receipt"], position=1)
+                assert ref["position"] == 1 and "Marigold" in ref["items"][0]["quote"]
+                assert ref["fact"]["id"] in local["context"] and ref["fact"]["id"] not in short["context"]
+                compact = invoke("retrieve", query="Alhambra", numbered=True, bytes=500, reuse=short["receipt"])
+                assert compact["reused"] == short["count"] and not compact["context"]
+                assert assemble(short, compact)["context"] == short["context"]
+                assert call("evidence", receipt=short["receipt"], position=0)["result"]["isError"]
+                assert call("retrieve", query="Alhambra", bytes=0)["result"]["isError"]
                 assert local["count"] == 1 and "Marigold" in local["context"]
                 command("note", "update", "--id", marker["id"], "--body", "Hide this private replacement.")
                 cut = invoke("retrieve", query="Alhambra", budget=500, reuse=local["receipt"])
+                stale = call("evidence", receipt=short["receipt"], position=1)
+                assert stale["result"]["isError"] and "Marigold" not in str(stale) and "private replacement" not in str(stale)
                 assert cut["dropped"] == [1] and cut["context"] == ""
                 assert assemble(local, cut)["context"] == ""
                 assert "Marigold" not in str(cut) and "private replacement" not in str(cut)

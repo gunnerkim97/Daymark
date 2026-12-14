@@ -196,6 +196,11 @@ extension MemoryService {
     func retrieve(_ request: MemoryRequest, boundTo: MemoryScan?, approveServerQuery: Bool = false,
                   expectedPolicy: UUID? = nil) async throws -> MemoryBriefing {
         let start = ProcessInfo.processInfo.systemUptime
+        let byteLimit = request.contextByteLimit ?? 24_000
+        guard (1...24_000).contains(byteLimit),
+              !request.numberedCitations || (request.run == nil && access != .assistant) else {
+            throw DaymarkError("Choose a 1–24,000 byte limit. Numbered citations require a stand-alone retrieval.")
+        }
         guard request.query.utf8.count <= 4_096, request.seeds.count <= 64, (1...60).contains(request.limit),
               (0...4).contains(request.hops), !request.query.contains("\0"),
               !MemoryKey.clean(request.query).isEmpty || request.task != nil || !request.seeds.isEmpty ||
@@ -244,13 +249,16 @@ extension MemoryService {
             let task = request.task.map { MemoryEntity.record(.task, "", $0).id }
             let candidates = try store.candidates(for: request, project: project, task: task, vector: vector)
             let budget = request.budget.rawValue
-            let assembly = try MemoryContext.assemble(candidates, limit: request.limit, budget: budget)
+            let assembly = try MemoryContext.assemble(candidates, limit: request.limit, budget: budget,
+                                                      numbered: request.numberedCitations, byteLimit: byteLimit)
             let baseline = try store.baseline(project)
             let elapsed = (ProcessInfo.processInfo.systemUptime - start) * 1_000
-            let receipt = MemoryReceipt(id: UUID(), run: request.run, project: project, date: Date(), session: request.session,
+            var receipt = MemoryReceipt(id: UUID(), run: request.run, project: project, date: Date(), session: request.session,
                                         model: vector != nil ? settings.displayName : nil, fallback: fallback,
                                         budget: budget, estimatedTokens: assembly.tokens, baselineTokens: baseline,
                                         milliseconds: elapsed, selections: assembly.selections)
+            receipt.contextByteLimit = request.contextByteLimit
+            receipt.numberedCitations = request.numberedCitations ? true : nil
             return MemoryBriefing(receipt: receipt, facts: assembly.facts, context: assembly.context)
         }
         if request.recordReceipt {

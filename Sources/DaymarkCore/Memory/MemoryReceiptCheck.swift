@@ -98,6 +98,7 @@ extension MemoryCatalog {
         var lines = [String]()
         for (offset, choice) in receipt.selections.enumerated() {
             let position = offset + 1
+            guard choice.citation == nil || choice.citation == position else { throw MemoryRetry.changed }
             guard let original = try self.fact(choice.id, project: receipt.project),
                   let fact = try self.currentClaim(original, at: now), !fact.evidence.isEmpty,
                   !receipt.session || (fact.trust != .proposal && fact.trust != .speculative) else {

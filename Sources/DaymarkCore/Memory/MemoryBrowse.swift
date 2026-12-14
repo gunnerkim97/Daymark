@@ -106,19 +106,23 @@ extension MemoryService {
                   revision == nil || revision == fact.revision else {
                 throw DaymarkError("That citation changed or is unavailable. Retrieve it again.")
             }
-            // Two saved proposals can quote the identical passage. Keep
-            // both origins in Sources and page each evidence ID just once.
-            let sql = """
-                SELECT body FROM (
-                    SELECT body,origin,id,row_number() OVER (
-                        PARTITION BY json_extract(body,'$.evidence.source.kind','$.evidence.source.id',
-                            '$.evidence.revision','$.evidence.location','$.evidence.quote','$.evidence.method')
-                        ORDER BY json_extract(body,'$.evidence.recordedAt') DESC,origin,id
-                    ) AS occurrence FROM observations WHERE fact=?
-                ) WHERE occurrence=1 ORDER BY origin,id LIMIT ? OFFSET ?
-                """
-            return try store.read(MemoryObservation.self, sql,
-                [id, String(max(1, min(limit, 100))), String(max(offset, 0))]).map(\.evidence)
+            return try store.evidenceRows(id, limit: limit, offset: offset)
+        }
+    }
+
+    /// Resolve only an original, unchanged row. Never shift numbering to
+    /// fill a gap left by removal, or follow a correction without review.
+    public func citation(receipt: UUID, position: Int, project: UUID? = nil,
+                         limit: Int = 12, offset: Int = 0) throws -> MemoryCitation {
+        let error = DaymarkError("This citation is unavailable or has changed. Check the briefing again.")
+        guard (1...60).contains(position) else { throw error }
+        return try withIndex { store, scope, _ in
+            let check = try store.inspectReceipt(receipt, project: project, scope: scope, budget: .compact)
+            guard let item = check.items.first(where: { $0.id == position }),
+                  item.status == .current, let fact = item.fact else { throw error }
+            let rows = try store.evidenceRows(fact.id, limit: limit, offset: offset)
+            guard try store.state()?.nextChange.map({ $0 > Date() }) ?? true else { throw MemoryRetry.changed }
+            return MemoryCitation(fact: fact, conflicting: item.conflicting, evidence: rows)
         }
     }
 
@@ -170,5 +174,29 @@ extension MemoryService {
             let hits = try store.index.neighbors(factID, project: project?.uuidString, limit: limit)
             return try store.matched(hits, project: project)
         }
+    }
+}
+
+public struct MemoryCitation: Sendable {
+    public let fact: MemoryFact
+    public let conflicting: Bool
+    public let evidence: [MemoryEvidence]
+}
+
+private extension MemoryCatalog {
+    func evidenceRows(_ id: String, limit: Int, offset: Int) throws -> [MemoryEvidence] {
+        // Two saved proposals can quote the identical passage. Keep
+        // both origins in Sources and page each evidence ID just once.
+        let sql = """
+            SELECT body FROM (
+                SELECT body,origin,id,row_number() OVER (
+                    PARTITION BY json_extract(body,'$.evidence.source.kind','$.evidence.source.id',
+                        '$.evidence.revision','$.evidence.location','$.evidence.quote','$.evidence.method')
+                    ORDER BY json_extract(body,'$.evidence.recordedAt') DESC,origin,id
+                ) AS occurrence FROM observations WHERE fact=?
+            ) WHERE occurrence=1 ORDER BY origin,id LIMIT ? OFFSET ?
+            """
+        return try read(MemoryObservation.self, sql,
+            [id, String(max(1, min(limit, 100))), String(max(offset, 0))]).map(\.evidence)
     }
 }

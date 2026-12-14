@@ -122,6 +122,24 @@ extension InteractionChecks {
         try await capture("receipt")
         try await tap(129, 84)
         try await capture("changes")
+
+        var short = request
+        short.numberedCitations = true
+        short.contextByteLimit = 1_500
+        let numbered = try await service.retrieve(short)
+        guard numbered.facts.count == 3, let first = numbered.facts.first?.evidence.first?.source.id else {
+            throw DaymarkError("Expected all three numbered claims.")
+        }
+        try db.delete(MemoryEntry.self, id: first)
+        let left = try service.explain(numbered.receipt.id)
+        try expect(left.facts.first?.id == numbered.facts[1].id && left.context.contains("\"id\":\"2\""),
+                   "Withdrawing number one leaves number two in its original position")
+        try await show(MemorySheetFrame("Remaining evidence") {
+            MemoryBriefingView(result: left) { inspected = $0 }
+        }, height: 880)
+        try await capture("numbered")
+        try expect(try service.citation(receipt: numbered.receipt.id, position: 2).fact == left.facts.first,
+                   "The client and desktop show the same citation after a deletion")
     }
 }
 #endif

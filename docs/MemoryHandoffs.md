@@ -1,5 +1,7 @@
 # Reusing evidence in a returning session
 
+For measurements with the Qwen vocabulary, numbered citations and a hard byte limit, see [Short citations](MemoryCitations.md#what-the-tokenizer-counted). The original experiment below used classic citations and estimates.
+
 A returning client sometimes already has most of its next briefing. Daymark can rank current evidence again, withhold duplicate passages and specify the exact order for reassembly. [Client instructions](MemoryTools.md#reuse-exact-lines-while-asking-a-new-question) and [a working Python reader](../scripts/memory/reassemble.py) accompany the protocol.
 
 ## What the test measures

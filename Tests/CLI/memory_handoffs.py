@@ -46,7 +46,7 @@ def size(reply):
     return len(json.dumps(reply, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
 
 
-def study(protocol):
+def study(protocol, observe=None):
     command("memory", "stats", fails=True)
     policy = dict(id="00000000-0000-4000-8000-000000000029", enabled=True,
                   providers=["library", "diary"], exclusions=[], approved=[], allowTools=True,
@@ -107,6 +107,8 @@ def study(protocol):
                 assert "Bamboo" not in current["context"]
             if i >= 64:
                 assert "Vellum" not in current["context"]
+            if observe is not None:
+                observe(request, direct, delta, run)
             before = current
             counts["directBytes"] += size(direct)
             counts["incrementalBytes"] += size(delta)

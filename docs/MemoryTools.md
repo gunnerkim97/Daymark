@@ -42,6 +42,8 @@ Use the `receipt` from the briefing. For evidence, use the relationship's `id` a
 
 ## Resume from an earlier briefing
 
+For shorter briefings, choose [numbered citations and a byte limit](MemoryCitations.md). Resolve any position in the original receipt with `memory evidence --receipt "$RECEIPT_ID" --position 2`. Read the [token measurements](MemoryCitations.md#what-the-tokenizer-counted) before choosing limits.
+
 When you still have the original context, use the receipt to check those lines before continuing. Keep the receipt, its ordering and the evidence in the same authorized session. Do not reconstruct unavailable evidence from saved excerpts.
 
 ```sh
@@ -62,10 +64,10 @@ For an agent holding the complete previous context, both `memory retrieve` and `
 "$DM" memory session_start --project "$PROJECT_ID" --query "Which labels still need review?" --budget 2000 --reuse "$RECEIPT_ID"
 ```
 
-Use [the Python reference client](../scripts/memory/reassemble.py) with the previous full response and this call's structured response. Keep that state separate for every workspace, client and grant. Never pass your previous text into a query or send old passages back for matching. The server stores a fingerprint for each selected line. Only current, byte-identical, independently selected lines can be reused.
+Use [the Python reference client](../scripts/memory/reassemble.py) with the previous full response and this call's structured response. Keep that state separate for every workspace, client and grant. Never pass your previous text into a query or send old passages back for matching. The server stores a fingerprint for each selected line. Every reused line must still be current and independently selected. Classic lines must be byte-identical. A numbered citation may move to a new position.
 
-1. Match `reply.previous` to the old receipt UUID and check the project. Split both context strings at literal LF characters. A nonempty context starts with a safety preamble. Leave the JSON text of each following line unchanged.
-2. Read `order` from left to right. A positive number takes the old JSON line in that one-based position. A zero consumes the next new JSON line from `reply.context`. Discard every other old line, including all positions in `dropped`. An empty order clears the whole working set.
+1. Match `reply.previous` to the old receipt UUID and check the project. Split both context strings at literal LF characters. A nonempty context starts with a safety preamble. Preserve the serialized JSON on each following line.
+2. Read `order` from left to right. A positive number takes the old JSON line in that one-based position. A zero consumes the next new JSON line from `reply.context`. When moving a [numbered citation](MemoryCitations.md#reuse-after-a-change-in-rank), update only its top-level `id` string to the new position. Discard every other old line, including all positions in `dropped`. An empty order clears the whole working set.
 3. Prepend the new preamble when present, or the previous one when every line was reused. Join with one LF and no final newline. Use an empty string when there are no lines. Verify the lowercase SHA-256 digest of these UTF-8 bytes against `contextSHA256`. Check counts, budget and positions as in the reference client. A digest verifies reconstruction. It conveys no authority.
 4. On success retain the reassembled result with its new receipt while authorized. On any mismatch, expired receipt, permission change or missing previous context, discard the cache. A client still entitled to read can request a complete briefing without `reuse`. A denied client must stop. Avoid storing private material in shell history, public logs or shared caches.
 
@@ -78,7 +80,7 @@ For a command named `memory search`, the MCP tool name is `daymark_memory_search
 | Action after `memory` | Result |
 | --- | --- |
 | `session_start` | Context and receipt for a new session. Excludes speculative and proposed claims. Can include decisions, constraints, prior failures and next steps from the selected project. |
-| `retrieve` | Compact context with inline claim IDs, source references, trust and bounded excerpts. |
+| `retrieve` | Compact context with full or numbered citations, trust and bounded excerpts. |
 | `search` | Ranked identifiers, directed triples, revision, review status, score and conflict flag. |
 | `entity` | Exact name and alias matches. Multiple matches can represent genuinely different entities. |
 | `expand` | A neighborhood from an entity, with match signals and distance. |

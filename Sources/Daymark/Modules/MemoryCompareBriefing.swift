@@ -84,6 +84,8 @@ struct MemoryCompareBriefing: View {
     private func request() -> MemoryRequest {
         var query = MemoryRequest(text.trimmingCharacters(in: .whitespacesAndNewlines),
                                   project: receipt.project, budget: budget, limit: 32, session: receipt.session)
+        query.numberedCitations = receipt.numberedCitations == true
+        query.contextByteLimit = receipt.contextByteLimit
         query.allowLocalServer = false
         query.recordReceipt = false
         return query

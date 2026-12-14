@@ -47,13 +47,25 @@ def assemble(previous, reply):
     _check(len(fresh) == reply["fresh"] == order.count(0))
     _check(reply["dropped"] == [p for p in range(1, len(old) + 1) if p not in reused])
     changes = iter(fresh)
-    rows = [old[p - 1] if p else next(changes) for p in order]
+    rows = []
+    for new, prior in enumerate(order, 1):
+        line = old[prior - 1] if prior else next(changes)
+        if reply.get("numbered") is True:
+            if prior and prior != new:
+                # Replace exactly one top-level string ID. Quotes in literal
+                # text are JSON-escaped. Do not reserialize the other fields.
+                key = f',"id":"{prior}",'
+                _check(line.count(key) == 1)
+                line = line.replace(key, f',"id":"{new}",', 1)
+            _check(json.loads(line).get("id") == str(new))
+        rows.append(line)
     context = "\n".join([new_header or old_header] + rows) if rows else ""
     data = context.encode("utf-8")
-    _check(len(data) <= 24000)
+    limit = reply.get("bytes", 24000)
+    _check(type(limit) is int and 1 <= limit <= 24000 and len(data) <= limit)
     _check(hmac.compare_digest(hashlib.sha256(data).hexdigest(), reply["contextSHA256"]))
     _check((len(data) + 2) // 3 == reply["reassembledTokens"] <= reply["budget"])
-    keys = ("receipt", "budget", "sourceTokens", "elapsedMs", "count", "project", "embeddingModel", "textFallback")
+    keys = ("receipt", "budget", "sourceTokens", "elapsedMs", "count", "project", "embeddingModel", "textFallback", "numbered", "bytes")
     result = {key: reply[key] for key in keys if key in reply}
     result.update(context=context, estimatedTokens=reply["reassembledTokens"])
     return result

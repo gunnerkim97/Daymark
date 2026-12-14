@@ -11,6 +11,10 @@ public struct MemoryRequest: Sendable, Equatable {
     public var category: MemoryClass?
     public var session: Bool
     public var run: UUID?
+    /// Generate one-based citation IDs scoped to this particular receipt.
+    public var numberedCitations = false
+    /// Optional additional hard limit for the complete context in UTF-8.
+    public var contextByteLimit: Int?
     public var recordReceipt = true
     public var allowLocalServer = true
     /// Revisions already included without clipping in the ordinary
@@ -46,6 +50,8 @@ public struct MemorySelection: Sendable, Codable, Equatable, Identifiable {
     /// Older receipts have source revisions only. A review can change
     /// the rendered trust label without editing the underlying source.
     var lineDigest: String?
+    /// Nil on all classic receipts. Earlier positions never shift on replay.
+    public internal(set) var citation: Int?
 }
 
 public struct MemoryReceipt: Record {
@@ -62,6 +68,8 @@ public struct MemoryReceipt: Record {
     public let baselineTokens: Int
     public let milliseconds: Double
     public let selections: [MemorySelection]
+    public internal(set) var contextByteLimit: Int?
+    public internal(set) var numberedCitations: Bool?
     public internal(set) var reuse: MemoryReuseMetrics?
     public var estimatedSavings: Int { max(0, baselineTokens - estimatedTokens) }
 }
@@ -177,21 +185,25 @@ enum MemoryContext {
     static func estimate(_ bytes: Int) -> Int { (bytes + 2) / 3 }
 
     private struct Line: Encodable {
-        let id, kind, trust, claim, source, location: String
+        let id, kind, trust, claim, source: String
+        let location: String?
         let quote: String?
         let conflict: Bool?
         let reviewedFirsthandRecords: Int?
     }
 
     static func line(_ fact: MemoryFact, _ selected: MemorySelection) throws -> String {
-        try line(fact, excerptLimit: selected.excerptLimit, conflicting: selected.conflicting)
+        try line(fact, excerptLimit: selected.excerptLimit, conflicting: selected.conflicting,
+                 citation: selected.citation)
     }
 
-    static func line(_ fact: MemoryFact, excerptLimit: Int, conflicting: Bool) throws -> String {
+    static func line(_ fact: MemoryFact, excerptLimit: Int, conflicting: Bool,
+                     citation: Int? = nil) throws -> String {
         guard let evidence = fact.evidence.first else { throw DaymarkError("This relationship has no supporting evidence.") }
         let quote = String(evidence.quote.prefix(excerptLimit))
-        let record = Line(id: fact.id, kind: fact.category.rawValue, trust: fact.trust.rawValue,
-                          claim: fact.statement, source: evidence.source.key, location: evidence.location,
+        let record = Line(id: citation.map(String.init) ?? fact.id, kind: fact.category.rawValue, trust: fact.trust.rawValue,
+                          claim: fact.statement, source: citation == nil ? evidence.source.key : evidence.source.kind,
+                          location: citation == nil ? evidence.location : nil,
                           quote: quote.isEmpty || quote == fact.object.name ? nil : quote,
                           conflict: conflicting ? true : nil, reviewedFirsthandRecords: fact.origins?.firsthand)
         return String(decoding: try Database.encoder().encode(record), as: UTF8.self)
@@ -211,12 +223,15 @@ enum MemoryContext {
         var selections = [MemorySelection]()
         var tokens: Int { estimate(context.utf8.count) }
 
-        mutating func add(_ candidate: MemoryCandidate, penalty: Double, budget: Int) throws -> Bool {
+        mutating func add(_ candidate: MemoryCandidate, penalty: Double, budget: Int,
+                          numbered: Bool, byteLimit: Int) throws -> Bool {
             let prefix = context.isEmpty ? preamble : context
             for cap in [420, 180, 64, 0] {
                 var picked = candidate.selection(penalty: penalty, limit: cap)
+                if numbered { picked.citation = selections.count + 1 }
                 let entry = try line(candidate.fact, picked)
-                guard estimate(prefix.utf8.count + 1 + entry.utf8.count) <= budget else { continue }
+                let size = prefix.utf8.count + 1 + entry.utf8.count
+                guard size <= byteLimit, estimate(size) <= budget else { continue }
                 context = prefix + "\n" + entry
                 facts.append(candidate.fact)
                 picked.lineDigest = MemoryKey.fingerprint(entry)
@@ -227,7 +242,8 @@ enum MemoryContext {
         }
     }
 
-    static func assemble(_ input: [MemoryCandidate], limit: Int, budget: Int) throws -> Assembly {
+    static func assemble(_ input: [MemoryCandidate], limit: Int, budget: Int,
+                         numbered: Bool = false, byteLimit: Int = 24_000) throws -> Assembly {
         var pool = input.map { ($0, Double(0)) }
         var result = Assembly()
         while !pool.isEmpty && result.facts.count < limit && result.tokens < budget {
@@ -238,7 +254,8 @@ enum MemoryContext {
             }!
             let (candidate, penalty) = pool.remove(at: next)
             if penalty >= 0.94 && !candidate.conflicting { continue }
-            guard try result.add(candidate, penalty: penalty, budget: budget) else { continue }
+            guard try result.add(candidate, penalty: penalty, budget: budget,
+                                 numbered: numbered, byteLimit: byteLimit) else { continue }
             for index in pool.indices {
                 pool[index].1 = max(pool[index].1, candidate.overlap(with: pool[index].0))
             }

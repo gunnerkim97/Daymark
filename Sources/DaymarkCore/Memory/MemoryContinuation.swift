@@ -1,7 +1,8 @@
 import Foundation
 
 /// A continuation is a new retrieval. Previously selected evidence is useful
-/// only if the current ranking independently selects the exact same line.
+/// only if the current ranking independently selects the exact same evidence.
+/// In numbered mode only the citation position can change.
 public struct MemoryContinuation: Sendable, Equatable {
     public let previous: UUID
     public let briefing: MemoryBriefing
@@ -14,6 +15,30 @@ public struct MemoryContinuation: Sendable, Equatable {
     public let sha256: String
     public let metrics: MemoryReuseMetrics
     public var added: Int { order.count - metrics.reused }
+
+    /// Compact rows are flat, sorted JSON objects. Only rewrite the one
+    /// top-level numeric citation between neighboring fields. Quotes inside
+    /// a claim or excerpt are escaped. The final digest covers all bytes.
+    static func renumber(_ line: String, from old: Int, to new: Int) -> String? {
+        guard (1...60).contains(old), (1...60).contains(new) else { return nil }
+        if old == new { return line }
+        let key = ",\"id\":\"\(old)\",", replacement = ",\"id\":\"\(new)\","
+        let pieces = line.components(separatedBy: key)
+        guard pieces.count == 2 else { return nil }
+        return pieces[0] + replacement + pieces[1]
+    }
+
+    private static func reusable(_ line: String, fresh: MemorySelection,
+                                 prior: MemorySelection, position: Int) -> Bool {
+        guard fresh.revision == prior.revision, fresh.conflicting == prior.conflicting,
+              let digest = prior.lineDigest else { return false }
+        if let number = fresh.citation {
+            guard prior.citation == position,
+                  let earlier = renumber(line, from: number, to: position) else { return false }
+            return digest == MemoryKey.fingerprint(earlier)
+        }
+        return prior.citation == nil && digest == MemoryKey.fingerprint(line)
+    }
 
     init(previous: MemoryReceiptCheck, fresh: MemoryBriefing) throws {
         let before = previous.remaining.receipt
@@ -35,8 +60,8 @@ public struct MemoryContinuation: Sendable, Equatable {
                 throw MemoryRetry.changed
             }
             if let (position, earlier) = table[choice.id],
-               choice.revision == earlier.revision, choice.conflicting == earlier.conflicting,
-               earlier.lineDigest == MemoryKey.fingerprint(line), kept.insert(position).inserted {
+               Self.reusable(line, fresh: choice, prior: earlier, position: position),
+               kept.insert(position).inserted {
                 order.append(position)
             } else {
                 added.append(line)
@@ -72,7 +97,12 @@ public struct MemoryContinuation: Sendable, Equatable {
         for slot in order {
             if slot > 0 {
                 guard slot < old.count else { throw invalid }
-                lines.append(old[slot])
+                if briefing.receipt.numberedCitations == true {
+                    guard let moved = Self.renumber(old[slot], from: slot, to: lines.count + 1) else { throw invalid }
+                    lines.append(moved)
+                } else {
+                    lines.append(old[slot])
+                }
             } else {
                 guard next < fresh.count else { throw invalid }
                 lines.append(fresh[next])
