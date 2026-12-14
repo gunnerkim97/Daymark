@@ -2,13 +2,13 @@ import SwiftUI
 import DaymarkCore
 
 enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
-    case dashboard, tasks, planner, focus, review, library, research, agents, routines, settings
+    case dashboard, tasks, planner, focus, review, library, research, agents, routines, projects, settings
     var id: String { rawValue }
     static var features: [ModuleID] { allCases.filter(\.optional) }
     var optional: Bool { self != .dashboard && self != .settings }
     var workspaceSection: Bool {
         switch self {
-        case .library, .research, .agents, .routines: return true
+        case .library, .research, .agents, .routines, .projects: return true
         default: return false
         }
     }
@@ -23,6 +23,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .research: return ("Research", "text.magnifyingglass", .brand, "Collect articles, papers and notes. Save quotes and write an answer with citations.")
         case .agents: return ("Agents", "bubble.left.and.bubble.right", .iris, "Delegate a task to a model and follow each run and its usage.")
         case .routines: return ("Routines", "arrow.triangle.2.circlepath", .amber, "Schedule digests, check feeds and collect new GitHub stars.")
+        case .projects: return ("Projects", "chart.bar.doc.horizontal", .tide, "See work across projects, set milestones and spot tasks at risk of missing them.")
         case .settings: return ("Settings", "gearshape", .mutedInk, "Make Daymark your own.")
         }
     }
@@ -50,6 +51,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .research: ResearchPage()
         case .agents: AgentsPage()
         case .routines: RoutinesPage()
+        case .projects: ProjectsPage()
         case .settings: SettingsPage()
         }
     }
@@ -63,6 +65,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .research: ResearchWidget()
         case .agents: AgentsWidget()
         case .routines: RoutinesWidget()
+        case .projects: ProjectsWidget()
         default: EmptyView()
         }
     }

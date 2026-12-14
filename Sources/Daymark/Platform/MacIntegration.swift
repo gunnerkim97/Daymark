@@ -68,6 +68,11 @@ struct MacSettings: View {
             }.fixedSize().disabled(model.isPreview || !model.enabled(.tasks))
             Text("The shortcut works while Daymark is running, even with the window closed.").foregroundStyle(.mutedInk)
             if let issue = shortcut.problem { Text(issue).foregroundStyle(.coral) }
+            Toggle("Keep Today in the menu bar", isOn: Binding(
+                get: { model.prefs.showMenuBar == true },
+                set: { model.prefs.showMenuBar = $0 }
+            ))
+            Text("Check your next time block or capture a task. An active focus timer always appears.").foregroundStyle(.mutedInk)
             Toggle("Open Daymark when I log in", isOn: Binding(get: { login }, set: { enabled in
                 Task { @MainActor in
                     do {

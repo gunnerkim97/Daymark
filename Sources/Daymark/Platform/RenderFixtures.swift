@@ -86,7 +86,15 @@ enum RenderFixtures {
             guard let note = notes.first else { return nil }
             return (AnyView(LibraryEditor(LibraryDraft(note)) { _ in }), .zero)
         case "insights": return (AnyView(MeterInsights(runs: runs).padding(22).background(.canvas)), pageSize)
+        case "menu": return (AnyView(TodayPopover { _ in }), .zero)
+        case "menuTimer":
+            if model.currentSession == nil { model.startFocus(task: seed, minutes: 25) }
+            return (AnyView(TodayPopover { _ in }), .zero)
         case "widgets": return (AnyView(WidgetEditor()), .zero)
+        case "batch", "batchReview":
+            let text = "- [ ] Photos for the cover tomorrow 10:00 #journal\n  - [ ] Check exposure\n- [x] Contact the printer\n- [ ] 표지 검토 15m +Studio"
+            let plan = name == "batchReview" ? try? BatchCapture(database: model.db).preview(text) : nil
+            return (AnyView(BatchCaptureSheet(projectID: nil, text: text, review: plan)), .zero)
         case "triage": return (AnyView(TriageSheet()), .zero)
         case "templates": return (AnyView(TriageTemplates(seed: [seed])), .zero)
         case "composer": return (AnyView(AgentComposer(draft: composed)), .zero)

@@ -169,7 +169,7 @@ struct Command {
         return Parameters(values: result)
     }
 
-    static var all: [Command] { workspace + tasks + library + planner + agents + routines + research }
+    static var all: [Command] { workspace + tasks + batch + library + planner + agents + routines + research }
 }
 
 struct Parameters {
@@ -247,6 +247,7 @@ struct DaymarkAPI {
         try Task.checkCancellation()
         let command = operation.command
         switch command.split(separator: " ").first {
+        case "batch": return try batch(command, input)
         case "task", "project": return try task(command, input)
         case "plan": return try plan(command, input)
         case "note", "graph": return try library(command, input)

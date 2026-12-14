@@ -20,6 +20,7 @@ struct InteractionChecks {
         try await checkUndo(pack)
         try await capture()
         try layouts()
+        try incoming(pack)
         print("All native interaction checks passed.")
     }
 
@@ -79,7 +80,7 @@ struct InteractionChecks {
             ("Blocked agents",816,733,{ model.page == .agents && model.location.section == .waitingAgents }),
             ("Current routine",1000,765,{ model.page == .routines && routine != nil && model.selection == routine }),
             ("Active schedules",935,734,{ model.page == .routines && model.location.section == .enabledSchedules }),
-            ("Project sidebar",65,546,{ model.page == .tasks && model.selection == pack.projectIDs.first })
+            ("Project sidebar",65,584,{ model.page == .tasks && model.selection == pack.projectIDs.first })
         ]
         for (name, x, y, valid) in tests {
             model.go(.dashboard)
@@ -140,6 +141,61 @@ struct InteractionChecks {
                        task.priority == 2 && task.tags == ["print", "writing"] && task.day == day &&
                        task.projectID == model.projects.first(where: { $0.name == "Studio" })?.id, action + " details")
         }
+    }
+
+    private func incoming(_ pack: ExamplePack) throws {
+        guard let note = pack.notes.first, let task = pack.tasks.first, let question = pack.questionID,
+              let project = pack.projectIDs.first, let routine = model.items(Routine.self).first,
+              let run = model.items(AgentRun.self).first else { throw DaymarkError("Missing link fixtures") }
+        model.modal = nil
+        let links: [(DaymarkLink.Kind, UUID, ModuleID)] = [
+            (.note, note, .library), (.question, question, .research), (.routine, routine.id, .routines),
+            (.run, run.id, .agents), (.project, project, .projects)
+        ]
+        for (kind, id, page) in links {
+            try model.open(.record(kind, id))
+            try expect(model.page == page && model.selection == id, "Open link to " + kind.rawValue)
+        }
+        let snapshot = model.tasks
+        try model.open(.record(.task, task))
+        if case .task(let item, let isNew, _) = model.modal {
+            try expect(!isNew && item.id == task, "Open task link in editor")
+        } else { throw DaymarkError("Task link did not open an editor") }
+        do {
+            try model.open(.capture("Should not replace editor"))
+            throw DaymarkError("Link replaced an active sheet")
+        } catch {
+            try expect(model.modal?.id == "task-\(task)", "Keep the existing editor")
+        }
+        model.modal = nil
+        model.prefs.disabled.insert(.library)
+        let before = model.location
+        var refused = false
+        do { try model.open(.record(.note, note)) } catch { refused = true }
+        try expect(refused && model.location == before, "Do not route a link into a disabled module")
+        model.prefs.disabled.remove(.library)
+        let service = SelectionServices()
+        service.model = model
+        service.prepare = { true }
+        let board = NSPasteboard.withUniqueName()
+        defer { board.releaseGlobally() }
+        let selection = "텍스트 메모\nTwo lines of a note"
+        board.setString(selection, forType: .string)
+        var problem: NSString?
+        service.captureSelection(board, userData: "note", error: &problem)
+        guard case .selectedNote(let draft) = model.modal else { throw DaymarkError("Cannot preview a selection") }
+        try expect(problem == nil && draft.body == selection && model.item(Note.self, id: draft.id) == nil,
+                   "Preview a note without saving it")
+        model.modal = nil
+        service.captureSelection(board, userData: "task", error: &problem)
+        guard case .batch(let group, let text) = model.modal else { throw DaymarkError("Cannot preview a list") }
+        try expect(problem == nil && text == selection && group == project && snapshot == model.tasks,
+                   "Preview selected lines in the active project")
+        model.modal = nil
+        try model.open(.capture("Single task tomorrow #reading"))
+        try expect(model.modal?.id == "selection" && snapshot == model.tasks, "Preview a capture link without a write")
+        model.modal = nil
+        model.go(.dashboard)
     }
 
     private func layouts() throws {

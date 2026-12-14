@@ -72,7 +72,7 @@ public struct RoadmapProject: Identifiable, Sendable {
     public let remainingMinutes: Int
     public let unscheduledMinutes: Int
     public let today: Date
-    private let calendar: Calendar
+    fileprivate let calendar: Calendar
     private let taskIndex: [UUID: WorkItem]
     private var days: [Date: RoadmapDay] = [:]
 
@@ -179,6 +179,50 @@ public struct RoadmapIndex: Sendable {
         }
         self.projects = projects.filter { !$0.archived }.map {
             RoadmapProject(project: $0, items: work[$0.id] ?? [], focus: seconds, now: now, calendar: calendar)
+        }
+    }
+}
+
+/// Review one unscheduled task on a project day. Only the planned day will
+/// change. Dates used for warnings and workload are checked again on commit.
+public struct RoadmapPlan: Sendable {
+    public let task: WorkItem
+    public let day: Date
+    public let minutesBefore: Int
+    public var minutesAfter: Int { minutesBefore + task.duration }
+    public let pastDeadline: Bool
+    public let missedMilestones: [RoadmapMilestone]
+    private let project: Project
+    private let calendar: Calendar
+
+    public init(_ task: WorkItem, on date: Date, in row: RoadmapProject) throws {
+        let target = row.day(date)
+        guard row.unscheduled.contains(task), target.id >= row.today else {
+            throw DaymarkError("Choose an unscheduled task in this project and a day from today onward.")
+        }
+        self.task = task
+        project = row.project
+        calendar = row.calendar
+        day = target.id
+        minutesBefore = target.minutes
+        pastDeadline = task.deadline.map { row.calendar.startOfDay(for: $0) < target.id } ?? false
+        missedMilestones = row.milestones.filter {
+            $0.taskID == task.id && !$0.isDone && row.calendar.startOfDay(for: $0.day) < target.id
+        }
+    }
+
+    public func apply(in database: Database, now: Date = Date()) throws -> Triage.Receipt {
+        try database.transaction {
+            let service = Triage(database: database, calendar: calendar)
+            try service.checked(project)
+            let minutes = try database.all(WorkItem.self).reduce(0) { sum, item in
+                guard item.projectID == project.id, !item.isDone, item.belongs(to: day, calendar: calendar) else { return sum }
+                return sum + item.duration
+            }
+            guard minutes == minutesBefore else {
+                throw DaymarkError("This day’s workload changed. Reopen the day to review the new estimate.")
+            }
+            return try service.decide(.schedule(day), on: task, projectID: project.id, now: now)
         }
     }
 }

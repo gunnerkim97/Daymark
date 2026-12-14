@@ -242,7 +242,7 @@ private struct LayoutDiagram: View {
     let columns: Int
     var body: some View {
         let items = preferences.widgets
-        let grid = WidgetGrid(width: Double(columns) * 286 - 16, spans: items.map { preferences.wideWidgets.contains($0) ? 2 : 1 })
+        let grid = WidgetGrid(width: Double(columns) * 286 - 16, spans: items.map { preferences.wideWidgets.contains($0) ? 2 : 1 }, expandLast: items.last == .projects)
         Grid(alignment: .leading, horizontalSpacing: 4, verticalSpacing: 4) {
             ForEach(grid.rows.indices, id: \.self) { row in
                 GridRow {

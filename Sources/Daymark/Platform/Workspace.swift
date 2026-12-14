@@ -24,6 +24,7 @@ struct Preferences: Record {
     var alerts = false
     var showDate = true
     var showTips = true
+    var showMenuBar: Bool?
     var widgets: [ModuleID] {
         let sorted = order + ModuleID.features.filter { !order.contains($0) }
         return sorted.filter { !hiddenWidgets.contains($0) && !disabled.contains($0) }
@@ -32,7 +33,8 @@ struct Preferences: Record {
 
 enum Modal: Identifiable {
     case task(WorkItem, isNew: Bool, projectName: String? = nil), capture, search, project(Project), examples, shortcuts, board
-    case triage(UUID?), templates([WorkItem], UUID?), team(UUID?)
+    case selection(String), selectedNote(Note)
+    case batch(UUID?, String), triage(UUID?), templates([WorkItem], UUID?), team(UUID?)
     var id: String {
         switch self {
         case .task(let item, _, _): return "task-\(item.id)"
@@ -42,6 +44,9 @@ enum Modal: Identifiable {
         case .examples: return "examples"
         case .shortcuts: return "shortcuts"
         case .board: return "board"
+        case .selection: return "selection"
+        case .selectedNote: return "selectedNote"
+        case .batch: return "batch"
         case .triage: return "triage"
         case .team: return "team"
         case .templates: return "templates"
@@ -49,7 +54,7 @@ enum Modal: Identifiable {
     }
 }
 enum PageSection: Equatable {
-    case main, activeAgents, waitingAgents, connections, latestFailures, enabledSchedules, pausedSchedules, thisMac
+    case main, inbox, activeAgents, waitingAgents, connections, latestFailures, enabledSchedules, pausedSchedules, thisMac
 }
 struct Location: Equatable {
     var page: ModuleID
@@ -180,7 +185,7 @@ final class Workspace: ObservableObject {
         }
     }
     var activeProjectID: UUID? {
-        guard page == .tasks, let id = selection, projects.contains(where: { $0.id == id }) else { return nil }
+        guard page == .tasks || page == .projects, let id = selection, projects.contains(where: { $0.id == id && !$0.archived }) else { return nil }
         return id
     }
     func newTask(_ title: String = "", day: Date? = nil, minute: Int? = nil, duration: Int = 30) {
@@ -193,22 +198,16 @@ final class Workspace: ObservableObject {
     }
     func editTask(_ task: WorkItem) { modal = .task(task, isNew: false) }
     func toggle(_ task: WorkItem) {
-        var spawned: WorkItem?
-        if write({ db in
-            let result = try db.setCompleted(task.id, done: !task.isDone)
-            if task.nextID == nil, let nextID = result.nextID { spawned = try db.get(WorkItem.self, id: nextID) }
-        }) {
-            toast(task.isDone ? "Reopened task" : spawned == nil ? "Task complete" : "Completed and scheduled the next occurrence") { [weak self] in
-                self?.write { db in
-                    guard var current = try db.get(WorkItem.self, id: task.id), current.isDone != task.isDone else { return }
-                    if let spawned, try db.get(WorkItem.self, id: spawned.id) == spawned {
-                        try db.delete(WorkItem.self, id: spawned.id)
-                        current.nextID = nil
-                    }
-                    current.completedAt = task.completedAt
-                    try db.save(current)
-                }
+        do {
+            let receipt = try Triage(database: db).toggle(task)
+            reload()
+            let message = task.isDone ? "Reopened task" : receipt.spawned == nil ? "Task complete" : "Completed and scheduled the next occurrence"
+            toast(message) { [weak self] in
+                self?.write { try Triage(database: $0).undo(receipt) }
             }
+        } catch {
+            reload()
+            report(error)
         }
     }
     func deleteTask(_ task: WorkItem) {

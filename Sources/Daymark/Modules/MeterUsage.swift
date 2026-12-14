@@ -69,6 +69,7 @@ struct MeterInsights: View {
     @State private var window = MeterWindow.week
     @State private var route: MeterRoute?
     @State private var metric = MeterMetric.runs
+    @State private var exporting = false
 
     var body: some View {
         let report = MeterReport(runs: runs, window: window, now: model.now)
@@ -77,10 +78,14 @@ struct MeterInsights: View {
             VStack(alignment: .leading, spacing: 14) {
                 trends(report)
                 if !rows.isEmpty {
-                    MeterBreakdown(runs: rows, route: route) { export(report) }
+                    MeterBreakdown(runs: rows, route: route, exporting: exporting) { export(report) }
                 } else if let route {
-                    Button("Show all routes", systemImage: "arrow.uturn.backward") { self.route = nil }
-                        .help("No \(route.title.lowercased()) runs in the current period.")
+                    HStack {
+                        Text("No runs this period for \(route.title.lowercased()).")
+                            .foregroundStyle(.mutedInk)
+                        Spacer()
+                        Button("Show all routes") { self.route = nil }
+                    }.panel()
                 }
                 MeterTargets(runs: runs)
             }.padding(.bottom, 8)
@@ -115,7 +120,7 @@ struct MeterInsights: View {
                     }
                 }
                 HStack(spacing: 12) {
-                    Text("Filter run details").font(.system(size: 12)).foregroundStyle(.mutedInk)
+                    Text("Select a route to filter").font(.system(size: 12)).foregroundStyle(.mutedInk)
                     Spacer(minLength: 0)
                     dates("Current", report.current)
                     dates("Previous", report.previous)
@@ -133,7 +138,7 @@ struct MeterInsights: View {
 
     private var legend: String {
         switch metric {
-        case .runs: return "Current includes today so far. Runs count once when created, even if cancelled. A CLI run can make multiple requests."
+        case .runs: return "Current includes today so far. Counts cover runs created in Daymark. A coding CLI can use a plan or API billing and make several requests in one run."
         case .tokens: return "Counts input and output together. Only runs reporting both count toward tokens. A dash means no measurement."
         case .estimatedUSD: return "Saved prices and worker reports provide partial estimates. A CLI estimate may reflect equivalent API prices. Only your provider can confirm charges or plan limits."
         }
@@ -172,7 +177,10 @@ struct MeterInsights: View {
                 measure(item.previous, current: false)
             }
             .padding(.vertical, 5)
-            .background(selected ? color.opacity(0.09) : .clear, in: RoundedRectangle(cornerRadius: 7))
+            .background {
+                RoundedRectangle(cornerRadius: 7).fill(selected ? color.opacity(0.09) : .clear)
+                    .padding(.horizontal, -7)
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -194,7 +202,7 @@ struct MeterInsights: View {
                 .font(.system(size: 14, weight: current ? .semibold : .regular)).monospacedDigit()
                 .foregroundStyle(current ? Color.ink : .mutedInk)
             if metric != .runs, summary.totals.runs > 0 {
-                Text("\(summary.reporting(metric)) of \(summary.totals.runs) runs")
+                Text("\(summary.reporting(metric)) of \(summary.totals.runs) \(summary.totals.runs == 1 ? "run" : "runs")")
                     .font(.system(size: 11.5)).foregroundStyle(.mutedInk)
             }
         }.lineLimit(1).minimumScaleFactor(0.7).frame(width: 108, alignment: .trailing)
@@ -207,11 +215,18 @@ struct MeterInsights: View {
         panel.allowedContentTypes = [.commaSeparatedText]
         panel.nameFieldStringValue = "Daymark-usage-\(window.rawValue)d.csv"
         panel.title = "Export usage measurements"
-        panel.message = "Save \(count) runs from the last \(window.rawValue) days (\(selected?.title ?? "all routes")). Includes UTC times, routes, providers, statuses, tokens and USD estimates. Excludes prompts, replies, names, identifiers and credentials."
+        panel.message = "Save \(count) \(count == 1 ? "run" : "runs") from the last \(window.rawValue) days (\(selected?.title ?? "all routes")). Includes UTC times, routes, providers, statuses, tokens and USD estimates. Excludes prompts, replies, names, identifiers and credentials."
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        do {
-            try Data(report.csv(route: selected).utf8).write(to: url, options: .atomic)
-            model.toast("Saved usage measurements")
-        } catch { model.report(error) }
+        let database = model.db.url
+        exporting = true
+        Task { @MainActor in
+            defer { exporting = false }
+            do {
+                try await Task.detached(priority: .userInitiated) {
+                    try report.writeCSV(route: selected, to: url, protecting: database)
+                }.value
+                model.toast("Saved usage measurements")
+            } catch { model.report(error) }
+        }
     }
 }

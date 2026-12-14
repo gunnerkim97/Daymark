@@ -9,6 +9,8 @@ final class CoreTests: XCTestCase {
     }
 
     func testWidgetLayoutPreservesOrderAndWidthAcrossResize() {
+        let trailing = WidgetGrid(width: 930, spans: [2, 1, 1], expandLast: true)
+        XCTAssertEqual(trailing.rows.last?.first?.span, 3)
         for width in stride(from: 320, through: 2060, by: 11) {
             for spans in [[2,1,1,1,1,1,1],[2,2,2,1],[1,2,1,1,1],[],[2],[1,1]] {
                 let grid = WidgetGrid(width: Double(width), spans: spans)

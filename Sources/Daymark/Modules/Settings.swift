@@ -177,6 +177,13 @@ struct ModulePreview: View {
                         bar(0.41,0.39,0.31,0.08,0.45)
                         bar(0.40,0.57,0.38,0.22,0.12)
                         bar(0.42,0.64,0.33,0.08,0.68)
+                    case .projects:
+                        for i in 0...4 { bar(0.12+CGFloat(i)*0.19,0.12,0.007,0.76,0.18) }
+                        for (i, start) in [0.12,0.31,0.5].enumerated() {
+                            let y = 0.18+CGFloat(i)*0.25
+                            bar(start,y,0.36,0.13,0.55)
+                            dot(start+0.37,y+0.065,5)
+                        }
                     case .routines:
                         bar(0.13,0.49,0.74,0.03,0.36)
                         for i in 0...4 { dot(0.14+CGFloat(i)*0.18,0.5,6,i < 3 ? 1 : 0.3) }

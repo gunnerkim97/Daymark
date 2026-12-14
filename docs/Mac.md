@@ -1,0 +1,36 @@
+# Daymark on macOS
+
+## Today in the menu bar
+
+In **Settings → On this Mac**, turn on **Keep Today in the menu bar**. A running or paused focus timer appears even with the switch off. Click the icon to see today's planned progress, the current and next time blocks, and flexible or missed work. A block that began yesterday stays visible while it runs. A task due today may appear here even if you haven't scheduled it. The progress count uses tasks assigned to today.
+
+Choose a task title to edit it, its circle to complete it, or the play button to focus for the shorter of its estimate and the default session length. To pause or finish an active session, use the same popover. Closing the main window keeps Daymark running. Quitting ends menu access until relaunch.
+
+## Capture a selection
+
+The packaged Daymark app advertises two [macOS Services](https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/SysServices/Articles/providing.html). Use the installed copy in Applications. Select plain text in a Mac app and look under **Services** in its application or contextual menu. If needed, use **System Settings → Keyboard → Keyboard Shortcuts → Services** to enable the entries or give them shortcuts.
+
+- **Add Tasks in Daymark** opens Quick Capture for one line. Longer selections or multiple lines open a list for review. A project already open in Daymark can supply the default project.
+- **Save Selection in Daymark Library** opens a draft. A web address by itself becomes the source. No website is fetched.
+
+You choose whether to save. The service receives the selected text on its own pasteboard. Input is limited to 512 KB. Existing sheets take precedence over a second incoming request. The development bundle omits service and URL registration.
+
+## Link to work
+
+Use **Copy Daymark link** in a task, note, project, research question or routine menu. In an agent run, use the link icon. These are local shortcuts. A recipient needs the matching record in their own workspace.
+
+| Address | Destination |
+| --- | --- |
+| `daymark://today` | Tasks for today |
+| `daymark://planner/2027-03-15` | A local calendar day in Planner |
+| `daymark://task/UUID` | Existing task editor |
+| `daymark://note/UUID` | Library note |
+| `daymark://project/UUID` | Project timeline or task list |
+| `daymark://question/UUID` | Research question |
+| `daymark://run/UUID` | Agent run |
+| `daymark://routine/UUID` | Routine details |
+| `daymark://capture?text=Review%20a%20proof%20tomorrow%20%23print` | Editable task draft |
+
+Replace UUID with the record's identifier. Use the **Open URLs** action in Shortcuts, or run `open 'daymark://today'` in Terminal. URL-encode capture text, including number signs and ampersands. Limit it to 4 KB and keep sensitive material out of URLs. Another application can register the same [custom scheme](https://developer.apple.com/documentation/xcode/defining-a-custom-url-scheme-for-your-app), and URL history can persist outside Daymark.
+
+Links support navigation and drafts only. They cannot apply changes, schedule a routine, call a provider, open a file or switch on a disabled module. For structured, authorized writes use [daymarkctl](CLI.md).

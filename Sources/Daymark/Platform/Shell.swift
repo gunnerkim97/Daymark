@@ -60,11 +60,15 @@ struct Shell: View {
                 switch modal {
                 case .task(let item, let new, let name): TaskEditor(initial: item, isNew: new, projectName: name)
                 case .capture: QuickCapture()
+                case .selection(let text): QuickCapture(initial: text)
+                case .selectedNote(let note):
+                    LibraryEditor(LibraryDraft(prefilled: note)) { id in model.go(.library, id: id) }
                 case .search: CommandPalette()
                 case .project(let project): ProjectEditor(initial: project, existing: model.projects.contains { $0.id == project.id })
                 case .examples: ExampleSheet()
                 case .shortcuts: ShortcutSheet()
                 case .board: WidgetEditor()
+                case .batch(let project, let text): BatchCaptureSheet(projectID: project, text: text)
                 case .triage(let project): TriageSheet(projectID: project)
                 case .team(let task): TeamDelegation(taskID: task)
                 case .templates(let seed, let project): TriageTemplates(seed: seed, projectID: project)
@@ -100,9 +104,9 @@ struct Sidebar: View {
                         label("Workspace")
                         ForEach(secondary.filter(model.enabled)) { item in NavigationRow(module: item) }
                     }
-                    if model.enabled(.tasks) {
+                    if model.enabled(.tasks) || model.enabled(.projects) {
                         HStack {
-                            label("Projects")
+                            label("Active projects")
                             Spacer()
                             IconButton("New project", "plus") { model.modal = .project(Project(name: "")) }.padding(.top, 13)
                         }
@@ -134,8 +138,9 @@ struct ProjectLink: View {
     let project: Project
     @State private var hovered = false
     var body: some View {
-        let selected = model.page == .tasks && model.selection == project.id
-        Button { model.go(.tasks, id: project.id) } label: {
+        let destination: ModuleID = model.enabled(.tasks) ? .tasks : .projects
+        let selected = model.page == destination && model.selection == project.id
+        Button { model.go(destination, id: project.id) } label: {
             HStack(spacing: 7) {
                 Circle().fill(Color.project(project.tint)).frame(width: 8, height: 8).frame(width: 19)
                 Text(project.name).lineLimit(1).help(project.name)
@@ -146,7 +151,17 @@ struct ProjectLink: View {
                 .background(selected ? Color.brand.opacity(0.1) : hovered ? Color.mutedInk.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 8))
                 .contentShape(Rectangle())
         }.buttonStyle(.plain).onHover { hovered = $0 }
-            .contextMenu { Button("Edit project") { model.modal = .project(project) } }
+            .contextMenu {
+                if model.enabled(.projects) {
+                    Button("Show timeline", systemImage: ModuleID.projects.symbol) { model.go(.projects, id: project.id) }
+                }
+                if model.enabled(.tasks) {
+                    Button("Show tasks", systemImage: "checklist") { model.go(.tasks, id: project.id) }
+                }
+                Divider()
+                CopyRecordLink(.project, project.id)
+                Button("Edit project", systemImage: "pencil") { model.modal = .project(project) }
+            }
     }
 }
 

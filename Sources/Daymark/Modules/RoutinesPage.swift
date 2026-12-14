@@ -269,6 +269,7 @@ struct RoutinesPage: View {
                     }.disabled(agentBlocked)
                 }
                 Menu {
+                    CopyRecordLink(.routine, job.id)
                     Button("Edit routine…", systemImage: "pencil") { editing = job }.disabled(active)
                     Button("Show history", systemImage: "clock") { showHistory(job) }
                     Divider()

@@ -30,6 +30,22 @@ def command(*args, stdin=None, fails=False):
     return json.loads(proc.stdout)
 
 
+def batch_checks():
+    args = {"text": "- [ ] 사진 보정 tomorrow #proof 30m\n  - [ ] Choose 3 shots\n- [x] Done\n- [ ] New draft\nNew draft"}
+    preview = command("batch", "preview", "--json", "-", stdin=args)
+    assert preview["selected"] == 2 and preview["total"] == 4 and preview["ready"]
+    assert preview["items"][0]["steps"][0]["title"] == "Choose 3 shots"
+    revised = dict(args, digest=preview["digest"], lines=["3"])
+    command("batch", "apply", "--json", "-", stdin=revised, fails=True)
+    command("batch", "preview", "--json", "-", stdin=dict(args, lines=["2"]), fails=True)
+    args["digest"] = preview["digest"]
+    saved = command("batch", "apply", "--json", "-", stdin=args)
+    assert [row["line"] for row in saved["items"]] == [1, 4]
+    assert command("task", "show", "--id", saved["items"][0]["id"])["tags"] == ["proof"]
+    command("batch", "apply", "--json", "-", stdin=args, fails=True)
+    print("Batch capture, Markdown steps, reviewed selection, duplicate detection and replay protection passed.")
+
+
 def task_checks():
     assert command("workspace", "today")["plannedCount"] == 0
     for name, value in [("duration", 0), ("duration", True), ("day", "2027-02-29"),
@@ -362,4 +378,5 @@ if __name__ == "__main__":
         routine_checks()
         mcp_checks()
         local_model_checks(task_id, note_id)
+        batch_checks()
     print("All CLI integration checks passed.")

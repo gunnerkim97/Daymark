@@ -66,6 +66,7 @@ struct LibraryReader: View {
                 Spacer(minLength: 0)
                 IconButton("Edit note", "square.and.pencil") { draft = LibraryDraft(note) }
                 Menu {
+                    CopyRecordLink(.note, note.id)
                     Button("Edit note…", systemImage: "square.and.pencil") { draft = LibraryDraft(note) }
                     Button("New linked note…", systemImage: "link.badge.plus") { draft = LibraryDraft(linking: note.id) }
                     Button("Export Markdown…", systemImage: "square.and.arrow.up", action: export)

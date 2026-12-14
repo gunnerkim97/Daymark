@@ -13,7 +13,7 @@ public struct WidgetGrid: Sendable {
 
     /// Place in the user's reading order. A wide tile takes two columns.
     /// Distribute spare cells at row ends without changing the order.
-    public init(width: Double, spans: [Int], gap: Double = 16) {
+    public init(width: Double, spans: [Int], gap: Double = 16, expandLast: Bool = false) {
         let columns = max(1, min(4, Int((max(0, width) + gap) / (270 + gap))))
         self.columns = columns
         self.gap = gap
@@ -33,7 +33,9 @@ public struct WidgetGrid: Sendable {
             used += span
         }
         if !row.isEmpty {
-            if columns - used <= row.count {
+            if expandLast && row.count == 1 {
+                row[0].span = columns
+            } else if columns - used <= row.count {
                 for i in 0..<(columns - used) { row[i].span += 1 }
             }
             rows.append(row)

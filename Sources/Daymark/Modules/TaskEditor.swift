@@ -18,8 +18,8 @@ struct QuickCapture: View {
         var result = TaskCapture(text)
         if literal { result = TaskCapture(""); result.task.title = text.trimmingCharacters(in: .whitespacesAndNewlines) }
         if let name = result.projectName {
-            result.task.projectID = model.projects.first { $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame }?.id
-        } else if model.page == .tasks, let id = model.selection, model.projects.contains(where: { $0.id == id }) {
+            result.task.projectID = model.projects.first { !$0.archived && $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame }?.id
+        } else if let id = model.activeProjectID {
             result.task.projectID = id
         }
         if today { result.task.day = Calendar.current.startOfDay(for: model.now) }
@@ -40,7 +40,7 @@ struct QuickCapture: View {
                 .lineLimit(1...3)
                 .textFieldStyle(.plain).font(.system(size: 21, weight: .medium)).focused($focused)
                 .onSubmit { commit(parsed) }
-            if result.parsed || today {
+            if result.parsed || today || item.projectID != nil {
                 captureCard(result)
             } else {
                 HStack(spacing: 6) {
@@ -57,6 +57,10 @@ struct QuickCapture: View {
             Divider()
             HStack {
                 Toggle("Today", isOn: $today).toggleStyle(.button)
+                if onClose == nil {
+                    Button("Add a list…") { model.modal = .batch(model.activeProjectID, text) }
+                        .help("Paste multiple tasks or a checklist")
+                }
                 Button("Details…") { commit(parsed, edit: true) }.keyboardShortcut(.return, modifiers: .command)
                 Spacer()
                 Button("Cancel") { close() }.keyboardShortcut(.cancelAction)
@@ -114,7 +118,12 @@ struct QuickCapture: View {
             if let onDetails { onDetails(item, projectName) }
             else { model.modal = .task(item, isNew: true, projectName: projectName) }
         }
-        else if model.write({ try $0.storeTask(item) }) {
+        else if model.write({ db in
+            if let id = item.projectID, try db.get(Project.self, id: id)?.archived != false {
+                throw DaymarkError("This project is no longer available. Choose a different project in Details.")
+            }
+            try db.storeTask(item)
+        }) {
             close(); model.toast(item.day == nil ? "Added to Inbox" : "Task scheduled")
         }
     }
@@ -405,7 +414,7 @@ struct ProjectEditor: View {
     private func finish(id: UUID?) {
         model.reload()
         model.modal = nil
-        if model.page.rawValue == "projects" { model.go(model.page, id: id) }
+        if model.page == .projects || !model.enabled(.tasks) { model.go(.projects, id: id) }
         else if model.enabled(.tasks) { model.go(.tasks, id: id) }
     }
 }

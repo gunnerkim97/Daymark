@@ -6,7 +6,7 @@ struct DashboardPage: View {
     var body: some View {
         GeometryReader { geo in
             let visible = model.prefs.widgets
-            let grid = WidgetGrid(width: geo.size.width, spans: visible.map { model.prefs.wideWidgets.contains($0) ? 2 : 1 })
+            let grid = WidgetGrid(width: geo.size.width, spans: visible.map { model.prefs.wideWidgets.contains($0) ? 2 : 1 }, expandLast: visible.last == .projects)
             ScrollView {
                 VStack(alignment: .leading, spacing: grid.gap) {
                     if model.editingDashboard {

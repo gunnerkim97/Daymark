@@ -166,4 +166,24 @@ final class MeterTests: XCTestCase {
         XCTAssertEqual(report.csv(route: .api), header)
         XCTAssertEqual(report.csv(route: nil).components(separatedBy: "\r\n").count, 4)
     }
+
+    func testExportFileAndWorkspaceProtection() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        addTeardownBlock { try? FileManager.default.removeItem(at: root) }
+        let db = try Database(url: root.appendingPathComponent("workspace.sqlite"))
+        let copy = root.appendingPathComponent("usage.csv")
+        let alias = root.appendingPathComponent("symlink.csv")
+        try FileManager.default.createSymbolicLink(at: alias, withDestinationURL: db.url)
+        let report = MeterReport(runs: [], window: .week, now: Date())
+        XCTAssertThrowsError(try report.writeCSV(route: nil, to: db.url, protecting: db.url))
+        XCTAssertThrowsError(try report.writeCSV(route: nil, to: alias, protecting: db.url))
+        for suffix in ["-wal", "-shm", "-journal"] {
+            let path = URL(fileURLWithPath: db.url.path + suffix)
+            XCTAssertThrowsError(try report.writeCSV(route: nil, to: path, protecting: db.url))
+        }
+        try report.writeCSV(route: nil, to: copy, protecting: db.url)
+        XCTAssertEqual(try String(contentsOf: copy, encoding: .utf8), report.csv(route: nil))
+        let permissions = try FileManager.default.attributesOfItem(atPath: copy.path)[.posixPermissions] as? NSNumber
+        XCTAssertEqual(permissions?.intValue, 0o600)
+    }
 }

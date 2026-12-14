@@ -19,6 +19,7 @@ struct AgentDetail: View {
         VStack(alignment: .leading, spacing: 14) {
             ModuleToolbar {
                 Button("Runs", systemImage: "chevron.left", action: back)
+                IconButton("Copy link to this run", "link") { model.copyLink(.record(.run, run.id)) }
                 Spacer()
                 if !run.status.isTerminal {
                     Button(run.provider == .external ? "Stop tracking" : "Cancel run", systemImage: "stop.circle") {

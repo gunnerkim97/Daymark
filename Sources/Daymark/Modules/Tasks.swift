@@ -49,6 +49,10 @@ struct TasksPage: View {
                     Button("All projects") { model.go(.tasks) }
                     ForEach(model.projects) { project in Button(project.name + (project.archived ? " (archived)" : "")) { model.go(.tasks, id: project.id) } }
                     Divider()
+                    if let project, !project.archived, model.enabled(.projects) {
+                        Button("Show timeline", systemImage: ModuleID.projects.symbol) { model.go(.projects, id: project.id) }
+                    }
+                    Button("Add a list of tasks…", systemImage: "text.badge.plus") { model.modal = .batch(model.activeProjectID, "") }
                     Button("New project…") { model.modal = .project(Project(name: "")) }
                 } label: { Label(project?.name ?? "All projects", systemImage: "folder").lineLimit(1) }.frame(maxWidth: 190, alignment: .leading)
                 if let project {
@@ -128,7 +132,7 @@ struct TasksPage: View {
                 }.font(.system(size: 12)).foregroundStyle(.mutedInk).padding(.horizontal, 4)
             }
         }.onChange(of: model.location, initial: true) { _, location in
-            scope = location.date == nil ? .all : .today
+            scope = location.section == .inbox ? .inbox : location.date == nil ? .all : .today
             search = ""; tag = nil; selecting = false; selected = []; board = false
         }.onChange(of: scope) { selected.removeAll() }
             .onChange(of: search) { selected.removeAll() }
@@ -264,6 +268,7 @@ struct TaskLine: View {
     }
     @ViewBuilder var commands: some View {
         Button("Edit…") { model.editTask(task) }
+        CopyRecordLink(.task, task.id)
         Button(task.isDone ? "Reopen" : "Complete") { model.toggle(task) }
         Divider()
         Button("Today") { move(0) }

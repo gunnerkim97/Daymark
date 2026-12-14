@@ -35,7 +35,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
     private var observation: AnyCancellable?
     private var heartbeat: Timer?
     private let capture = CaptureController()
-    private var statusItem: NSStatusItem?
+    private let todayMenu = TodayMenu()
+    private let selectionServices = SelectionServices()
+    private var launchURL: URL?
     private var lastRoutineMinute = -1
     private let env = ProcessInfo.processInfo.environment
     private var preview: Bool { env["DAYMARK_PREVIEW"] != nil }
@@ -99,12 +101,32 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             return
         }
         buildMenu()
+        if Bundle.main.bundleIdentifier == "app.daymark.workspace" {
+            selectionServices.model = model
+            selectionServices.prepare = { [weak self] in self?.ready == true }
+            NSApp.servicesProvider = selectionServices
+        }
         CaptureShortcut.shared.show = { [weak self] in
             guard let self else { return }
             guard self.window.attachedSheet == nil, self.model.enabled(.tasks) else { self.show(); return }
             self.capture.present(model: self.model) { item, name in
                 self.show()
                 self.model.modal = .task(item, isNew: true, projectName: name)
+            }
+        }
+        todayMenu.perform = { [weak self] action in
+            guard let self else { return }
+            if case .capture = action { CaptureShortcut.shared.show?(); return }
+            guard self.ready, self.model.modal == nil else { return }
+            switch action {
+            case .show(let page): self.model.go(page, date: page == .planner ? self.model.now : nil)
+            case .edit(let task):
+                if let current = self.model.item(WorkItem.self, id: task.id) { self.model.editTask(current) }
+                else { self.model.toast("This task is no longer available") }
+            case .day: self.model.go(.tasks, date: self.model.now)
+            case .inbox: self.model.go(.tasks, section: .inbox)
+            case .preferences: self.model.go(.settings, section: .thisMac)
+            case .capture: break
             }
         }
         CaptureShortcut.shared.activate()
@@ -114,28 +136,25 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         }
         tick()
         show()
+        if let url = launchURL {
+            launchURL = nil
+            application(NSApp, open: [url])
+        }
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard !preview, let url = urls.first else { return }
+        guard window != nil, model != nil else { launchURL = url; return }
+        guard ready, model.modal == nil else { model.toast("Finish the open sheet before opening a link"); return }
+        model.tick()
+        do { try model.open(DaymarkLink(url: url)) }
+        catch { model.report(error) }
     }
 
     private func tick() {
         model.tick()
         model.checkFocus()
-        if let focus = model.currentSession {
-            if statusItem == nil {
-                let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-                item.button?.target = self
-                item.button?.action = #selector(showFocus)
-                item.button?.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
-                item.button?.image = NSImage(systemSymbolName: "timer", accessibilityDescription: "Focus session")
-                item.button?.imagePosition = .imageLeading
-                statusItem = item
-            }
-            let seconds = focus.remaining()
-            statusItem?.button?.title = (focus.paused ? " Ⅱ " : " ") + String(format: "%02d:%02d", seconds / 60, seconds % 60)
-            statusItem?.button?.toolTip = "Open focus for " + focus.title
-        } else if let statusItem {
-            NSStatusBar.system.removeStatusItem(statusItem)
-            self.statusItem = nil
-        }
+        todayMenu.update(model)
         let minute = Int(Date().timeIntervalSince1970 / 60)
         if minute != lastRoutineMinute && model.enabled(.routines) {
             lastRoutineMinute = minute
@@ -170,6 +189,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         _ = add(app, "Quit Daymark", "q", #selector(NSApplication.terminate(_:)), responder: true)
         let file = menu("File")
         _ = add(file, "New Task…", "n", #selector(newTask))
+        _ = add(file, "Add a List of Tasks…", "l", #selector(addList), [.command,.shift])
         _ = add(file, "New Project…", "n", #selector(project), [.command,.shift])
         _ = add(file, "Triage Tasks…", "i", #selector(triage), [.command,.shift])
         _ = add(file, "Task Templates…", "t", #selector(templates), [.command,.shift])
@@ -189,7 +209,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         _ = add(view, "Toggle Sidebar", "s", #selector(sidebar), [.command,.control])
         view.addItem(.separator())
         for (index, m) in ModuleID.allCases.dropLast().enumerated() {
-            let item = add(view, m.title, String(index+1), #selector(navigate(_:)))
+            let item = add(view, m.title, index < 9 ? String(index + 1) : "", #selector(navigate(_:)))
             item.representedObject = m.rawValue
         }
         view.addItem(.separator())
@@ -209,7 +229,8 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         switch item.action {
         case #selector(show): return true
         case #selector(undo(_:)): return model.notice?.undo != nil && window.attachedSheet == nil
-        case #selector(newTask), #selector(project), #selector(triage), #selector(templates): return model.enabled(.tasks) && window.attachedSheet == nil
+        case #selector(project): return (model.enabled(.tasks) || model.enabled(.projects)) && window.attachedSheet == nil
+        case #selector(newTask), #selector(addList), #selector(triage), #selector(templates): return model.enabled(.tasks) && window.attachedSheet == nil
         case #selector(navigate(_:)):
             guard let name = item.representedObject as? String, let m = ModuleID(rawValue: name) else { return false }
             return model.enabled(m) && window.attachedSheet == nil
@@ -227,9 +248,10 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         NSApp.activate(ignoringOtherApps: true)
     }
     @objc func newTask() { if ready && model.enabled(.tasks) { model.modal = .capture } }
+    @objc func addList() { if ready && model.enabled(.tasks) { model.modal = .batch(model.activeProjectID, "") } }
     @objc func triage() { if ready && model.enabled(.tasks) { model.modal = .triage(model.activeProjectID) } }
     @objc func templates() { if ready && model.enabled(.tasks) { model.modal = .templates([], model.activeProjectID) } }
-    @objc func project() { if ready && model.enabled(.tasks) { model.modal = .project(Project(name: "")) } }
+    @objc func project() { if ready && (model.enabled(.tasks) || model.enabled(.projects)) { model.modal = .project(Project(name: "")) } }
     @objc func settings() { if ready { model.go(.settings) } }
     @objc func search() { if ready { model.modal = .search } }
     @objc func shortcuts() { if ready { model.modal = .shortcuts } }

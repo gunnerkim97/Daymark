@@ -200,4 +200,51 @@ final class RoadmapTests: XCTestCase {
             XCTAssertThrowsError(try RoadmapMilestone.validate([mark]))
         }
     }
+
+    func testScheduleReviewPreservesEveryTargetAndSupportsUndo() throws {
+        let db = try store(), now = try date("2027-02-01"), later = try date("2027-02-05")
+        var project = Project(name: "Spring")
+        var unscheduled = WorkItem(title: "Choose the stock")
+        unscheduled.projectID = project.id
+        unscheduled.deadline = now
+        unscheduled.duration = 35
+        var existing = WorkItem(title: "Bind")
+        existing.projectID = project.id
+        existing.day = later
+        existing.duration = 45
+        let checkpoint = RoadmapMilestone(title: "Proof ready", day: now, taskID: unscheduled.id)
+        project.milestones = [checkpoint]
+        try db.save(project)
+        try db.storeTask(existing)
+        try db.storeTask(unscheduled)
+        let row = RoadmapIndex(projects: [project], tasks: [existing, unscheduled], now: now).projects[0]
+        let review = try RoadmapPlan(unscheduled, on: later, in: row)
+        XCTAssertEqual(review.minutesBefore, 45)
+        XCTAssertEqual(review.minutesAfter, 80)
+        XCTAssertTrue(review.pastDeadline)
+        XCTAssertEqual(review.missedMilestones, [checkpoint])
+        XCTAssertNil(try db.get(WorkItem.self, id: unscheduled.id)?.day)
+        XCTAssertThrowsError(try RoadmapPlan(existing, on: now, in: row))
+        XCTAssertThrowsError(try RoadmapPlan(unscheduled, on: try date("2027-01-31"), in: row))
+        let receipt = try review.apply(in: db, now: now)
+        XCTAssertEqual(receipt.after.day, later)
+        XCTAssertEqual(receipt.after.deadline, now)
+        XCTAssertEqual(try db.get(Project.self, id: project.id)?.milestones, [checkpoint])
+        try Triage(database: db).undo(receipt)
+        XCTAssertNil(try db.get(WorkItem.self, id: unscheduled.id)?.day)
+        existing.duration = 25
+        try db.storeTask(existing)
+        XCTAssertThrowsError(try review.apply(in: db, now: now))
+        existing.duration = 45
+        try db.storeTask(existing)
+        var changed = unscheduled
+        changed.deadline = later
+        try db.storeTask(changed)
+        XCTAssertThrowsError(try review.apply(in: db, now: now))
+        try db.storeTask(unscheduled)
+        project.archived = true
+        try db.save(project)
+        XCTAssertThrowsError(try review.apply(in: db, now: now))
+        XCTAssertNil(try db.get(WorkItem.self, id: unscheduled.id)?.day)
+    }
 }

@@ -20,6 +20,11 @@ struct CommandPalette: View {
             results.append(Entry(id: m.id, label: m.title, detail: "Go to", symbol: m.symbol) { model.go(m) })
         }
         if model.enabled(.tasks) {
+            if matches("Add a list of tasks paste checklist") {
+                results.append(Entry(id: "batch", label: "Add a list of tasks", detail: "⇧⌘L", symbol: "text.badge.plus") {
+                    model.modal = .batch(model.activeProjectID, "")
+                })
+            }
             if matches("Triage tasks inbox overdue") {
                 results.append(Entry(id: "triage", label: "Triage tasks", detail: "⇧⌘I", symbol: "tray") { model.modal = .triage(model.activeProjectID) })
             }
@@ -29,8 +34,26 @@ struct CommandPalette: View {
             for task in model.tasks.filter({ matches([$0.title,$0.notes,$0.tags.joined(separator: " ")].joined(separator: " ")) }).prefix(12) {
                 results.append(Entry(id: task.id.uuidString, label: task.title, detail: "Task", symbol: task.isDone ? "checkmark.circle" : "circle") { model.editTask(task) })
             }
-            for p in model.projects where matches(p.name) {
-                results.append(Entry(id: p.id.uuidString, label: p.name, detail: "Project", symbol: "folder") { model.go(.tasks, id: p.id) })
+        }
+        if model.enabled(.tasks) || model.enabled(.projects) {
+            if matches("New project") {
+                results.append(Entry(id: "newProject", label: "New project", detail: "⇧⌘N", symbol: "folder.badge.plus") {
+                    model.modal = .project(Project(name: ""))
+                })
+            }
+            for project in model.projects where !project.archived && matches(project.name) {
+                results.append(Entry(id: project.id.uuidString, label: project.name, detail: "Project", symbol: "folder") {
+                    model.go(model.enabled(.projects) ? .projects : .tasks, id: project.id)
+                })
+            }
+            if model.enabled(.projects), !text.isEmpty {
+                for project in model.projects where !project.archived {
+                    for point in project.milestones ?? [] where matches(point.title) {
+                        results.append(Entry(id: point.id.uuidString, label: point.title, detail: project.name, symbol: "flag") {
+                            model.go(.projects, id: project.id, date: point.day)
+                        })
+                    }
+                }
             }
         }
         if model.enabled(.library) && !text.isEmpty {
@@ -102,7 +125,7 @@ struct ShortcutSheet: View {
     @Environment(\.dismiss) var dismiss
     let shortcuts = [
         ("Capture a task","⌘ N"),("Search and jump","⌘ K"),("Open Settings","⌘ ,"),
-        ("Triage tasks","⇧ ⌘ I"),("Task templates","⇧ ⌘ T"),
+        ("Add a list of tasks","⇧ ⌘ L"),("Triage tasks","⇧ ⌘ I"),("Task templates","⇧ ⌘ T"),
         ("Go back","⌘ ["),("Go to a page","⌘ 1 – 9"),("Show or hide the sidebar","⌃ ⌘ S"),
         ("Undo the last offered change","⌘ Z"),("Close a sheet","Esc")
     ]

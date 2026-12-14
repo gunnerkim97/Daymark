@@ -6,6 +6,11 @@ struct LibraryDraft: Identifiable {
     let content: Note
     var id: UUID { content.id }
 
+    init(prefilled: Note) {
+        self.original = nil
+        self.content = prefilled
+    }
+
     init(_ original: Note? = nil, linking id: UUID? = nil) {
         self.original = original
         var note = original ?? Note(title: "")

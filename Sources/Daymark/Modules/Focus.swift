@@ -9,18 +9,31 @@ extension Workspace {
             guard try !db.all(FocusSession.self).contains(where: \.active) else {
                 throw DaymarkError("Finish the current session before starting another.")
             }
-            try db.save(FocusSession(task: task, minutes: minutes))
+            let latest = try task.map { snapshot in
+                guard let current = try db.get(WorkItem.self, id: snapshot.id), !current.isDone else {
+                    throw DaymarkError("The task is no longer open. Choose another task.")
+                }
+                return current
+            }
+            try db.save(FocusSession(task: latest, minutes: minutes))
         }
     }
-    func changeFocus(_ action: (inout FocusSession) -> Void) {
-        guard var session = currentSession else { return }
-        action(&session)
-        save(session)
+    @discardableResult
+    func changeFocus(_ action: (inout FocusSession) -> Void) -> Bool {
+        guard let snapshot = currentSession else { return false }
+        let success = write { db in
+            guard var session = try db.get(FocusSession.self, id: snapshot.id), session == snapshot else {
+                throw DaymarkError("The focus session changed in another window. Check its current status.")
+            }
+            action(&session)
+            try db.save(session)
+        }
+        if !success { reload() }
+        return success
     }
     func checkFocus() {
         if let end = currentSession?.predictedEnd, end <= Date() {
-            changeFocus { $0.finish() }
-            toast("Focus session complete")
+            if changeFocus({ $0.finish() }) { toast("Focus session complete") }
         }
     }
     func scheduleFocusAlert() {

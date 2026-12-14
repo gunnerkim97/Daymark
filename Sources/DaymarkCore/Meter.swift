@@ -116,12 +116,27 @@ public struct MeterReport: Sendable {
         return runs.filter { MeterRoute($0.provider) == route }
     }
 
+    public static func measurements(of run: AgentRun) -> AgentUsage {
+        (try? run.usage.validate()) != nil ? run.usage : AgentUsage()
+    }
+
+    public func writeCSV(route: MeterRoute?, to url: URL, protecting database: URL) throws {
+        let workspace = database.resolvingSymlinksInPath().path
+        let destination = url.resolvingSymlinksInPath().path
+        let protected = [workspace, workspace + "-shm", workspace + "-wal", workspace + "-journal"]
+        guard url.isFileURL, !protected.contains(destination) else {
+            throw DaymarkError("Choose a file separate from the working database.")
+        }
+        try Data(csv(route: route).utf8).write(to: url, options: .atomic)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+    }
+
     /// Closed set of enum values, timestamps and numbers only. No user-supplied
     /// strings, record IDs, model names, endpoints or file paths enter the file.
     public func csv(route: MeterRoute?) -> String {
         var result = "created_at_utc,route,provider,status,input_tokens,output_tokens,cache_read_tokens,cache_write_tokens,estimated_usd\r\n"
         for run in filtered(by: route) {
-            let usage = (try? run.usage.validate()) != nil ? run.usage : AgentUsage()
+            let usage = Self.measurements(of: run)
             let fields: [String] = [
                 run.createdAt.ISO8601Format(), MeterRoute(run.provider).rawValue, run.provider.rawValue, run.status.rawValue,
                 usage.inputTokens.map { String($0) } ?? "", usage.outputTokens.map { String($0) } ?? "",

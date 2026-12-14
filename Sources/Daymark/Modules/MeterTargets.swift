@@ -44,6 +44,11 @@ struct MeterTargets: View {
         } message: { _ in Text("The connection, run history and usage measurements will stay in Daymark.") }
     }
 
+    private func progressText(_ target: MeterTarget, _ progress: MeterProgress) -> String {
+        let amount = "\(target.metric.display(progress.value)) / \(target.metric.display(target.limit))"
+        return target.metric == .estimatedUSD ? "Est. \(amount) USD" : "\(amount) \(target.metric.title.lowercased())"
+    }
+
     private func row(_ target: MeterTarget, profile: AgentProfile?, progress: MeterProgress) -> some View {
         let fraction = progress.fraction
         let over = (fraction ?? 0) > 1
@@ -52,7 +57,11 @@ struct MeterTargets: View {
         return VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(label).fontWeight(.semibold).lineLimit(1).help(label)
-                if let profile { InfoTag(profile.provider.label, color: MeterRoute(profile.provider).tint, dense: true) }
+                if let profile {
+                    let route = MeterRoute(profile.provider)
+                    InfoTag(label == profile.provider.label ? route.title : profile.provider.label,
+                            symbol: route.symbol, color: route.tint, dense: true)
+                }
                 Spacer(minLength: 4)
                 if let profile {
                     IconButton("Edit target for \(label)", "pencil") {
@@ -66,17 +75,22 @@ struct MeterTargets: View {
                 if over { InfoTag("Over target", symbol: "exclamationmark.circle", color: .coral, dense: true) }
                 else if fraction == 1 { InfoTag("Target reached", symbol: "flag", color: .brand, dense: true) }
                 Spacer(minLength: 4)
-                Text("\(target.metric.display(progress.value)) / \(target.metric.display(target.limit)) \(target.metric.title.lowercased())")
+                Text(progressText(target, progress))
                     .monospacedDigit().fontWeight(.medium).foregroundStyle(tint)
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
             if let fraction {
-                ProgressView(value: min(fraction, 1)).tint(tint)
-                    .accessibilityLabel("\(label) personal target")
-                    .accessibilityValue(fraction.formatted(.percent.precision(.fractionLength(0...1))))
+                GeometryReader { proxy in
+                    Capsule().fill(.wash)
+                    Capsule().fill(tint).frame(width: proxy.size.width * CGFloat(min(fraction, 1)))
+                }
+                .frame(height: 6)
+                .accessibilityElement()
+                .accessibilityLabel("\(label) personal target")
+                .accessibilityValue(fraction.formatted(.percent.precision(.fractionLength(0...1))))
             }
             if progress.incomplete || progress.runs == 0 {
-                Text(progress.runs == 0 ? "No runs in this period" : "\(progress.reported) of \(progress.runs) runs reported this measurement.")
+                Text(progress.runs == 0 ? "No runs in this period" : progress.reported == 0 ? "No measurements reported for this target." : "\(progress.reported) of \(progress.runs) runs reported this measurement.")
                     .font(.system(size: 12)).foregroundStyle(progress.runs == 0 ? Color.mutedInk : .amber)
             }
         }

@@ -79,6 +79,18 @@ public struct Triage: Sendable {
         }
     }
 
+    /// Give every completion surface the same optimistic checks and undo.
+    public func toggle(_ snapshot: WorkItem, now: Date = Date()) throws -> Receipt {
+        if !snapshot.isDone {
+            return try decide(.complete, on: snapshot, projectID: snapshot.projectID, now: now)
+        }
+        return try database.transaction {
+            let before = try checked(snapshot)
+            let after = try database.setCompleted(before.id, done: false, at: now, calendar: calendar)
+            return Receipt(before: before, after: after, spawned: nil)
+        }
+    }
+
     public func undo(_ receipt: Receipt) throws {
         try database.transaction {
             _ = try checked(receipt.after)
