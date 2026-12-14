@@ -195,3 +195,5 @@ Start with a note UUID from `note list` or `note add`. Research works against Li
 Replace the quoted text with a passage that appears exactly once. The answer becomes a new Library note. Each revision links to the previous one and includes the reference list. Read the citation numbers in `research show` before writing. Include `--ifVersion` with the latest question version to reject concurrent changes. The source rows include their own versions. Recheck those after reading the notes if another person or tool may have edited them.
 
 See [Canvas commands](Canvas.md#cli-and-mcp) to read live boards, place cards, draw arrows and save versions.
+
+[Proofs](Proofs.md#command-line) supports reviewing an issue list and flagging a pixel region on an exact revision.

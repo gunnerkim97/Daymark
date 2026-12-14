@@ -59,7 +59,7 @@ extension InteractionChecks {
         local.go(.canvas, id: board.id)
         try await Task.sleep(for: .milliseconds(360))
         try await click(room, x: 480, y: 353)
-        try await canvasDrag(room, from: .init(x: 480, y: 353), to: .init(x: 536, y: 321))
+        try await fixtureDrag(room, from: .init(x: 480, y: 353), to: .init(x: 536, y: 321))
         try expect(try stored().card(project.id)?.position == .init(56,32), "Drag commits the snapped center once")
         try await key(room, "z", code: 6, flags: .command)
         try expect(try stored().cards == board.cards, "Command-Z restores the earlier arrangement")
@@ -83,9 +83,9 @@ extension InteractionChecks {
             }
         }, height: 656)
         defer { surface.orderOut(nil) }
-        try await canvasDrag(surface, from: .init(x: 582, y: 353), to: .init(x: 816, y: 465))
+        try await fixtureDrag(surface, from: .init(x: 582, y: 353), to: .init(x: 816, y: 465))
         try expect(pair?.0 == project.id && pair?.1 == task.id, "Draw an arrow between two exact cards")
-        try await canvasDrag(surface, from: .init(x: 300, y: 550), to: .init(x: 364, y: 478))
+        try await fixtureDrag(surface, from: .init(x: 300, y: 550), to: .init(x: 364, y: 478))
         try expect(camera?.center == CGPoint(x: -64, y: -72), "Dragging empty space pans without moving cards")
         surface.orderOut(nil)
         let current = try stored()
@@ -102,7 +102,7 @@ extension InteractionChecks {
                    "Relaunch keeps canvas arrows")
     }
 
-    private func canvasDrag(_ target: SnapshotWindow, from: CGPoint, to: CGPoint) async throws {
+    func fixtureDrag(_ target: SnapshotWindow, from: CGPoint, to: CGPoint) async throws {
         guard target.frame.maxX < 0, target.frame.maxY < 0, target.alphaValue == 0 else {
             throw DaymarkError("Expected a hidden test window")
         }

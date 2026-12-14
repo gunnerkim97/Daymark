@@ -220,6 +220,8 @@ enum RenderFixtures {
             return stylePane(name, model: model, size: pageSize)
         case "handoff", "handoffEdit", "handoffPick", "handoffMissing", "handoffEmpty", "handoffShelf", "handoffFocus":
             return HandoffFixture.pane(name, model: model)
+        case "proofNew", "proofImport", "proofMark", "proofTask", "proofBrief", "proofWidget":
+            return ProofFixture.pane(name, model: model)
         case let name where name.hasPrefix("canvas") && name != "canvas":
             return CanvasFixture.pane(name, model: model, size: pageSize)
         case "goalsWidget", "goalNew", "goalEdit", "goalCheck", "goalMeasure", "goalRecords":

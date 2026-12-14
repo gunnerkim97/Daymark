@@ -59,6 +59,15 @@ struct CommandPalette: View {
         for m in ModuleID.allCases where model.enabled(m) && matches(m.title) {
             results.append(Entry(id: m.id, label: m.title, detail: "Go to", symbol: m.symbol) { model.go(m) })
         }
+        if model.enabled(.proofs), scope == nil, !request.text.isEmpty {
+            for proof in model.items(VisualProof.self).lazy.filter({ matches($0.title) || $0.issues.contains { matches($0.title) } }).prefix(6) {
+                let issue = proof.issues.first { matches($0.title) }
+                results.append(Entry(id: "proof-" + proof.id.uuidString, label: issue?.title ?? proof.title,
+                                     detail: issue == nil ? "Proofs" : proof.title, symbol: "viewfinder", tag: "Proof", hue: .iris) {
+                    model.go(.proofs, id: proof.id, section: issue.map { .proofIssue($0.id) } ?? .main)
+                })
+            }
+        }
         if model.enabled(.canvas), scope == nil, !request.text.isEmpty {
             for board in model.items(CanvasBoard.self).lazy.filter({ matches($0.title) }).prefix(5) {
                 results.append(Entry(id: "canvas-" + board.id.uuidString, label: board.title, detail: "Canvas",
