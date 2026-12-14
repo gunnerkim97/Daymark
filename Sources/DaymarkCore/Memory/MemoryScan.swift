@@ -28,17 +28,8 @@ struct MemoryScan: Codable, Equatable, Sendable {
         scope = policy.fingerprint
         let attributes = try FileManager.default.attributesOfItem(atPath: db.url.path)
         fileID = (attributes[.systemFileNumber] as? NSNumber)?.uint64Value ?? 0
-        func stamps(_ kinds: [String]) throws -> [String: MemoryStamp] {
-            var result = [String: MemoryStamp]()
-            for kind in kinds {
-                try db.memoryQuery("SELECT COUNT(*),COALESCE(MAX(seq),0) FROM records WHERE kind=?", [kind]) {
-                    result[kind] = MemoryStamp(count: Int(sqlite3_column_int64($0, 0)), latest: sqlite3_column_int64($0, 1))
-                }
-            }
-            return result
-        }
-        rules = try stamps([MemoryResolution.kind, MemoryAlias.kind])
-        sources = try stamps(policy.sourceKinds.sorted())
+        rules = try db.memoryCounts([MemoryResolution.kind, MemoryAlias.kind])
+        sources = try db.memoryCounts(policy.sourceKinds.sorted())
     }
 
     func requiresRebuild(from old: MemoryScan?) -> Bool {

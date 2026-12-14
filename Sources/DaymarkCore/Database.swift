@@ -20,6 +20,10 @@ public final class Database: @unchecked Sendable {
     // Only memoryQuery opts in. Statements are removed while borrowed, so a
     // nested callback can run the identical SQL without resetting its caller.
     private var memoryStatements = [String: OpaquePointer]()
+    // Only row counts and the highest sequence are cached, by record kind.
+    // Never hold record contents, approved scopes or retrieval results here.
+    private var memoryStamps = [String: MemoryStamp]()
+    private var stampVersion: (external: Int64, local: Int64)?
     private let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
     public init(url: URL = Database.defaultURL, busyTimeoutMilliseconds: Int32 = 3000) throws {
@@ -299,6 +303,42 @@ extension Database {
         lock.lock()
         defer { lock.unlock() }
         try execute(sql)
+    }
+
+    /// Data versions are comparable on the same SQLite connection only.
+    /// Reuse counts only within a pinned read snapshot, and only if no
+    /// intervening external commits or local row changes were observed.
+    /// A savepoint, writer or call outside an explicit read bypasses reuse.
+    func memoryCounts(_ kinds: [String]) throws -> [String: MemoryStamp] {
+        lock.lock()
+        defer { lock.unlock() }
+        var reusable = false
+        if depth == 1, sqlite3_txn_state(handle, "main") == SQLITE_TXN_READ {
+            var version: Int64?
+            try query("PRAGMA main.data_version", reusable: true) { version = sqlite3_column_int64($0, 0) }
+            if let version {
+                let changes = sqlite3_total_changes64(handle)
+                if stampVersion?.external != version || stampVersion?.local != changes {
+                    memoryStamps.removeAll(keepingCapacity: true)
+                    stampVersion = (version, changes)
+                }
+                reusable = true
+            }
+        }
+        var result = [String: MemoryStamp]()
+        let sql = "SELECT COUNT(*),COALESCE((SELECT seq FROM records WHERE kind=?1 ORDER BY seq DESC LIMIT 1),0) FROM records WHERE kind=?1"
+        for kind in kinds {
+            if reusable, let cached = memoryStamps[kind] {
+                result[kind] = cached
+                continue
+            }
+            try query(sql, [kind], reusable: true) { row in
+                let current = MemoryStamp(count: Int(sqlite3_column_int64(row, 0)), latest: sqlite3_column_int64(row, 1))
+                if reusable { memoryStamps[kind] = current }
+                result[kind] = current
+            }
+        }
+        return result
     }
 
     func memoryRead<T>(_ block: () throws -> T) throws -> T {
