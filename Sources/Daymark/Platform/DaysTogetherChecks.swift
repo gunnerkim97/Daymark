@@ -23,7 +23,11 @@ extension InteractionChecks {
             panel.contentView = root
             panel.setFrameOrigin(NSPoint(x: -15400, y: -15400))
             panel.orderBack(nil)
-            try await Task.sleep(for: .milliseconds(390))
+            // Wait for the first offscreen AppKit layout before dispatching
+            // the real mouse and keyboard events on a busy build machine.
+            root.layoutSubtreeIfNeeded()
+            panel.displayIfNeeded()
+            try await Task.sleep(for: .milliseconds(830))
             return panel
         }
 
