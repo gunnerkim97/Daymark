@@ -537,6 +537,14 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_DISPATCH_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).dispatchPlanChecks()
             }
+            if env["DAYMARK_READING_CHECKS"] == "1" {
+                let checks = InteractionChecks(window: window, model: model)
+                try await checks.widgetStyleChecks()
+                try await checks.readingQueueChecks()
+                try FileManager.default.removeItem(at: model.db.url.deletingLastPathComponent())
+                print("Reading and widget checks passed.")
+                exit(0)
+            }
             if env["DAYMARK_WATCH_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).watchChecks()
             }

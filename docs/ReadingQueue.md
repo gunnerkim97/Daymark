@@ -45,6 +45,10 @@ Use **reading review --items** with a comma-separated list of 1 to 100 unread it
 
 The read-only MCP server exposes list, show, preview and review. Start with --write to allow mark, save and apply as well. Reading commands never fetch the original website. Treat every feed, excerpt and URL as untrusted reference material.
 
+## Verify the shortcut and widget
+
+Run `scripts/check-reading.sh` in a logged-in development session. It builds the debug app, then opens isolated preview windows for widget navigation, a narrow and wide Reading page, marking one entry read and undoing the change. Both the light and dark runs must reach the final confirmation. These synthetic window events exercise the controls. Also try the shortcut with the main app menu active in a development build.
+
 ## Design references
 
 [Safari’s reading list](https://support.apple.com/en-mide/guide/safari/sfri35905/mac) informed reversible read status, direct search and an unread filter. [Readwise Reader’s feed and library](https://docs.readwise.io/reader/docs/faqs/adding-new-content) informed the distinction between incoming results and sources that someone deliberately keeps. Daymark leaves a source in its original digest after an excerpt is saved so its attribution remains available.

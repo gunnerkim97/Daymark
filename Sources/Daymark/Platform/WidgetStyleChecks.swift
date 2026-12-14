@@ -336,7 +336,7 @@ extension InteractionChecks {
                    "Filtering the reading widget opens the chosen entry, even outside the first group")
         let page = try await stylePanel(RoutinesPage().frame(width: 540, height: 510), in: local)
         defer { page.orderOut(nil) }
-        try await key(page, "u", code: 32, flags: [.command, .shift])
+        try await key(page, "u", code: 32, flags: [.command, .option])
         try expect(try isRead(other) && !isRead(initial), "A narrow reading page goes directly to the exact linked excerpt")
         local.undoNotice()
         try expect(try !isRead(other), "Undo keeps reading status consistent across the page and widget")
@@ -356,7 +356,7 @@ extension InteractionChecks {
         local.go(.routines, section: .readingEntry(UUID()))
         let stale = try await stylePanel(RoutinesPage().frame(width: 540, height: 510), in: local)
         defer { stale.orderOut(nil) }
-        try await key(stale, "u", code: 32, flags: [.command, .shift])
+        try await key(stale, "u", code: 32, flags: [.command, .option])
         try expect(try !isRead(initial), "An expired link cannot mark an unrelated headline read")
     }
 }
