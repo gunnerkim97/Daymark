@@ -1,0 +1,94 @@
+import Foundation
+
+extension Database {
+    /// A series advances by one visible occurrence. Reopening and completing it
+    /// again must never create a second copy, even via another client.
+    @discardableResult
+    public func setCompleted(_ id: UUID, done: Bool, at now: Date = Date(), calendar: Calendar = .current) throws -> WorkItem {
+        try transaction {
+            guard var item = try get(WorkItem.self, id: id) else { throw DaymarkError("This task no longer exists.") }
+            guard done != item.isDone else { return item }
+            item.completedAt = done ? now : nil
+            if done, item.nextID == nil,
+               let nextDate = item.repetition.next(after: item.day ?? now, calendar: calendar) {
+                var next = item
+                next.id = UUID()
+                next.completedAt = nil
+                next.createdAt = now
+                next.day = nextDate
+                if let deadline = item.deadline {
+                    let offset = calendar.dateComponents([.day], from: calendar.startOfDay(for: item.day ?? now), to: deadline).day ?? 0
+                    next.deadline = calendar.date(byAdding: .day, value: offset, to: nextDate)
+                }
+                next.steps = item.steps.map { Step(title: $0.title) }
+                item.nextID = next.id
+                try save(next)
+            }
+            try save(item)
+            return item
+        }
+    }
+
+    public func storeTask(_ item: WorkItem) throws {
+        guard !item.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw DaymarkError("Give this task a title.") }
+        guard (1...1440).contains(item.duration), (0...3).contains(item.priority),
+              item.minute.map({ item.day != nil && (0..<1440).contains($0) }) ?? true else {
+            throw DaymarkError("Check the task’s time, duration and priority.")
+        }
+        try save(item)
+    }
+}
+
+public struct TaskCapture: Sendable {
+    public var task: WorkItem
+    public var projectName: String?
+    public var parsed = false
+
+    /// Conservative, visible shortcuts. Text without an identifiable token
+    /// is never changed. An all-token input stays a literal title.
+    public init(_ text: String, now: Date = Date(), calendar: Calendar = .current) {
+        var task = WorkItem(title: text)
+        var remaining: [String] = []
+        for word in text.split(whereSeparator: { $0.isWhitespace }).map(String.init) {
+            let token = word.lowercased()
+            if token == "today" || token == "tomorrow" || token == "tom" {
+                task.day = calendar.date(byAdding: .day, value: token == "today" ? 0 : 1, to: calendar.startOfDay(for: now))
+            } else if word.hasPrefix("#"), word.count > 1 {
+                task.tags.append(String(word.dropFirst()))
+            } else if word.hasPrefix("+"), word.count > 1, word.dropFirst().first?.isLetter == true {
+                projectName = String(word.dropFirst())
+            } else if ["!","!!","!!!"].contains(token) {
+                task.priority = token.count
+            } else if token.hasSuffix("m"), let n = Int(token.dropLast()), (1...1440).contains(n) {
+                task.duration = n
+            } else if token.hasSuffix("h"), let n = Int(token.dropLast()), (1...24).contains(n) {
+                task.duration = n * 60
+            } else if token.contains(":"), token.count <= 5 {
+                let parts = token.split(separator: ":")
+                if parts.count == 2, let hour = Int(parts[0]), let minute = Int(parts[1]), (0..<24).contains(hour), (0..<60).contains(minute) {
+                    task.minute = hour * 60 + minute
+                    if task.day == nil { task.day = calendar.startOfDay(for: now) }
+                } else { remaining.append(word) }
+            } else if let date = Self.date(token, calendar: calendar) {
+                task.day = date
+            } else { remaining.append(word) }
+        }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if remaining.isEmpty {
+            self.task = WorkItem(title: trimmed)
+            projectName = nil
+        } else {
+            parsed = remaining.count != text.split(whereSeparator: { $0.isWhitespace }).count
+            task.title = parsed ? remaining.joined(separator: " ") : trimmed
+            self.task = task
+        }
+    }
+
+    public static func date(_ token: String, calendar: Calendar = .current) -> Date? {
+        let parts = token.split(separator: "-")
+        guard parts.count == 3, parts[0].count == 4, let y = Int(parts[0]), let m = Int(parts[1]), let d = Int(parts[2]),
+              let day = calendar.date(from: DateComponents(year: y, month: m, day: d)),
+              calendar.component(.month, from: day) == m, calendar.component(.day, from: day) == d else { return nil }
+        return day
+    }
+}
