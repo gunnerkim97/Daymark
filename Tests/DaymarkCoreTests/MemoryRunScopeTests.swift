@@ -152,6 +152,8 @@ final class MemoryRunScopeTests: XCTestCase {
         XCTAssertThrowsError(try f.approve())
         try f.db.save(f.a)
         try f.db.delete(WorkItem.self, id: f.work.id)
+        let orphan = try XCTUnwrap(f.service.privateChoices(.sessions).first)
+        XCTAssertFalse(orphan.hasRequiredAssignment)
         XCTAssertThrowsError(try f.approve())
         try f.db.save(f.work)
         try f.approve()
@@ -191,6 +193,7 @@ final class MemoryRunScopeTests: XCTestCase {
         XCTAssertFalse(String(decoding: encoded, as: UTF8.self).contains("projectBinding"))
         let decoded = try Database.decoder().decode(MemoryPermission.self, from: encoded)
         XCTAssertNil(decoded.projectBinding)
+        XCTAssertFalse(MemoryPrivateChoice(permission: decoded, title: "Earlier approval", date: "").hasRequiredAssignment)
         policy.approved = [decoded]
         try f.db.save(policy)
         // Reproduce a checkpoint made when only the raw run digest was used.

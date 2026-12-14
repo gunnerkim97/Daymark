@@ -68,7 +68,7 @@ struct MemoryPrivatePicker: View {
     }
     private func choice(_ row: MemoryPrivateChoice, policy: MemoryPolicy) -> some View {
         let saved = policy.approved.first { $0.source == row.permission.source }
-        let selected = saved == row.permission && !policy.exclusions.contains(row.permission.source)
+        let selected = row.hasRequiredAssignment && saved == row.permission && !policy.exclusions.contains(row.permission.source)
         let stale = saved != nil && !selected
         return HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
@@ -84,7 +84,7 @@ struct MemoryPrivatePicker: View {
                     }
                 }
             }.frame(maxWidth: .infinity, alignment: .leading)
-            InfoTag(selected ? "Allowed" : stale ? "Changed" : "Private",
+            InfoTag(!row.hasRequiredAssignment ? "Missing link" : selected ? "Allowed" : stale ? "Changed" : "Private",
                     color: selected ? .good : stale ? .amber : .mutedInk, dense: true)
             Button(preview == row.permission ? "Hide" : "Preview") {
                 preview = preview == row.permission ? nil : row.permission
@@ -104,6 +104,8 @@ struct MemoryPrivatePicker: View {
                     change = .init(title: "Approve this version?", detail: warning, policy: policy.allow(row.permission))
                 }
             }.frame(width: 74, alignment: .trailing)
+                .disabled(!row.hasRequiredAssignment)
+                .help(row.hasRequiredAssignment ? "Review access for this version" : "The linked task or project is missing")
         }
     }
 }

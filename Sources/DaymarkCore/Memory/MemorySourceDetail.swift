@@ -16,6 +16,11 @@ public struct MemoryPrivateChoice: Identifiable, Sendable {
     public let title: String
     public let date: String
     public var id: String { permission.id }
+    /// Legacy run permissions and runs with missing parents can both have
+    /// an absent binding. Equality alone would show a false approval.
+    public var hasRequiredAssignment: Bool {
+        permission.source.kind != AgentRun.kind || permission.projectBinding != nil
+    }
 }
 
 extension MemoryService {
