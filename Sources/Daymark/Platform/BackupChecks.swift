@@ -69,7 +69,10 @@ extension InteractionChecks {
             try await click(sheet, x: 203, y: 494 - 68)
             try await click(sheet, x: 81, y: 494 - 461)
             try expect(exports == 2, "Portable categories lead to export")
-            try await click(sheet, x: 120, y: 494 - 306)
+            // Collapse JSON first so the database row stays independent of
+            // how many portable categories have been registered.
+            try await click(sheet, x: 120, y: 494 - 114)
+            try await click(sheet, x: 120, y: 494 - 169)
             try await click(sheet, x: 70, y: 494 - 461)
             try expect(saves == 3, "Full database details lead to Save backup")
             try await click(sheet, x: 345, y: 494 - 68)

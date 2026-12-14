@@ -41,7 +41,7 @@ extension InteractionChecks {
         for hit in hits {
             let list = SearchActions(hit, in: local)?.actions ?? []
             try expect(list.first?.id == "o" && Set(list.map(\.key)).count == list.count &&
-                       list.count <= 10 && list.contains { $0.id == "c" }, "Distinct valid actions for \(hit.kind.name)")
+                       list.count <= 12 && list.contains { $0.id == "c" }, "Distinct valid actions for \(hit.kind.name)")
         }
         guard let match = hits.first(where: { $0.kind == .task }) else { throw DaymarkError("No task match") }
         let prior = local.prefs
@@ -49,7 +49,7 @@ extension InteractionChecks {
         prefs.disabled.formUnion([.planner, .focus, .agents, .workspaceMap, .library])
         local.prefs = prefs
         let hidden = Set(SearchActions(match, in: local)?.actions.map(\.id) ?? [])
-        try expect(hidden == ["o","g","p","c"], "Disabled modules remove their search actions")
+        try expect(hidden == ["o","h","g","p","c"], "Disabled modules remove their search actions")
         local.prefs = prior
         func present() async throws -> SnapshotWindow {
             local.go(.dashboard)

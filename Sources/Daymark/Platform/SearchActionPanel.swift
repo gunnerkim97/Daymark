@@ -19,10 +19,11 @@ struct SearchActionPanel: View {
                 }
             }
             if let subject {
+                let compact = subject.actions.count > 10
                 identity(subject)
-                LazyVGrid(columns: [.init(.flexible(), spacing: 10), .init(.flexible())], spacing: 8) {
+                LazyVGrid(columns: [.init(.flexible(), spacing: 10), .init(.flexible())], spacing: compact ? 5 : 8) {
                     ForEach(subject.actions) { item in
-                        SearchActionButton(action: item) {
+                        SearchActionButton(action: item, compact: compact) {
                             model.tick()
                             guard model.revision == subject.revision,
                                   let updated = SearchActions(hit, in: model),
@@ -35,6 +36,8 @@ struct SearchActionPanel: View {
                         }
                     }
                 }
+                // Rebind letter shortcuts to the refreshed subject after a concurrent edit.
+                .id(subject.revision)
                 Spacer(minLength: 0)
                 Divider()
                 HStack(spacing: 7) {
@@ -73,6 +76,7 @@ struct SearchActionPanel: View {
 
 private struct SearchActionButton: View {
     let action: SearchActions.Action
+    let compact: Bool
     let perform: () -> Void
     @State private var hovered = false
     var body: some View {
@@ -87,7 +91,7 @@ private struct SearchActionButton: View {
                     .frame(width: 23, height: 20)
                     .background(Color.mutedInk.opacity(0.09), in: RoundedRectangle(cornerRadius: 5))
             }.padding(.horizontal, 11)
-                .frame(maxWidth: .infinity).frame(height: 42)
+                .frame(maxWidth: .infinity).frame(height: compact ? 36 : 42)
                 .background(hovered || primary ? Color.brand.opacity(hovered ? 0.14 : 0.08) : .canvas,
                             in: RoundedRectangle(cornerRadius: 10))
                 .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.mutedInk.opacity(hovered ? 0.35 : 0.14)))

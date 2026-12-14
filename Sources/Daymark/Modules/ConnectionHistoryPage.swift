@@ -19,9 +19,11 @@ enum ConnectionFormat {
     static func duration(_ seconds: Double?) -> String {
         guard let seconds else { return "—" }
         if seconds < 1 { return "<1s" }
-        if seconds < 60 { return number(seconds) + "s" }
-        let mins = (seconds / 60).rounded(.down)
-        return number(mins) + "m " + number(seconds - mins * 60) + "s"
+        // Round to the displayed precision before splitting minutes and seconds.
+        let rounded = (seconds * 10).rounded(.toNearestOrEven) / 10
+        if rounded < 60 { return number(rounded) + "s" }
+        let mins = (rounded / 60).rounded(.down)
+        return number(mins) + "m " + number(rounded - mins * 60) + "s"
     }
     static func model(_ id: String) -> String { id.isEmpty ? "Unreported model" : id }
 }

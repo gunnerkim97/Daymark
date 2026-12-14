@@ -59,6 +59,14 @@ struct CommandPalette: View {
         for m in ModuleID.allCases where model.enabled(m) && matches(m.title) {
             results.append(Entry(id: m.id, label: m.title, detail: "Go to", symbol: m.symbol) { model.go(m) })
         }
+        if model.enabled(.habits), scope == nil, !request.text.isEmpty {
+            for item in model.items(Habit.self).lazy.filter({ matches($0.title) }).prefix(5) {
+                results.append(Entry(id: "habit-" + item.id.uuidString, label: item.title, detail: "Habit",
+                                     symbol: item.symbol.image, tag: "Habit", hue: item.tint.color) {
+                    model.go(.habits, id: item.id)
+                })
+            }
+        }
         if model.enabled(.workspaceMap), !request.text.isEmpty, !matches("Map"),
            matches("Workspace map knowledge graph related records trace connections") {
             results.append(Entry(id: "openMap", label: "Workspace map", detail: "Workspace", symbol: ModuleID.workspaceMap.symbol) {
@@ -101,6 +109,11 @@ struct CommandPalette: View {
             })
         }
         if model.enabled(.tasks) {
+            if !request.text.isEmpty, matches("Pick up work resume return task bookmark save place next step") {
+                results.append(Entry(id: "handoff", label: "Pick up work", detail: "Task bookmarks", symbol: "bookmark") {
+                    model.modal = .handoff(nil)
+                })
+            }
             if matches("Task board kanban progress schedule in progress on hold") {
                 results.append(Entry(id: "taskBoard", label: "Task board", detail: "Tasks", symbol: "rectangle.split.3x1") {
                     let group = model.page == .tasks && model.location.section != .taskMap ? model.selection : model.activeProjectID
@@ -436,7 +449,12 @@ struct CommandPalette: View {
             }
             Spacer()
             if entries.indices.contains(highlight), let hit = entries[highlight].hit {
-                Button { showActions(hit) } label: {
+                Button {
+                    // SwiftUI can keep the shortcut handler while the highlighted row changes.
+                    let current = self.entries
+                    guard current.indices.contains(highlight), let target = current[highlight].hit else { return }
+                    showActions(target)
+                } label: {
                     HStack(spacing: 5) {
                         Image(systemName: "ellipsis.circle")
                         Text("Actions")

@@ -11,6 +11,7 @@ Press **⌘K**, type a few words, then use the arrow keys to select a result. **
 | S | Shows the date in Planner. |
 | A | For a task or note, opens an agent draft for review. For a routine with a previous agent run, opens that run. |
 | W | Shows worker activity for the task. |
+| H | Opens the [bookmark](Handoff.md) for a task or prepares a new one. |
 | G | Opens a task’s dependency map. |
 | M | Opens the workspace map at this item or a milestone’s parent project. |
 | R | Limits Recall to the selected task, project or note. |

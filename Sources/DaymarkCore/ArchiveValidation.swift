@@ -53,6 +53,17 @@ extension ArchiveContent {
             DaymarkError("Check \(type) \(index + 1) for invalid text, dates, links or values outside the supported range.")
         }
         try validatePlanning()
+        for (index, row) in habits.enumerated() {
+            try row.validate()
+            guard row.goals.allSatisfy({ validDate($0.from) }), row.logs.allSatisfy({ validDate($0.day) })
+            else { throw issue("habit", index) }
+        }
+        for (index, row) in bookmarks.enumerated() {
+            try row.validate()
+            guard validDate(row.savedAt), validDate(row.snapshot.day), validDate(row.snapshot.deadline) else {
+                throw issue("task bookmark", index)
+            }
+        }
         for (index, row) in projects.enumerated() {
             try RoadmapMilestone.validate(row.milestones ?? [])
             guard validTitle(row.name), validDate(row.createdAt), row.tint.utf8.count <= 80,

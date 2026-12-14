@@ -120,7 +120,9 @@ struct TimeOptionsSheet: View {
     }
 
     @ViewBuilder private func choices(_ options: TimeOptions) -> some View {
-        if let day = options.days.first(where: { $0.id == selected }) ?? options.first ?? options.days.first {
+        // A refresh must never move an explicit choice to the next free day.
+        let requested = choice?.date ?? selected
+        if let day = options.days.first(where: { $0.id == requested }) ?? options.first ?? options.days.first {
             let picked = chosen(in: day, options: options)
             HStack(spacing: 6) {
                 ForEach(options.days) { row in
@@ -134,19 +136,24 @@ struct TimeOptionsSheet: View {
                 Text(day.id, format: .dateTime.weekday(.wide).month(.abbreviated).day()).font(.headline)
                 Spacer()
                 let count = day.openings.count
-                if count > 0 {
+                if count > 1, let (opening, _) = picked, let index = day.openings.firstIndex(of: opening) {
+                    openingNavigation(day, index: index).id(day.id)
+                } else if count > 0 {
                     Text(count == 1 ? "1 opening" : "\(count) openings").font(.callout).foregroundStyle(.mutedInk)
                 }
             }
             if let (opening, minute) = picked {
-                ScrollView {
-                    LazyVStack(spacing: 6) {
-                        ForEach(day.openings) { row in
-                            TimeOpeningButton(opening: row, active: opening.id == row.id ? minute : nil, task: task) {
-                                choice = Choice(date: day.id, minute: row.suggested)
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(spacing: 6) {
+                            ForEach(day.openings) { row in
+                                TimeOpeningButton(opening: row, active: opening.id == row.id ? minute : nil, task: task) {
+                                    choice = Choice(date: day.id, minute: row.suggested)
+                                }.id(row.id)
                             }
-                        }
-                    }.padding(.trailing, 3)
+                        }.padding(.trailing, 3)
+                    }
+                    .onChange(of: opening.id, initial: true) { proxy.scrollTo(opening.id) }
                 }.id(day.id)
                 TimeAdjustment(starts: opening.starts, duration: options.duration, minute: minute) {
                     choice = Choice(date: day.id, minute: $0)
@@ -159,13 +166,16 @@ struct TimeOptionsSheet: View {
                         choose(day.id, minute)
                         dismiss()
                     }.keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent)
+                        .id(day.id)
                 }
             } else {
                 VStack(spacing: 10) {
                     Image(systemName: "calendar.badge.exclamationmark").font(.title2).foregroundStyle(.amber)
                     Text(options.problem ?? day.unavailable).font(.callout).multilineTextAlignment(.center)
                         .lineLimit(4).help(options.problem ?? day.unavailable)
-                    if let other = options.first {
+                    if day.status == .available {
+                        Button("Refresh openings") { choice = nil; selected = day.id }
+                    } else if let other = options.first {
                         Button("See \(other.id.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))") {
                             selected = other.id; choice = nil
                         }
@@ -173,6 +183,27 @@ struct TimeOptionsSheet: View {
                 }.frame(maxWidth: .infinity, maxHeight: .infinity).panel(padding: 12)
                 HStack { Spacer(); cancelButton }
             }
+        }
+    }
+
+    private func openingNavigation(_ day: TimeOptions.Day, index: Int) -> some View {
+        let count = day.openings.count
+        func move(by step: Int) {
+            // Repeated shortcuts can share a handler. Read the latest choice on every press.
+            let current = choice.flatMap { pick in
+                day.openings.firstIndex { $0.starts.contains(pick.minute) }
+            } ?? index
+            let position = current + step
+            guard day.openings.indices.contains(position) else { return }
+            choice = Choice(date: day.id, minute: day.openings[position].suggested)
+        }
+        return HStack(spacing: 3) {
+            IconButton("Previous opening (⌥↑)", "chevron.up") { move(by: -1) }
+                .keyboardShortcut(.upArrow, modifiers: .option).disabled(index == 0)
+            Text("Opening \(index + 1) of \(count)").font(.callout).foregroundStyle(.mutedInk)
+                .monospacedDigit().fixedSize()
+            IconButton("Next opening (⌥↓)", "chevron.down") { move(by: 1) }
+                .keyboardShortcut(.downArrow, modifiers: .option).disabled(index + 1 == count)
         }
     }
 
@@ -196,7 +227,7 @@ private extension TimeOptions.Day {
         case .pastDeadline: return "This day is after your deadline."
         case .pastRepeat: return "This day falls outside the repeat schedule."
         case .dependency: return "Linked tasks leave no room on this day. Check their times in task details."
-        case .available: return "The selected opening changed. Choose this day again to refresh the times."
+        case .available: return "This start is no longer free. Choose a new opening on this day or pick a different day."
         }
     }
 }

@@ -61,6 +61,16 @@ struct ArchiveReferences: Sendable {
         for brief in draft.briefings {
             for id in brief.taskIDs { reference(.briefings, .tasks, id) }
         }
+        for bookmark in draft.bookmarks {
+            reference(.bookmarks, .tasks, bookmark.taskID)
+            for link in bookmark.links {
+                switch link.target.kind {
+                case .note: reference(.bookmarks, .notes, link.id)
+                case .question: reference(.bookmarks, .research, link.id)
+                case .run: break
+                }
+            }
+        }
         links = counts
     }
 
@@ -111,6 +121,8 @@ public struct ArchiveExport: Sendable, Identifiable {
             case .templates: selected.taskTemplates = []
             case .hours: selected.workingHours = []
             case .briefings: selected.briefings = []
+            case .bookmarks: selected.bookmarks = []
+            case .habits: selected.habits = []
             }
         }
         try selected.validate()

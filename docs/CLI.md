@@ -88,6 +88,8 @@ Every MCP tool is named after a CLI command. For example, `task list` becomes `d
 | `project list`, `project add`, `project update` | Group tasks, set colors and archive projects. |
 | `batch preview`, `batch apply` | Convert [a list of tasks](Batch.md) from plain text or Markdown. Reuse the reviewed digest. |
 | `split preview`, `split apply` | [Divide one task](TaskDivision.md) into sessions, optionally placing each one into a free time slot. |
+| Daily goals | [Habits](Habits.md) with `habit list` and `habit history`. Use add, log and update to manage daily counts and targets. |
+| Task bookmarks | [Pick up work](Handoff.md) with handoff list, show, save and clear. Writes require the reviewed version. |
 | `plan options`, `plan place` | [Compare openings for one task](TimeOptions.md) and book a reviewed suggestion by digest. Excludes Apple Calendar. |
 | `plan forecast` | [Check open time](Forecast.md) after upcoming deadlines or try a new duration. Read-only. Excludes Apple Calendar. |
 | `plan fit`, `plan reserve` | Find an opening and [choose one task](WhatFits.md). Repeat the options, task ID and reviewed digest to reserve it. |

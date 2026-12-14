@@ -11,7 +11,7 @@ struct ConnectionIdentity: View {
                 .font(.system(size: 15, weight: .medium)).frame(width: 32, height: 32)
                 .background(category.tint.opacity(0.1), in: RoundedRectangle(cornerRadius: 9))
             VStack(alignment: .leading, spacing: 3) {
-                Text(group.name).font(.system(size: 14, weight: .semibold)).lineLimit(1)
+                Text(group.name).font(.system(size: 14, weight: .semibold)).lineLimit(1).truncationMode(.middle)
                     .help(group.name + "\n" + group.id.uuidString)
                 HStack(spacing: 6) {
                     Text(group.provider.label).font(.system(size: 12)).foregroundStyle(.mutedInk).lineLimit(1)

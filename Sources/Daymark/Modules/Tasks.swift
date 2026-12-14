@@ -357,6 +357,7 @@ struct TaskCommands: View {
         if model.enabled(.tasks) {
             Button("Dependency map", systemImage: "point.3.connected.trianglepath.dotted") { model.openTaskMap(task.id) }
             PinToBoard(item: BoardItem(taskID: task.id))
+            HandoffMenuAction(task: task)
         }
         if task.canDivide { Button("Split into parts…", systemImage: "rectangle.split.3x1") { model.modal = .divide(task) } }
         if model.enabled(.library) { Button("Recall related passages…") { model.modal = .recall("", task: task.id) } }

@@ -62,6 +62,7 @@ extension InteractionChecks {
         var taken = WorkItem(title: "Another window")
         taken.day = day
         taken.minute = 800
+        taken.duration = 30
         try other.storeTask(taken)
         var rejected = false
         do {
@@ -80,6 +81,43 @@ extension InteractionChecks {
         defer { blocked.orderOut(nil) }
         try await key(blocked, "\r", code: 36, flags: [])
         try expect(item.minute == nil, "Return cannot book a nine-hour day into an eight-hour shift")
+
+        item.day = day
+        item.duration = 45
+        var call = WorkItem(title: "Call")
+        call.day = day
+        call.minute = 615
+        call.duration = 15
+        try other.storeTask(call)
+        local.reload()
+        let keyboard = try await present()
+        defer { keyboard.orderOut(nil) }
+        try await key(keyboard, "\u{F701}", code: 125, flags: .option)
+        try await key(keyboard, "\u{F701}", code: 125, flags: .option)
+        try await key(keyboard, "\r", code: 36, flags: [])
+        try expect(item.day == day && item.minute == 840, "Repeated Option-Down reaches the third opening before Return")
+
+        item.minute = 540
+        let repeated = try await present()
+        defer { repeated.orderOut(nil) }
+        try await click(repeated, x: 123, y: 335)
+        try await key(repeated, "\r", code: 36, flags: [])
+        try expect(item.day == next && item.minute == 540, "Return follows the chosen day even when the start time stays identical")
+
+        item.day = day
+        item.minute = nil
+        let stale = try await present()
+        defer { stale.orderOut(nil) }
+        try await click(stale, x: 98, y: 200)
+        var full = WorkItem(title: "All-day workshop")
+        full.day = day
+        full.minute = 540
+        full.duration = 480
+        try other.storeTask(full)
+        local.reload()
+        try await Task.sleep(for: .milliseconds(510))
+        try await key(stale, "\r", code: 36, flags: [])
+        try expect(item.day == day && item.minute == nil, "A booked day cannot silently move a chosen start to tomorrow")
     }
 }
 #endif

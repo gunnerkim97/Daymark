@@ -35,6 +35,7 @@ struct Preferences: Record {
 
 enum Modal: Identifiable {
     case task(WorkItem, isNew: Bool, projectName: String? = nil), capture, search, project(Project), examples, shortcuts, guide, board
+    case handoff(UUID?)
     case playbooks(UUID?)
     case decision(DecisionDraft)
     case projectPlan(AgentRun?)
@@ -45,6 +46,7 @@ enum Modal: Identifiable {
         switch self {
         case .task(let item, _, _): return "task-\(item.id)"
         case .capture: return "capture"
+        case .handoff: return "handoff"
         case .search: return "search"
         case .project(let project): return "project-\(project.id)"
         case .examples: return "examples"
@@ -321,6 +323,7 @@ final class Workspace: ObservableObject {
         }
     }
     func deleteTask(_ task: WorkItem) {
+        let bookmark = item(TaskHandoff.self, id: TaskHandoff.key(for: task.id))
         var notes = [Note]()
         if write({ db in
             guard let actual = try db.get(WorkItem.self, id: task.id),
@@ -328,6 +331,11 @@ final class Workspace: ObservableObject {
                 throw DaymarkError("The task changed. Reopen it before deleting.")
             }
             notes = try db.all(Note.self).filter { $0.taskID == task.id }
+            let handoffs = HandoffService(database: db)
+            guard try handoffs.bookmark(for: task.id) == bookmark else {
+                throw DaymarkError("The task bookmark changed. Review it before deleting.")
+            }
+            if let bookmark { try handoffs.clear(bookmark) }
             for var note in notes { note.taskID = nil; try db.save(note) }
             try db.delete(WorkItem.self, id: task.id)
         }) {
@@ -336,6 +344,12 @@ final class Workspace: ObservableObject {
                 self?.write { db in
                     guard try db.get(WorkItem.self, id: task.id) == nil else { throw DaymarkError("This task has already been restored.") }
                     try db.save(task)
+                    if let bookmark {
+                        guard try db.get(TaskHandoff.self, id: bookmark.id) == nil else {
+                            throw DaymarkError("This bookmark was restored elsewhere. Your newer work is safe.")
+                        }
+                        try db.save(bookmark)
+                    }
                     for old in notes {
                         if var note = try db.get(Note.self, id: old.id), note.taskID == nil { note.taskID = task.id; try db.save(note) }
                     }

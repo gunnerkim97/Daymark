@@ -92,12 +92,9 @@ struct FieldGuide: View {
     private func sidebar(_ topics: [FieldGuideTopic]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if search.isEmpty {
-                section("Plan", topics: [.capture, .board, .planning, .briefing, .forecast, .projects])
-                section("Work", topics: [.focus, .review])
-                section("Explore", topics: [.library, .meetings, .research, .map])
-                section("Delegate", topics: [.agents, .playbooks, .compare])
-                section("Collect", topics: [.routines, .reading])
-                section("Workspace", topics: [.dashboard, .recovery])
+                ForEach(FieldGuideTopic.sections, id: \.name) { group in
+                    section(group.name, topics: group.topics)
+                }
             } else {
                 section(topics.count == 1 ? "1 match" : "\(topics.count) matches", topics: topics)
             }

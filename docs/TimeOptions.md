@@ -5,8 +5,8 @@ Open a task or press **⌘N**, write a title, then press **⌘Return**. Set the 
 ![A week of openings and a 45-minute task fitted into the first morning window](images/time-options.png)
 
 1. Each date shows how many continuous openings fit the task. Choose a date, move by a week or select a new start date. A date with no opening explains the limiting condition.
-2. Choose an opening. Each bar shows the task’s proposed position inside that opening. Moving the slider or clicking the stepper moves the start by as little as one minute.
-3. **Use** changes the editor draft. Review the date, deadline and reminder. **Save** or **Add task** checks the opening again. If another window booked the time, find a new opening. Setting a time manually returns to the editor’s ordinary conflict warnings.
+2. Choose an opening or press **⌥↑** and **⌥↓** to move between openings. Each bar shows the task’s proposed position inside that opening. Moving the slider or clicking the stepper moves the start by as little as one minute.
+3. **Use** or **Return** changes the editor draft. If a chosen start fills while you are looking, pick another opening before continuing. Review the date, deadline and reminder. **Save** or **Add task** checks the opening again. If another window booked the time, find a new opening. Setting a time manually returns to the editor’s ordinary conflict warnings.
 
 The search starts on the planned day or today, whichever comes later. A deadline or the end of a repeat schedule can bring the search forward. The task’s own time is released temporarily for this calculation. A current start is preserved when possible. A task with no start uses the first quarter hour that fits or the exact opening minute in a tight space.
 

@@ -22,6 +22,10 @@ The first launch creates an empty workspace. Press **⇧⌘/** to open the [Daym
 
 Preview [repeating tasks](docs/Recurrence.md) before committing dates. Start a [Briefing](docs/Briefing.md) to pick three priorities, see which agents need your input and prepare a short update for the day.
 
+Track [Habits](docs/Habits.md) with one-click check-ins, tagged task completions or Focus minutes. Select a date in the 13-week calendar to see what counted.
+
+[Bookmark a task](docs/Handoff.md) with your next step, a short note and the specific sources or worker runs you want to reopen. Search for **Pick up work** to resume.
+
 Pin [saved task views](docs/TaskViews.md) such as short errands or upcoming deadlines to the sidebar. Each view updates with your work. In [Projects](docs/Projects.md), compare work across the week and attach milestones to tasks. A milestone can be complete while its linked task stays open. Use [Plan from outline](docs/ProjectPlans.md) to turn a list into a project with estimates and dependencies.
 
 ## Arrange the workspace

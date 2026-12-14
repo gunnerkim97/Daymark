@@ -20,7 +20,7 @@ Open **What travels?** and select each format to see the differences.
 
 | Choice | What it contains | What Daymark can bring back |
 | --- | --- | --- |
-| **Workspace JSON** | Selected projects, tasks, notes, research, reflections, completed focus sessions, task views, templates, agent playbooks, working hours and authored briefings | New records in the categories you select. Disabled modules start unchecked. |
+| **Workspace JSON** | Selected projects, tasks, notes, research, reflections, completed focus sessions, task views, templates, agent playbooks, working hours, authored briefings, [task bookmarks](Handoff.md) and [habits](Habits.md) | New records in the categories you select. Disabled modules start unchecked. |
 | **Save backup…** | All database records, including disabled modules, dashboard settings, agent profiles, history, routines, reading activity and usage imports | **Recover…** can add missing records in the portable categories above. Local connections, jobs and preferences stay in the file. The app does not replace the live database. |
 | **Outside both files** | Keychain secrets, CLI sign-ins, live calendar events, permissions, installed helpers and local model files | Configure the services and access you want on the new Mac. |
 

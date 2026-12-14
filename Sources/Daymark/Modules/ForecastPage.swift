@@ -103,7 +103,7 @@ struct ForecastPage: View {
         switch mode {
         case .overview, .day: ForecastDay(day: day, report: report, choose: tryOpening).id(day.id)
         case .review: ForecastConcerns(values: report.concerns)
-        case .trial: ForecastTrial(report: report, minutes: $minutes, deadline: $deadline)
+        case .trial: ForecastTrial(report: report, minutes: $minutes, deadline: $deadline) { mode = .review }
         }
     }
 

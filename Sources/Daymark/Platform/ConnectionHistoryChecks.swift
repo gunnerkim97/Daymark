@@ -6,6 +6,8 @@ import DaymarkCore
 extension InteractionChecks {
     func connectionHistoryChecks() async throws {
         guard model.isPreview, window is SnapshotWindow else { throw DaymarkError("Expected an isolated preview window.") }
+        try expect(ConnectionFormat.duration(59.99) == "1m 0s" && ConnectionFormat.duration(119.99) == "2m 0s",
+                   "Rounding a timing sample carries sixty seconds into the next minute")
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: dir) }
         let db = try Database(url: dir.appendingPathComponent("history.sqlite"))

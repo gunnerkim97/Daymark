@@ -4,9 +4,18 @@ import DaymarkCore
 /// The examples are disposable. These destinations are the only transitions
 /// from an example into a person's workspace.
 enum FieldGuideTopic: String, CaseIterable, Identifiable {
-    case capture, board, planning, briefing, forecast, projects, focus, review
+    case capture, board, planning, briefing, forecast, habits, projects, focus, review
     case library, meetings, research, map
     case agents, playbooks, compare, routines, reading, dashboard, recovery
+
+    static let sections: [(name: String, topics: [FieldGuideTopic])] = [
+        ("Plan", [.capture, .board, .planning, .briefing, .forecast, .habits, .projects]),
+        ("Work", [.focus, .review]),
+        ("Explore", [.library, .meetings, .research, .map]),
+        ("Delegate", [.agents, .playbooks, .compare]),
+        ("Collect", [.routines, .reading]),
+        ("Workspace", [.dashboard, .recovery])
+    ]
 
     struct Step {
         let title: String
@@ -24,6 +33,7 @@ enum FieldGuideTopic: String, CaseIterable, Identifiable {
         case .planning: return .planner
         case .briefing: return .briefing
         case .forecast: return .forecast
+        case .habits: return .habits
         case .review: return .review
         case .map: return .workspaceMap
         case .projects: return .projects
@@ -73,6 +83,7 @@ enum FieldGuideTopic: String, CaseIterable, Identifiable {
         case .planning: return "Find a time that fits"
         case .briefing: return "Choose what needs attention"
         case .forecast: return "Test a new commitment"
+        case .habits: return "Build a reading habit"
         case .review: return "Look back at a day"
         case .map: return "Follow a connection"
         case .projects: return "Protect a milestone"
@@ -119,6 +130,10 @@ enum FieldGuideTopic: String, CaseIterable, Identifiable {
         case .forecast: return [
             Step("Look ahead 7 or 14 days", "Open time accounts for bookings and suggested work. Check Needs review for tasks without a slot."),
             Step("Choose Try a task", "Set a length and deadline. Look for one continuous opening. Draft task lets you check the details before saving.")
+        ]
+        case .habits: return [
+            Step("Set a goal", "Choose Check in for a manual count like pages. You can also count completed tasks with a tag or minutes of Focus."),
+            Step("Try the plus button", "Reach ten pages, then select Yesterday. Each day has its own total. On the Habits page, choose any square to edit that day.")
         ]
         case .review: return [
             Step("Select a day in Last 7 days", "Completed tasks count on the day you checked them off. Unfinished work stays on its planned day."),
@@ -177,6 +192,7 @@ enum FieldGuideTopic: String, CaseIterable, Identifiable {
         case .compare: return "comparison synthesis worker team answers replies highlights results"
         case .reading: return "reading queue articles feeds saved unread read mark GitHub headlines"
         case .briefing: return "daily priorities intention alert reviewed needs attention"
+        case .habits: return "check in streak goal rest skip daily pages progress ring"
         case .forecast: return "capacity workload deadline open time trial try a task longest slot"
         case .review: return "weekly day week finished completed carry forward reflect reflection last 7 days"
         case .map: return "workspace graph route links connections neighbors relationships find item"

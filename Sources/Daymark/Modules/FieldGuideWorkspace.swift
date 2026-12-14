@@ -168,3 +168,46 @@ struct GuideMap: View {
             .background(type.color.opacity(0.09), in: RoundedRectangle(cornerRadius: 9))
     }
 }
+
+struct GuideHabit: View {
+    @State private var yesterday = false
+    @State private var entries = [6, 8]
+    private var goal: Habit {
+        Habit(title: "Read", unit: "pages", symbol: .book, tint: .violet,
+              goal: .init(from: Planner().addingDays(-1, to: Date()), target: 10))
+    }
+    var body: some View {
+        let habit = goal
+        let now = Date()
+        let prior = Planner().addingDays(-1, to: now)
+        let logged = try? habit.recording(day: prior, amount: entries[0], now: now)
+            .recording(day: now, amount: entries[1], now: now)
+        let row = HabitHistory(habits: [logged ?? habit], now: now, days: 2).rows[0]
+        let index = yesterday ? 0 : 1
+        let entry = row.days[index]
+        VStack(alignment: .leading, spacing: 13) {
+            HStack {
+                GuideCaption("Read", "book")
+                Spacer()
+                Picker("Day", selection: $yesterday) {
+                    Text("Yesterday").tag(true)
+                    Text("Today").tag(false)
+                }.pickerStyle(.segmented).labelsHidden().frame(width: 177)
+            }
+            HStack(spacing: 10) {
+                HabitRing(item: habit, day: entry, size: 32)
+                Text(entry.total(habit)).font(.headline).monospacedDigit()
+                Spacer()
+                IconButton("Read one fewer page", "minus.circle") { entries[index] -= 1 }
+                    .disabled(entries[index] == 0)
+                IconButton("Read one more page", "plus.circle") { entries[index] += 1 }
+                    .disabled(entries[index] == 99)
+            }
+            HStack {
+                InfoTag(entry.description, color: entry.state == .met ? .good : .iris)
+                Spacer()
+                Text("\(row.met) of 2 days met").font(.callout).foregroundStyle(.mutedInk)
+            }
+        }
+    }
+}

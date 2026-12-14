@@ -85,6 +85,16 @@ extension InteractionChecks {
         try await click(details, x: 692, y: 413)
         guard case .task(let held, let fresh, _) = local.modal else { throw DaymarkError("The review card did not open its task.") }
         try expect(!fresh && held == item, "Needs review opens the original task without changing progress")
+        details.orderOut(nil)
+
+        local.modal = nil
+        local.go(.forecast, section: .forecastTrial)
+        let trial = try await host(ForecastPage(), width: 576, height: 460)
+        defer { trial.orderOut(nil) }
+        try await click(trial, x: 499, y: 343)
+        try await click(trial, x: 106, y: 270)
+        guard case .task(let reviewed, _, _) = local.modal else { throw DaymarkError("The trial count did not open review.") }
+        try expect(reviewed == item, "A narrow trial links directly to the unresolved task list")
     }
 }
 #endif

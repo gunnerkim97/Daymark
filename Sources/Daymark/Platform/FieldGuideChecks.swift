@@ -29,9 +29,11 @@ extension InteractionChecks {
             try await click(view, x: 517, y: 29)
             view.orderOut(nil)
         }
+        try expect(FieldGuideTopic.sections.flatMap(\.topics) == FieldGuideTopic.allCases,
+                   "The guide sidebar lists every topic exactly once in navigation order")
         for (term, topic) in [("task board", FieldGuideTopic.board), ("agenda", .meetings), ("playbook", .playbooks),
                               ("compare answers", .compare), ("reading list", .reading), ("mini focus", .focus),
-                              ("daily briefing", .briefing), ("forecast", .forecast), ("REVIEW", .review),
+                              ("daily briefing", .briefing), ("forecast", .forecast), ("streak", .habits), ("REVIEW", .review),
                               ("map", .map), ("workspace map", .map)] {
             try expect(FieldGuideTopic.matches(term).first == topic, "The guide finds \(term)")
         }
@@ -67,7 +69,7 @@ extension InteractionChecks {
         try expect(local.page == .routines && local.location.section == .readingQueue, "Reading practice opens the local list")
         let examples: [(FieldGuideTopic, ModuleID, CGFloat, CGFloat)] = [
             (.briefing, .briefing, 211, 296), (.forecast, .forecast, 474, 365),
-            (.review, .review, 443, 365), (.map, .workspaceMap, 519, 365)
+            (.habits, .habits, 525, 325), (.review, .review, 443, 365), (.map, .workspaceMap, 519, 365)
         ]
         for (topic, destination, x, y) in examples {
             let example = try await panel(topic)

@@ -28,6 +28,8 @@ struct ArchiveContent: Codable, Sendable {
     var playbooks: [Playbook] = []
     var workingHours: [WorkHours] = []
     var briefings: [ArchiveBrief] = []
+    var bookmarks: [TaskHandoff] = []
+    var habits: [Habit] = []
 
     init() {}
 
@@ -49,6 +51,8 @@ struct ArchiveContent: Codable, Sendable {
         playbooks = try box.decodeIfPresent([Playbook].self, forKey: .playbooks) ?? []
         workingHours = try box.decodeIfPresent([WorkHours].self, forKey: .workingHours) ?? []
         briefings = try box.decodeIfPresent([ArchiveBrief].self, forKey: .briefings) ?? []
+        habits = try box.decodeIfPresent([Habit].self, forKey: .habits) ?? []
+        bookmarks = try box.decodeIfPresent([TaskHandoff].self, forKey: .bookmarks) ?? []
     }
 
     init(reading db: Database) throws {
@@ -63,18 +67,21 @@ struct ArchiveContent: Codable, Sendable {
         playbooks = try db.all(Playbook.self)
         workingHours = try db.all(WorkHours.self)
         briefings = try db.all(BriefPlan.self).map(ArchiveBrief.init)
+        habits = try db.all(Habit.self)
+        bookmarks = try db.all(TaskHandoff.self).map(\.portable)
     }
 
     var count: Int {
         projects.count + tasks.count + notes.count + reflections.count + focusHistory.count + questions.count +
-            taskViews.count + taskTemplates.count + playbooks.count + workingHours.count + briefings.count
+            taskViews.count + taskTemplates.count + playbooks.count + workingHours.count + briefings.count + bookmarks.count + habits.count
     }
 
     var identifiers: [ArchiveSection: Set<UUID>] {
         [.projects: Set(projects.map(\.id)), .tasks: Set(tasks.map(\.id)), .notes: Set(notes.map(\.id)),
          .reflections: Set(reflections.map(\.id)), .focus: Set(focusHistory.map(\.id)), .research: Set(questions.map(\.id)),
          .views: Set(taskViews.map(\.id)), .templates: Set(taskTemplates.map(\.id)),
-         .playbooks: Set(playbooks.map(\.id)), .hours: Set(workingHours.map(\.id)), .briefings: Set(briefings.map(\.id))]
+         .playbooks: Set(playbooks.map(\.id)), .hours: Set(workingHours.map(\.id)), .briefings: Set(briefings.map(\.id)),
+         .bookmarks: Set(bookmarks.map(\.id)), .habits: Set(habits.map(\.id))]
     }
 }
 
@@ -87,6 +94,7 @@ public enum ArchiveSection: String, CaseIterable, Sendable {
     case focus = "Focus history", research = "Research"
     case playbooks = "Agent playbooks"
     case views = "Saved views", templates = "Task templates", hours = "Working hours", briefings = "Briefings"
+    case bookmarks = "Bookmarks", habits = "Habits"
 }
 
 public struct ArchiveCount: Identifiable, Sendable {
@@ -151,6 +159,7 @@ public struct ArchivePreview: Sendable, Identifiable {
         }
 
         ignoredRunLinks = source.projects.filter { $0.sourceRunID != nil }.count
+            + source.bookmarks.reduce(0) { count, item in count + item.links.filter { $0.target.kind == .run }.count }
         draft.projects = compare(.projects, source.projects.map(\.portableProject), local.projects) { $0.name }
         draft.tasks = compare(.tasks, source.tasks, local.tasks) { $0.title }
         self.reminderCount = draft.tasks.filter { !$0.isDone && $0.reminder != nil }.count
@@ -177,6 +186,8 @@ public struct ArchivePreview: Sendable, Identifiable {
         draft.playbooks = compare(.playbooks, source.playbooks, local.playbooks) { $0.title }
         draft.workingHours = compare(.hours, source.workingHours, local.workingHours) { _ in "Weekly schedule" }
         draft.briefings = compare(.briefings, source.briefings.filter { !$0.empty }, local.briefings) { $0.dayKey }
+        draft.habits = compare(.habits, source.habits, local.habits) { $0.title }
+        draft.bookmarks = compare(.bookmarks, source.bookmarks.map(\.portable), local.bookmarks) { _ in "Task bookmark" }
         self.samples = draft.tasks.prefix(3).map { String($0.title.prefix(90)) }
         self.incoming = draft
         self.references = ArchiveReferences(draft, existing: localIDs)
@@ -235,6 +246,8 @@ public struct ArchivePreview: Sendable, Identifiable {
             if sections.contains(.playbooks) { try insert(incoming.playbooks) }
             if sections.contains(.hours) { try insert(incoming.workingHours) }
             if sections.contains(.briefings) { try insert(incoming.briefings.map { try $0.restored() }) }
+            if sections.contains(.habits) { try insert(incoming.habits) }
+            if sections.contains(.bookmarks) { try insert(incoming.bookmarks) }
         }
         return backup
     }

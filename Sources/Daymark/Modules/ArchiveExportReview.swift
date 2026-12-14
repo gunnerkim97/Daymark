@@ -13,6 +13,8 @@ extension ArchiveSection {
         case .focus: return .focus
         case .hours: return .planner
         case .briefings: return .briefing
+        case .bookmarks: return .tasks
+        case .habits: return .habits
         }
     }
 
@@ -21,6 +23,7 @@ extension ArchiveSection {
         case .templates: return "square.on.square"
         case .views: return "line.3.horizontal.decrease.circle"
         case .hours: return "calendar.badge.clock"
+        case .bookmarks: return "bookmark"
         default: return module.symbol
         }
     }

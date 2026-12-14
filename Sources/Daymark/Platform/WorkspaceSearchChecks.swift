@@ -51,6 +51,14 @@ extension InteractionChecks {
             field.doCommand(by: #selector(NSResponder.insertNewline(_:)))
             try await Task.sleep(for: .milliseconds(450))
         }
+        func moveDown(in panel: SnapshotWindow) throws {
+            let arrow = String(UnicodeScalar(NSDownArrowFunctionKey)!)
+            guard let down = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.function, .numericPad],
+                                              timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: panel.windowNumber,
+                                              context: nil, characters: arrow, charactersIgnoringModifiers: arrow,
+                                              isARepeat: false, keyCode: 125) else { throw DaymarkError("Could not create Down") }
+            panel.sendEvent(down)
+        }
         func selected() -> WorkItem? {
             if case .task(let item, let isNew, _) = local.modal, !isNew { return item }
             return nil
@@ -70,15 +78,32 @@ extension InteractionChecks {
             defer { panel.orderOut(nil) }
             type("검토 샘플", in: field)
             try await Task.sleep(for: .milliseconds(quick ? 7 : 270))
-            let arrow = String(UnicodeScalar(NSDownArrowFunctionKey)!)
-            guard let down = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.function, .numericPad],
-                                              timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: panel.windowNumber,
-                                              context: nil, characters: arrow, charactersIgnoringModifiers: arrow,
-                                              isARepeat: false, keyCode: 125) else { throw DaymarkError("Could not create Down") }
-            panel.sendEvent(down)
+            try moveDown(in: panel)
             try await submit(in: field)
             try expect(selected()?.id == earlier.id, quick ? "Down and immediate Return choose the second pending result" :
                        "Down and Return choose the second visible result")
+        }
+
+        do {
+            let (panel, field) = try await mount(.task)
+            defer { panel.orderOut(nil) }
+            type("검토 샘플", in: field)
+            try await Task.sleep(for: .milliseconds(300))
+            try moveDown(in: panel)
+            try await key(panel, "j", code: 38, flags: .command)
+            try await key(panel, "\u{1b}", code: 53, flags: [])
+            try await key(panel, "j", code: 38, flags: .command)
+            var edited = earlier
+            edited.title = "검토 샘플 A 수정"
+            try writer.save(edited)
+            try await key(panel, "f", code: 3, flags: [])
+            try expect(local.page == .dashboard, "A stale action waits for review after an external edit")
+            try await key(panel, "f", code: 3, flags: [])
+            try expect(local.page == .focus && local.selection == earlier.id,
+                       "Command-J and Escape preserve the second result through a retry")
+            try writer.save(earlier)
+            try writer.save(later)
+            local.reload()
         }
 
         do {

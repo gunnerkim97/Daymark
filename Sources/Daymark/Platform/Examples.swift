@@ -99,6 +99,9 @@ struct ExamplePack: Record {
         }
     }
     func remove(from db: Database) throws {
+        for item in try db.all(TaskHandoff.self) where tasks.contains(item.taskID) {
+            try db.delete(TaskHandoff.self, id: item.id)
+        }
         for var task in try db.all(WorkItem.self) {
             if tasks.contains(task.id) { try db.delete(WorkItem.self, id: task.id) }
             else if let p = task.projectID, projectIDs.contains(p) { task.projectID = nil; try db.save(task) }

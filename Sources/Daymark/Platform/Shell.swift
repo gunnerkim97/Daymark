@@ -29,13 +29,14 @@ struct Shell: View {
             case .focus: 1060
             case .review: 1380
             case .workspaceMap, .forecast: 1370
+            case .habits: 1170
             case .briefing: 1160
             default: .infinity
             }
             let contentWidth = min(width - 2 * margin, limit)
             HStack(spacing: 0) {
                 if sidebar {
-                    Sidebar(compact: size.height < 693).frame(width: left - 1)
+                    Sidebar(compact: size.height < 742).frame(width: left - 1)
                     Rectangle().fill(.line).frame(width: 1)
                 }
                 VStack(spacing: 0) {
@@ -102,6 +103,7 @@ struct Shell: View {
                 case .board: WidgetEditor()
                 case .batch(let project, let text): BatchCaptureSheet(projectID: project, text: text)
                 case .triage(let project): TriageSheet(projectID: project)
+                case .handoff(let taskID): HandoffSheet(taskID: taskID)
                 case .team(let task): TeamDelegation(taskID: task)
                 case .playbooks(let task): PlaybookLauncher(taskID: task)
                 case .templates(let seed, let project): TriageTemplates(seed: seed, projectID: project)
@@ -130,7 +132,7 @@ struct Sidebar: View {
                 DaymarkSymbol(size: compact ? 24 : 28)
                 Text("Daymark").font(.system(size: compact ? 16 : 18, weight: .semibold)).tracking(-0.45)
                 Spacer()
-            }.padding(.leading, 10).padding(.top, compact ? 3 : 7).padding(.bottom, compact ? 10 : 23)
+            }.padding(.leading, 10).padding(.top, compact ? 3 : 7).padding(.bottom, compact ? 7 : 23)
             ScrollViewReader { proxy in
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: compact ? 1 : 3) {
@@ -243,6 +245,13 @@ struct ProjectLink: View {
     }
 }
 
+private extension ModuleID {
+    var navigationHelp: String {
+        guard let index = Self.allCases.firstIndex(of: self), index < 9 else { return title }
+        return "\(title) (⌘\(index + 1))"
+    }
+}
+
 struct NavigationRow: View {
     @EnvironmentObject var model: Workspace
     let module: ModuleID
@@ -261,11 +270,12 @@ struct NavigationRow: View {
                     let count = model.openTaskCount()
                     if count > 0 { Text("\(count)").font(.system(size: 12, weight: .medium)).monospacedDigit().foregroundStyle(.mutedInk) }
                 }
-            }.padding(.horizontal, 10).frame(height: compact ? 28 : 35)
+            }.padding(.horizontal, 10).frame(height: compact ? 27 : 35)
                 .foregroundStyle(selected ? Color.brand : .ink)
                 .background(selected ? Color.brand.opacity(0.115) : hovered ? Color.mutedInk.opacity(0.075) : .clear, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                 .contentShape(Rectangle())
-        }.buttonStyle(.plain).onHover { hovered = $0 }.accessibilityAddTraits(selected ? .isSelected : [])
+        }.buttonStyle(.plain).onHover { hovered = $0 }
+            .help(module.navigationHelp).accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -275,7 +285,7 @@ struct TopNavigation: View {
     private enum Form {
         case inline, stacked, icons
         func width(_ title: String) -> CGFloat {
-            if self == .icons { return 29 }
+            if self == .icons { return 27 }
             let font = NSFont.systemFont(ofSize: self == .inline ? 12 : 11.5, weight: .semibold)
             let measured = (title as NSString).size(withAttributes: [.font: font]).width
             return ceil(measured) + (self == .inline ? 39 : 10)
@@ -343,7 +353,7 @@ struct TopNavigation: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain).foregroundStyle(selected ? Color.brand : .mutedInk)
-        .help(module.title).accessibilityLabel(module.title).accessibilityAddTraits(selected ? .isSelected : [])
+        .help(module.navigationHelp).accessibilityLabel(module.title).accessibilityAddTraits(selected ? .isSelected : [])
         .onHover { inside in
             if inside { hovered = module } else if hovered == module { hovered = nil }
         }
@@ -397,6 +407,7 @@ struct PageTitle: View {
                 }
             }
             if model.page == .dashboard {
+                if !model.editingDashboard, model.enabled(.tasks) { HandoffBadge(width: width) }
                 DashboardLayoutsMenu()
                 if model.editingDashboard {
                     Button("Done") { model.editingDashboard = false }.buttonStyle(.borderedProminent)

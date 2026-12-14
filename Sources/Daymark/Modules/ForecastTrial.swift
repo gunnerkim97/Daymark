@@ -6,6 +6,7 @@ struct ForecastTrial: View {
     let report: WorkloadForecast
     @Binding var minutes: Int
     @Binding var deadline: Date?
+    let review: () -> Void
     @State private var issue: String?
 
     private var latest: Date {
@@ -15,7 +16,21 @@ struct ForecastTrial: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 15) {
-            Text("Can this fit?").font(.title3.bold())
+            HStack {
+                Text("Can this fit?").font(.title3.bold())
+                Spacer(minLength: 4)
+                if !report.concerns.isEmpty {
+                    let count = report.concerns.count
+                    Button(action: review) {
+                        HStack(spacing: 5) {
+                            InfoTag("\(count) to review", symbol: "exclamationmark.triangle", color: .amber)
+                            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.mutedInk)
+                        }.contentShape(Rectangle())
+                    }.buttonStyle(.plain)
+                        .accessibilityLabel(count == 1 ? "Review 1 task" : "Review \(count) tasks")
+                        .help("Review timing issues. Tasks without a slot use no time in this estimate.")
+                }
+            }
             HStack {
                 Text("Time needed")
                 Spacer()
@@ -38,8 +53,8 @@ struct ForecastTrial: View {
                     Text(issue).font(.callout).foregroundStyle(.coral)
                 }
                 if !report.concerns.isEmpty {
-                    Label("Check unresolved work before committing. Tasks without a slot use no time here.", systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.amber).font(.callout).fixedSize(horizontal: false, vertical: true)
+                    Text("Tasks without a slot use no time in this estimate.")
+                        .foregroundStyle(.mutedInk).font(.callout).fixedSize(horizontal: false, vertical: true)
                 }
             }
         }.frame(maxWidth: .infinity, alignment: .leading)

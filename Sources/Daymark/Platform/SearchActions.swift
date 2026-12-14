@@ -85,6 +85,9 @@ struct SearchActions {
             if model.enabled(.library) {
                 action("r", "Recall passages…", "text.quote", .good) { model.modal = .recall("", task: id) }
             }
+            if !item.isDone || model.items(TaskHandoff.self).contains(where: { $0.taskID == id }) {
+                action("h", "Task bookmark…", "bookmark", .tide) { model.modal = .handoff(id) }
+            }
             action("g", "Dependencies", "arrow.triangle.branch", .brand) { model.openTaskMap(id) }
         case .project:
             guard let project = model.item(Project.self, id: id) else { return nil }

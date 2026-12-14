@@ -18,6 +18,7 @@ struct GuideExample: View {
         case .planning: GuidePlanning()
         case .briefing: GuideBriefing()
         case .forecast: GuideForecast()
+        case .habits: GuideHabit()
         case .review: GuideReview()
         case .map: GuideMap()
         case .projects: GuideProjects()

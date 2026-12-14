@@ -182,6 +182,7 @@ enum RenderFixtures {
         case "recall": return (AnyView(RecallSheet(initial: "ferry", includeLinks: true)), .zero)
         case "guideBriefing": return (AnyView(FieldGuide(initial: .briefing)), .zero)
         case "guideForecast": return (AnyView(FieldGuide(initial: .forecast)), .zero)
+        case "guideHabits": return (AnyView(FieldGuide(initial: .habits)), .zero)
         case "guideReview": return (AnyView(FieldGuide(initial: .review)), .zero)
         case "guideMap": return (AnyView(FieldGuide(initial: .map)), .zero)
         case "guideBoard": return (AnyView(FieldGuide(initial: .board)), .zero)
@@ -215,6 +216,11 @@ enum RenderFixtures {
         case "meeting": return (AnyView(MeetingEditor(draft: MeetingDraft())), .zero)
         case "styleTasks", "stylePlanner", "styleAgents", "styleLibrary", "styleRoutines", "styleReview", "styleUsage":
             return stylePane(name, model: model, size: pageSize)
+        case "handoff", "handoffEdit", "handoffPick", "handoffMissing", "handoffEmpty", "handoffShelf", "handoffFocus":
+            return HandoffFixture.pane(name, model: model)
+        case "habitCard": return (AnyView(WidgetCard(module: BoardItem(.habits))), NSSize(width: 292, height: 270))
+        case "habitNew": return (AnyView(HabitEditor()), .zero)
+        case "habitEdit": return (AnyView(HabitEditor(original: model.items(Habit.self).first(where: { $0.symbol == .book }))), .zero)
         case "backup", "backupReport", "backupChecklist", "backupScope", "backupChanges":
             return BackupFixture.pane(name, model: model, size: pageSize)
         case "citeReview", "citeDraft", "citeEvidence": return citationPane(name, model: model)

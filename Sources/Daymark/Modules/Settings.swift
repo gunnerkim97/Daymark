@@ -169,6 +169,14 @@ struct ModulePreview: View {
                         ctx.fill(Path(roundedRect: CGRect(x: w*x,y: h*y,width: w*width,height: h*height), cornerRadius: 3), with: .color(c.opacity(opacity)))
                     }
                     switch module {
+                    case .habits:
+                        for x in 0..<7 {
+                            for y in 0..<4 {
+                                let filled = ((x * 3 + y * 5) % 7) > 1
+                                bar(0.12 + CGFloat(x) * 0.112, 0.14 + CGFloat(y) * 0.19,
+                                    0.084, 0.14, filled ? 0.82 : 0.17)
+                            }
+                        }
                     case .forecast:
                         for i in 0..<7 {
                             let x = 0.11 + CGFloat(i) * 0.115

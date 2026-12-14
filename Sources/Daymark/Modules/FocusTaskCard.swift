@@ -14,10 +14,17 @@ struct FocusTaskCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: task == nil ? 11 : 13) {
             if let task {
+                let bookmark = model.enabled(.tasks) ? model.items(TaskHandoff.self).first { $0.taskID == task.id } : nil
                 HStack {
                     Label(task.steps.isEmpty ? "Task details" : "Steps", systemImage: task.steps.isEmpty ? "doc.plaintext" : "checklist")
                         .font(.system(size: 15, weight: .semibold))
                     Spacer()
+                    if model.enabled(.tasks), bookmark != nil || !task.isDone {
+                        IconButton(bookmark == nil ? "Bookmark this task" : "Pick up work", bookmark == nil ? "bookmark" : "bookmark.fill") {
+                            guard model.enabled(.tasks) else { return }
+                            model.modal = .handoff(task.id)
+                        }
+                    }
                     Button("Open task") { model.editTask(task) }.buttonStyle(.plain).foregroundStyle(.brand)
                 }
                 HStack(spacing: 6) {
@@ -34,8 +41,11 @@ struct FocusTaskCard: View {
                     Label("Check prerequisites in task details.", systemImage: "link")
                         .foregroundStyle(.amber).font(.system(size: 12))
                 }
+                if let bookmark, !task.isDone {
+                    HandoffFocusHint(bookmark: bookmark)
+                }
                 if !task.steps.isEmpty {
-                    steps(task)
+                    steps(task, bookmark: bookmark)
                 } else if !task.notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     Text(verbatim: task.notes).lineLimit(5).textSelection(.enabled).lineSpacing(2)
                 } else if !task.isDone {
@@ -73,9 +83,9 @@ struct FocusTaskCard: View {
         }.padding(17).frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
-    @ViewBuilder private func steps(_ task: WorkItem) -> some View {
+    @ViewBuilder private func steps(_ task: WorkItem, bookmark: TaskHandoff?) -> some View {
         let count = task.steps.filter(\.isDone).count
-        let shown = Array(task.steps.filter { !$0.isDone }.prefix(3))
+        let shown = HandoffFocusHint.steps(in: task, stepID: bookmark?.stepID)
         HStack(spacing: 10) {
             GeometryReader { bar in
                 let fraction = CGFloat(count) / CGFloat(max(1, task.steps.count))
@@ -92,7 +102,13 @@ struct FocusTaskCard: View {
             Label("All steps done", systemImage: "checkmark.circle.fill").foregroundStyle(.good)
         }
         ForEach(shown) { step in
-            FocusStepButton(task: task, step: step)
+            HStack(spacing: 6) {
+                FocusStepButton(task: task, step: step)
+                if bookmark?.stepID == step.id {
+                    Image(systemName: "bookmark.fill").font(.caption).foregroundStyle(.iris)
+                        .accessibilityLabel("Bookmarked step")
+                }
+            }
         }
         Button("See all steps") { allSteps = true }.buttonStyle(.plain).foregroundStyle(.brand)
             .sheet(isPresented: $allSteps) { FocusSteps(taskID: task.id) }

@@ -47,6 +47,8 @@ struct InteractionChecks {
         try await connectionHistoryChecks()
         try await referenceChecks()
         try await timeOptionsChecks()
+        try await habitChecks()
+        try await handoffChecks()
         try await citationChecks()
         try await meetingPrepChecks()
         try await timeEstimateChecks()
@@ -185,8 +187,9 @@ struct InteractionChecks {
             ("Briefing heading",631,983,{ model.page == .briefing }),
             ("Briefing sidebar",65,306,{ model.page == .briefing }),
             ("Forecast sidebar",65,344,{ model.page == .forecast }),
-            ("Workspace map sidebar",65,616,{ model.page == .workspaceMap }),
-            ("Project sidebar",65,696,{ model.page == .tasks && model.selection == pack.projectIDs.first })
+            ("Habits sidebar",65,382,{ model.page == .habits }),
+            ("Workspace map sidebar",65,654,{ model.page == .workspaceMap }),
+            ("Project sidebar",65,734,{ model.page == .tasks && model.selection == pack.projectIDs.first })
         ]
         for (name, x, y, valid) in tests {
             model.go(.dashboard)

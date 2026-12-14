@@ -13,6 +13,7 @@ Use the arrows below the topic list to move through the examples. Press **⌘F**
 | Planner | Compare 30, 45 and 90 minutes. A call splits the morning into two openings. | [Find an opening](Planner.md) |
 | Briefing | Mark an alert as reviewed and check that the task stays open. | [Choose daily priorities](Briefing.md) |
 | Forecast | Compare 60 and 90 minutes. See why some work needs a single long opening. | [Test a new commitment](Forecast.md) |
+| Habits | Add two pages to reach today’s goal. Switch to yesterday and check its separate total. | [Track daily goals](Habits.md) |
 | Projects | Move the edit to Wednesday. Tuesday’s proof stays put. | [Track milestones](Projects.md) |
 | Focus | Move the elapsed time slider to preview the last five minutes of a session. | [Mac controls](Mac.md) and [Time log](TimeEstimates.md) |
 | Review | Compare the planned day with the day a task actually finished. | [Review the day or week](Review.md) |
