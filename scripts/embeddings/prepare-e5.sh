@@ -25,7 +25,7 @@ download_model_file() {
         printf '%s  %s\n' "$hash" "$file" | shasum -a 256 -c -; then
         mv "$file" "$name"
     else
-        rm -f "$file"
+        if [[ -f "$file" ]]; then rm -- "$file"; fi
         echo "Failed to fetch or verify $name." >&2
         exit 1
     fi

@@ -18,7 +18,10 @@ bin="$(swift build -c release --show-bin-path)"
 swiftc -O -j 2 -parse-as-library -I "$bin/Modules" "$bin"/DaymarkCore.build/*.swift.o \
     scripts/embeddings/Benchmark.swift -lsqlite3 -o .build/e5/benchmark
 scratch="$(mktemp -d "$PWD/.build/e5/test.XXXXXXXX")"
-trap 'rm -rf "$scratch"' EXIT
+cleanup_benchmark_directory() {
+    if [[ -d "$scratch" && ! -L "$scratch" ]]; then rm -r -- "$scratch"; fi
+}
+trap cleanup_benchmark_directory EXIT
 export DAYMARK_DATABASE="$scratch/unused.sqlite"
 export TMPDIR="$scratch"
 "${command[@]}" "$@"
