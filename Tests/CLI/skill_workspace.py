@@ -66,10 +66,42 @@ def check(cli, folder):
         foreign.execute("INSERT INTO letters VALUES ('Private letter')")
         foreign.commit()
     reject()
+    # Reading a closed WAL database in mode=ro alone can leave new sidecars.
+    archived = folder / "archived.sqlite"
+    with closing(sqlite3.connect(archived)) as foreign:
+        assert foreign.execute("PRAGMA journal_mode=WAL").fetchone()[0] == "wal"
+        foreign.execute("CREATE TABLE messages (body TEXT)")
+        foreign.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchall()
+    shutil.copyfile(archived, database)
+    assert database.is_file() and len(snapshot()) == 1
+    reject()
     with closing(sqlite3.connect(database)) as lookalike:
         lookalike.execute("CREATE TABLE records (seq INTEGER PRIMARY KEY, kind TEXT, id TEXT, json BLOB)")
         lookalike.execute("CREATE INDEX records_recent ON records(kind,seq DESC)")
     reject()
+
+    def make_table(connection, required="NOT NULL", unique=", UNIQUE(kind,id)", index="kind,seq DESC"):
+        connection.execute(f"CREATE TABLE records (seq INTEGER PRIMARY KEY AUTOINCREMENT, "
+                           f"kind TEXT {required}, id TEXT {required}, json TEXT {required}{unique})")
+        connection.execute(f"CREATE INDEX records_recent ON records({index})")
+
+    for change in (dict(required=""), dict(unique=""), dict(unique=", UNIQUE(id,kind)"),
+                   dict(index="id"), dict(index="kind,seq ASC")):
+        with closing(sqlite3.connect(database)) as lookalike:
+            make_table(lookalike, **change)
+        reject()
+
+    # A newly opened app may still have all of its schema in its live WAL.
+    with closing(sqlite3.connect(database)) as active:
+        active.execute("PRAGMA journal_mode=WAL")
+        active.execute("PRAGMA wal_autocheckpoint=0")
+        make_table(active)
+        with closing(sqlite3.connect(database.as_uri() + "?mode=ro&immutable=1", uri=True)) as main:
+            assert not main.execute("PRAGMA table_info(records)").fetchall()
+        result = invoke(*commands[1])
+        assert result.returncode == 0 and json.loads(result.stdout)["scope"] == "workspace", result.stderr
+    for file in database.parent.iterdir():
+        file.unlink()
 
     # Confirm that a correctly initialized database still works. The individual
     # skill tests cover permitted Memory receipts, projects and task scope.

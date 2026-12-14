@@ -24,15 +24,33 @@ def _identity(path):
     _require(path.is_absolute() and path.is_file())
     identity = path.stat()
     _require(identity.st_size >= 100)
-    with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=3)) as db:
+    # Even mode=ro can create WAL sidecars for a closed, unrelated file.
+    # A live workspace can have its entire schema in an uncheckpointed WAL.
+    wal = Path(str(path) + "-wal")
+    uri = path.as_uri() + "?mode=ro"
+    if wal.is_file() and wal.stat().st_size:
+        _require(Path(str(path) + "-shm").is_file())
+    else:
+        uri += "&immutable=1"
+    with closing(sqlite3.connect(uri, uri=True, timeout=3)) as db:
         db.execute("PRAGMA trusted_schema = OFF")
         objects = set(db.execute(
             "SELECT type, name FROM sqlite_master WHERE tbl_name='records' "
             "AND name IN ('records', 'records_recent')"))
         _require(objects == {("table", "records"), ("index", "records_recent")})
-        columns = [(name, kind, key) for _, name, kind, _, _, key in db.execute("PRAGMA table_info(records)")]
-        _require(columns == [("seq", "INTEGER", 1), ("kind", "TEXT", 0),
-                             ("id", "TEXT", 0), ("json", "TEXT", 0)])
+        columns = [(name, kind, required, key) for _, name, kind, required, _, key
+                   in db.execute("PRAGMA table_info(records)")]
+        _require(columns == [("seq", "INTEGER", 0, 1), ("kind", "TEXT", 1, 0),
+                             ("id", "TEXT", 1, 0), ("json", "TEXT", 1, 0)])
+        indexes = {name: (unique, origin, partial) for _, name, unique, origin, partial
+                   in db.execute("PRAGMA index_list(records)")}
+        _require(indexes.get("records_recent") == (0, "c", 0))
+        _require(indexes.get("sqlite_autoindex_records_1") == (1, "u", 0))
+        for index, expected in (("records_recent", [("kind", 0), ("seq", 1)]),
+                                ("sqlite_autoindex_records_1", [("kind", 0), ("id", 0)])):
+            fields = [(name, descending) for _, _, name, descending, _, key
+                      in db.execute(f"PRAGMA index_xinfo({index})") if key]
+            _require(fields == expected)
     return identity
 
 
