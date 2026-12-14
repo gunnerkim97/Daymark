@@ -100,6 +100,10 @@ Use a local repository containing `e70e708`. The commands below build the two li
 )
 ```
 
+### Larger workspace
+
+The [million-source follow-up](MemoryEvaluation.md#a-second-million-source-run) observed one synchronization in 4.081 s with 2,120,000 relationships and no vectors. A full initial index took nearly two hours. Peak resident memory reached 2,748 MiB. That workload highlights the cost of rewriting a large snapshot even when only three facts change.
+
 ## Remaining costs
 
 Compaction still reads the input columns, holds ordinal maps, builds new columns and writes a complete snapshot. Disk space must accommodate the old and new files together. The writer holds the lock through the sync. Work still grows with the number of relationships, postings and vector coordinates. Large projects with embeddings can spend substantial time rebuilding nearest-neighbor cells. The timings here cover text-only workloads.

@@ -115,3 +115,30 @@ These are release runs with 21 repetitions per query, concurrent builds, randoml
 The one-million-source run used the earlier Rust engine, before the [compaction update](MemoryCompaction.md). It projected 1,896,029 distinct nodes. The global and project baselines were 42,859,383 and 10,254 estimated tokens. The first briefing found the intended note first and the project check returned only in-scope results. Replacing that note invalidated the old identifier without a full rebuild. The cost of doing so was substantial.
 
 The complete job took 7,372.65 seconds of wall time with 1,721.69 seconds of user CPU and 928.86 seconds of system CPU on the M1 Pro. Peak resident size was 1,782,824,960 bytes and the OS reported a peak memory footprint of 2,569,260,680 bytes. Builds and the independent vector study ran at the same time. The measurements describe this run on a busy Mac. Extrapolating a speedup from smaller databases would be unreliable.
+
+### A second million-source run
+
+The second run used the [revised compaction code](MemoryCompaction.md) on the same M1 Pro. It measured one note edit after building the index. Synchronizing that change took **4.081 seconds**. Three facts changed for one source, the previous identifier stopped matching and the engine reported no full rebuild. The first run took **61.340 seconds** for the corresponding update. Peak resident memory was higher in the second run.
+
+| Measurement | First run | Second run |
+| --- | ---: | ---: |
+| Source records | 1,000,000 | 1,000,000 |
+| Relationships | 2,120,000 | 2,120,000 |
+| Nodes | 1,896,029 | 1,896,029 |
+| Initial indexing | 7,279.035 s | 6,684.363 s |
+| First briefing on a new connection | 944 ms | 868 ms |
+| KestrelPilot median / p95 | 22.29 / 47.40 ms | 9.63 / 10.52 ms |
+| planning notes median / p95 | 57.76 / 137.70 ms | 23.91 / 28.60 ms |
+| 표지판 median / p95 | 58.25 / 112.09 ms | 21.91 / 25.67 ms |
+| One synchronization after saving an edit | 61.340 s | 4.081 s |
+| Statistics | 4,613 ms | 1,495 ms |
+| Catalog / Rust files | 8,206.50 / 865.69 MB | 8,206.62 / 865.69 MB |
+| Peak resident memory | 1,700 MiB | 2,748 MiB |
+| Peak memory footprint reported by macOS | 2,450 MiB | 2,158 MiB |
+| Elapsed / user CPU / system CPU | 7,372.65 / 1,721.69 / 928.86 s | 6,752.56 / 1,483.61 / 938.35 s |
+
+Both first briefings found the intended note at rank one. The scoped comparison again counted an estimated 10,254 tokens against 42,859,383 globally. Each warm query had 21 repetitions. Neither run flushed the operating system caches. Random IDs, shared machine load and one edit per run limit comparisons. The two memory counters describe different costs and moved in opposite directions. For a repeated comparison on a single existing workspace see [36 edits at 50,000 records](MemoryCompaction.md#upgrading-one-workspace-in-place).
+
+The second build combined the DaymarkCore sources of `d246749` without the change in `900e83a` (Git tree `c3aa068ba3d2fee0c35ea57a2900c999db9bd9fd`) and a separate Rust build. Its disk, merge, store and view files match `8af0651`. Two other Rust sources changed in that build directory during the study, so the precise revision of the entire library cannot be certified. These numbers describe the development runs. The [packaged library replay](MemorySweep.md) measures a different workload.
+
+To repeat with your current sources use `scripts/memory/study.sh scale 1000000`. The fixture requires over 54 GB of free space on the temporary volume and removes its synthetic workspace on exit. Embeddings are off. Combining a million source records with vectors on every fact remains unmeasured.
