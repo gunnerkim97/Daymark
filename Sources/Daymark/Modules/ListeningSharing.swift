@@ -37,8 +37,16 @@ struct ListeningSharing: View {
             Text("Sharing lets CLI and MCP clients with caption access read the text below until you stop sharing or replace the transcript. Turning off Listening keeps this permission.")
                 .fixedSize(horizontal: false, vertical: true).foregroundStyle(.mutedInk)
             ListeningTimes(start: $start, end: $end, duration: recording.duration)
-            Text("Only complete captions inside the range are included. Choose up to two minutes.")
-                .font(.callout).foregroundStyle(.mutedInk)
+            if case .success(let (span, cues)) = preview, let end = span.end {
+                HStack {
+                    InfoTag(ListeningSpan.time(end - span.start, exact: true) + " selected", color: .tide, dense: true)
+                    Text(cues.count == 1 ? "1 complete caption" : "\(cues.count) complete captions").font(.callout)
+                    Spacer()
+                    Text("2 min limit").font(.callout).foregroundStyle(.mutedInk)
+                }
+            } else {
+                Text("Include complete captions within two minutes.").font(.callout).foregroundStyle(.mutedInk)
+            }
             ScrollView {
                 switch preview {
                 case .failure(let failure):

@@ -136,7 +136,7 @@ struct ListeningTimes: View {
             field("Start", "00:00", $start)
             field("End", "Optional", $end)
             VStack(alignment: .leading, spacing: 5) {
-                Text("Duration").font(.callout).foregroundStyle(.mutedInk)
+                Text("Audio length").fixedSize().font(.callout).foregroundStyle(.mutedInk)
                 Text(ListeningSpan.time(duration, exact: true)).padding(.top, 3).monospacedDigit()
             }
         }

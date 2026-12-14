@@ -103,6 +103,11 @@ struct TableShareSheet: View {
                         InfoTag("\(finding.excluded) excluded", color: .amber)
                         InfoTag("\(finding.filtered) filtered", color: .mutedInk)
                     }
+                    let represented = finding.marks.reduce(0) { $0 + $1.count }
+                    if represented < finding.count {
+                        Text("Groups below represent \(represented) of \(finding.count) rows.")
+                            .font(.callout).foregroundStyle(.mutedInk)
+                    }
                     Divider()
                     VStack(alignment: .leading, spacing: 5) {
                         ForEach(finding.marks) { mark in
@@ -115,7 +120,7 @@ struct TableShareSheet: View {
                         }
                     }
                 }
-            }.frame(height: 170).panel(padding: 12)
+            }.frame(height: 208).panel(padding: 12)
             Text("The tools also receive the finding and version IDs, grouping mode, filter presence and whether a group is selected. They cannot read the source rows, file location or filter text.")
                 .foregroundStyle(.mutedInk).font(.callout).fixedSize(horizontal: false, vertical: true)
             if let failure { Text(failure).foregroundStyle(.coral).font(.callout) }

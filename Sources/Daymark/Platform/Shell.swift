@@ -224,7 +224,7 @@ struct Sidebar: View {
 
     private func edge(at side: UnitPoint) -> some View {
         LinearGradient(colors: [Color.sidebar, Color.sidebar.opacity(0)],
-                       startPoint: side, endPoint: side == .top ? .bottom : .top).frame(height: 12)
+                       startPoint: side, endPoint: side == .top ? .bottom : .top).frame(height: compact ? 3 : 6)
     }
 
     private func label(_ text: String) -> some View {

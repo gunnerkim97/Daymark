@@ -148,15 +148,28 @@ struct LibraryWidget: View {
                 let connections = index.related(to: note.id, limit: 2)
                 Button { model.go(.library, id: note.id) } label: {
                     HStack(alignment: .top, spacing: 10) {
-                        Image(systemName: note.sourceURL == nil ? "doc.text" : "globe")
+                        Image(systemName: note.meeting != nil ? "person.2" : note.sourceURL == nil ? "doc.text" : "globe")
                             .font(.system(size: 15, weight: .medium)).foregroundStyle(.tide)
                             .frame(width: 30, height: 30)
                             .background(.tide.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
                         VStack(alignment: .leading, spacing: 3) {
                             Text(note.title).font(.system(size: 14, weight: .semibold)).lineLimit(1)
-                            Text(note.libraryPreview())
-                                .font(.system(size: 12)).foregroundStyle(.mutedInk)
-                                .multilineTextAlignment(.leading).lineLimit(2)
+                            if let meeting = note.meeting {
+                                HStack(spacing: 7) {
+                                    Text(meeting.day.formatted(.dateTime.month(.abbreviated).day()))
+                                        .font(.callout).foregroundStyle(.mutedInk)
+                                    if !meeting.actions.isEmpty {
+                                        InfoTag(meeting.actions.count == 1 ? "1 action" : "\(meeting.actions.count) actions",
+                                                color: .tide, dense: true)
+                                    } else {
+                                        InfoTag("Meeting", color: .tide, dense: true)
+                                    }
+                                }
+                            } else {
+                                Text(note.libraryPreview())
+                                    .font(.system(size: 12)).foregroundStyle(.mutedInk)
+                                    .multilineTextAlignment(.leading).lineLimit(2)
+                            }
                         }
                         Spacer(minLength: 0)
                     }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
@@ -227,6 +240,13 @@ struct LibraryWidget: View {
 extension Note {
     func libraryPreview(query: String = "") -> String {
         guard !body.isEmpty else { return origin }
+        if query.isEmpty, let meeting {
+            if let action = meeting.actions.first { return action.title }
+            for section in [meeting.decisions, meeting.agenda, meeting.discussion] {
+                if let line = section.split(whereSeparator: \.isNewline).first { return String(line.prefix(200)) }
+            }
+            return meeting.day.formatted(date: .long, time: .omitted)
+        }
         if query.isEmpty, let digest = displayDigest { return digest.summary }
         // Keep provenance fields in the reader. A dashboard preview of a
         // saved article should lead with the actual excerpt.
