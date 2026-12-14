@@ -46,3 +46,19 @@ The [Rust index](MemoryEngine.md) and [embedding providers](Embeddings.md) are n
 [Dashboard sizes](WidgetSizes.md) landed at `5d85b6d`. All 29 modules at that point support Glance, Standard and Wide. Twelve support two views, split placements, Tall and Large. The isolated widgets build passed 563 core methods, 43 CLI scripts and 963 offscreen interaction assertions. Mixed-size grid tests exercised 390,620 combinations. The final sidebar wordmark adjustment also passed narrow-window screenshots. The portable source ZIP and complete Git bundle at this checkpoint were verified separately from the installer.
 
 The next work is the native Memory page, source and permission management, scoped model handoffs, relationship extraction and the Atlas. Combine the independent changes before repeating the suite. Test both revocation and stale evidence immediately before use. In the synthetic 100,000-record workspace, the revised evidence catalog reported 212,000 current edges, a 176 ms statistics query and a 1.823 s one-source update. Full initial index construction took 317.466 s under concurrent builds, with embeddings disabled. Treat these as observations from a shared development machine.
+
+## December 15
+
+### 00:50 Seoul time
+
+The native [Memory](Memory.md) page, [Atlas](MemoryAtlas.md), paired widgets and directional path viewer are integrated. Rust traversal excludes status values and dates as bridges between unrelated sources. The Graph and Library views remain available with Memory turned off.
+
+The [agent session study](research/session-memory.md) runs 99 previous sessions before briefing a new agent. At `40d4739` the shared build passed 620 test methods, CLI checks, native interaction checks and the session study. On this fixture, English and Korean handover requests each returned seven relevant outcomes with seven citations in an estimated 736 tokens. The compact test retained four of seven at the smaller budget. Searching for the literal identifier returned one outcome in an estimated 157 tokens. These are synthetic examples with estimated context costs. They do not measure billed model usage.
+
+The [provider extension guide](MemoryProviders.md) and opt-in Goal plans landed at `8b5b8ec`. The isolated build passed 625 test methods and 53 focused interaction checks. The next integration combines privacy fixes, passage-level extraction review and direct management of saved copies. See the [privacy review](audits/memory-privacy.md). Test deletion from a second connection and with Memory off. Rebuild disposable indexes after a permission or format change. The source workspace remains the authority.
+
+### 00:54 permission checks and saved copies
+
+The combined build through `55cb6ab` passed 665 core test methods, Rust and command-line tests, the [suggested relationship review](MemoryExtraction.md) with a private fixture endpoint and the hidden native interaction suite. Read [privacy findings](audits/memory-privacy.md) before adding a new source. The new rules invalidate prior derived indexes, cached vectors and receipts. Older corrections may lack origin metadata.
+
+Saved copies (`2becf54`) keeps a separate way to delete one entry, correction, proposal or imported file while indexing is off. It lists types, dates, IDs and size without titles or excerpts. Only the desktop can access it. Four isolated core methods and 56 native Memory checks passed including a changed copy, an excluded parent and disabled Memory. The first test compared an in-memory creation date to one stored at second precision. It now checks the original workspace bytes before and after cleanup.
