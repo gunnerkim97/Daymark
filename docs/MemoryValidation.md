@@ -20,12 +20,12 @@ The project contains many notes linked to one task. The [runner](../scripts/memo
 The validation questions cover exact phrases, near-identical codes, dates, people with the same name, aliases, paths through several documents, review history, paraphrases and translations. Forty questions have answers and require 49 source-and-span pairs. Ten have no supported answer in scope.
 
 * **First** counts questions where the first row supplies at least one required pair. **Complete** requires every pair for that question. **Exact** additionally disallows extra rows.
-* **Recall** counts distinct pairs recovered across answerable questions. **Precision** divides this count by all returned rows on those questions. A duplicate earns no further credit. Each credited row must have the expected source ID and span both in its proof and in the displayed claim or quote.
+* **Recall** counts distinct pairs recovered across answerable questions. **Precision** divides this count by all returned rows on those questions. A duplicate earns no further credit. The source ID must match, and the span must appear in the proof and in the displayed claim or quote.
 * **Empty** counts unanswerable questions with zero returned rows. Extra rows on these questions are reported separately. Handoffs intentionally include project history, so a nonempty handoff can be useful even when it cannot answer a particular question.
 
 ## Held-out results
 
-The standard Memory request uses two hops and a budget of 2,000 estimated tokens. First, complete and exact have 40 opportunities each. Recall has 49. Empty has 10.
+These tables describe the frozen comparison. The later stress check for crowded labels appears separately below. The standard Memory request uses two hops and a budget of 2,000 estimated tokens. First, complete and exact have 40 opportunities each. Recall has 49. Empty has 10.
 
 | Search | First | Complete | Exact | Recall in 3 | Recall in 6 | Precision | Empty | Rows on unanswerable questions |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -79,6 +79,28 @@ On the greenhouse development examples, standard text retrieval retained 22/27 p
 
 The earlier [bilingual benchmark](MemoryEvaluation.md) grades source IDs on 96 different questions. In paired release runs, Qwen kept 83 first and 94 top-three hits. It returned 170 rows instead of 288 and used 22,313 estimated tokens instead of 35,419. Text stayed at one first and two top-three hits. In the [100th session fixture](AgentMemory.md), both English and Korean prompts retained seven of seven standard outcomes and four of seven compact outcomes. These tasks use different scoring rules and should be read separately.
 
+## Separate follow-up for crowded labels
+
+After the validation run, an independent inventory check exposed a different failure. A standalone parent tag and many longer child tags share terms because the lexical index splits on hyphens and underscores. Short passages for the children filled a 36-row shortlist before the longer paragraph for the parent. The spelling check removed the wrong labels and left a false empty result.
+
+If a standalone code fills its initial shortlist and there are no explicit exploration seeds, the revised search supplements the results with one lexical-only request in the same project. The union is capped at **500 distinct index hits** before existing session history, scope, active dates, review and matching rules are applied. Existing scores win for duplicate IDs. The extra request has no graph walk and makes no second embedding call. A regression test checks that private, excluded, rejected, deleted and neighboring-project notes stay out of both the result and its displayed evidence.
+
+Run `JOBS=2 scripts/memory/labels.sh` to reproduce the [five-query study](../scripts/memory/LabelStudy.swift). Its 125 synthetic notes share one project task. There are 120 child tags. Each compact text query requests up to six rows. One warm-up precedes 21 measured requests per query. The timing excludes logging and verification.
+
+Each cell shows the median and 95th percentile in milliseconds. The second pair ran in reverse order to expose some of the variability from other work on the Mac.
+
+| Query | Earlier, run 1 | Supplement, run 1 | Earlier, run 2 | Supplement, run 2 |
+|---|---:|---:|---:|---:|
+| `CR-51` | 6.30 / 8.45 | 11.56 / 14.79 | 8.55 / 13.35 | 10.14 / 13.43 |
+| `CR_51` | 5.79 / 8.49 | 10.62 / 15.01 | 6.85 / 12.96 | 10.32 / 12.39 |
+| `CR-51-107` | 5.80 / 9.09 | 10.22 / 12.82 | 9.72 / 17.12 | 10.41 / 12.39 |
+| `CR-51-133` | 5.83 / 8.12 | 9.95 / 14.58 | 5.91 / 11.89 | 10.57 / 15.45 |
+| Who supplies Oak Room? | 6.36 / 9.32 | 5.40 / 7.97 | 10.15 / 29.54 | 7.68 / 15.61 |
+
+Both parent tags went from a miss to the correct single source. Both versions returned the correct child tag, left the missing child empty and recovered all three linked sources for Oak Room. The supplement costs time on crowded labels. In a separate stress check with 640 children and the missing tag changed to `CR-51-997`, both parent tags again fell below the cap. Child and prose lookups still passed. A high-volume catalog would benefit from a punctuation-preserving posting in the index.
+
+This change came after the benchmark freeze. The replay served as a regression check. The same pairs received credit on each of the 50 questions in each mode. Across 500 Memory requests all 1,829 rows passed the citation checks again. Handoff estimates changed slightly, to 25,679 for text and 25,401 with Qwen. The 96-query bilingual benchmark retained the same first and top-three counts.
+
 ## Reproduce
 
 Run from the package root. The text mode uses no model. Both modes create a temporary SQLite database and a local index under `.build`. The Qwen option takes a trusted local llama-server executable and the [pinned Qwen3 embedding weights](Embeddings.md). The existing launcher checks the weights, starts its own offline loopback server on an assigned port and stops it afterward. It sends synthetic evidence and queries to that process. The benchmark requires a model result on every vector query.
@@ -102,4 +124,17 @@ done
 (cd "$previous" && JOBS=2 scripts/memory/validate.sh text)
 ```
 
-For the model comparison, repeat the final command with `qwen` and absolute paths to the same two files. Both comparisons here used release builds, Apple Swift 6.3.2, Rust 1.100.1 and macOS 26.6.2 on an Apple M1 Pro. The optional model used llama.cpp b13265 and Qwen3-Embedding-0.6B Q8_0 with Metal. Shared machine load and caches influence timings. This is a small synthetic evaluation by the implementer. Further ranking changes need a fresh check set and human review of real retrieval quality.
+For the model comparison, repeat the final command with `qwen` and absolute paths to the same two files.
+
+To reconstruct the frozen ranking comparison exactly, start with the earlier tree and benchmark files above. Overlay just the three ranking files from the initial ranking commit. This excludes unrelated changes made in parallel.
+
+```sh
+git archive 555431f8fec3905f947fb14c8df4ced5db29e87c \
+    Sources/DaymarkCore/Memory/MemoryRanking.swift \
+    Sources/DaymarkCore/Memory/MemoryRelevance.swift \
+    Sources/DaymarkCore/Memory/MemoryRetrieve.swift | tar -x -C "$previous"
+```
+
+The separate label study also needs `LabelStudy.swift` and `labels.sh` in `scripts/memory/`. Copy them into the temporary checkout to measure the frozen ranker. Run the same command from the current checkout to test the bounded supplement.
+
+The comparisons used release builds, Apple Swift 6.3.2, Rust 1.100.1 and macOS 26.6.2 on an Apple M1 Pro. The optional model used llama.cpp b13265 and Qwen3-Embedding-0.6B Q8_0 with Metal. Shared machine load and caches influence timings. This is a small synthetic evaluation by the implementer. Further ranking changes need a fresh check set and human review of real retrieval quality.

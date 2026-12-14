@@ -18,10 +18,14 @@ struct MemoryRelevance {
         self.phrase = phrase
         strongest = neighbors.map(\.match.semantic).max() ?? 0
         words = Set(phrase.split { !$0.isLetter && !$0.isNumber })
-        // A single mixed letter/digit label with internal separators, e.g.
-        // BOX-18 or R_62. Dates and ordinary prose still use hybrid search.
+        code = Self.isCode(phrase)
+    }
+
+    /// A single mixed letter/digit label with internal separators, e.g.
+    /// BOX-18 or R_62. Dates and ordinary prose still use hybrid search.
+    static func isCode(_ phrase: String) -> Bool {
         let parts = phrase.split(omittingEmptySubsequences: false) { $0 == "-" || $0 == "_" }
-        code = parts.count > 1 && parts.allSatisfy { !$0.isEmpty } &&
+        return parts.count > 1 && parts.allSatisfy { !$0.isEmpty } &&
             phrase.allSatisfy(Self.codeCharacter) &&
             phrase.contains(where: \.isNumber) && phrase.contains(where: \.isLetter)
     }

@@ -134,4 +134,49 @@ final class MemoryRigorTests: XCTestCase {
         let repeated = Array(repeating: tied[0], count: 10)
         XCTAssertFalse(selection(repeated).isEmpty)
     }
+
+    func testExpandedCodePoolStillChecksProjectReviewAndSourceVisibility() async throws {
+        let f = try fixture()
+        let db = f.service.database
+        let wanted = try f.add("In this inventory the reference SN-63 belongs to the polar exhibition at the main gallery.")
+        var other = WorkItem(title: "Unrelated")
+        let separate = Project(name: "Annex")
+        other.projectID = separate.id
+        func hidden(_ title: String) -> Note {
+            var item = Note(title: title, body: "SN-63 HIDDEN")
+            item.taskID = f.task.id
+            return item
+        }
+        var tagged = hidden("Private")
+        tagged.tags = ["비공개"]
+        var external = hidden("Separate")
+        external.taskID = other.id
+        let excluded = hidden("Excluded")
+        let rejected = hidden("Rejected")
+        try db.transaction {
+            try db.save(separate)
+            try db.save(other)
+            for note in [tagged, external, excluded, rejected] { try db.save(note) }
+            for i in 0..<120 { try f.add("SN-63-\(i) inventory") }
+        }
+        var policy = try XCTUnwrap(db.get(MemoryPolicy.self, id: MemoryPolicy.singleton))
+        policy.allowTools = true
+        policy.toolProjectID = f.project.id
+        policy.exclusions.insert(.init(excluded))
+        try f.service.configure(policy)
+        let source = try f.service.sourceDetail(.init(rejected), project: f.project.id)
+        for fact in source.facts { try f.service.review(fact, as: .reject) }
+        let reader = MemoryService(database: try Database(url: db.url), access: .tools)
+        for session in [false, true] {
+            let response = try await reader.retrieve(.init("SN-63", budget: .compact, limit: 2, session: session))
+            XCTAssertEqual(response.facts.compactMap { $0.evidence.first?.source.id }, [wanted])
+            XCTAssertEqual(response.receipt.project, f.project.id)
+            XCTAssertTrue(response.context.contains("polar exhibition"))
+            XCTAssertFalse(response.context.contains("HIDDEN"))
+            XCTAssertEqual(try reader.explain(response.receipt.id).context, response.context)
+        }
+        try db.delete(Note.self, id: wanted)
+        let deleted = try await reader.retrieve(.init("SN-63"))
+        XCTAssertTrue(deleted.context.isEmpty)
+    }
 }

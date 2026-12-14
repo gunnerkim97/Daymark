@@ -133,10 +133,21 @@ extension MemoryCatalog {
         if request.session, let project {
             seeds.insert(MemoryEntity.record(.project, "", project).id)
         }
-        let hits = try index.search(request.query, embedding: vector, seeds: Array(seeds.sorted().prefix(256)),
-                                    project: project?.uuidString, hops: request.hops, limit: min(250, max(36, request.limit * 4)))
-        var neighbors = try matched(hits, project: project)
         let query = MemoryKey.normalize(request.query)
+        let width = min(250, max(36, request.limit * 4))
+        var hits = try index.search(request.query, embedding: vector, seeds: Array(seeds.sorted().prefix(256)),
+                                    project: project?.uuidString, hops: request.hops, limit: width)
+        // Short child labels can fill the shortlist before a longer
+        // passage containing their parent code. Supplement a full list
+        // with one project-scoped lexical pass. Keep the original scores,
+        // cap the union at the engine limit and resolve all IDs together.
+        if hits.count == width, request.seeds.isEmpty, MemoryRelevance.isCode(query) {
+            let bound = 500
+            let extra = try index.search(request.query, project: project?.uuidString, hops: 0, limit: bound)
+            let seen = Set(hits.map(\.id))
+            hits += extra.lazy.filter { !seen.contains($0.id) }.prefix(bound - width)
+        }
+        var neighbors = try matched(hits, project: project)
         if request.session {
             // Recover earlier attempts even if the new task is paraphrased.
             // Only draw these priors from the selected project.
