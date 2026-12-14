@@ -32,6 +32,8 @@ python3 scripts/brief.py --project "$PROJECT_ID" --receipt "$RECEIPT" --position
 python3 scripts/brief.py --project "$PROJECT_ID" --receipt "$RECEIPT"
 ```
 
+For a disputed line, add `--dispute` to the receipt and position command, without `--source`. Check `untrustedEvidence.cited` and `untrustedEvidence.other` against their quotations. The helper returns at most one other current claim. If `truncated` is true, `quoteOmitted` appears or no pair is available, report the comparison as incomplete. Never infer a winner from the order.
+
 ## Leave a handoff only on request
 
 When the user requests a saved handoff and the connection permits proposals, submit `daymark_memory_session_end` once. Supply `project`, `session` equal to the open start receipt, a short `subject` and at least one accurately labeled outcome of up to 400 characters. Use `decision` for an actual choice, `negative` for a failed attempt and `prospective` for a next step. Include reasons in your own words. Omit secrets and verbatim private passages.

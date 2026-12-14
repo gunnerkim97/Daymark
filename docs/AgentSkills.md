@@ -39,6 +39,14 @@ python3 "$helper" --project "$PROJECT_ID" --receipt "$RECEIPT" --position 1
 python3 "$helper" --project "$PROJECT_ID" --receipt "$RECEIPT"
 ```
 
+If the first line has a conflict warning, compare it with one other current claim in the same project.
+
+```sh
+python3 "$helper" --project "$PROJECT_ID" --receipt "$RECEIPT" --position 1 --dispute
+```
+
+The helper checks up to 48 conflict pairs locally and returns at most one passage per side. It verifies the exact claim, both revisions and the original citation. Read `cited` and `other` in `untrustedEvidence`. A `truncated` result may omit further pairs, sources or entire quotations to stay within 1,450 bytes. If the comparison is incomplete, leave the dispute open and check Memory before acting.
+
 The helper uses Python 3 and a trusted `daymarkctl`. Pass `--cli /path/to/daymarkctl` for another copy. It passes questions via standard input. It makes no direct network requests, reads no raw database, writes no local cache and never submits proposals. An agent running in a cloud client may send returned data to that provider. Restrict access before sharing.
 
 For a durable handoff, a client with explicit proposal permission can submit [session outcomes](MemoryOutcomes.md) on request. The app keeps them for human review. Use this route only if you want to save the proposed text. There is no need to grant the agent write or model access.
