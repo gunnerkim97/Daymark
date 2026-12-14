@@ -146,7 +146,8 @@ public struct MemoryFact: Codable, Sendable, Equatable, Identifiable {
     public let updated: Date
     public let revision: String
     public var statement: String {
-        "\(subject.name) \(negated ? "does not " : "")\(predicate.label) \(object.name)"
+        let claim = "\(subject.name) \(predicate.label) \(object.name)"
+        return negated ? "Negated claim “\(claim)”" : claim
     }
     public func active(at date: Date) -> Bool {
         (validFrom == nil || validFrom! <= date) && (validUntil == nil || date < validUntil!)

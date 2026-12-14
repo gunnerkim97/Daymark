@@ -156,26 +156,35 @@ struct MemoryEntityForm: View {
 struct MemoryAliasList: View {
     @EnvironmentObject private var model: Workspace
     @EnvironmentObject private var desk: MemoryDesk
-    @State private var removal: MemoryAlias?
+    @EnvironmentObject private var shelf: MemoryShelf
+    @State private var removal: MemoryAliasSummary?
+    @State private var rules = [MemoryAliasSummary]()
+    @State private var loading = true
     @State private var busy = false
     @State private var failure: String?
-    private var rules: [MemoryAlias] {
-        model.items(MemoryAlias.self).filter { desk.project == nil || $0.project == desk.project }
+    private var request: String {
+        "\(desk.project?.uuidString ?? "all")-\(model.revision)-\(shelf.revision)"
     }
 
     var body: some View {
         MemorySheetFrame("Entity rules", busy: busy, error: failure) {
             Text("Open a claim and choose Names to merge two identities or give one source a separate name. Removing a rule restores the original interpretation.")
                 .font(.callout).foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
-            if rules.isEmpty {
+            if loading {
+                ProgressView().frame(maxWidth: .infinity, minHeight: 135)
+            } else if rules.isEmpty && failure == nil {
                 EmptyPanel("No name changes", symbol: "person.2", message: "Saved name rules for this scope will appear here.")
                     .frame(minHeight: 135)
             }
             ForEach(rules) { rule in
                 HStack {
                     VStack(alignment: .leading, spacing: 7) {
-                        InfoTag(rule.source == nil ? "Merge" : "Separate", color: .memoryInk, dense: true)
-                        Text(rule.target.name).fontWeight(.medium)
+                        InfoTag(rule.split ? "Separate" : "Merge", color: .memoryInk, dense: true)
+                        Text(rule.label ?? "Inactive name rule").fontWeight(.medium)
+                        if rule.label == nil {
+                            Text("An original name is no longer available in this scope.")
+                                .font(.caption).foregroundStyle(.mutedInk)
+                        }
                         Text(rule.created.formatted()).font(.caption).foregroundStyle(.mutedInk)
                     }
                     Spacer()
@@ -183,13 +192,30 @@ struct MemoryAliasList: View {
                 }.panel()
             }
         }
+        .task(id: request) {
+            rules = []
+            removal = nil
+            failure = nil
+            loading = true
+            let project = desk.project
+            do {
+                rules = try await model.memoryJob { try $0.aliases(project: project) }
+            } catch { if !Task.isCancelled { failure = error.localizedDescription } }
+            if !Task.isCancelled { loading = false }
+        }
         .alert("Remove this name rule?", isPresented: Binding(get: { removal != nil }, set: { if !$0 { removal = nil } }),
                presenting: removal) { value in
             Button("Cancel", role: .cancel) {}
             Button("Remove", role: .destructive) { remove(value) }
-        } message: { value in Text("Daymark will reindex claims now grouped under “\(value.target.name)”.") }
+        } message: { value in
+            if let label = value.label {
+                Text("Daymark will reindex claims now grouped under “\(label)”.")
+            } else {
+                Text("This rule will no longer apply if its sources return.")
+            }
+        }
     }
-    private func remove(_ rule: MemoryAlias) {
+    private func remove(_ rule: MemoryAliasSummary) {
         busy = true
         Task {
             defer { busy = false }

@@ -49,6 +49,12 @@ struct MemoryCatalog: Sendable {
             CREATE INDEX IF NOT EXISTS catalogSources ON catalog(kind,record);
             CREATE TABLE IF NOT EXISTS dependencies (origin TEXT, target TEXT, PRIMARY KEY(origin,target)) WITHOUT ROWID;
             CREATE INDEX IF NOT EXISTS backLinks ON dependencies(target,origin);
+            CREATE TABLE IF NOT EXISTS aliasInputs (
+                origin TEXT, entity TEXT, project TEXT, source TEXT, kind TEXT, name TEXT,
+                PRIMARY KEY(origin, entity)
+            ) WITHOUT ROWID;
+            CREATE INDEX IF NOT EXISTS mergeInputs ON aliasInputs(entity, project, kind, origin);
+            CREATE INDEX IF NOT EXISTS splitInputs ON aliasInputs(source, project, entity);
             CREATE TABLE IF NOT EXISTS observations (
                 id TEXT PRIMARY KEY, origin TEXT NOT NULL, fact TEXT NOT NULL, body TEXT NOT NULL
             );
@@ -128,6 +134,7 @@ struct MemoryCatalog: Sendable {
             DELETE FROM checkpoint;
             DELETE FROM catalog;
             DELETE FROM dependencies;
+            DELETE FROM aliasInputs;
             DELETE FROM observations;
             DELETE FROM facts;
             DELETE FROM names;
@@ -142,24 +149,50 @@ struct MemoryCatalog: Sendable {
         try db.memorySchema("PRAGMA wal_checkpoint(TRUNCATE)")
     }
 
+    func aliasSources(for entities: Set<String>) throws -> Set<MemorySourceKey> {
+        var result = Set<MemorySourceKey>()
+        let sql = "SELECT kind,record FROM catalog WHERE origin IN (SELECT origin FROM aliasInputs WHERE entity=?)"
+        for entity in entities {
+            try db.memoryQuery(sql, [entity]) { row in
+                guard let id = UUID(uuidString: memoryText(row, 1)) else { throw MemoryRetry.changed }
+                result.insert(MemorySourceKey(kind: memoryText(row), id: id))
+            }
+        }
+        return result
+    }
+
     /// Recompute exactly the occurrences touched by a source. Dependencies
     /// point directly at every underlying record read by an adapter.
     func replace(_ key: MemorySourceKey, in workspace: Database, scope: MemoryScope,
-                 rules: MemoryRules, affected: inout Set<String>) throws {
+                 rules: MemoryRules, owners: MemoryNoteOwners, affected: inout Set<String>) throws {
         affected.formUnion(try values("SELECT fact FROM observations WHERE origin=?", [key.key]))
         try db.memoryQuery("DELETE FROM observations WHERE origin=?", [key.key])
         try db.memoryQuery("DELETE FROM dependencies WHERE origin=?", [key.key])
+        if !rules.involved.isEmpty {
+            try db.memoryQuery("DELETE FROM aliasInputs WHERE origin=?", [key.key])
+        }
         guard let raw = try workspace.memoryRow(key) else {
             try db.memoryQuery("DELETE FROM catalog WHERE origin=?", [key.key])
             return
         }
-        var reader = MemorySourceReader(workspace: workspace, scope: scope)
+        var reader = MemorySourceReader(workspace: workspace, scope: scope, owners: owners)
         let projection = try reader.project(raw)
         let observations = projection?.observations ?? []
         for source in reader.dependencies {
             try db.memoryQuery("INSERT OR IGNORE INTO dependencies VALUES (?,?)", [key.key, source])
         }
+        var recorded = Set<String>()
         for item in observations {
+            if rules.forgotSource(item, origin: key) { continue }
+            if !rules.involved.isEmpty {
+                for endpoint in [item.subject, item.object]
+                    where rules.involved.contains(endpoint.id) && recorded.insert(endpoint.id).inserted {
+                    try db.memoryQuery("INSERT INTO aliasInputs VALUES (?,?,?,?,?,?)", [
+                        key.key, endpoint.id, item.project?.uuidString ?? "", item.evidence.source.key,
+                        endpoint.kind.rawValue, endpoint.name
+                    ])
+                }
+            }
             let row = rules.adjusted(item)
             let id = row.factID
             try db.memoryQuery("INSERT OR REPLACE INTO observations VALUES (?,?,?,?)",
@@ -191,11 +224,12 @@ struct MemoryCatalog: Sendable {
         let live = fact.active(at: now)
         let deadline = [fact.validFrom, fact.validUntil].compactMap { $0 }.filter { $0 > now }.min()
         let pending = live && settings.enabled
+        let support = items.count == 1 ? 1 : Set(items.map { $0.evidence.id }).count
         let bindings = [
             fact.id, fact.projectCode, fact.subject.id, fact.predicate.rawValue, fact.object.id, fact.negated ? "1" : "0",
             fact.predicate.unique ? "1" : "0", fact.category.rawValue, fact.trust.rawValue,
             String(fact.updated.timeIntervalSince1970), live ? "1" : "0",
-            deadline.map { String($0.timeIntervalSince1970) } ?? "", pending ? "1" : "0", String(items.count), try json(fact)
+            deadline.map { String($0.timeIntervalSince1970) } ?? "", pending ? "1" : "0", String(support), try json(fact)
         ]
         try db.memoryQuery("INSERT OR REPLACE INTO facts VALUES (?,?,?,?,?,?,?,?,?,?,?,NULLIF(?,''),?,?,?)", bindings)
         guard live else { return nil }

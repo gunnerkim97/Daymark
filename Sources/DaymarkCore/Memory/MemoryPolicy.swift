@@ -134,7 +134,7 @@ struct MemoryScope: Sendable {
         }
         return restriction
     }
-    var sourceKinds: Set<String> { Set(providers.flatMap(\.sources)) }
+    let sourceKinds: Set<String>
 
     init(_ db: Database, access: MemoryAccess) throws {
         let value = try MemoryPolicy.current(db)
@@ -145,13 +145,14 @@ struct MemoryScope: Sendable {
         if access == .tools && !value.allowTools {
             throw DaymarkError("Memory tools are off. Review access in Memory on this Mac.")
         }
-        if access == .assistant && !value.autoBrief {
+        if access == .assistant && (!value.autoBrief || disabled.contains("agents")) {
             throw DaymarkError("Automatic memory briefings are off.")
         }
         policy = value
         toolProjectID = access == .tools ? value.toolProjectID : nil
         agentsEnabled = !disabled.contains("agents")
         providers = Set(value.providers.filter { !disabled.contains($0.requiredModule) })
+        sourceKinds = Set(providers.flatMap(\.sources))
         permittedVersions = Dictionary(value.approved.map { ($0.source.key, $0.revision) }, uniquingKeysWith: { _, latest in latest })
     }
 
@@ -159,13 +160,23 @@ struct MemoryScope: Sendable {
         let modules = providers.map(\.rawValue).sorted().joined(separator: ",")
         let versions = permittedVersions.map { $0.key + "-" + $0.value }.sorted().joined(separator: ",")
         let exclusions = policy.exclusions.map(\.key).sorted().joined(separator: ",")
-        return MemoryKey.make("g", "4-value-objects", policy.revision.uuidString, modules, versions, exclusions,
-                              policy.embedding.identity, TimeZone.current.identifier)
+        let grants = [policy.allowTools, policy.allowProposals, policy.autoBrief, policy.indexOnLoopback, agentsEnabled]
+            .map { $0 ? "1" : "0" }.joined()
+        return MemoryKey.make("g", "5-value-objects", policy.revision.uuidString, modules, versions, exclusions,
+                              grants, policy.toolProjectID?.uuidString ?? "", policy.embedding.identity, TimeZone.current.identifier)
     }
     func accepts(_ item: MemorySourceKey, provider: MemoryProvider, revision: String) -> Bool {
         guard providers.contains(provider), !policy.exclusions.contains(item) else { return false }
         return !provider.individual || permittedVersions[item.key] == revision
     }
+}
+
+/// A correction copies a display name that the person did not type. Keep
+/// the source of that name separate from their newly authored explanation.
+struct MemorySubjectLink: Codable, Equatable, Sendable {
+    let origin: MemorySourceKey
+    let entity: String
+    let splitID: UUID?
 }
 
 /// A human entry or an unverified candidate from a worker. The latter
@@ -186,6 +197,7 @@ public struct MemoryEntry: Record {
     public let negated: Bool
     public let runID: UUID?
     public let citation: MemoryEvidence?
+    var copiedSubject: MemorySubjectLink?
 
     public init(subject: String, predicate: String, object: String, category: MemoryClass, details: String = "",
                 projectID: UUID? = nil, starts: Date? = nil, ends: Date? = nil, negated: Bool = false,

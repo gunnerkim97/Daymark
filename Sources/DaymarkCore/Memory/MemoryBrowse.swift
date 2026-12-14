@@ -106,8 +106,18 @@ extension MemoryService {
                   revision == nil || revision == fact.revision else {
                 throw DaymarkError("That citation changed or is unavailable. Retrieve it again.")
             }
-            return try store.read(MemoryObservation.self,
-                "SELECT body FROM observations WHERE fact=? ORDER BY origin,id LIMIT ? OFFSET ?",
+            // Two saved proposals can quote the identical passage. Keep
+            // both origins in Sources and page each evidence ID just once.
+            let sql = """
+                SELECT body FROM (
+                    SELECT body,origin,id,row_number() OVER (
+                        PARTITION BY json_extract(body,'$.evidence.source.kind','$.evidence.source.id',
+                            '$.evidence.revision','$.evidence.location','$.evidence.quote','$.evidence.method')
+                        ORDER BY json_extract(body,'$.evidence.recordedAt') DESC,origin,id
+                    ) AS occurrence FROM observations WHERE fact=?
+                ) WHERE occurrence=1 ORDER BY origin,id LIMIT ? OFFSET ?
+                """
+            return try store.read(MemoryObservation.self, sql,
                 [id, String(max(1, min(limit, 100))), String(max(offset, 0))]).map(\.evidence)
         }
     }

@@ -65,7 +65,8 @@ public struct MemoryService: Sendable {
 
     @discardableResult
     public func synchronize(rebuild: Bool = false) throws -> MemorySyncReport {
-        if rebuild { try requireDesktop() }
+        // This maintenance report contains metrics for the entire workspace.
+        try requireDesktop()
         _ = try MemoryScope(database, access: access)
         return try synchronize(catalog: MemoryCatalog(database), rebuild: rebuild)
     }
@@ -88,8 +89,18 @@ public struct MemoryService: Sendable {
                     }
                     let previous = reset ? nil : saved?.scan
                     var sources = try scan.delta(from: previous, workspace: database, cache: catalog.db)
-                    let direct = sources
                     if !reset {
+                        // A previously unowned note can acquire its owner
+                        // without a change to the note's own bytes.
+                        if scope.sourceKinds.contains(Note.kind) {
+                            for key in sources where key.kind == ResearchQuestion.kind || key.kind == RoutineRun.kind {
+                                guard let row = try database.memoryRow(key) else { continue }
+                                let id = try key.kind == ResearchQuestion.kind ?
+                                    row.decode(ResearchQuestion.self).synthesisID : row.decode(RoutineRun.self).noteID
+                                if let id { sources.insert(MemorySourceKey(kind: Note.kind, id: id)) }
+                            }
+                        }
+                        let direct = sources
                         for changed in direct {
                             let sql = "SELECT c.kind,c.record FROM dependencies d JOIN catalog c ON c.origin=d.origin WHERE d.target=?"
                             try catalog.db.memoryQuery(sql, [changed.key]) { row in
@@ -107,13 +118,32 @@ public struct MemoryService: Sendable {
                                                  [MemoryResolution.kind, String(prior)]) { row in
                             let decision = try Database.decoder().decode(MemoryResolution.self, from: memoryData(row))
                             touched.insert(decision.factID)
-                            if decision.choice == .forget { truncate = true }
+                            if decision.choice == .forget {
+                                truncate = true
+                                let sql = "SELECT kind,record FROM catalog WHERE origin IN (SELECT origin FROM observations WHERE fact=?)"
+                                try catalog.db.memoryQuery(sql, [decision.factID]) { value in
+                                    guard let id = UUID(uuidString: memoryText(value, 1)) else { throw MemoryRetry.changed }
+                                    sources.insert(MemorySourceKey(kind: memoryText(value), id: id))
+                                }
+                            }
                         }
                     }
-                    let rules = try MemoryRules(database)
-                    for key in sources {
-                        try Task.checkCancellation()
-                        try catalog.replace(key, in: database, scope: scope, rules: rules, affected: &touched)
+                    var rules = try MemoryRules(database, store: catalog)
+                    let owners = MemoryNoteOwners()
+                    func project(_ keys: Set<MemorySourceKey>) throws {
+                        for key in keys {
+                            try Task.checkCancellation()
+                            try catalog.replace(key, in: database, scope: scope, rules: rules, owners: owners, affected: &touched)
+                        }
+                    }
+                    try project(sources)
+                    // Resolve rules only after all changed raw names are known.
+                    // No intermediate state escapes this catalog transaction.
+                    if !sources.isEmpty, !rules.involved.isEmpty {
+                        let changed = try rules.refresh(in: catalog)
+                        let users = try catalog.aliasSources(for: changed)
+                        try project(users)
+                        sources.formUnion(users)
                     }
                     var toAdd = [RustFact](), toRemove = [String]()
                     func submit() throws {
