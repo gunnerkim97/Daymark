@@ -29,7 +29,7 @@ struct Shell: View {
             case .focus: 1060
             case .review: 1380
             case .workspaceMap, .forecast: 1370
-            case .habits: 1170
+            case .habits, .goals: 1170
             case .briefing: 1160
             default: .infinity
             }

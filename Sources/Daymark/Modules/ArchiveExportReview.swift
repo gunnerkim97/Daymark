@@ -15,6 +15,7 @@ extension ArchiveSection {
         case .briefings: return .briefing
         case .bookmarks: return .tasks
         case .habits: return .habits
+        case .goals: return .goals
         }
     }
 

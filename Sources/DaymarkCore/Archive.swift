@@ -30,6 +30,7 @@ struct ArchiveContent: Codable, Sendable {
     var briefings: [ArchiveBrief] = []
     var bookmarks: [TaskHandoff] = []
     var habits: [Habit] = []
+    var goals: [OutcomeGoal] = []
 
     init() {}
 
@@ -52,6 +53,7 @@ struct ArchiveContent: Codable, Sendable {
         workingHours = try box.decodeIfPresent([WorkHours].self, forKey: .workingHours) ?? []
         briefings = try box.decodeIfPresent([ArchiveBrief].self, forKey: .briefings) ?? []
         habits = try box.decodeIfPresent([Habit].self, forKey: .habits) ?? []
+        goals = try box.decodeIfPresent([OutcomeGoal].self, forKey: .goals) ?? []
         bookmarks = try box.decodeIfPresent([TaskHandoff].self, forKey: .bookmarks) ?? []
     }
 
@@ -68,12 +70,13 @@ struct ArchiveContent: Codable, Sendable {
         workingHours = try db.all(WorkHours.self)
         briefings = try db.all(BriefPlan.self).map(ArchiveBrief.init)
         habits = try db.all(Habit.self)
+        goals = try db.all(OutcomeGoal.self)
         bookmarks = try db.all(TaskHandoff.self).map(\.portable)
     }
 
     var count: Int {
         projects.count + tasks.count + notes.count + reflections.count + focusHistory.count + questions.count +
-            taskViews.count + taskTemplates.count + playbooks.count + workingHours.count + briefings.count + bookmarks.count + habits.count
+            taskViews.count + taskTemplates.count + playbooks.count + workingHours.count + briefings.count + bookmarks.count + habits.count + goals.count
     }
 
     var identifiers: [ArchiveSection: Set<UUID>] {
@@ -81,7 +84,7 @@ struct ArchiveContent: Codable, Sendable {
          .reflections: Set(reflections.map(\.id)), .focus: Set(focusHistory.map(\.id)), .research: Set(questions.map(\.id)),
          .views: Set(taskViews.map(\.id)), .templates: Set(taskTemplates.map(\.id)),
          .playbooks: Set(playbooks.map(\.id)), .hours: Set(workingHours.map(\.id)), .briefings: Set(briefings.map(\.id)),
-         .bookmarks: Set(bookmarks.map(\.id)), .habits: Set(habits.map(\.id))]
+         .bookmarks: Set(bookmarks.map(\.id)), .habits: Set(habits.map(\.id)), .goals: Set(goals.map(\.id))]
     }
 }
 
@@ -94,7 +97,7 @@ public enum ArchiveSection: String, CaseIterable, Sendable {
     case focus = "Focus history", research = "Research"
     case playbooks = "Agent playbooks"
     case views = "Saved views", templates = "Task templates", hours = "Working hours", briefings = "Briefings"
-    case bookmarks = "Bookmarks", habits = "Habits"
+    case bookmarks = "Bookmarks", habits = "Habits", goals = "Goals"
 }
 
 public struct ArchiveCount: Identifiable, Sendable {
@@ -187,6 +190,7 @@ public struct ArchivePreview: Sendable, Identifiable {
         draft.workingHours = compare(.hours, source.workingHours, local.workingHours) { _ in "Weekly schedule" }
         draft.briefings = compare(.briefings, source.briefings.filter { !$0.empty }, local.briefings) { $0.dayKey }
         draft.habits = compare(.habits, source.habits, local.habits) { $0.title }
+        draft.goals = compare(.goals, source.goals, local.goals) { $0.title }
         draft.bookmarks = compare(.bookmarks, source.bookmarks.map(\.portable), local.bookmarks) { _ in "Task bookmark" }
         self.samples = draft.tasks.prefix(3).map { String($0.title.prefix(90)) }
         self.incoming = draft
@@ -247,6 +251,7 @@ public struct ArchivePreview: Sendable, Identifiable {
             if sections.contains(.hours) { try insert(incoming.workingHours) }
             if sections.contains(.briefings) { try insert(incoming.briefings.map { try $0.restored() }) }
             if sections.contains(.habits) { try insert(incoming.habits) }
+            if sections.contains(.goals) { try insert(incoming.goals) }
             if sections.contains(.bookmarks) { try insert(incoming.bookmarks) }
         }
         return backup

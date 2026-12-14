@@ -22,7 +22,7 @@ The first launch creates an empty workspace. Press **⇧⌘/** to open the [Daym
 
 Preview [repeating tasks](docs/Recurrence.md) before committing dates. Start a [Briefing](docs/Briefing.md) to pick three priorities, see which agents need your input and prepare a short update for the day.
 
-Track [Habits](docs/Habits.md) with one-click check-ins, tagged task completions or Focus minutes. Select a date in the 13-week calendar to see what counted.
+Combine multiple measures in [Goals](docs/Goals.md). Check a reading against the underlying work, record a change in outlook or draft the next task from a shortfall. Track [Habits](docs/Habits.md) with one-click check-ins, tagged task completions or Focus minutes. Select a date in the 13-week calendar to see what counted.
 
 [Bookmark a task](docs/Handoff.md) with your next step, a short note and the specific sources or worker runs you want to reopen. Search for **Pick up work** to resume.
 

@@ -50,6 +50,7 @@ struct InteractionChecks {
         try await referenceChecks()
         try await timeOptionsChecks()
         try await habitChecks()
+        try await goalChecks()
         try await agentMenuChecks()
         try await paperChecks()
         try await handoffChecks()
@@ -192,8 +193,9 @@ struct InteractionChecks {
             ("Briefing sidebar",65,306,{ model.page == .briefing }),
             ("Forecast sidebar",65,344,{ model.page == .forecast }),
             ("Habits sidebar",65,382,{ model.page == .habits }),
-            ("Workspace map sidebar",65,654,{ model.page == .workspaceMap }),
-            ("Project sidebar",65,734,{ model.page == .tasks && model.selection == pack.projectIDs.first })
+            ("Goals sidebar",65,420,{ model.page == .goals }),
+            ("Workspace map sidebar",65,692,{ model.page == .workspaceMap }),
+            ("Project sidebar",65,772,{ model.page == .tasks && model.selection == pack.projectIDs.first })
         ]
         for (name, x, y, valid) in tests {
             model.go(.dashboard)

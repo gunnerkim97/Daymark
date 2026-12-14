@@ -398,6 +398,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { ["habits","habitCard","habitEdit"].contains($0) }) {
                 try RenderFixtures.installHabits(model, long: env["DAYMARK_LONG"] == "1")
             }
+            if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("goal") }) {
+                try RenderFixtures.installGoals(model, long: env["DAYMARK_LONG"] == "1")
+            }
             if env["DAYMARK_PAPER"] == "1" { try RenderFixtures.writePaperExamples(model: model, to: out) }
             if env["DAYMARK_STYLES"] == "1" { try RenderFixtures.widgetStyles(model) }
             #endif

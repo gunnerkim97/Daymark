@@ -169,6 +169,19 @@ struct ModulePreview: View {
                         ctx.fill(Path(roundedRect: CGRect(x: w*x,y: h*y,width: w*width,height: h*height), cornerRadius: 3), with: .color(c.opacity(opacity)))
                     }
                     switch module {
+                    case .goals:
+                        let r = min(w, h) * 0.32
+                        let center = CGPoint(x: w * 0.32, y: h * 0.5)
+                        for ratio: CGFloat in [1, 0.65, 0.3] {
+                            let d = r * ratio
+                            ctx.stroke(Path(ellipseIn: CGRect(x: center.x - d, y: center.y - d, width: d * 2, height: d * 2)),
+                                       with: .color(c.opacity(0.84)), lineWidth: 2.2)
+                        }
+                        for row in 0..<3 {
+                            let y = 0.22 + CGFloat(row) * 0.22
+                            bar(0.59, y, 0.32, 0.12, 0.13)
+                            bar(0.59, y, [0.24, 0.16, 0.28][row], 0.12, 0.8)
+                        }
                     case .habits:
                         for x in 0..<7 {
                             for y in 0..<4 {

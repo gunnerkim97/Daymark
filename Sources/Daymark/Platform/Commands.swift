@@ -59,6 +59,14 @@ struct CommandPalette: View {
         for m in ModuleID.allCases where model.enabled(m) && matches(m.title) {
             results.append(Entry(id: m.id, label: m.title, detail: "Go to", symbol: m.symbol) { model.go(m) })
         }
+        if model.enabled(.goals), scope == nil, !request.text.isEmpty {
+            for item in model.items(OutcomeGoal.self).lazy.filter({ matches($0.title) }).prefix(5) {
+                results.append(Entry(id: "goal-" + item.id.uuidString, label: item.title, detail: "Goal",
+                                     symbol: "target", tag: "Goal", hue: .iris) {
+                    model.go(.goals, id: item.id)
+                })
+            }
+        }
         if model.enabled(.habits), scope == nil, !request.text.isEmpty {
             for item in model.items(Habit.self).lazy.filter({ matches($0.title) }).prefix(5) {
                 results.append(Entry(id: "habit-" + item.id.uuidString, label: item.title, detail: "Habit",
