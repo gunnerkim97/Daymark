@@ -7,7 +7,9 @@ if [[ -z "${DAYMARKCTL:-}" ]]; then
     DAYMARKCTL="$(swift build --show-bin-path)/daymarkctl"
 fi
 python3 Tests/CLI/integration.py "$DAYMARKCTL"
+python3 -B Tests/CLI/help.py "$DAYMARKCTL"
 python3 -B Tests/CLI/mcp_presets.py "$DAYMARKCTL"
+python3 -B Tests/CLI/compact.py "$DAYMARKCTL"
 python3 Tests/CLI/agent_hooks.py "$DAYMARKCTL"
 python3 -B Tests/CLI/backup_status.py "$DAYMARKCTL"
 python3 -B Tests/CLI/recall.py "$DAYMARKCTL"

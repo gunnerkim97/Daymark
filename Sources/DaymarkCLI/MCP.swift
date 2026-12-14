@@ -22,6 +22,7 @@ actor MCPServer {
     }
     private let backend: Backend
     private let tools: [Command]
+    private let compact: Bool
     private enum LegacyState { case idle, awaitingNotification, ready }
     private var legacyState = LegacyState.idle
     private struct ActiveCall {
@@ -33,6 +34,18 @@ actor MCPServer {
     init(api: DaymarkAPI, selection: MCPOptions) {
         self.backend = .workspace(api)
         self.tools = selection.tools
+        self.compact = selection.compact
+        if compact {
+            var advice = Self.guidance + "\n" + CompactReads.instructions
+            if selection.tools.contains(where: { $0.command.hasPrefix("memory ") }) {
+                advice += "\nFollow citations and check for conflicting sources before relying on Memory."
+            }
+            if selection.tools.contains(where: { $0.command == "memory session_start" }) {
+                advice += " A session start records a receipt."
+            }
+            self.instructions = advice
+            return
+        }
         let names = Set(selection.tools.map(\.toolName))
         let starts = ["daymark_workspace_today", "daymark_plan_day", "daymark_note_list", "daymark_worker_list"]
         var advice = Self.guidance
@@ -51,6 +64,7 @@ actor MCPServer {
     init(reader: PackReader) {
         self.backend = .pack(reader)
         self.tools = PackReader.commands
+        self.compact = false
         self.instructions = PackReader.instructions
     }
 
@@ -155,11 +169,16 @@ actor MCPServer {
                 error(id, -32602, "The complete tool catalog fits in one response. Omit the cursor.")
                 return
             }
-            var result: Object = ["tools": tools.map(\.definition)]
+            var result: Object = ["tools": compact ? CompactReads.definitions : tools.map(\.definition)]
             if modern { result["ttlMs"] = 0; result["cacheScope"] = "private" }
             reply(id, result, modern: modern)
         case "tools/call":
-            guard let name = params["name"] as? String, let tool = tools.first(where: { $0.toolName == name }) else {
+            guard let name = params["name"] as? String else {
+                error(id, -32602, "Supply a tool name.")
+                return
+            }
+            let direct = compact ? nil : tools.first(where: { $0.toolName == name })
+            guard direct != nil || (compact && CompactReads.names.contains(name)) else {
                 error(id, -32602, "Unknown or unavailable tool. Check tools/list and the server’s access flags.")
                 return
             }
@@ -168,6 +187,19 @@ actor MCPServer {
                 return
             }
             let arguments = params["arguments"] as? Object ?? [:]
+            guard let tool = direct else {
+                let result: Object
+                do {
+                    if name == CompactReads.find {
+                        result = try success(CompactReads.search(arguments, in: tools))
+                    } else {
+                        let (operation, fields) = try CompactReads.resolve(arguments, in: tools)
+                        result = await invoke(operation, fields)
+                    }
+                } catch { result = failure(error) }
+                reply(id, result, modern: modern)
+                return
+            }
             if tool.access == .model {
                 // A slow model may be cancelled while other calls continue on this pipe.
                 let token = UUID()
@@ -199,11 +231,17 @@ actor MCPServer {
             case .workspace(let api): value = try await api.perform(tool, parameters)
             case .pack(let reader): value = try reader.perform(tool, parameters)
             }
-            let text = String(decoding: try Wire.data(value), as: UTF8.self)
-            return ["content": [["type": "text", "text": text]], "structuredContent": value, "isError": false]
-        } catch {
-            return ["content": [["type": "text", "text": error.localizedDescription]], "isError": true]
-        }
+            return try success(value)
+        } catch { return failure(error) }
+    }
+
+    private func success(_ value: Object) throws -> Object {
+        let text = String(decoding: try Wire.data(value), as: UTF8.self)
+        return ["content": [["type": "text", "text": text]], "structuredContent": value, "isError": false]
+    }
+
+    private func failure(_ error: Error) -> Object {
+        ["content": [["type": "text", "text": error.localizedDescription]], "isError": true]
     }
 
     func close() async {

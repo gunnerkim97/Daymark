@@ -43,6 +43,25 @@ The desktop builder omits model calls. On the command line, only `--write` toget
 
 A preset limits **commands**. Any matching record in the workspace may appear. Most module switches affect the desktop only. Memory checks its own module and source switches on each call, in addition to the preset. An unrelated task or note tool still has its own access rules. These grants apply to this server process alone. A client with local shell or database access could use other paths. Connect only clients you trust. Even a read-only client may pass results to its own model.
 
+## Ask for schemas as needed
+
+The optional `--compact` flag gives a read-only client two tools. `daymark_find` searches the approved operations and `daymark_read` runs one. Use it for a client with a small context window that needs a few reads from a larger preset. If you already know the exact two or three operations it needs, a short `--tools` list usually costs less. See [measured Qwen vocabulary counts](MCPTokenCounts.md).
+
+Select a focused preset or supply an exact allowlist. The inventory preview still lists every accessible operation under `tools`. The separate `advertised` field names the two entry points. Remove `--list-tools` to run the server.
+
+```sh
+DM="/Applications/Daymark.app/Contents/MacOS/daymarkctl"
+"$DM" mcp --preset memory --compact --list-tools
+```
+
+In a client config, use `"args": ["mcp", "--preset", "memory", "--compact"]`. The desktop builder creates ordinary configurations. Add this flag to the reviewed JSON only when the client can use these two names.
+
+1. Call `daymark_find` with `{"query":"session"}`. Omit the query to browse. A page contains up to eight matches. Pass `nextOffset` as `offset` for the next page.
+2. A single match includes its schema. If several appear, request one by its full name, for example `{"query":"daymark_memory_session_start"}`.
+3. Call `daymark_read` with the exact name and the fields from the schema under `arguments`. For a project briefing use the authorized project UUID, a question, a budget and a result limit. The project scope in Memory settings still applies. Requesting a briefing can save a receipt.
+
+**Review the entire selection before connecting.** A client granting permission for `daymark_read` can use any read on this server. To require client approvals by individual tool name, use the ordinary server. Compact mode rejects proposals, writes, model permissions and direct calls by the original names. It never searches outside the selected catalog. A search for a tool looks at its name and description, independent of your workspace contents.
+
 ## Inspect the exact catalog
 
 Use the installed binary or the [checkout instructions](CLI.md). The inventory command prints JSON with the preset, grant, names, descriptions and access types. It exits before opening the database. Remove `--list-tools` to start the stdio server with the same options.

@@ -18,6 +18,7 @@ extension Command {
 
 struct MCPOptions {
     let listOnly: Bool
+    let compact: Bool
     let catalog: MCPToolCatalog
     let tools: [Command]
 
@@ -29,7 +30,7 @@ struct MCPOptions {
         while let flag = remaining.popFirst() {
             guard seen.insert(flag).inserted else { throw DaymarkError("Use each MCP flag once.") }
             switch flag {
-            case "--write", "--propose", "--allow-models", "--list-tools": break
+            case "--write", "--propose", "--allow-models", "--list-tools", "--compact": break
             case "--preset":
                 guard let value = remaining.popFirst(), let choice = MCPPreset(rawValue: value) else {
                     throw DaymarkError("Choose --preset planner, research, monitor, memory or all.")
@@ -60,6 +61,13 @@ struct MCPOptions {
         let enabled = commands.filter { permitted.contains($0.toolName) }.sorted { $0.toolName < $1.toolName }
         guard !enabled.isEmpty, permitted.count == chosen.tools.count, enabled.count == permitted.count else {
             throw DaymarkError("The MCP tool catalog is empty or has conflicting names.")
+        }
+        self.compact = seen.contains("--compact")
+        if compact {
+            guard grant == .read, enabled.allSatisfy({ $0.access == .read }),
+                  preset != .all || seen.contains("--tools") else {
+                throw DaymarkError("Compact access requires a focused read-only preset or an exact --tools list.")
+            }
         }
         self.tools = enabled
         self.catalog = chosen

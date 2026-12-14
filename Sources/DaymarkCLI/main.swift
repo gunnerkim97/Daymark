@@ -11,7 +11,7 @@ enum CLI {
           daymarkctl <group> <action> --help
           \(PackReader.usage)
           daymarkctl mcp [--preset NAME] [--propose | --write [--allow-models]]
-                         [--tools NAMES | --exclude NAMES] [--list-tools]
+                         [--tools NAMES | --exclude NAMES] [--compact] [--list-tools]
 
         Results are JSON. Use comma-separated lists for flags, or pass a JSON object on stdin.
         Dates and times follow this Mac. Set DAYMARK_DATABASE to select another SQLite file.
@@ -19,6 +19,7 @@ enum CLI {
         --write permits drafts and edits. --write --allow-models also permits model calls.
 
         """)
+        let column = (commands.map { $0.command.count }.max() ?? 0) + 2
         for entry in commands {
             let marker: String
             switch entry.access {
@@ -28,7 +29,7 @@ enum CLI {
             case .model: marker = " [model]"
             case .cliOnly: marker = " [CLI only]"
             }
-            print("  \(entry.command.padding(toLength: 19, withPad: " ", startingAt: 0))\(entry.summary)\(marker)")
+            print("  \(entry.command.padding(toLength: column, withPad: " ", startingAt: 0))\(entry.summary)\(marker)")
         }
         print("""
 
@@ -75,9 +76,11 @@ enum CLI {
             if args.contains("--help") {
                 print("""
                 daymarkctl mcp [--preset NAME] [--propose | --write [--allow-models]]
-                               [--tools NAMES | --exclude NAMES] [--list-tools]
+                               [--tools NAMES | --exclude NAMES] [--compact] [--list-tools]
                 Serve MCP on stdio using 2026-07-28 or 2025-11-25.
                 --preset planner, research, monitor, memory or all (default) narrows the available commands.
+                --compact offers daymark_find and daymark_read for one focused read-only preset or --tools list.
+                Both share the selected permissions. For per-tool client approval, omit --compact.
                 --list-tools prints JSON, then exits without opening the database.
                 --tools includes only the comma-separated names from that list.
                 --exclude removes the named tools instead. Omit both flags to use the preset as listed.
@@ -91,7 +94,12 @@ enum CLI {
             }
             let selection = try MCPOptions(args.dropFirst(), commands: commands)
             if selection.listOnly {
-                try Wire.send(Wire.object(selection.catalog))
+                var inventory = try Wire.object(selection.catalog)
+                if selection.compact {
+                    inventory["compact"] = true
+                    inventory["advertised"] = CompactReads.names
+                }
+                try Wire.send(inventory)
                 return
             }
             let api = try DaymarkAPI(db: Database(), allowModels: selection.catalog.grant == .models)
