@@ -47,6 +47,21 @@ Choose `today`, `yesterday` or a past local date as `YYYY-MM-DD`. [Review](Revie
 
 The workspace count command reads only daily totals. Project or title requests use filtered rows locally. The Python helper omits IDs, tags and task notes from its output. An agent’s chat client may send that output to its provider. Over MCP, `daymark_review_days` alone can supply workspace totals. Detailed MCP calls can expose task metadata directly to the client.
 
+## See which workers need you
+
+Use [daymark-worker-review](../Integrations/daymark-worker-review/SKILL.md) for a question such as *Which workers on this task need me, and how many reported token usage? Keep names private.* It distinguishes blocked runs from workers already sent a reply. Possible next stops include [Questions](Questions.md), the original coding tool and [Agents → Status](WorkerStatus.md). A self-reported status can be incomplete. Read the original request before deciding.
+
+```sh
+review=Integrations/daymark-worker-review/scripts/review.py
+python3 "$review" --task "$TASK_ID"
+python3 "$review" --task "$TASK_ID" --workers 4 --updates
+python3 "$review" --workspace --days 7 --usage-only
+```
+
+The first command reads active rows locally and returns counts and suggested places to check. The second includes up to four blocked workers’ names and reported updates. Omit `--updates` to keep their wording private. The last command reads only an aggregate [usage report](Usage.md) covering this workspace, including unassigned attempts. A period includes attempts created during those local calendar days. Active work can predate the period. The totals can overlap.
+
+For read-only [Monitor MCP](MCP.md), select `daymark_worker_list` and `daymark_usage_report` as needed. Those calls can expose metadata to the client, including worker summaries or connection names. Neither permits a reply, permission grant or model call.
+
 ## Verify without your own records
 
 After a development build, run the following from the repository root. The [integration test](../Tests/CLI/skill.py) uses a temporary workspace. It checks separate projects, two passages on a single claim, editing a source, withdrawn permissions and malformed requests.
@@ -54,4 +69,5 @@ After a development build, run the following from the repository root. The [inte
 ```sh
 python3 -B Tests/CLI/skill.py .build/debug/daymarkctl
 python3 -B Tests/CLI/day_skill.py .build/debug/daymarkctl
+python3 -B Tests/CLI/worker_skill.py .build/debug/daymarkctl
 ```

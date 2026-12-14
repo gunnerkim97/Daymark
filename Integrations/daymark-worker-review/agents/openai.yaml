@@ -1,0 +1,4 @@
+interface:
+  display_name: "Daymark Worker Review"
+  short_description: "Find blocked Daymark workers and gaps in reported usage"
+  default_prompt: "Use $daymark-worker-review to check which Daymark workers need me, where to look and how much of the usage was measured."
