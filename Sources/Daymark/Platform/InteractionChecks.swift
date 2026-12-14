@@ -28,6 +28,7 @@ struct InteractionChecks {
         try await workspaceMapChecks()
         try await taskBoardChecks()
         try await workspaceSearchChecks()
+        try await searchActionChecks()
         try await projectPlanChecks()
         try await agentThreadChecks()
         try await reviewChecks()

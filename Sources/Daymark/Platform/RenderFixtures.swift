@@ -213,6 +213,12 @@ enum RenderFixtures {
         case "guideAgents": return (AnyView(FieldGuide(initial: .agents)), .zero)
         case "guidePlanning": return (AnyView(FieldGuide(initial: .planning)), .zero)
         case "meeting": return (AnyView(MeetingEditor(draft: MeetingDraft())), .zero)
+        case "searchActions", "noteActions", "workerActions":
+            let data = WorkspaceSearch(tasks: model.tasks, notes: notes, runs: runs)
+            let kind: WorkspaceSearch.Kind = name == "noteActions" ? .note : name == "workerActions" ? .run : .task
+            let title = kind == .note ? notes.first?.title : kind == .run ? runs.first?.title : seed.title
+            guard let target = data.matches(title ?? "", only: kind).first else { return nil }
+            return (AnyView(SearchActionPanel(hit: target, back: {})), .zero)
         case "finder": return (AnyView(CommandPalette(initial: "interview")), .zero)
         case "findTags": return (AnyView(CommandPalette(initial: "#journal")), .zero)
         case "captureKorean": return (AnyView(QuickCapture(initial: "표지 검토 매주 월요일 오후 3시 45m 금요일까지 #원고 +\"Field journal\" !!")), .zero)

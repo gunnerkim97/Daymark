@@ -11,11 +11,14 @@ struct CommandPalette: View {
         var tag: String? = nil
         var hue: Color = .mutedInk
         var day: Date? = nil
+        var hit: WorkspaceSearch.Hit? = nil
         let action: () -> Void
     }
     private static let resultLimit = 35
     @EnvironmentObject var model: Workspace
     @State private var text = ""
+    @State private var actionTarget: WorkspaceSearch.Hit?
+    @State private var restoreID: String?
     @State private var highlight = 0
     @FocusState private var focused: Bool
     @State private var scope: WorkspaceSearch.Kind?
@@ -65,6 +68,11 @@ struct CommandPalette: View {
         if model.canSuggestTasks, matches("What fits? Find time opening free slot ready tasks") {
             results.append(Entry(id: "fit", label: "What fits?", detail: "⇧⌘F", symbol: "clock.badge.checkmark") {
                 model.showFit()
+            })
+        }
+        if !request.text.isEmpty, matches("Backup & transfer save backup export recover verify data transfer restore") {
+            results.append(Entry(id: "backups", label: "Backup & transfer", detail: "Settings", symbol: "externaldrive.badge.checkmark") {
+                model.go(.settings, section: .dataTools)
             })
         }
         if matches("Daymark Guide help learn examples") {
@@ -177,7 +185,7 @@ struct CommandPalette: View {
         let kind = hit.kind
         let image = kind == .task && hit.done ? "checkmark.circle.fill" : kind.image
         return Entry(id: kind.rawValue + hit.id.uuidString, label: hit.title,
-                     detail: kind.name, symbol: image, hint: hit.detail, tag: hit.tag, hue: kind.tint, day: hit.day) {
+                     detail: kind.name, symbol: image, hint: hit.detail, tag: hit.tag, hue: kind.tint, day: hit.day, hit: hit) {
             if kind == .milestone {
                 model.go(.projects, id: hit.projectID, date: hit.day)
             } else if let destination = DaymarkLink.Kind(rawValue: kind.rawValue) {
@@ -262,6 +270,26 @@ struct CommandPalette: View {
     }
 
     var body: some View {
+        Group {
+            if let target = actionTarget {
+                SearchActionPanel(hit: target) {
+                    let id = target.kind.rawValue + target.id.uuidString
+                    restoreID = id
+                    highlight = entries.firstIndex { $0.id == id } ?? 0
+                    actionTarget = nil
+                }
+            } else { palette }
+        }.onDisappear { loading?.worker.cancel(); loading = nil; pendingReturn = nil }
+    }
+
+    private func showActions(_ hit: WorkspaceSearch.Hit) {
+        pendingReturn = nil
+        model.tick()
+        actionTarget = hit
+        focused = false
+    }
+
+    @ViewBuilder private var palette: some View {
         let query = request
         let list = entries
         let terms = WorkspaceSearch.tokens(query.text).filter { !$0.hasPrefix("#") }
@@ -271,7 +299,8 @@ struct CommandPalette: View {
                 TextField("Search tasks, notes, projects and pages", text: $text)
                     .focused($focused).textFieldStyle(.plain).font(.system(size: 17))
                     .onSubmit(submit)
-                    .onChange(of: query, initial: true) { _, current in
+                    .onChange(of: query) { _, current in
+                        restoreID = nil
                         highlight = 0
                         if let pending = pendingReturn, pending.query != current {
                             let sameInput = pending.query.text == current.text &&
@@ -339,15 +368,34 @@ struct CommandPalette: View {
                                             .fixedSize().help(day.formatted(date: .long, time: .omitted))
                                     }
                                     InfoTag(entry.detail, color: entry.hue, dense: true).fixedSize()
+                                    if entry.hit != nil { Color.clear.frame(width: 17, height: 17) }
                                 }.padding(.horizontal, 11).frame(height: entry.hint == nil ? 36 : 51)
                                     .background(index == highlight ? Color.brand.opacity(0.1) : .clear, in: RoundedRectangle(cornerRadius: 8))
                                     .contentShape(Rectangle())
                             }.id(entry.id).buttonStyle(.plain)
+                                .contextMenu {
+                                    if let hit = entry.hit {
+                                        Button("Show actions", systemImage: "ellipsis.circle") { showActions(hit) }
+                                    }
+                                }
                                 .accessibilityAddTraits(index == highlight ? .isSelected : [])
+                                .overlay(alignment: .trailing) {
+                                    if let hit = entry.hit {
+                                        Button {
+                                            guard request == query else { return }
+                                            showActions(hit)
+                                        } label: {
+                                            Image(systemName: "ellipsis")
+                                                .font(.system(size: 13, weight: .semibold))
+                                                .frame(width: 34, height: 32).contentShape(Rectangle())
+                                        }.buttonStyle(.plain).foregroundStyle(index == highlight ? Color.brand : .mutedInk)
+                                            .help("Actions for " + hit.title).accessibilityLabel("Actions for " + hit.title)
+                                    }
+                                }
                                 .onHover { if $0 && request == query { highlight = index } }
                         }
                     }
-                }.onChange(of: highlight) {
+                }.onChange(of: highlight, initial: true) {
                     if list.indices.contains(highlight) { scroller.scrollTo(list[highlight].id) }
                 }.onChange(of: list.first?.id) {
                     if list.indices.contains(highlight) { scroller.scrollTo(list[highlight].id, anchor: .top) }
@@ -356,8 +404,14 @@ struct CommandPalette: View {
             Divider()
             footer(query: query, entries: list)
         }.padding(18).frame(width: 570).onAppear { model.tick(); focused = true }
-            .onDisappear { loading?.worker.cancel(); loading = nil; pendingReturn = nil }
-            .task(id: query) { await find(query) }
+            .task(id: query) {
+                if let scope, query.source.hidden.contains(scope) { self.scope = nil; return }
+                await find(query)
+                if let id = restoreID, query == request, !Task.isCancelled {
+                    highlight = entries.firstIndex { $0.id == id } ?? 0
+                    restoreID = nil
+                }
+            }
     }
 
     private func footer(query: Query, entries: [Entry]) -> some View {
@@ -381,6 +435,16 @@ struct CommandPalette: View {
                 Text("No matches")
             }
             Spacer()
+            if entries.indices.contains(highlight), let hit = entries[highlight].hit {
+                Button { showActions(hit) } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "ellipsis.circle")
+                        Text("Actions")
+                        Text("⌘J").font(.system(size: 11, weight: .medium)).padding(.horizontal, 4)
+                            .background(Color.brand.opacity(0.1), in: RoundedRectangle(cornerRadius: 4))
+                    }.foregroundStyle(.brand).padding(.vertical, 3).contentShape(Rectangle())
+                }.keyboardShortcut("j").buttonStyle(.plain).help("Actions for " + hit.title)
+            }
             if entries.count > 1 {
                 Label("Move", systemImage: "arrow.up.arrow.down")
                     .accessibilityLabel("Use the arrow keys to move between matches")
@@ -408,7 +472,7 @@ struct CommandPalette: View {
 struct ShortcutSheet: View {
     @Environment(\.dismiss) var dismiss
     let shortcuts = [
-        ("Capture a task","⌘ N"),("Search and jump","⌘ K"),("Open Settings","⌘ ,"),
+        ("Capture a task","⌘ N"),("Search and jump","⌘ K"),("Actions for a search result","⌘ J"),("Open Settings","⌘ ,"),
         ("New meeting note","⇧ ⌘ M"),("Add a list of tasks","⇧ ⌘ L"),("Triage tasks","⇧ ⌘ I"),("Task templates","⇧ ⌘ T"),("What fits?","⇧ ⌘ F"),
         ("Mini Focus","⇧ ⌘ 0"),("Go back","⌘ ["),("Go to a page","⌘ 1 – 9"),("Show or hide the sidebar","⌃ ⌘ S"),
         ("Recall passages","⇧ ⌘ R"),("Daymark Guide","⇧ ⌘ /"),("Undo the last offered change","⌘ Z"),("Close a sheet","Esc")
