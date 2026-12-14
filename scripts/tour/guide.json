@@ -16,8 +16,8 @@
   "planner": {
     "ko": "일정 계획",
     "summary_ko": "직접 작업 시간을 정하거나 기존 일정 사이에 들어갈 작업을 미리 배치해 볼 수 있어요.",
-    "try": "In Daymark Guide → Planner, change 30m to 45m and watch the edit move past the call.",
-    "try_ko": "Daymark Guide → Planner에서 30m를 45m로 바꾸고 편집 작업이 통화 뒤로 옮겨지는지 확인해 보세요.",
+    "try": "In Daymark Guide → Planner, select 30m and then 45m. Watch the edit move from before the call to after it.",
+    "try_ko": "Daymark Guide → Planner에서 30m와 45m를 차례로 눌러 보세요. 통화 전에 있던 편집 작업이 통화 뒤로 옮겨져요.",
     "next": "forecast"
   },
   "focus": {
@@ -275,8 +275,8 @@
   "figures": {
     "ko": "한영 수치 대조",
     "summary_ko": "한국어와 영어 문장의 수량과 단위를 대조해 번역에서 달라진 숫자를 찾아요.",
-    "try": "Choose Try print order → Compare and check “초판 2만 5천 부” against “First printing 2,500 copies.”",
-    "try_ko": "Try print order → Compare에서 ‘초판 2만 5천 부’와 ‘First printing 2,500 copies’를 대조해 보세요.",
+    "try": "Choose Try print order → Compare. In Count units…, select “부 = copies” and click Apply units. Check why the draft is 22,500 copies short.",
+    "try_ko": "Try print order → Compare를 선택하세요. Count units…에서 ‘부 = copies’를 고르고 Apply units를 눌러 초판 부수가 번역에서 왜 22,500부 줄었는지 확인해 보세요.",
     "next": "briefReview"
   },
   "briefReview": {
@@ -296,8 +296,8 @@
   "planB": {
     "ko": "일정 대안 비교",
     "summary_ko": "일정이 확정되기 전에 가능한 시간대를 비교해 어느 경우에도 먼저 시작할 수 있는 일을 찾아요.",
-    "try": "Choose Try the call example, compare the possible start times, then open Choose tasks to inspect each deadline.",
-    "try_ko": "Try the call example에서 통화가 가능한 시간을 비교한 뒤 Choose tasks에서 작업별 마감을 확인하세요.",
+    "try": "Choose Try the call example and compare the two possible call times. Open the Tasks tab to check the Finish by times for Artwork and Captions.",
+    "try_ko": "Try the call example에서 통화를 시작할 수 있는 두 시각을 비교해 보세요. Tasks 탭에서 Artwork와 Captions의 마감 시각(Finish by)을 확인하세요.",
     "next": "planner"
   },
   "returnWindows": {
