@@ -34,11 +34,21 @@ struct MemoryIntroduction: View {
             }
             Label("Memory starts empty. Diary entries and agent runs each need your approval.", systemImage: "lock.shield")
                 .font(.callout).foregroundStyle(.mutedInk).padding(.horizontal, 4)
-            Button("Manage saved copies", systemImage: "externaldrive") {
-                desk.panel = .copies(nil)
-            }.help("Review or remove copies without enabling Memory")
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) { fileActions }.fixedSize()
+                VStack(alignment: .leading, spacing: 10) { fileActions }
+            }
             MemoryFollowCleanup()
         }
+    }
+
+    @ViewBuilder private var fileActions: some View {
+        Button("Manage saved copies", systemImage: "externaldrive") {
+            desk.panel = .copies(nil)
+        }.help("Review or remove copies without enabling Memory")
+        Button("Compare exports…", systemImage: "rectangle.on.rectangle.angled") {
+            desk.comparingExports = true
+        }.help("Open two exported files or a temporary example without enabling Memory")
     }
 
     @ViewBuilder private var actions: some View {

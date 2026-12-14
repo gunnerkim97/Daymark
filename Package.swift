@@ -11,7 +11,8 @@ let package = Package(
     ],
     targets: [
         .target(name: "DaymarkCore", linkerSettings: [.linkedLibrary("sqlite3")]),
-        .executableTarget(name: "Daymark", dependencies: ["DaymarkCore"]),
+        .target(name: "DaymarkChanges", path: "Companions/Changes/Sources", exclude: ["Application.swift"]),
+        .executableTarget(name: "Daymark", dependencies: ["DaymarkCore", "DaymarkChanges"]),
         .executableTarget(name: "DaymarkCLI", dependencies: ["DaymarkCore"]),
         .testTarget(name: "DaymarkCoreTests", dependencies: ["DaymarkCore"])
     ], swiftLanguageModes: [.v5]

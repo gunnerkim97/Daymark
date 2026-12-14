@@ -12,6 +12,8 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 mkdir -p "$app/Contents/Library/LaunchAgents" "$app/Contents/Frameworks"
 plutil -lint Resources/app.daymark.scheduler.plist
 cp Resources/app.daymark.scheduler.plist "$app/Contents/Library/LaunchAgents/"
+mkdir -p "$app/Contents/Resources/Sample"
+cp Companions/Changes/Sample/{Earlier,Later}.jsonl "$app/Contents/Resources/Sample/"
 cp Resources/Info.plist "$app/Contents/Info.plist"
 plutil -lint "$app/Contents/Info.plist"
 swift scripts/Icon.swift "$stage/Daymark.iconset"

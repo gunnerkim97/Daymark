@@ -47,6 +47,9 @@ helper="$app/Contents/Helpers/DaymarkVector"
 codesign --verify --strict --deep --verbose=2 "$app"
 [[ -f "$app/Contents/Resources/DaymarkMemoryNotices.txt" ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")" == "$version" ]]
+for sample in Earlier Later; do
+    cmp "$root/Companions/Changes/Sample/$sample.jsonl" "$app/Contents/Resources/Sample/$sample.jsonl"
+done
 for component in "$bin/Daymark" "$bin/daymarkctl" "$library"; do
     lipo -info "$component"
     for arch in ${ARCHS:-arm64 x86_64}; do

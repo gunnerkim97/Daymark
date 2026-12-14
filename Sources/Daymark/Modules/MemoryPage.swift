@@ -1,5 +1,6 @@
 import SwiftUI
 import DaymarkCore
+import DaymarkChanges
 
 enum MemoryDestination: String, CaseIterable, Identifiable {
     case overview = "Overview", find = "Search", following = "Following", atlas = "Atlas", trace = "Find a path", timeline = "Timeline"
@@ -50,6 +51,7 @@ enum MemoryPanel: Identifiable {
     @Published var page: MemoryDestination = .overview
     @Published var project: UUID?
     @Published var panel: MemoryPanel?
+    @Published var comparingExports = false
     struct FollowDraft {
         let question: String
         let category: MemoryClass?
@@ -139,6 +141,12 @@ struct MemoryContent: View {
             }.id(desk.page)
         }
         .environmentObject(shelf)
+        .sheet(isPresented: $desk.comparingExports) {
+            DaymarkChangeSheet()
+                .onChange(of: model.revision) {
+                    if !model.enabled(.memory) { desk.comparingExports = false }
+                }
+        }
         .sheet(item: $desk.panel) { panel in
             MemorySheet(panel: panel)
                 .environmentObject(desk)
@@ -235,6 +243,7 @@ struct MemoryContent: View {
                     Button("Review embedding batch", systemImage: "network") { desk.panel = .vectors }
                 }
                 Button("Export relationships…", systemImage: "square.and.arrow.up") { desk.panel = .export }
+                Button("Compare exports…", systemImage: "rectangle.on.rectangle.angled") { desk.comparingExports = true }
                 Button("Rebuild index…", systemImage: "arrow.triangle.2.circlepath") { rebuilding = true }
             } label: {
                 Image(systemName: "ellipsis.circle").font(.system(size: 16))
