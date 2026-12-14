@@ -55,8 +55,9 @@ def sources(folder, head, ideas):
         git("archive", "--format=zip", "--prefix=" + prefix, "-o", folder / f"Daymark-{name}.zip", ref)
     # Only the explicitly reviewed Markdown files. The working audit log,
     # screenshots, build directories and other ignored files remain private.
-    notes = [ordinary(ideas / "Ideas.md")]
-    notes += sorted(path for path in ideas.iterdir() if re.fullmatch(r"ideation-\d+\.md", path.name))
+    index = ordinary(ideas / "Ideas.md")
+    names = set(re.findall(r"\]\((ideation-[0-9]+\.md)\)", index.read_text(encoding="utf-8")))
+    notes = [index, *(ordinary(ideas / name) for name in sorted(names))]
     with ZipFile(folder / "Daymark-ideas.zip", "x", compression=ZIP_DEFLATED) as archive:
         for note in notes:
             require(b"/Users/" not in ordinary(note).read_bytes(), f"Check local paths in {note.name}")
@@ -76,9 +77,11 @@ This local copy includes the Mac software and its development history through `{
 
 ## Check the transfer
 
-From this directory, `shasum -a 256 -c SHA256SUMS` checks the thirteen other files. A match detects accidental damage. Only open programs from a trusted source.
+From this directory, `shasum -a 256 -c SHA256SUMS` checks the fourteen other files. A match detects accidental damage. Only open programs from a trusted source.
 
-To check the **Delivery** folder visually, unpack **Daymark-Delivery.zip** outside that folder. In Daymark Delivery choose **Open manifest…** and select **Daymark manifest.json**. Click **Check folder…** and choose **Delivery** before unpacking anything inside it. Its nine visible files should match.
+To check the **Delivery** folder visually, unpack **Daymark-Delivery.zip** outside that folder. In Daymark Delivery choose **Open manifest…** and select **Daymark manifest.json**. Click **Check folder…** and choose **Delivery** before unpacking anything inside it. Its ten visible files should match.
+
+Open **Delivery/Daymark-Capacity.html** to try planning a batch of six example jobs. Choose a finish time to see the minimum memory allowance. The example runs offline and never starts a job.
 
 The optional **Daymark-Changes.zip** viewer compares two Memory exports without opening your database. **Daymark-skills.zip** holds three agent workflows. Read the instructions before installing any of them. None is installed automatically.
 
@@ -102,6 +105,8 @@ Start with **README.md**, **docs/Development.md** and **AGENTS.md**. See **docs/
 
 **Delivery/{image}**를 열어 Daymark를 응용 프로그램 폴더에 복사하세요. 계정 없이 시작할 수 있어요. 처음에는 빈 작업 공간이 열립니다. **Memory → Try Memory**에서 개인 기록과 분리된 예제로 지식 그래프를 살펴보세요. 이 빌드는 로컬용이며 Apple 공증을 받지 않았습니다.
 
+**Delivery/Daymark-Capacity.html**에서는 여섯 가지 예시 작업으로 병렬 작업 계획을 비교할 수 있어요. 원하는 완료 시간을 입력하면 필요한 최소 메모리 용량이 표시됩니다. 실제 작업은 실행하지 않아요.
+
 새 계정에서 개발을 이어 갈 때는 폴더 전체를 보관하세요. **Daymark.bundle**에는 Git 기록이, **Daymark-ideas.zip**에는 다음 개발 후보가 들어 있습니다. 개인 작업 공간과 모델 파일은 포함되지 않습니다.
 """
 
@@ -119,6 +124,10 @@ def build(staging, ideas):
     include(DIST / image, files, checksum=True)
     include(DIST / "Daymark-Changes.zip", files, checksum=True)
     include(DIST / "Daymark-Tour.html", files)
+    # A fresh six-job example only. A previous local report may hold private task names.
+    subprocess.run([sys.executable, "-B", ROOT / "Integrations/daymark-worker-review/scripts/capacity.py",
+                    "--example", "--slots", "3", "--memory-mib", "12288",
+                    "--html", files / "Daymark-Capacity.html"], stdout=subprocess.DEVNULL, check=True)
     include(DIST / "Daymark-Delivery.zip", parent, checksum=True)
     sources(files, head, ideas)
     (parent / "Start Here.md").write_text(readme(head, image), encoding="utf-8")

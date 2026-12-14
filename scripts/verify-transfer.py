@@ -65,7 +65,7 @@ def read_outer(path, tmp):
         sums = "SHA256SUMS"
         essentials = {"Start Here.md", recorded, sums, companion, companion + ".sha256",
                       image, image + ".sha256", changes, changes + ".sha256",
-                      "Delivery/Daymark.bundle", "Delivery/Daymark-Tour.html",
+                      "Delivery/Daymark.bundle", "Delivery/Daymark-Tour.html", "Delivery/Daymark-Capacity.html",
                       "Delivery/Daymark-source.zip", "Delivery/Daymark-skills.zip", "Delivery/Daymark-ideas.zip"}
         require(files.keys() == essentials, "Transfer contains missing or extra files")
         require(all(0 < entry.file_size < 2**30 for entry in files.values()), "Invalid member size")
@@ -143,6 +143,8 @@ def restore(tmp, expected):
                 all(re.fullmatch(r"(Ideas|ideation-\d+)\.md", n) for n in records), "Unexpected ideas archive")
         for entry in records.values():
             require(entry.file_size < 2**22 and b"/Users/" not in z.read(entry), "Check private paths in ideas")
+        linked = set(re.findall(r"\]\((ideation-[0-9]+\.md)\)", z.read("Ideas.md").decode("utf-8")))
+        require(records.keys() == linked | {"Ideas.md"}, "Missing or unlisted development queue document")
         print(f"Verified {len(records)} development queue documents")
 
 
