@@ -34,6 +34,8 @@ Pin [saved task views](docs/TaskViews.md) such as short errands or upcoming dead
 
 ## Arrange the workspace
 
+Save a [desk](docs/Desks.md) for a project. Pair a note, task or other starting point with a dashboard layout, local documents and websites. Review the selection each time you return.
+
 Use the sliders on **Dashboard** to drag, resize and hide widgets. **Choose widgets** also offers up and down controls. Preview [six alternate widget styles](docs/WidgetStyles.md) including a month calendar, a task board and model usage. [Pin a task, saved view, project, note or research question](docs/Pins.md) to keep live details on the dashboard. The layout menu saves arrangements by name and offers starting points for planning, reading or checking on delegated work. Changing a layout leaves module switches alone.
 
 Click the Daymark symbol or press **⇧⌘U** to [browse modules](docs/Mac.md#find-a-module). Search by purpose, star your favorites and put them in the order you use them.

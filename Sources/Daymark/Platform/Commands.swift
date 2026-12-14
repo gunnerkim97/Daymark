@@ -60,6 +60,19 @@ struct CommandPalette: View {
         for m in ModuleID.allCases where model.enabled(m) && matches(m.title) {
             results.append(Entry(id: m.id, label: m.title, detail: "Go to", symbol: m.symbol) { model.go(m) })
         }
+        if model.enabled(.desks), scope == nil, !request.text.isEmpty {
+            if matches("New desk") {
+                results.append(Entry(id: "newDesk", label: "New desk", detail: "Desks", symbol: ModuleID.desks.symbol) {
+                    model.go(.desks, section: .deskNew)
+                })
+            }
+            for desk in model.items(WorkDesk.self).lazy.filter({ matches($0.title) }).prefix(5) {
+                results.append(Entry(id: "desk-" + desk.id.uuidString, label: desk.title, detail: "Review",
+                                     symbol: ModuleID.desks.symbol, tag: "Desk", hue: desk.tint.color) {
+                    model.go(.desks, id: desk.id)
+                })
+            }
+        }
         if model.enabled(.tables), scope == nil, !request.text.isEmpty {
             for book in model.items(TableWorkbook.self).lazy.filter({ matches($0.title) || $0.findings.contains { matches($0.title) } }).prefix(5) {
                 let result = book.findings.first { matches($0.title) }

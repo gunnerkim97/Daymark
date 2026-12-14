@@ -56,6 +56,7 @@ extension BackupCategory {
         case .preferences: return "Preferences"
         case .layouts: return "Saved layouts"
         case .proofs: return "Proofs and images"
+        case .desks: return "Desks and local bookmarks"
         case .tables: return "Tables and findings"
         default: return "Other local data"
         }

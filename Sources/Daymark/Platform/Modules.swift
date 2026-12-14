@@ -2,13 +2,13 @@ import SwiftUI
 import DaymarkCore
 
 enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
-    case dashboard, tasks, planner, focus, review, library, research, agents, routines, projects, briefing, workspaceMap, forecast, habits, goals, canvas, people, proposals, proofs, tables, rehearsal, settings
+    case dashboard, tasks, planner, focus, review, library, research, agents, routines, projects, briefing, workspaceMap, forecast, habits, goals, canvas, people, proposals, proofs, tables, rehearsal, desks, settings
     var id: String { rawValue }
     static var features: [ModuleID] { allCases.filter(\.optional) }
     var optional: Bool { self != .dashboard && self != .settings }
     var workspaceSection: Bool {
         switch self {
-        case .library, .research, .agents, .routines, .projects, .workspaceMap, .canvas, .people, .proposals, .proofs, .tables, .rehearsal: return true
+        case .library, .research, .agents, .routines, .projects, .workspaceMap, .canvas, .people, .proposals, .proofs, .tables, .rehearsal, .desks: return true
         default: return false
         }
     }
@@ -35,6 +35,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .proposals: return ("Proposals", "doc.text.magnifyingglass", .iris, "Review changes from agents, choose which to keep and undo approved groups together.")
         case .proofs: return ("Proofs", "viewfinder", .iris, "Mark issues on screenshots. Compare the same area after a change and decide what’s fixed.")
         case .tables: return ("Table Lab", "tablecells", .tide, "Explore a CSV with interactive charts. See the rows behind a number and compare saved versions.")
+        case .desks: return ("Desks", "macwindow.on.rectangle", .brand, "Gather files, websites and a Daymark view for a project. Review what opens each time.")
         case .settings: return ("Settings", "gearshape", .mutedInk, "Make Daymark your own.")
         }
     }
@@ -75,6 +76,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .proposals: ProposalsPage()
         case .proofs: ProofsPage()
         case .tables: TablesPage()
+        case .desks: DeskPage()
         case .settings: SettingsPage()
         }
     }
@@ -97,6 +99,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .proofs: ProofsWidget()
         case .tables: TablesWidget()
         case .rehearsal: RehearsalWidget()
+        case .desks: DeskWidget()
         case .workspaceMap: WorkspaceMapWidget()
         case .proposals: ProposalsWidget()
         case .projects: ProjectsWidget()

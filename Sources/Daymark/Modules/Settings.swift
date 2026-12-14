@@ -161,6 +161,14 @@ struct ModulePreview: View {
                             bar(0.64, y - 0.13, 0.25, 0.26, i == 0 ? 0.26 : 0.56)
                         }
                         bar(0.11, 0.37, 0.25, 0.26, 0.85)
+                    case .desks:
+                        for i in 0..<3 {
+                            let y = 0.13 + CGFloat(i) * 0.27
+                            bar(0.12, y, 0.14, 0.18, 0.22)
+                            bar(0.32, y + 0.01, [0.44, 0.30, 0.37][i], 0.065, 0.87)
+                            bar(0.32, y + 0.12, 0.16, 0.04, 0.50)
+                            dot(0.83, y + 0.08, min(w, h) * 0.045)
+                        }
                     case .tables:
                         for i in 0..<3 {
                             let y = 0.19 + CGFloat(i) * 0.22

@@ -416,6 +416,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("table") }) {
                 try TableFixture.install(model, long: env["DAYMARK_LONG"] == "1")
             }
+            if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("desk") }) {
+                try DeskFixture.install(model, long: env["DAYMARK_LONG"] == "1")
+            }
             if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("rehearsal") }) {
                 try RehearsalFixture.install(model, long: env["DAYMARK_LONG"] == "1")
             }

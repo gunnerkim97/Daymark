@@ -30,6 +30,7 @@ struct InteractionChecks {
         try await canvasChecks()
         try await proofChecks()
         try await tableChecks()
+        try await deskChecks()
         try await taskBoardChecks()
         try navigationCacheChecks()
         try await workspaceSearchChecks()
@@ -214,6 +215,7 @@ struct InteractionChecks {
             ("Canvas sidebar",65,linkY(.canvas),{ model.page == .canvas }),
             ("Rehearsal sidebar",65,linkY(.rehearsal),{ model.page == .rehearsal }),
             ("Table Lab sidebar",65,linkY(.tables),{ model.page == .tables }),
+            ("Desks sidebar",65,linkY(.desks),{ model.page == .desks }),
             ("Proofs sidebar",65,linkY(.proofs),{ model.page == .proofs }),
             ("People sidebar",65,linkY(.people),{ model.page == .people }),
             ("Proposals sidebar",65,linkY(.proposals),{ model.page == .proposals }),

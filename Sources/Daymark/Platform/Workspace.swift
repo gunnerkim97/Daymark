@@ -93,6 +93,7 @@ enum PageSection: Equatable {
     case mapItem(WorkReference)
     case forecastTrial, forecastConcerns
     case peopleDue, peoplePromised, peopleWaiting
+    case deskNew
     case rehearsalScope(RehearsalIndex.Scope), rehearsalStart, rehearsalNew, rehearsalLog(Date?)
     case progressBoard, readingQueue, decisionLog, taskMap, reviewTime, reviewFocus, workerStatus, agentTeam, agentUsage
     case main, inbox, activeAgents, waitingAgents, connections, latestFailures, enabledSchedules, pausedSchedules, thisMac, modules, dataTools, appearance, calendars

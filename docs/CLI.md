@@ -200,4 +200,6 @@ See [Canvas commands](Canvas.md#cli-and-mcp) to read live boards, place cards, d
 
 [Proofs](Proofs.md#command-line) supports reviewing an issue list and flagging a pixel region on an exact revision.
 
+[Desks](Desks.md#tools-and-storage) exposes names and counts through `desk list` and `desk show` for desks you have chosen to share.
+
 [Table Lab](TableLab.md#share-a-finding) exposes only explicitly shared snapshots through `table list` and `table show`.
