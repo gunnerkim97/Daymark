@@ -53,6 +53,9 @@ extension Command {
                      Field("details", "Evidence or rationale in your own words."), Field("negated", "Deny this relationship.", .boolean)]),
             Command("memory explain", "Inspect a retrieval receipt and see why its evidence ranked. Withdrawn text stays hidden.", .read,
                     [Field("receipt", "Receipt UUID.", required: true), project]),
+            Command("memory impact", "Check retained session briefings newest first, optionally by exact claim. Returns changed positions across each whole briefing. Prepared does not prove delivery.", .read,
+                    [fact, project, Field("after", "Last receipt UUID of the preceding page in this scope."),
+                     Field("limit", "Sessions to check, default 12.", .integer, bounds: 1...32)]),
             Command("memory changes", "Check earlier briefing positions. Read current corrections and conflicts, and discard unavailable positions.", .read,
                     [Field("receipt", "Receipt UUID.", required: true), project, budget]),
             Command("memory stats", "Read counts, index coverage, measured retrieval latency and token estimates.", .read, [project]),
@@ -242,6 +245,20 @@ extension DaymarkAPI {
             return MemoryWire.page(values, limit: limit, offset: offset) { value in
                 ["id": value.id, "reason": value.reason, "first": MemoryWire.triple(value.first), "second": MemoryWire.triple(value.second)]
             }
+        case "memory impact":
+            let page = try memory.affectedSessions(factID: p.has("fact") ? p.string("fact") : nil,
+                                                    project: project, after: p.optionalID("after"),
+                                                    limit: p.integer("limit", 12))
+            let rows = page.items.map { item -> Object in
+                let changes = item.changes.map { line -> Object in
+                    ["position": line.id, "status": line.status.rawValue, "conflicting": line.disputed]
+                }
+                return ["receipt": item.id.uuidString, "prepared": item.date.ISO8601Format(),
+                        "positions": item.positions, "count": item.selected, "changes": changes]
+            }
+            var result: Object = ["items": rows]
+            if let cursor = page.next { result["next"] = cursor.uuidString }
+            return result
         case "memory changes":
             guard let budget = MemoryBudget(rawValue: p.integer("budget", 500)) else {
                 throw DaymarkError("Select a budget of 500, 2000 or 8000.")

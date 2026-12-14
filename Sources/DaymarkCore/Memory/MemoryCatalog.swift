@@ -85,6 +85,9 @@ struct MemoryCatalog: Sendable {
             CREATE INDEX IF NOT EXISTS recent ON receipts(time DESC);
             CREATE TABLE IF NOT EXISTS retrieved (receipt TEXT, fact TEXT, PRIMARY KEY(receipt,fact)) WITHOUT ROWID;
             CREATE INDEX IF NOT EXISTS popularity ON retrieved(fact);
+            CREATE TABLE IF NOT EXISTS impactReviews (
+                receipt TEXT PRIMARY KEY, token TEXT NOT NULL, digest TEXT NOT NULL
+            ) WITHOUT ROWID;
         \(Self.lookupIndexes)
         """)
     }
@@ -177,6 +180,7 @@ struct MemoryCatalog: Sendable {
             DELETE FROM representations;
             DELETE FROM receipts;
             DELETE FROM retrieved;
+            DELETE FROM impactReviews;
             """)
     }
     func flushDeleted() throws {

@@ -85,6 +85,8 @@ A separate **Briefing history** widget opens each retrieval and compares the sel
 
 ## Check an earlier briefing
 
+Use [Session review](MemoryImpact.md) to see changes across several briefings, find the original position of a particular claim, and mark the changes you reviewed on this Mac.
+
 ![A corrected paper choice, a disputed owner and one unavailable line](images/briefing-changes.png)
 
 Open a retrieval in **Agent history** or select a row in the **Briefing history** widget. If a cited claim has changed, **Changes** opens first. Use **Briefing** to see the original evidence that can still be reproduced. Press ⌘R to check again.

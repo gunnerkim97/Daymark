@@ -43,6 +43,9 @@ struct MemoryInspector: View {
                 else {
                     MemoryRelatedEntities(fact: fact) { entity in alias = entity }
                     citations(fact)
+                    Button("Session briefings with this claim", systemImage: "clock.arrow.circlepath") {
+                        related = .impact(fact.id)
+                    }.help("See which retained session briefings selected this exact relationship")
                 }
             } else if failure == nil {
                 ProgressView().frame(maxWidth: .infinity, minHeight: 165)

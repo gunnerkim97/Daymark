@@ -90,6 +90,7 @@ extension MemoryCatalog {
             try db.memorySchema("""
                 DELETE FROM receipts WHERE id IN (SELECT id FROM receipts ORDER BY time DESC LIMIT -1 OFFSET 1000);
                 DELETE FROM retrieved WHERE receipt NOT IN (SELECT id FROM receipts);
+                DELETE FROM impactReviews WHERE receipt NOT IN (SELECT id FROM receipts);
                 """)
         }
     }

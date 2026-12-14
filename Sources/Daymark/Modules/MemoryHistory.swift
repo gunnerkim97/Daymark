@@ -29,6 +29,8 @@ struct MemoryHistory: View {
                 VStack(alignment: .leading, spacing: 13) {
                     HStack {
                         Text("Retrieval history").font(.headline)
+                        Button("Session review", systemImage: "clock.arrow.circlepath") { desk.panel = .impact(nil) }
+                            .help("Check which earlier session briefings have changed evidence")
                         Spacer()
                         MemoryPager(offset: $offset, rows: receipts.count, page: length)
                     }

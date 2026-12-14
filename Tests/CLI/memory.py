@@ -87,7 +87,7 @@ def check():
                                              "clientInfo": {"name": "memory", "version": "1"}}, modern=False)
                     pipe.send("notifications/initialized", modern=False, rpc_id=None)
                 tools = pipe.ask("tools/list", modern=modern)["result"]["tools"]
-                assert len(tools) == (16 if grant else 14)
+                assert len(tools) == (17 if grant else 15)
                 assert all(row["name"].startswith("daymark_memory_") for row in tools)
 
                 def call(name, **fields):
@@ -101,6 +101,11 @@ def check():
                 brief = invoke("session_start", query="Mayfair", budget=500)
                 assert brief["count"] > 0 and 0 < brief["estimatedTokens"] <= 500
                 session = brief["receipt"]
+                indexed = invoke("impact", fact=hit["id"])
+                assert indexed["items"][0]["receipt"] == session
+                assert indexed["items"][0]["positions"] == [1]
+                assert indexed["items"][0]["changes"] == []
+                assert "reviewed" not in str(indexed) and "Mayfair" not in str(indexed)
                 resumed = invoke("session_start", query="Mayfair", budget=500, reuse=session)
                 assert resumed["context"] == "" and resumed["estimatedTokens"] == 0
                 assert resumed["reused"] == brief["count"] and resumed["fresh"] == 0
@@ -165,6 +170,7 @@ def check():
                 put("memoryPolicy", settings)
                 assert call("session_start", reuse=session, query="Mayfair")["result"]["isError"]
                 assert call("stats")["result"]["isError"]
+                assert call("impact", fact=hit["id"])["result"]["isError"]
                 assert call("explain", receipt=session)["result"]["isError"]
                 assert call("changes", receipt=session)["result"]["isError"]
                 settings.update(allowTools=True, revision=new())
@@ -184,10 +190,19 @@ def check():
     unchanged = command("memory", "changes", "--receipt", unique["receipt"])
     assert unchanged["count"] == 1 and unchanged["unchanged"] == 1 and not unchanged["changes"]
     command("memory", "changes", "--receipt", unique["receipt"], "--budget", "250", fails=True)
+    older = command("memory", "session_start", "--query", "Mayfair", "--limit", "1")["receipt"]
+    newer = command("memory", "session_start", "--query", "Mayfair", "--limit", "1")["receipt"]
+    assert command("memory", "impact", "--fact", hit["id"], "--limit", "1")["next"] == newer
+    command("memory", "impact", "--after", unique["receipt"], fails=True)
+    command("memory", "impact", "--limit", "33", fails=True)
     dispute = command("note", "add", "--title", "Dispute", "--body", "Mayfair does not depend on Turquoise.")
     replacement = command("memory", "retrieve", "--query", "Mayfair", "--reuse", unique["receipt"])
     assert replacement["dropped"] == [1] and replacement["fresh"] >= 1
     assert assemble(unique, replacement)["context"] == command("memory", "retrieve", "--query", "Mayfair")["context"]
+    affected = command("memory", "impact", "--fact", hit["id"], "--after", newer)
+    assert affected["items"][0]["receipt"] == older and len(affected["items"]) == 1, affected
+    assert affected["items"][0]["changes"] == [dict(position=1, status="newConflict", conflicting=True)]
+    assert "Turquoise" not in str(affected)
     issue = command("memory", "changes", "--receipt", unique["receipt"])
     assert issue["changes"][0]["status"] == "newConflict" and issue["updated"] == 1, issue
     assert issue["changes"][0]["conflict"] and issue["changes"][0]["included"]
@@ -195,6 +210,10 @@ def check():
     assert json.loads(issue["context"].splitlines()[1])["conflict"]
     command("note", "update", "--id", first["id"], "--body", "Tailor uses Copper.")
     command("memory", "evidence", "--fact", hit["id"], fails=True)
+    command("memory", "impact", "--fact", hit["id"], fails=True)
+    unseen = command("memory", "impact")
+    assert len(unseen["items"]) == 2 and unseen["items"][0]["changes"][0]["status"] == "unavailable"
+    assert hit["id"] not in str(unseen) and "Mayfair" not in str(unseen)
     removed = command("memory", "changes", "--receipt", unique["receipt"])
     assert removed["changes"] == [{"position": 1, "status": "unavailable"}], removed
     assert "Tailor" not in str(removed) and "Turquoise" not in str(removed)

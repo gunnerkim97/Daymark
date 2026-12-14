@@ -17,7 +17,7 @@ Use **Settings → Data & tools** to copy the **Memory** preset. For a client us
 }
 ```
 
-Check the inventory without opening any database. A read-only Memory server exposes 14 tools. Add `--tools` and a comma-separated list to narrow this further. For example, a client that only needs an initial briefing, original quotes and an explanation can use the following selection.
+Check the inventory without opening any database. A read-only Memory server exposes 15 tools. Add `--tools` and a comma-separated list to narrow this further. For example, a client that only needs an initial briefing, original quotes and an explanation can use the following selection.
 
 ```sh
 DM="/Applications/Daymark.app/Contents/MacOS/daymarkctl"
@@ -91,12 +91,13 @@ For a command named `memory search`, the MCP tool name is `daymark_memory_search
 | `timeline` | All visible history by default. The filters are `current`, `former`, `pending`, `upcoming` and `all`. |
 | `contradictions` | Currently overlapping claims that disagree on a single-valued relation or deny the same relation. |
 | `explain` | Replayable authorized context and per-item ranking signals. A changed receipt can have fewer visible facts. |
+| `impact` | [Find affected session briefings](MemoryImpact.md) newest first. Optionally match a specific claim. Use `next` as `after` in the same scope to fetch more. |
 | `changes` | Check the original positions against current access, evidence, trust and conflict status. Includes bounded updates. |
 | `stats` | Counts, retrieval timings and token estimates. Workspace-wide file sizes are omitted for project-scoped reads. |
 | `session_end` | Propose reviewed outcomes for one open start receipt. Repeating identical outcomes returns the saved result. Different outcomes for an already closed session fail. |
 | `consolidate` | Submit one suggested relationship. The user reviews this in the Mac app. |
 
-Use `nextOffset` on paged lists. A request returns at most 60 rows. Search uses 500 estimated tokens by default. Retrieval and session starts default to 2,000. The third option is 8,000. The budget covers assembled context. Serialization, structured results, tool definitions and provider-specific tokenization can add overhead.
+Use `nextOffset` on paged lists except `impact`, which uses receipt IDs. A request returns at most 60 rows. Search uses 500 estimated tokens by default. Retrieval and session starts default to 2,000. The third option is 8,000. The budget covers assembled context. Serialization, structured results, tool definitions and provider-specific tokenization can add overhead.
 
 The three briefing requests can use installed Apple embeddings or the optional [local Qwen helper](research/local-qwen.md) with verified weights on Apple silicon. Queries to a loopback model require the corresponding automatic server consent, a service without a saved credential, and model access. For a direct CLI request this requires `--allow-models`. MCP requires both `--write` and `--allow-models`. Check the inventory for all commands granted by those flags. Read-only access can still use text, exact names and the graph. Queries do not silently acquire permission to use an external embedding endpoint.
 
