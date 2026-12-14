@@ -55,6 +55,8 @@ In [Table Lab](docs/TableLab.md), plot a CSV, select the rows behind a bar, comp
 
 Use [Proofs](docs/Proofs.md) to pin an issue to a screenshot, create a task, compare revised crops and verify a fix. Preview a text-only request for an agent with the exact coordinates.
 
+[Run of show](docs/RunOfShow.md) times live events and rehearsals. Protect fixed starts, review cuts and carry measured cue lengths into the next performance.
+
 In [Canvas](docs/Canvas.md), start from a project or an empty board. Move live cards, draw and label connections, keep named versions and exchange JSON Canvas files.
 
 The [workspace map](docs/WorkspaceMap.md) traces the links between projects, tasks, decisions, research, agents and routines. Use [Recall](docs/Recall.md) to find and verify exact passages across notes. Follow [Note paths](docs/MemoryPaths.md) between two ideas in Library. Review each connection before including those notes in an agent request.

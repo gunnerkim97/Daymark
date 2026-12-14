@@ -90,6 +90,7 @@ Every MCP tool is named after a CLI command. For example, `task list` becomes `d
 | `batch preview`, `batch apply` | Convert [a list of tasks](Batch.md) from plain text or Markdown. Reuse the reviewed digest. |
 | `split preview`, `split apply` | [Divide one task](TaskDivision.md) into sessions, optionally placing each one into a free time slot. |
 | Goals | [Outcomes and check-ins](Goals.md) with goal list, show, add, measure, checkin and update. |
+| Run of show | [Running orders and timing](RunOfShow.md#cli-and-mcp). Read the live clock or rehearsal history and propose a draft. The operator controls every live transition. |
 | People | [Check-ins and commitments](People.md). Use `people list` for names, dates and counts. Use `people show` to read one profile or `people actions` to review a linked meeting. |
 | Agent proposals | [Proposals](Proposals.md) with `proposal list`, `proposal show`, `proposal preview` and `proposal submit`. Only the desktop can approve a group. |
 | Daily goals | [Habits](Habits.md) with `habit list` and `habit history`. Use add, log and update to manage daily counts and targets. |

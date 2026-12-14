@@ -228,6 +228,8 @@ enum RenderFixtures {
             return CanvasFixture.pane(name, model: model, size: pageSize)
         case "goalsWidget", "goalNew", "goalEdit", "goalCheck", "goalMeasure", "goalRecords":
             return goalPane(name, model: model)
+        case "showCard", "showWide", "showMini", "showCuts", "showDelay", "showEditor", "showPaste", "showNew", "showStart":
+            return ShowFixture.pane(name, model: model)
         case "peopleCard", "peopleWide", "peopleMini", "peoplePrep", "peopleLog", "peopleNew",
              "peopleEdit", "peopleFollowUp", "peopleLinks", "peopleHistory", "peoplePicker", "peopleActions":
             return PeopleFixture.pane(name, model: model)

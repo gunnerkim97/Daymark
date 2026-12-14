@@ -66,6 +66,7 @@ extension ArchiveContent {
             }
         }
         for row in rehearsal { try row.validate() }
+        for row in shows { try row.validate() }
         for row in people { try row.validate() }
         for (index, row) in habits.enumerated() {
             try row.validate()

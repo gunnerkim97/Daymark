@@ -10,6 +10,11 @@ class WorkspaceWindow: NSWindow {
     weak var workspace: Workspace?
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         let flags = event.modifierFlags.intersection([.command, .shift, .control, .option])
+        if event.type == .keyDown, event.isARepeat, workspace?.page == .show, attachedSheet == nil,
+           (flags == .command && event.keyCode == 36 ||
+            flags == [.command, .shift] && event.charactersIgnoringModifiers?.lowercased() == "p") {
+            return true
+        }
         if event.type == .keyDown, flags == .command, event.charactersIgnoringModifiers?.lowercased() == "z",
            attachedSheet == nil, let workspace, workspace.modal == nil, workspace.notice?.undo != nil {
             if let editor = firstResponder as? NSTextView, editor.hasMarkedText() || editor.undoManager?.canUndo == true {
@@ -36,6 +41,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
     private var heartbeat: Timer?
     private let capture = CaptureController()
     private let todayMenu = TodayMenu()
+    private let showPanel = ShowPanelController()
     private let miniFocus = MiniFocusController()
     private let selectionServices = SelectionServices()
     private var launchURL: URL?
@@ -115,6 +121,14 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 self.model.modal = .task(item, isNew: true, projectName: name)
             }
         }
+        model.presentShowPanel = { [weak self] in
+            guard let self else { return }
+            self.showPanel.present(self.model) { [weak self] in
+                guard let self, self.ready, self.model.modal == nil, self.model.enabled(.show),
+                      let live = self.model.liveShow else { return }
+                self.model.go(.show, id: live.orderID, section: .showCue(live.current.id))
+            }
+        }
         model.showMiniFocus = { [weak self] id in
             guard let self else { return }
             self.miniFocus.present(self.model, task: id) { [weak self] target in
@@ -169,6 +183,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         model.tick()
         model.checkFocus()
         todayMenu.update(model)
+        showPanel.closeIfNeeded(model)
         miniFocus.closeIfNeeded(model)
         let minute = Int(Date().timeIntervalSince1970 / 60)
         if minute != lastRoutineMinute && model.enabled(.routines) {
@@ -297,6 +312,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         model.showMiniFocus?(model.currentSession?.taskID)
     }
     func applicationDidChangeScreenParameters(_ notification: Notification) {
+        showPanel.refreshPosition()
         miniFocus.refreshPosition()
     }
     @objc func showFocus() { if ready { model.go(.focus) } }
@@ -346,6 +362,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_BENCH_NAV"] == "1" {
                 try await NavigationBench(model: model, window: window).run()
                 exit(0)
+            }
+            if env["DAYMARK_SHOW_CHECKS"] == "1" {
+                try await InteractionChecks(window: window, model: model).showChecks()
             }
             if env["DAYMARK_INTERACTIONS"] == "1" {
                 try await InteractionChecks(window: window, model: model).run()
@@ -422,6 +441,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("rehearsal") }) {
                 try RehearsalFixture.install(model, long: env["DAYMARK_LONG"] == "1")
             }
+            if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("show") }) {
+                try ShowFixture.install(model, long: env["DAYMARK_LONG"] == "1")
+            }
             if env["DAYMARK_STYLES"] == "1" { try RenderFixtures.widgetStyles(model) }
             #endif
             for name in pageNames {
@@ -438,6 +460,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 case "answer", "workerStatus": "agents"
                 case "arrange": "dashboard"
                 case "forecastTrial", "forecastReview", "forecastWeek": "forecast"
+                case "showPlan", "showHistory", "showDraft": "show"
                 case "peopleDetail", "peopleDue": "people"
                 case "rehearsalStudy", "rehearsalDetail", "rehearsalHistory", "rehearsalLog": "rehearsal"
                 case "estimates": "review"
@@ -459,6 +482,10 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                              section: name == "forecastReview" ? .forecastConcerns : name == "forecastTrial" ? .forecastTrial : .main)
                 } else if m == .tables, let book = model.items(TableWorkbook.self).first, let item = book.findings.first {
                     model.go(.tables, id: book.id, section: .tableFinding(item.id, "The river path"))
+                } else if name == "showPlan" || name == "showHistory" || name == "showDraft" {
+                    #if DEBUG
+                    ShowFixture.route(name, model: model)
+                    #endif
                 } else if name == "peopleDetail" || name == "peopleDue" {
                     #if DEBUG
                     if name == "peopleDetail" { model.go(.people, id: PeopleFixture.person(model)?.id) }

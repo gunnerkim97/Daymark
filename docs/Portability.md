@@ -22,6 +22,8 @@ Workspace JSON preserves checklist steps, dependency links, custom repeats, mile
 
 The export picker leaves [Rehearsal](Rehearsal.md) unchecked. Including it copies questions, answers, saved passages, proposals and ratings. Include Notes to keep the live sources.
 
+[Run of show](RunOfShow.md) includes running orders, drafts and previous performances with their speakers and cue notes. The active clock stays out of portable exports and selective recovery.
+
 The export picker leaves People unchecked by default. Including People copies private context, conversation notes, check-in dates, commitments and link identifiers. Select Tasks and Notes too if you want live links on the destination Mac.
 
 ## Read projects outside Daymark

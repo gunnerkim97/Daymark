@@ -130,6 +130,20 @@ struct CommandPalette: View {
                 }
             }
         }
+        if model.enabled(.show), scope == nil, !request.text.isEmpty {
+            var count = 0
+            for order in model.items(ShowOrder.self) {
+                let cue = matches(order.plan.title) ? nil : order.plan.cues.first { matches($0.title) }
+                guard cue != nil || matches(order.plan.title) else { continue }
+                results.append(Entry(id: "show-" + order.id.uuidString, label: cue?.title ?? order.plan.title,
+                                     detail: cue == nil ? "Running order" : order.plan.title,
+                                     symbol: ModuleID.show.symbol, tag: "Run of show", hue: .showInk) {
+                    model.go(.show, id: order.id, section: cue.map { .showCue($0.id) } ?? .main)
+                })
+                count += 1
+                if count == 5 { break }
+            }
+        }
         if model.enabled(.people), scope == nil, !request.text.isEmpty {
             for person in model.items(PersonRecord.self).lazy.filter({ matches($0.name) || matches($0.role) }).prefix(5) {
                 results.append(Entry(id: "person-" + person.id.uuidString, label: person.name, detail: person.role,

@@ -48,6 +48,7 @@ extension BackupCategory {
     var title: String {
         if let portable { return portable.rawValue }
         switch self {
+        case .liveShow: return "Live cue clock"
         case .connections: return "Profiles and team"
         case .proposals: return "Agent proposals"
         case .runs: return "Agent history"

@@ -17,6 +17,7 @@ extension ArchiveSection {
         case .habits: return .habits
         case .canvases: return .canvas
         case .rehearsal: return .rehearsal
+        case .shows: return .show
         case .people: return .people
         case .goals: return .goals
         }
@@ -157,6 +158,9 @@ struct ArchiveExportReview: View {
                     Text(section.rawValue).fontWeight(.medium)
                     if section == .rehearsal {
                         Text(hidden ? "Off, includes quotes" : "Includes quotes and ratings").font(.caption).foregroundStyle(.mutedInk)
+                    }
+                    if section == .shows {
+                        Text(hidden ? "Off, cues, notes and past runs" : "Cues, notes and past runs").font(.caption).foregroundStyle(.mutedInk)
                     } else if section == .people {
                         Text(hidden ? "Off, includes conversations" : "Includes conversations").font(.caption).foregroundStyle(.mutedInk)
                     } else if hidden { Text("Module off").font(.caption).foregroundStyle(.mutedInk) }

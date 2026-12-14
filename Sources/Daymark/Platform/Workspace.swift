@@ -92,6 +92,7 @@ enum PageSection: Equatable {
     case readingEntry(UUID)
     case mapItem(WorkReference)
     case forecastTrial, forecastConcerns
+    case showCue(UUID), newShow, showHistory(UUID)
     case peopleDue, peoplePromised, peopleWaiting
     case deskNew
     case rehearsalScope(RehearsalIndex.Scope), rehearsalStart, rehearsalNew, rehearsalLog(Date?)
@@ -114,6 +115,10 @@ struct Notice: Identifiable {
 final class Workspace: ObservableObject {
     let db: Database
     let calendarConnection = CalendarIntegration()
+    var presentShowPanel: (() -> Void)?
+    #if DEBUG
+    var showFixtureTime: Date?
+    #endif
     var showMiniFocus: ((UUID?) -> Void)?
     @Published var location = Location(page: .dashboard)
     @Published var modal: Modal?

@@ -147,6 +147,7 @@ public struct ArchiveExport: Sendable, Identifiable {
             case .habits: selected.habits = []
             case .canvases: selected.canvases = []
             case .rehearsal: selected.rehearsal = []
+            case .shows: selected.shows = []
             case .people: selected.people = []
             case .goals: selected.goals = []
             }

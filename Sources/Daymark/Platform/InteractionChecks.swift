@@ -59,6 +59,7 @@ struct InteractionChecks {
         try await moduleBrowserChecks()
         try await agentMenuChecks()
         try await paperChecks()
+        try await showChecks()
         try await peopleChecks()
         try await rehearsalChecks()
         try await handoffChecks()
@@ -217,6 +218,7 @@ struct InteractionChecks {
             ("Table Lab sidebar",65,linkY(.tables),{ model.page == .tables }),
             ("Desks sidebar",65,linkY(.desks),{ model.page == .desks }),
             ("Proofs sidebar",65,linkY(.proofs),{ model.page == .proofs }),
+            ("Run of show sidebar",65,linkY(.show),{ model.page == .show }),
             ("People sidebar",65,linkY(.people),{ model.page == .people }),
             ("Proposals sidebar",65,linkY(.proposals),{ model.page == .proposals }),
             ("Project sidebar",65,projectY,{ model.page == .tasks && model.selection == pack.projectIDs.first })
