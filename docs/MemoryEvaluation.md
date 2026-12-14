@@ -102,11 +102,16 @@ After the transactional source totals change in `d246749`, the study also verifi
 | 10,000 | 21,200 | 6.315 s | 19 ms | 0.215 s | 16 ms | 82.02 / 8.58 MB | 189 MiB |
 | 100,000 | 212,000 | 89.125 s | 39 ms | 1.954 s | 140 ms | 819.73 / 86.18 MB | 649 MiB |
 | 250,000 | 530,000 | 411.860 s | 211 ms | 5.443 s | 374 ms | 2,050.95 / 216.17 MB | 1,174 MiB |
+| 1,000,000 | 2,120,000 | 7,279.035 s | 944 ms | 61.340 s | 4,613 ms | 8,206.50 / 865.69 MB | 1,700 MiB |
 
-| Warm briefing | 10,000 median / p95 | 100,000 median / p95 | 250,000 median / p95 |
-|---|---:|---:|---:|
-| KestrelPilot | 12.23 / 17.52 ms | 9.39 / 10.83 ms | 9.41 / 11.08 ms |
-| planning notes | 17.25 / 19.70 ms | 17.55 / 18.22 ms | 17.93 / 19.24 ms |
-| 표지판 | 17.03 / 20.53 ms | 16.44 / 18.49 ms | 16.65 / 17.20 ms |
+| Warm briefing | 10,000 median / p95 | 100,000 median / p95 | 250,000 median / p95 | 1,000,000 median / p95 |
+|---|---:|---:|---:|---:|
+| KestrelPilot | 12.23 / 17.52 ms | 9.39 / 10.83 ms | 9.41 / 11.08 ms | 22.29 / 47.40 ms |
+| planning notes | 17.25 / 19.70 ms | 17.55 / 18.22 ms | 17.93 / 19.24 ms | 57.76 / 137.70 ms |
+| 표지판 | 17.03 / 20.53 ms | 16.44 / 18.49 ms | 16.65 / 17.20 ms | 58.25 / 112.09 ms |
 
 These are release runs with 21 repetitions per query, concurrent builds, randomly generated record IDs and embeddings off. The mix includes a small set of repeated phrases and one rare identifier. It measures access and invalidation costs. It cannot establish relevance on a personal archive. A first query opens a fresh connection without flushing the OS cache. The high edit cost includes compacting the Rust snapshot to retire old bytes even though only three facts changed. The 250,000-source baseline was 10,681,247 estimated tokens overall and 10,221 for the selected project.
+
+The one-million-source run used the earlier Rust engine, before the [compaction update](MemoryCompaction.md). It projected 1,896,029 distinct nodes. The global and project baselines were 42,859,383 and 10,254 estimated tokens. The first briefing found the intended note first and the project check returned only in-scope results. Replacing that note invalidated the old identifier without a full rebuild. The cost of doing so was substantial.
+
+The complete job took 7,372.65 seconds of wall time with 1,721.69 seconds of user CPU and 928.86 seconds of system CPU on the M1 Pro. Peak resident size was 1,782,824,960 bytes and the OS reported a peak memory footprint of 2,569,260,680 bytes. Builds and the independent vector study ran at the same time. The measurements describe this run on a busy Mac. Extrapolating a speedup from smaller databases would be unreliable.
