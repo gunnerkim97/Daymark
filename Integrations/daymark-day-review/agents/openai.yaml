@@ -1,0 +1,4 @@
+interface:
+  display_name: "Daymark Day Review"
+  short_description: "Reflect on a day of completed work and open plans"
+  default_prompt: "Use $daymark-day-review to recap yesterday in Daymark and suggest a diary question based on the counts alone."

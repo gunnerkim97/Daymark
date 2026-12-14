@@ -31,10 +31,27 @@ The helper uses Python 3 and a trusted `daymarkctl`. Pass `--cli /path/to/daymar
 
 For a durable handoff, a client with explicit proposal permission can submit [session outcomes](MemoryOutcomes.md) on request. The app keeps them for human review. Use this route only if you want to save the proposed text. There is no need to grant the agent write or model access.
 
+## Reflect on one day
+
+Use [daymark-day-review](../Integrations/daymark-day-review/SKILL.md) for a short recap in chat. Try *What did I check off yesterday in Daymark? Use counts only and suggest one diary question.* The workflow leaves your [Diary](Diary.md) entries and drafts private. It saves nothing.
+
+On your Mac, choose one scope. The first command includes all projects and unassigned work. The second uses a single authorized project and shows up to three task titles per group. Omit `--titles` to keep names out of the result.
+
+```sh
+review=Integrations/daymark-day-review/scripts/review.py
+python3 "$review" --day yesterday --workspace
+python3 "$review" --day today --project "$PROJECT_ID" --titles 3
+```
+
+Choose `today`, `yesterday` or a past local date as `YYYY-MM-DD`. [Review](Review.md) counts checkmarks on their completion date, Focus minutes by the date each recording ended and unfinished work by its current planned date. Yesterday’s plan can change as you move tasks. A task you checked off today may have been planned last week.
+
+The workspace count command reads only daily totals. Project or title requests use filtered rows locally. The Python helper omits IDs, tags and task notes from its output. An agent’s chat client may send that output to its provider. Over MCP, `daymark_review_days` alone can supply workspace totals. Detailed MCP calls can expose task metadata directly to the client.
+
 ## Verify without your own records
 
 After a development build, run the following from the repository root. The [integration test](../Tests/CLI/skill.py) uses a temporary workspace. It checks separate projects, two passages on a single claim, editing a source, withdrawn permissions and malformed requests.
 
 ```sh
 python3 -B Tests/CLI/skill.py .build/debug/daymarkctl
+python3 -B Tests/CLI/day_skill.py .build/debug/daymarkctl
 ```

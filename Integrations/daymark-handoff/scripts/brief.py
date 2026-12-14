@@ -83,6 +83,11 @@ def main():
     cli = args.cli.expanduser().resolve()
     if cli.name != "daymarkctl" or not cli.is_file() or not os.access(cli, os.X_OK):
         parser.error("Supply --cli with the path to a trusted daymarkctl executable.")
+    default = Path.home() / "Library/Application Support/Daymark/Daymark.sqlite"
+    workspace = Path(os.environ.get("DAYMARK_DATABASE", str(default)))
+    if not workspace.is_absolute() or not workspace.is_file():
+        parser.error("Choose an existing Daymark workspace.")
+    os.environ["DAYMARK_DATABASE"] = str(workspace)
     try:
         result = request(args, cli)
     except (ValueError, KeyError, TypeError, AttributeError, OSError, subprocess.TimeoutExpired):
