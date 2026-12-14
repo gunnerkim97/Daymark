@@ -61,6 +61,18 @@ struct CommandPalette: View {
         for m in ModuleID.allCases where model.enabled(m) && matches(m.title) {
             results.append(Entry(id: m.id, label: m.title, detail: "Go to", symbol: m.symbol) { model.go(m) })
         }
+        if model.enabled(.briefReview), scope == nil, !request.text.isEmpty {
+            if matches("New brief to check requirements") {
+                results.append(Entry(id: "briefReview.new", label: "New brief", detail: "Check the brief", symbol: ModuleID.briefReview.symbol) {
+                    model.go(.briefReview, section: .briefNew)
+                })
+            }
+            if matches("Missing requirements") {
+                results.append(Entry(id: "briefReview.missing", label: "Missing requirements", detail: "Check the brief", symbol: "link") {
+                    model.go(.briefReview, section: .briefRows(.missing, nil))
+                })
+            }
+        }
         if model.enabled(.writing), scope == nil, !request.text.isEmpty {
             if matches("New manuscript") {
                 results.append(Entry(id: "writingNew", label: "New manuscript", detail: "Writing room", symbol: "square.and.pencil") {

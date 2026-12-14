@@ -4,6 +4,7 @@ import SwiftUI
 /// Style keys are stable across saved layouts. Unrecognized values are left
 /// alone so older clients can still display and rearrange the rest of a board.
 enum DashboardStyle: String, Sendable, Identifiable {
+    case briefChecks
     case paperReceipts
     case standard, progress, month, usage, decisions, reading, estimates
     case memoryHistory, watchTasks
@@ -15,6 +16,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
 
     func title(for module: ModuleID) -> String {
         switch self {
+        case .briefChecks: return "Ready to check"
         case .paperReceipts: return "Paper receipts"
         case .standard: return module.widgetTitle
         case .progress: return "Task board"
@@ -63,6 +65,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
 
     func explanation(for module: ModuleID) -> String {
         switch self {
+        case .briefChecks: return "Open a linked passage and decide whether it meets the requirement."
         case .paperReceipts: return "See tasks confirmed from printed checklists and open the group that changed them."
         case .standard:
             switch module {
@@ -100,6 +103,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
     @MainActor @ViewBuilder
     func content(for module: ModuleID) -> some View {
         switch self {
+        case .briefChecks: BriefReviewWidget(awaiting: true)
         case .paperReceipts: PaperReturnWidget(history: true)
         case .standard: module.widget
         case .workshopResults: WorkshopResultsWidget()
@@ -130,6 +134,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
         case .standard where module == .days: model.openNextDays()
         case .daysPins: model.go(.days, section: .daysCompare)
         case .dispatchTrips: model.go(.dispatch, section: .dispatchTrips)
+        case .briefChecks: model.go(.briefReview, section: .briefRows(.awaiting, nil))
         case .paperReceipts: model.go(.paperReturn, section: .paperConfirmed)
         case .watchTasks: model.go(.watchlist, section: .watchTasks)
         case .workshopResults: model.go(.workshop, section: .workshopHistory)
@@ -149,6 +154,7 @@ extension BoardItem {
     var styles: [DashboardStyle] {
         guard !isPin else { return [.standard] }
         switch module {
+        case .briefReview: return [.standard, .briefChecks]
         case .paperReturn: return [.standard, .paperReceipts]
         case .tasks: return [.standard, .progress]
         case .planner: return [.standard, .month]

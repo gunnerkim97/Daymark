@@ -376,6 +376,12 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 print("Memory following checks passed.")
                 exit(0)
             }
+            if env["DAYMARK_BRIEF_REVIEW_CHECKS"] == "1" {
+                try await InteractionChecks(window: window, model: model).briefReviewChecks(in: out)
+                try FileManager.default.removeItem(at: model.db.url.deletingLastPathComponent())
+                print("Brief review interaction checks passed.")
+                exit(0)
+            }
             if env["DAYMARK_CLAIM_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).fileClaimChecks()
                 try FileManager.default.removeItem(at: model.db.url.deletingLastPathComponent())
@@ -576,6 +582,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("watch") }) {
                 try WatchFixture.install(model, long: env["DAYMARK_LONG"] == "1")
             }
+            if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("briefReview") }) {
+                try BriefReviewFixture.install(model, long: env["DAYMARK_LONG"] == "1")
+            }
             if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("workshop") }) {
                 try WorkshopFixture.install(model, long: env["DAYMARK_LONG"] == "1")
             }
@@ -623,6 +632,8 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 case "watchReview", "watchBaseline", "watchFile", "watchTasks", "watchPending", "watchAdded", "watchCitation": "watchlist"
                 case "workshopNotes", "workshopActions", "workshopRoutes", "workshopReview", "workshopHistory",
                      "workshopWidgets", "workshopGlance", "workshopTall", "workshopLarge", "workshopWide": "workshop"
+                case "briefReviewDetail", "briefReviewReader", "briefReviewMissing", "briefReviewOutside",
+                     "briefReviewQueue", "briefReviewAllMissing", "briefReviewNamed": "briefReview"
                 case "paperReturnDetail", "paperReturnHistory": "paperReturn"
                 case "packDetail", "packAnswer": "packs"
                 case "listeningClip": "listening"
@@ -689,6 +700,10 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 } else if m == .watchlist {
                     #if DEBUG
                     WatchFixture.route(name, model: model)
+                    #endif
+                } else if m == .briefReview {
+                    #if DEBUG
+                    BriefReviewFixture.route(name, model: model)
                     #endif
                 } else if m == .paperReturn {
                     #if DEBUG

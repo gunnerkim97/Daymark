@@ -83,6 +83,7 @@ Every MCP tool is named after a CLI command. For example, `task list` becomes `d
 | `path show` | Open [dependency stages or the longest unfinished chain](Dependencies.md). Filter with `--view stages`, `chain` or `ready`. |
 | `task occurrences`, `task advance` | Preview upcoming [repeats](Recurrence.md) or review and apply a skip without marking missed dates complete. |
 | `task list`, `task show` | Filter by assigned day, status, project, tag or text. Use `--status ready` or `--status waiting` for [linked tasks](Dependencies.md). Use `--id` for notes, steps and warnings. |
+| `requirements status` | Read three counts for [one explicitly shared brief](BriefReview.md#dashboard-and-tools) for up to 30 minutes. No parameters, identifiers or text. |
 | `paper status` | After [sharing in Paper return](PaperReturn.md#optional-totals-for-tools), read only waiting page and confirmed task counts. No file argument. |
 | `task add`, `task update`, `task step` | Set a literal title, notes, project, checklist, tags, priority, duration, repeat rule, day, start, deadline or reminder. Use `task step --id TASK --title TEXT` to append or include `--step STEP --done true` to check one step. |
 | `task complete`, `task reopen` | Advance recurring tasks through the same service as the app. |

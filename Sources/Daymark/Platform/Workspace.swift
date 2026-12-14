@@ -89,6 +89,7 @@ enum Modal: Identifiable {
     }
 }
 enum PageSection: Equatable {
+    case briefRows(BriefFilter, UUID?), briefSelection(UUID), briefOutside, briefNew
     case workshopStep(WorkshopStage), workshopHistory, workshopNew
     case paperPending, paperConfirmed, paperBatch(UUID), newPaper
     case citation(UUID)

@@ -279,6 +279,18 @@ struct ModulePreview: View {
                             bar(0.29, y + 0.12, 0.25, 0.055, 0.44)
                             dot(0.84, y + 0.085, min(w, h) * 0.039)
                         }
+                    case .briefReview:
+                        for i in 0..<3 {
+                            let x = 0.42 + 0.18 * CGFloat(i)
+                            bar(x, 0.13, 0.12, 0.13, i == 1 ? 0.88 : 0.42)
+                        }
+                        for i in 0..<3 {
+                            let y = 0.39 + 0.19 * CGFloat(i)
+                            bar(0.10, y, 0.22, 0.08, 0.70)
+                            for j in 0..<3 {
+                                bar(0.47 + 0.18 * CGFloat(j), y, 0.07, 0.08, i == j ? 0.25 : 0.70)
+                            }
+                        }
                     case .paperReturn:
                         bar(0.12, 0.11, 0.22, 0.13, 0.84)
                         bar(0.44, 0.15, 0.39, 0.07, 0.34)

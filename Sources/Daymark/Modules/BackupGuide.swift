@@ -65,6 +65,7 @@ extension BackupCategory {
         case .before: return "Personal checks, Memory references, responses and sharing choices"
         case .days: return "Shared breaks, personal schedules and pins"
         case .dispatch: return "Trips, stops and reservation links"
+        case .briefReview: return "Brief requirements, local drafts, checks, saved versions and count access"
         case .paperReturn: return "Printed checklists, sharing and confirmation history"
         case .watchlist: return "Watchlist snapshots, links and reviews"
         case .workshop: return "Workshop recipes and batch history"

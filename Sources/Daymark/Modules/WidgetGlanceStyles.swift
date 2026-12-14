@@ -12,6 +12,7 @@ extension WidgetGlance {
         case .beforeWeek: BeforeWidget(glance: true, week: true)
         case .daysPins: DaysTogetherWidget(glance: true, pins: true)
         case .dispatchTrips: DispatchPlanWidget(glance: true, list: true)
+        case .briefChecks: BriefReviewWidget(glance: true, awaiting: true)
         case .paperReceipts: PaperReturnWidget(glance: true, history: true)
         case .watchTasks: WatchlistWidget(glance: true, followUps: true)
         case .month: month

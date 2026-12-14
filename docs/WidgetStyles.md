@@ -27,6 +27,7 @@ To keep both views, choose **Tall** or **Large**. To place them separately, sele
 | Days together | Shared break | **[Pinned breaks](DaysTogether.md)** compares leave days per person and displaced work for two dates. Select a date to review its tasks and deadlines. |
 | Dispatch | Next stop | **[Trips](Dispatch.md)** opens a saved itinerary by its departure date. The total opens the searchable trip list. |
 | Decision updates | To tell | **[Waiting for replies](DecisionUpdates.md)** opens the decisions whose latest version has been shared without acknowledgment. |
+| Check the brief | Missing requirements | **[Ready to check](BriefReview.md)** opens passages linked to requirements that still need personal review. |
 | Paper return | Printed checklists | **[Paper receipts](PaperReturn.md)** opens the exact group of tasks confirmed from a paper sheet. |
 | Agents | Live runs | **[Model usage](Usage.md)** compares the three largest shares of reported tokens in the last seven local days. Choose a model to expand its runs. The heading opens the full model breakdown. The total opens Activity. |
 | Library | Recent notes | **[Decisions](Decisions.md)** shows the latest version per topic. Choose Review due for current decisions due today or earlier. Open a choice to see its evidence and history. |
