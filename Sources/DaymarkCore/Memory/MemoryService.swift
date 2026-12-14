@@ -48,6 +48,7 @@ public struct MemoryService: Sendable {
             do {
                 let read: () throws -> T = {
                     guard let state = try catalog.state(), state.scan == scan,
+                          state.terms == MemoryCatalog.lexicalVersion,
                           state.nextChange.map({ $0 > Date() }) ?? true,
                           try catalog.index.stats().generation == state.generation else { throw MemoryRetry.changed }
                     let result = try body(catalog, scope, scan)
@@ -83,6 +84,7 @@ public struct MemoryService: Sendable {
                     let now = Date()
                     let reset = rebuild || scan.requiresRebuild(from: saved?.scan)
                         || saved?.generation != earlier?.generation || earlier == nil
+                    let updateTerms = !reset && saved?.terms != MemoryCatalog.lexicalVersion
                     if reset {
                         try catalog.wipe()
                         truncate = true
@@ -179,13 +181,15 @@ public struct MemoryService: Sendable {
                         try catalog.db.memoryQuery("DELETE FROM embeddings WHERE NOT EXISTS (SELECT 1 FROM representations r WHERE r.key=embeddings.key)")
                     }
                     if bulk { try catalog.restoreLookupIndexes() }
-                    if truncate || touched.count >= 2_000 {
+                    // Compaction re-analyzes live text without re-embedding it
+                    // or removing the receipts from a compatible catalog.
+                    if updateTerms || truncate || touched.count >= 2_000 {
                         try catalog.index.compact()
                     }
                     let stats = try catalog.index.stats()
                     let next = try catalog.values("SELECT min(changeAt) FROM facts").first
                         .flatMap { Double($0) }.map { Date(timeIntervalSince1970: $0) }
-                    if reset || previous != scan || !touched.isEmpty {
+                    if reset || updateTerms || previous != scan || !touched.isEmpty {
                         try catalog.save(.init(scan: scan, generation: stats.generation, nextChange: next,
                                                synced: now, affected: sources.count, indexed: touched.count))
                     }

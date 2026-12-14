@@ -8,6 +8,9 @@ struct MemoryCatalog: Sendable {
     let db: Database
     let index: RustIndex
 
+    // This version describes term analysis only. The on-disk frame and
+    // the vector space are unchanged. Repacking rows updates old postings.
+    static let lexicalVersion = 2
     struct State: Codable {
         let scan: MemoryScan
         let generation: UInt64
@@ -15,6 +18,7 @@ struct MemoryCatalog: Sendable {
         let synced: Date
         let affected: Int
         let indexed: Int
+        var terms: Int? = MemoryCatalog.lexicalVersion
     }
 
     static func directory(_ workspace: Database) -> URL {

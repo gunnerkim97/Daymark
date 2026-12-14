@@ -864,3 +864,47 @@ fn changing_only_the_value_flag_changes_traversal_and_preserves_bm25() {
     assert_eq!(route(), json!(["x", "y"]));
     assert_eq!(rank()["hits"], normal);
 }
+
+#[test]
+fn standalone_labels_survive_crowds_replacement_and_snapshot() {
+    let db = Scratch::new();
+    let mut rows: Vec<_> = (0..900)
+        .map(|i| {
+            edge(
+                &format!("kit-{i}"),
+                "kit",
+                "shelf",
+                "studio",
+                &format!("CR-51-{i:03}"),
+            )
+        })
+        .collect();
+    rows.push(edge(
+        "original",
+        "owner",
+        "reception",
+        "studio",
+        "A reference to ＣＲ－５１은 on a much longer line than nearby shelf labels.",
+    ));
+    rows.push(edge("other", "owner", "away", "studio", "CR_51"));
+    rows.push(edge("private", "owner", "elsewhere", "archive", "CR-51"));
+    db.send(json!({"op":"apply","upsert":rows}));
+    let check = |label: &str| {
+        db.send(json!({"op":"search","query":label,
+        "project":"studio","limit":4,"hops":0}))
+    };
+    for _ in 0..2 {
+        assert_eq!(ids(&check("cr-51")), ["original"]);
+        assert_eq!(ids(&check("CR_51")), ["other"]);
+        assert_eq!(ids(&check("CR-51-587")), ["kit-587"]);
+        assert!(ids(&check("CR-51-999")).is_empty());
+        db.send(json!({"op":"compact"}));
+    }
+    db.send(json!({"op":"apply","upsert":[edge("original","owner","new","studio","CR-85")],"remove":["other"]}));
+    assert!(ids(&check("CR-51")).is_empty());
+    assert!(ids(&check("CR_51")).is_empty());
+    assert_eq!(ids(&check("CR-85")), ["original"]);
+    db.send(json!({"op":"compact"}));
+    assert!(ids(&check("CR-51")).is_empty());
+    assert_eq!(ids(&check("CR-85")), ["original"]);
+}

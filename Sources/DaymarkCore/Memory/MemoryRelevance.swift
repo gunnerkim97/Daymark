@@ -36,7 +36,7 @@ struct MemoryRelevance {
     }
 
     private func containsCode(_ fact: MemoryFact) -> Bool {
-        // The index splits on punctuation. Recheck complete spellings so
+        // Recheck hits from every retrieval channel against readable text so
         // a shared prefix cannot turn a missing code into another label.
         MemoryKey.normalize(fact.readerText).split { !Self.codeCharacter($0) }.contains { $0 == phrase }
     }

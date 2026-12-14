@@ -9,6 +9,9 @@ import DaymarkCore
     }
 
     static func main() async throws {
+        let siblings = Int(ProcessInfo.processInfo.environment["DAYMARK_LABEL_COUNT"] ?? "120") ?? 0
+        guard (108...10000).contains(siblings) else { throw DaymarkError("Choose 108 to 10,000 sibling labels.") }
+        print("Sibling labels", siblings)
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }
         let database = try Database(url: folder.appendingPathComponent("Labels.sqlite"))
@@ -44,7 +47,7 @@ import DaymarkCore
             try insert(5, "Archive", "Oak Room depends on Wood Store.")
             try insert(6, "Archive", "Wood Store uses Teak Cabinet.")
             try insert(7, "Archive", "Teak Cabinet is owned by Blue Joinery.")
-            for i in 0..<120 {
+            for i in 0..<siblings {
                 try insert(100 + i, "Kit", String(format: "Tag CR-51-%03d on shelf %d.", i, i))
             }
         }
@@ -53,7 +56,7 @@ import DaymarkCore
         let reader = MemoryService(database: try Database(url: database.url), access: .tools)
         let cases: [(String, Set<UUID>)] = [
             ("CR-51", [id(3)]), ("CR_51", [id(4)]), ("CR-51-107", [id(207)]),
-            ("CR-51-133", []), ("Who supplies Oak Room?", [id(5), id(6), id(7)])
+            ("CR-51-99999", []), ("Who supplies Oak Room?", [id(5), id(6), id(7)])
         ]
         for (query, expected) in cases {
             var request = MemoryRequest(query, budget: .compact, limit: 6)
@@ -74,6 +77,7 @@ import DaymarkCore
             samples.sort()
             print(query, sources == expected ? "exact" : "miss", "sources", sources.count,
                   "required", expected.count, String(format: "p50=%.2f p95=%.2f", samples[10], samples[19]))
+            guard sources == expected else { throw DaymarkError("Unexpected sources for ‘\(query)’.") }
         }
     }
 }

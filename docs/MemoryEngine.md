@@ -258,3 +258,9 @@ The [initial implementation](../MemoryEngine/benchmarks/fields-first.json) could
 - Use provider-computed vectors only within their declared model space. An additional vector representation consumes a field slot and approximately four bytes per dimension plus index overhead. Test it against actual query labels and exact cosine before changing the field policy.
 - Add a new scoring prior in the caller when it needs permissions, time or evidence semantics. Keep component scores and hop counts inspectable. A factual assertion or a quote must be checked against the current source even when a semantic score is high.
 - Extend an operation only with a coordinated schema change in both clients and the Rust decoder. Add a C-boundary test, a deterministic tie case, a negative privacy case and a recovery case where applicable. Use a new ABI version for incompatible wire changes and a new directory plus format identifier for incompatible disk layouts.
+
+### Identifier search and term upgrades
+
+Term version 2 adds a whole posting for an ASCII label of up to 320 bytes that contains letters and digits with internal hyphens or underscores. The analyzer folds case and width, so a full-width label and a Korean particle attached to the end still match. It also keeps component words for ordinary prose. A standalone code looks up the complete posting. Swift verifies the spelling against the current readable fact after retrieval, including vector and neighborhood candidates. See [the crowded-label study](MemoryValidation.md).
+
+An older compatible checkpoint has no term version. The first synchronization repacks its live facts through the Rust analyzer and records the new generation and term version. It retains the original source records, embeddings and receipt history. A changed access policy or an inconsistent generation still requires the normal rebuild. An interrupted repack is subject to the same generation check.

@@ -13,9 +13,31 @@ fn bigrams(c: char) -> bool {
         0x3040..=0x30ff | 0x3400..=0x9fff | 0x20000..=0x2fa1f)
 }
 
+// Ordinary postings contain only letters and digits. A term with an
+// internal ASCII hyphen or underscore occupies a separate key. Keep its
+// components as well so prose and prefix searches still have the same
+// vocabulary. Width folding happens before this test.
+fn is_label(text: &str) -> bool {
+    text.len() <= MAX_WORD
+        && text.contains(['-', '_'])
+        && text.bytes().any(|c| c.is_ascii_alphabetic())
+        && text.bytes().any(|c| c.is_ascii_digit())
+        && text
+            .split(['-', '_'])
+            .all(|part| !part.is_empty() && part.bytes().all(|c| c.is_ascii_alphanumeric()))
+}
+
+fn emit_label(label: &mut String, term: &mut impl FnMut(&str)) {
+    if is_label(label) {
+        term(label);
+    }
+    label.clear();
+}
+
 pub(crate) fn analyze(text: &str, mut term: impl FnMut(&str)) {
     let mut word = String::new();
     let mut asian = false;
+    let mut label = String::new();
     fn emit(word: &mut String, asian: bool, term: &mut impl FnMut(&str)) {
         if word.is_empty() {
             return;
@@ -40,6 +62,15 @@ pub(crate) fn analyze(text: &str, mut term: impl FnMut(&str)) {
         word.clear();
     }
     for c in text.nfkc().flat_map(char::to_lowercase) {
+        if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+            // Retain one byte over the cap so an overlong label never
+            // turns into an apparent full match on its prefix.
+            if label.len() <= MAX_WORD {
+                label.push(c);
+            }
+        } else {
+            emit_label(&mut label, &mut term);
+        }
         let inside = c.is_alphanumeric();
         let east = bigrams(c);
         if !inside || east != asian {
@@ -51,6 +82,7 @@ pub(crate) fn analyze(text: &str, mut term: impl FnMut(&str)) {
         asian = east;
     }
     emit(&mut word, asian, &mut term);
+    emit_label(&mut label, &mut term);
 }
 
 pub(crate) fn frequencies<'a>(
@@ -72,6 +104,14 @@ pub(crate) fn frequencies<'a>(
 }
 
 pub(crate) fn query_terms(text: &str) -> Vec<String> {
+    // A standalone identifier is a literal request. Resolving its own
+    // posting first prevents short siblings from filling the BM25 pool.
+    if text.contains(['-', '_', '－', '＿']) {
+        let folded: String = text.trim().nfkc().flat_map(char::to_lowercase).collect();
+        if is_label(&folded) {
+            return vec![folded];
+        }
+    }
     let mut words = Vec::new();
     analyze(text, |v| {
         if words.len() < QUERY_TERMS && !words.iter().any(|w: &String| w == v) {
@@ -213,5 +253,24 @@ mod tests {
         );
         assert_eq!(query_terms("The Who"), ["the", "who"]);
         assert_eq!(query_terms("as it is"), ["as", "it", "is"]);
+    }
+
+    #[test]
+    fn labels_keep_components_but_distinguish_separators_and_suffixes() {
+        let (index, _) = frequencies(["태그 ＣＲ－５１은 CR_51 and cr-51-006.", "a-2-b"]);
+        for key in ["cr-51", "cr_51", "cr-51-006", "a-2-b"] {
+            assert_eq!(index[key], 1);
+        }
+        assert_eq!(index["cr"], 3);
+        assert_eq!(index["51"], 3);
+        assert_eq!(query_terms("  ＣＲ－５１ "), ["cr-51"]);
+        assert_eq!(query_terms("cr_51"), ["cr_51"]);
+        assert!(query_terms("Find CR-51").contains(&"cr-51".to_string()));
+        assert_eq!(query_terms("2026-12-15"), ["2026", "12", "15"]);
+        assert_eq!(query_terms("uses_storage"), ["uses", "storage"]);
+        let large = "r".repeat(MAX_WORD - 2) + "-11";
+        let (invalid, _) = frequencies([large.as_str(), "a--2 b-3_ -c-4 c__4"]);
+        assert!(!invalid.contains_key(&large[..MAX_WORD]));
+        assert!(!invalid.keys().any(|key| key.contains(['-', '_'])));
     }
 }

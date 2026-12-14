@@ -97,9 +97,21 @@ Each cell shows the median and 95th percentile in milliseconds. The second pair 
 | `CR-51-133` | 5.83 / 8.12 | 9.95 / 14.58 | 5.91 / 11.89 | 10.57 / 15.45 |
 | Who supplies Oak Room? | 6.36 / 9.32 | 5.40 / 7.97 | 10.15 / 29.54 | 7.68 / 15.61 |
 
-Both parent tags went from a miss to the correct single source. Both versions returned the correct child tag, left the missing child empty and recovered all three linked sources for Oak Room. The supplement costs time on crowded labels. In a separate stress check with 640 children and the missing tag changed to `CR-51-997`, both parent tags again fell below the cap. Child and prose lookups still passed. A high-volume catalog would benefit from a punctuation-preserving posting in the index.
+Both parent tags went from a miss to the correct single source. Both versions returned the correct child tag, left the missing child empty and recovered all three linked sources for Oak Room. The supplement costs time on crowded labels. In a separate stress check with 640 children and the missing tag changed to `CR-51-997`, both parent tags again fell below the cap. Child and prose lookups still passed. This failure motivated the Rust index change below.
 
 This change came after the benchmark freeze. The replay served as a regression check. The same pairs received credit on each of the 50 questions in each mode. Across 500 Memory requests all 1,829 rows passed the citation checks again. Handoff estimates changed slightly, to 25,679 for text and 25,401 with Qwen. The 96-query bilingual benchmark retained the same first and top-three counts.
+
+### Keeping identifiers whole in the Rust index
+
+Run `DAYMARK_LABEL_COUNT=2500 scripts/memory/labels.sh` for a larger family. Each lookup uses one warm-up and 21 timed requests. Every request enforces project scope and the compact budget. The driver also checks that the returned source set is stable and exactly matches the expected set.
+
+| Sibling labels | Parent CR-51 p50 / p95 | Parent CR_51 p50 / p95 | Child CR-51-107 p50 / p95 | Correct source sets |
+|---:|---:|---:|---:|---:|
+| 120 | 5.26 / 5.77 ms | 5.23 / 5.65 ms | 5.07 / 7.66 ms | 5 of 5 |
+| 640 | 5.54 / 6.30 ms | 5.45 / 6.48 ms | 5.56 / 6.35 ms | 5 of 5 |
+| 2,500 | 7.13 / 9.75 ms | 7.23 / 8.50 ms | 7.37 / 8.06 ms | 5 of 5 |
+
+The fifth and fourth checks cover a three-source question and an absent child (`CR-51-99999`). Both parents now remain discoverable among 2,500 siblings. The fixture measures exact source sets for these five requests only. Many records containing the *same* literal can still exceed the candidate budget.
 
 ## Reproduce
 
@@ -135,6 +147,6 @@ git archive 555431f8fec3905f947fb14c8df4ced5db29e87c \
     Sources/DaymarkCore/Memory/MemoryRetrieve.swift | tar -x -C "$previous"
 ```
 
-The separate label study also needs `LabelStudy.swift` and `labels.sh` in `scripts/memory/`. Copy them into the temporary checkout to measure the frozen ranker. Run the same command from the current checkout to test the bounded supplement.
+The separate label study also needs `LabelStudy.swift` and `labels.sh` in `scripts/memory/`. Copy them into the temporary checkout to measure the frozen ranker. Run the same command from the current checkout to test both the spelling check and the updated Rust index.
 
 The comparisons used release builds, Apple Swift 6.3.2, Rust 1.100.1 and macOS 26.6.2 on an Apple M1 Pro. The optional model used llama.cpp b13265 and Qwen3-Embedding-0.6B Q8_0 with Metal. Shared machine load and caches influence timings. This is a small synthetic evaluation by the implementer. Further ranking changes need a fresh check set and human review of real retrieval quality.
