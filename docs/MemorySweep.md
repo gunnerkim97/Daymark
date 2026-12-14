@@ -16,6 +16,20 @@ Every pass preserved the ordered IDs and recovered 593 of 640 exact neighbors. T
 
 The timed span starts after preparing the query vector and ends when the Swift caller has decoded the Rust reply. It includes request serialization, interprocess locking, nearest-neighbor search and result handling. The counters in [SearchSweep.swift](../MemoryEngine/benchmarks/SearchSweep.swift) sample the entire test process just outside that span. They exclude the exact reference calculation, cosine checks and file reads to prepare the next query. CPU time can include other threads in the same process.
 
+## Library in the local disk image
+
+The final replay used the Rust library bundled with Daymark 1.0.0. macOS reported loading the copy in the app’s Frameworks directory. The [raw counters](../MemoryEngine/benchmarks/large-1000000-packaged.json) cover one million 512-dimensional English sentences using the same 489 verified blocks. All three passes recovered **593/640** exact top-ten neighbors, matched the exact first result on **59/64** questions and returned **64/64** indexed probes first. The answer order remained stable within this run. Every returned question cosine passed the same numerical check.
+
+| Pass | Median | 95th percentile | Longest | Total wall time | Process CPU | Major faults |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 20.56 ms | 437.92 ms | 2,512.18 ms | 6.08 s | 1.83 s | 45,012 |
+| 2 | 20.39 ms | 21.39 ms | 21.54 ms | 1.30 s | 1.30 s | 0 |
+| 3 | 20.51 ms | 21.58 ms | 22.76 ms | 1.32 s | 1.31 s | 0 |
+
+The first lookup took 2.51 seconds. The first-pass median alone would hide that wait. The full job took 326.12 seconds including checking stored vectors, building the index, independent exhaustive scoring and replay. The process peaked at 4,513 MiB resident, including the benchmark’s reference data. This does not measure the app’s usual footprint. Encoding had already happened. The compact index occupied 2,337,353,048 bytes.
+
+The engine can agree closely with an exhaustive vector search yet retrieve the wrong evidence for a question. See the [bilingual questions with missing answers](MemoryAbstention.md). For whole-workspace indexing and editing see the separate [million-record study](MemoryEvaluation.md#a-second-million-source-run).
+
 ## Why memory pressure can matter
 
 In this balanced [partition](../MemoryEngine/src/ann.rs), the depth limit of 11 yields 2,048 cells with 488 or 489 vectors in each. A ten-result query probes 114 cells. Scoring those members reads about 109 MiB of vector values. [Compaction](../MemoryEngine/src/disk/merge.rs) groups vectors by relationship ID. [Search](../MemoryEngine/src/query.rs) follows the cell’s member indices, which can be spread across the mapping. This workload’s 2,337,353,048-byte index can place very different demands on resident memory and the filesystem cache.
