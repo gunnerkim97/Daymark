@@ -19,6 +19,7 @@ struct SettingsPage: View {
         })
     }
     @State private var confirm = false
+    @State private var discardPrivateDraft = false
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             ModuleToolbar {
@@ -42,7 +43,7 @@ struct SettingsPage: View {
     var modules: some View {
         VStack(alignment: .leading, spacing: 15) {
             HStack {
-                Text("Turning a module off keeps its data.").foregroundStyle(.mutedInk)
+                Text("Turning a module off keeps saved records.").foregroundStyle(.mutedInk)
                 Spacer()
                 Button("Edit widgets…") { model.modal = .board }
             }
@@ -55,6 +56,7 @@ struct SettingsPage: View {
                             Spacer()
                             Toggle(m.title, isOn: Binding(get: { model.enabled(m) }, set: { on in
                                 if on { model.prefs.disabled.remove(m) }
+                                else if m == .drafts && model.privateDraft.active { discardPrivateDraft = true }
                                 else { model.prefs.disabled.insert(m) }
                             })).labelsHidden().toggleStyle(.switch).controlSize(.small)
                                 .disabled(m == .focus && model.currentSession != nil)
@@ -85,6 +87,13 @@ struct SettingsPage: View {
                     }.panel()
                 }
             }
+        }
+        .confirmationDialog("Discard the open private draft and turn off Private drafts?",
+                            isPresented: $discardPrivateDraft, titleVisibility: .visible) {
+            Button("Discard and turn off", role: .destructive) { model.prefs.disabled.insert(.drafts) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This removes the original and the local key to restore it. Masked runs stay in Agents.")
         }
     }
     var appearance: some View {
@@ -178,6 +187,14 @@ struct ModulePreview: View {
                             bar(0.16, y + 0.06, i == 0 ? 0.38 : 0.47, 0.06, 0.70)
                             dot(0.76, y + 0.09, min(w, h) * 0.055)
                         }
+                    case .drafts:
+                        bar(0.11, 0.14, 0.46, 0.11, 0.82)
+                        bar(0.69, 0.10, 0.20, 0.19, 0.22)
+                        for i in 0..<4 {
+                            bar(0.11 + 0.20 * CGFloat(i), 0.45, 0.18, 0.13, i < 3 ? 0.77 : 0.13)
+                        }
+                        bar(0.11, 0.74, 0.28, 0.10, 0.63)
+                        bar(0.72, 0.70, 0.17, 0.17, 0.31)
                     case .tables:
                         for i in 0..<3 {
                             let y = 0.19 + CGFloat(i) * 0.22

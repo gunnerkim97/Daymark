@@ -198,6 +198,8 @@ public struct AgentRun: Record {
     public var teamMemberName: String?
     public var teamBatchID: UUID?
     public var comparison: AnswerComparison.Receipt?
+    /// A single reviewed, masked message. The mapping never leaves the window.
+    public internal(set) var maskedDraft: Bool?
     public var provider: AgentProvider
     public var model: String
     public var prompt: String

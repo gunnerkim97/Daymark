@@ -205,6 +205,28 @@ public final class AgentService: Sendable {
         }
     }
 
+    /// A masked draft supplies the exact writer prompt that was previewed.
+    /// Do not append the ordinary request wrapper or attach any prior context.
+    public func prepareDraft(_ submission: DraftExchange.Submission) throws -> AgentRun {
+        try database.transaction {
+            guard let profile = try database.get(AgentProfile.self, id: submission.profile.id),
+                  !profile.provider.isCLI, profile.provider != .external,
+                  try digest(profile, submission.message) == digest(submission.profile, submission.message) else {
+                throw DaymarkError("The connection changed. Choose it again to review this request.")
+            }
+            try profile.validate()
+            let request = AgentRequest(prompt: submission.message, profileID: profile.id, role: .writer)
+            var run = AgentRun(title: "Masked draft", agent: profile.name, provider: profile.provider,
+                               model: profile.model, request: request)
+            run.maskedDraft = true
+            run.fingerprint = try digest(profile, submission.message)
+            run.destination = profile.destination
+            run.ownerProcessID = ProcessInfo.processInfo.processIdentifier
+            try database.save(run)
+            return run
+        }
+    }
+
     private func fetch(_ id: UUID) throws -> AgentRun {
         guard let run = try database.get(AgentRun.self, id: id) else { throw DaymarkError("This run no longer exists.") }
         return run
@@ -245,7 +267,17 @@ public final class AgentService: Sendable {
             guard let profileID = run.profileID, let profile = try database.get(AgentProfile.self, id: profileID) else {
                 throw DaymarkError("The connection was removed. Choose another connection.")
             }
-            let message = try message(for: run.request)
+            let message: String
+            if run.maskedDraft == true {
+                guard !profile.provider.isCLI, profile.provider != .external,
+                      run.taskID == nil, run.parentRunID == nil, run.historyLimit == nil, run.noteIDs.isEmpty,
+                      run.comparison == nil, run.role == .writer else {
+                    throw DaymarkError("This masked request changed. Review it again in Private drafts.")
+                }
+                message = run.prompt
+            } else {
+                message = try self.message(for: run.request)
+            }
             guard try digest(profile, message) == run.fingerprint else {
                 throw DaymarkError("The context or connection changed. Review the request and try again.")
             }
@@ -261,7 +293,8 @@ public final class AgentService: Sendable {
                 guard current.status == .running else { return }
                 current.status = .completed
                 current.output = String(output.prefix(240_000))
-                current.summary = String(output.prefix(500).split(whereSeparator: \.isNewline).first ?? "").agentLine()
+                current.summary = current.maskedDraft == true ? "Masked reply received"
+                    : String(output.prefix(500).split(whereSeparator: \.isNewline).first ?? "").agentLine()
                 current.usage = response.usage.priced(using: profile)
                 if !response.model.isEmpty { current.model = response.model.agentLine(limit: 240) }
             }
@@ -282,7 +315,7 @@ public final class AgentService: Sendable {
                 try await transport.send(profile: profile, key: key, message: message) { [self] summary in
                     _ = try? change(id) { run in
                         guard run.status == .running else { return }
-                        run.summary = summary.agentLine()
+                        run.summary = run.maskedDraft == true ? "Waiting for a masked reply" : summary.agentLine()
                     }
                 }
             }

@@ -129,6 +129,8 @@ final class Workspace: ObservableObject {
     @Published var now = Date()
     @Published var prefs = Preferences() {
         didSet {
+            if !enabled(.drafts), privateDraft.active { privateDraft.clear() }
+            if !enabled(.agents), oldValue.disabled != prefs.disabled { privateDraft.agentsOff() }
             guard !reading, oldValue != prefs else { return }
             do {
                 try db.save(prefs)
@@ -162,6 +164,7 @@ final class Workspace: ObservableObject {
     var menuAgentCache: (runs: UUID, summaries: UUID, value: AgentMenuReport)?
     let mapCache = WorkspaceMapCache()
     let rehearsalCache = RehearsalCache()
+    let privateDraft = PrivateDraftSession()
     let taskList = TaskListCache()
     private var dependencyCache: (version: UUID, graph: TaskDependencies)?
     private var openCounts: (version: UUID, values: [UUID?: Int])?

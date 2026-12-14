@@ -68,7 +68,7 @@ struct AgentDetail: View {
                             followUp(run)
                         }.buttonStyle(.borderedProminent)
                     }
-                    if run.provider != .external && run.comparison == nil {
+                    if run.provider != .external && run.comparison == nil && run.maskedDraft != true {
                         Button(run.status == .completed ? "Run again" : "Retry", systemImage: "arrow.clockwise") {
                             retry(run.request)
                         }
@@ -87,6 +87,17 @@ struct AgentDetail: View {
                             }
                         }
                             .lineLimit(1).buttonStyle(.plain).foregroundStyle(.brand)
+                    }
+                    if run.maskedDraft == true {
+                        HStack {
+                            Label("This run contains a masked draft. Only the open draft can restore its details.",
+                                  systemImage: "lock.doc")
+                                .font(.callout).foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 12)
+                            if model.enabled(.drafts), model.privateDraft.runID == run.id {
+                                Button("Review draft") { model.go(.drafts) }
+                            }
+                        }.panel(padding: 12)
                     }
                     if !run.output.isEmpty { result }
                     if let receipt = run.comparison {

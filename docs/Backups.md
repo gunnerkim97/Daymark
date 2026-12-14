@@ -26,6 +26,8 @@ Open **What travels?** and select each format to see the differences.
 
 These files are unencrypted. Text entered into notes, prompts or tasks can include sensitive details. Keep the full backup private. Daymark makes no upload and performs no recurring file access. A sync service may separately transmit files placed in a folder it manages.
 
+[Private drafts](PrivateDrafts.md) holds the original text and restoration values in the current window. Neither backup format can restore them. A full SQLite backup includes any masked agent runs.
+
 For linked Markdown copies, spreadsheets, or the full import rules, see [Move and recover Daymark data](Portability.md).
 
 ## What verification covers

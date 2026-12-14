@@ -60,6 +60,8 @@ Only connect clients you trust. Even read access can expose private notes, task 
 
 The CLI is a direct local interface. It accepts explicit edit commands without the MCP server’s `--write` option. Model execution and the creation, resumption or manual execution of a model routine still require `--allow-models`.
 
+[Private drafts](PrivateDrafts.md) keeps original text and restoration values out of the command interface. Masked runs appear in `agent list` with `maskedDraft: true`. Authorized callers of `agent show` can read their masked request, reply and usage.
+
 ## Command reference
 
 Every MCP tool is named after a CLI command. For example, `task list` becomes `daymark_task_list`. MCP arguments use the CLI field names without leading dashes and with native JSON types. List commands accept `limit` and `offset` when shown in help. A paginated response includes `items`, `total` and an optional `nextOffset`. Page sizes default to 50 and reach 200.

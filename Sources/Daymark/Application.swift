@@ -329,6 +329,12 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         show()
         return true
     }
+    func windowWillClose(_ notification: Notification) {
+        if let closing = notification.object as? NSWindow, closing === window {
+            model?.privateDraft.clear()
+        }
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
@@ -451,6 +457,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             #endif
             for name in pageNames {
                 #if DEBUG
+                if name.hasPrefix("draft"), env["DAYMARK_EMPTY"] != "1" {
+                    try PrivateDraftFixture.install(name, model: model, long: env["DAYMARK_LONG"] == "1")
+                }
                 if let (pane, size) = RenderFixtures.pane(name, model: model, width: width, height: height) {
                     let data = try await RenderFixtures.capture(pane, model: model, size: size)
                     try data.write(to: out.appendingPathComponent(name + ".png"))
@@ -467,6 +476,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 case "showPlan", "showHistory", "showDraft": "show"
                 case "peopleDetail", "peopleDue": "people"
                 case "rehearsalStudy", "rehearsalDetail", "rehearsalHistory", "rehearsalLog": "rehearsal"
+                case "draftExample", "draftExampleChoices", "draftCompose", "draftPreview", "draftSend", "draftError", "draftReview", "draftChanges", "draftHidden": "drafts"
                 case "estimates": "review"
                 case "reading": "routines"
                 default: name

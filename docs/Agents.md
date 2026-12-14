@@ -6,6 +6,8 @@ Use [Teams](Teams.md) to assign roles and compare answers. Open a run to review 
 
 Use [Status](WorkerStatus.md) to compare individual workers on the same task. You can request a separately metered summary from a connection you choose. [Conversations](Threads.md) keep follow-ups on the intended branch.
 
+For a rewrite with sensitive details, try [Private drafts](PrivateDrafts.md). Only a reviewed masked message enters the request. The original and restoration key stay in the open window. A masked run is still visible to tools and full backups.
+
 ## Start with a task
 
 1. Open **Agents → New run**. Choose a connection and a role. Planner proposes steps, Researcher compares supplied sources, Reviewer identifies risks, Writer drafts copy and Assistant handles general questions.

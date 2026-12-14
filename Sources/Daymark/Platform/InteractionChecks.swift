@@ -63,6 +63,7 @@ struct InteractionChecks {
         try await showChecks()
         try await peopleChecks()
         try await rehearsalChecks()
+        try await privateDraftChecks()
         try await handoffChecks()
         try await citationChecks()
         try await meetingPrepChecks()
@@ -227,6 +228,7 @@ struct InteractionChecks {
             ("Goals sidebar",65,420,{ model.page == .goals }),
             ("Workspace map sidebar",65,linkY(.workspaceMap),{ model.page == .workspaceMap }),
             ("Canvas sidebar",65,linkY(.canvas),{ model.page == .canvas }),
+            ("Private drafts sidebar",65,linkY(.drafts),{ model.page == .drafts }),
             ("Rehearsal sidebar",65,linkY(.rehearsal),{ model.page == .rehearsal }),
             ("Table Lab sidebar",65,linkY(.tables),{ model.page == .tables }),
             ("Questions sidebar",65,linkY(.questions),{ model.page == .questions }),
