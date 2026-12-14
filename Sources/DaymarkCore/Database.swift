@@ -260,3 +260,36 @@ extension Database {
         }
     }
 }
+
+// Memory owns its secondary tables in a different SQLite file. Keep the
+// same serialization and bindings as the workspace, including nested writes.
+extension Database {
+    func memoryQuery(_ sql: String, _ values: [String] = [], _ read: (OpaquePointer) throws -> Void = { _ in }) throws {
+        lock.lock()
+        defer { lock.unlock() }
+        try query(sql, values, read)
+    }
+
+    func memorySchema(_ sql: String) throws {
+        lock.lock()
+        defer { lock.unlock() }
+        try execute(sql)
+    }
+
+    func memoryRead<T>(_ block: () throws -> T) throws -> T {
+        lock.lock()
+        defer { lock.unlock() }
+        if depth > 0 { return try block() }
+        try execute("BEGIN")
+        depth += 1
+        defer { depth -= 1 }
+        do {
+            let result = try block()
+            try execute("COMMIT")
+            return result
+        } catch {
+            try? execute("ROLLBACK")
+            throw error
+        }
+    }
+}

@@ -6,6 +6,7 @@ private extension MCPPreset {
         switch self {
         case .planner: return "Planner"
         case .research: return "Research"
+        case .memory: return "Memory"
         case .monitor: return "Monitor"
         case .all: return "All tools"
         }
@@ -14,6 +15,7 @@ private extension MCPPreset {
         switch self {
         case .planner: return "calendar"
         case .research: return "books.vertical"
+        case .memory: return "point.3.connected.trianglepath.dotted"
         case .monitor: return "waveform"
         case .all: return "square.grid.2x2"
         }
@@ -22,6 +24,7 @@ private extension MCPPreset {
         switch self {
         case .planner: return .brand
         case .research: return .tide
+        case .memory: return .tide
         case .monitor: return .iris
         case .all: return .amber
         }
@@ -30,6 +33,7 @@ private extension MCPPreset {
         switch self {
         case .planner: return "Schedules, projects and tasks across the workspace. Task details can include private notes and checklists."
         case .research: return "Full Library notes, linked sources, questions and citations. Connections can reveal task and project names."
+        case .memory: return "Source-backed briefings and memory search. Access follows the source and project choices in Memory."
         case .monitor: return "Worker reports, usage and connection history. Summaries can contain private text and linked task IDs."
         case .all: return "All available commands for this access level. Includes private tasks, notes, prompt text, agent replies and proposals."
         }
@@ -233,6 +237,10 @@ struct MCPBuilder: View {
                     .foregroundStyle(copied ? Color.good : Color.coral)
             } else if selected.isEmpty {
                 Text("Choose at least one tool.").foregroundStyle(.amber)
+            } else if preset == .memory {
+                Label(drafts ? "Workers may suggest memories. You review each claim in Memory." :
+                      "Read only. Only approved sources in your Memory scope are available.",
+                      systemImage: drafts ? "tray" : "lock").foregroundStyle(Color.tide)
             } else if direct {
                 Label(drafts ? "Selected tools can edit records directly and submit drafts for tasks, projects or notes." : "Selected tools can change records without a review step.", systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.amber)

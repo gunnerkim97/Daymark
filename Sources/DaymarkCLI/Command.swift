@@ -176,7 +176,7 @@ struct Command {
         return Parameters(values: result)
     }
 
-    static var all: [Command] { workspace + tasks + taskViews + batch + library + meetings + planner + agents + routines + research + recall + division + projectPlans + briefing + workerReports + paths + rescheduling + decisions + workspaceMap + readingQueue + playbooks + answerComparisons + connectionHistory + habits + handoff + people + goals + canvases + proposals + proofs + tableTools + rehearsal + deskTools + shows + questionTools + listening + transformTools + writingTools }
+    static var all: [Command] { workspace + tasks + taskViews + batch + library + meetings + planner + agents + routines + research + recall + division + projectPlans + briefing + workerReports + paths + rescheduling + decisions + workspaceMap + readingQueue + playbooks + answerComparisons + connectionHistory + habits + handoff + people + goals + canvases + proposals + proofs + tableTools + rehearsal + deskTools + shows + questionTools + listening + transformTools + writingTools + memoryTools }
 }
 
 struct Parameters {
@@ -254,6 +254,7 @@ struct DaymarkAPI {
         try Task.checkCancellation()
         let command = operation.command
         switch command.split(separator: " ").first {
+        case "memory": return try await memory(command, input)
         case "view": return try view(command, input)
         case "batch": return try batch(command, input)
         case "replan": return try replan(command, input)

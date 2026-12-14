@@ -1,0 +1,210 @@
+import Foundation
+import SQLite3
+
+/// A disposable materialized view under a private directory beside the
+/// workspace. Only the main database is authoritative and part of a backup.
+struct MemoryCatalog: Sendable {
+    let root: URL
+    let db: Database
+    let index: RustIndex
+
+    struct State: Codable {
+        let scan: MemoryScan
+        let generation: UInt64
+        let nextChange: Date?
+        let synced: Date
+        let affected: Int
+        let indexed: Int
+    }
+
+    static func directory(_ workspace: Database) -> URL {
+        workspace.url.resolvingSymlinksInPath().appendingPathExtension("memory")
+    }
+
+    init(_ workspace: Database) throws {
+        let directory = Self.directory(workspace)
+        let files = FileManager.default
+        if files.fileExists(atPath: directory.path) {
+            let attributes = try files.attributesOfItem(atPath: directory.path)
+            guard attributes[.type] as? FileAttributeType == .typeDirectory else {
+                throw DaymarkError("The memory folder must be a local directory.")
+            }
+            try files.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path)
+        } else {
+            try files.createDirectory(at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        }
+        root = directory
+        index = RustIndex(directory: directory.appendingPathComponent("index", isDirectory: true))
+        db = try Database(url: directory.appendingPathComponent("catalog.sqlite"), busyTimeoutMilliseconds: 12_000)
+        try db.memorySchema("""
+            PRAGMA secure_delete=ON;
+            PRAGMA cache_size=-32768;
+            PRAGMA mmap_size=134217728;
+            PRAGMA temp_store=MEMORY;
+            CREATE TABLE IF NOT EXISTS checkpoint (id INTEGER PRIMARY KEY, body TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS catalog (
+                origin TEXT PRIMARY KEY, kind TEXT NOT NULL, record TEXT NOT NULL,
+                revision TEXT NOT NULL, title TEXT NOT NULL, occurrences INTEGER NOT NULL, project TEXT NOT NULL, sourceBytes INTEGER NOT NULL
+            ) WITHOUT ROWID;
+            CREATE INDEX IF NOT EXISTS catalogSources ON catalog(kind,record);
+            CREATE TABLE IF NOT EXISTS dependencies (origin TEXT, target TEXT, PRIMARY KEY(origin,target)) WITHOUT ROWID;
+            CREATE INDEX IF NOT EXISTS backLinks ON dependencies(target,origin);
+            CREATE TABLE IF NOT EXISTS observations (
+                id TEXT PRIMARY KEY, origin TEXT NOT NULL, fact TEXT NOT NULL, body TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS perSource ON observations(origin, fact);
+            CREATE INDEX IF NOT EXISTS support ON observations(fact, origin);
+            CREATE TABLE IF NOT EXISTS facts (
+                id TEXT PRIMARY KEY, project TEXT NOT NULL, subject TEXT NOT NULL, predicate TEXT NOT NULL,
+                object TEXT NOT NULL, negated INTEGER NOT NULL, exclusive INTEGER NOT NULL,
+                category TEXT NOT NULL, trust TEXT NOT NULL, updated REAL NOT NULL, active INTEGER NOT NULL,
+                changeAt REAL, pending INTEGER NOT NULL, supportSize INTEGER NOT NULL, body TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS endpoints ON facts(subject, project, predicate, active, object, negated, exclusive, updated, id);
+            CREATE INDEX IF NOT EXISTS summary ON facts(active,project,trust,pending,changeAt,supportSize);
+            CREATE INDEX IF NOT EXISTS reversed ON facts(object, project, active);
+            CREATE INDEX IF NOT EXISTS history ON facts(updated DESC, id);
+            CREATE INDEX IF NOT EXISTS inProject ON facts(project, updated DESC, id);
+            CREATE INDEX IF NOT EXISTS transitions ON facts(changeAt) WHERE changeAt IS NOT NULL;
+            CREATE INDEX IF NOT EXISTS waiting ON facts(pending, updated DESC) WHERE pending = 1;
+            CREATE TABLE IF NOT EXISTS names (
+                fact TEXT, entity TEXT, spelling TEXT, project TEXT, PRIMARY KEY(fact, entity, spelling)
+            ) WITHOUT ROWID;
+            CREATE INDEX IF NOT EXISTS exactName ON names(spelling,project,entity);
+            CREATE TABLE IF NOT EXISTS embeddings (key TEXT PRIMARY KEY, floats TEXT NOT NULL) WITHOUT ROWID;
+            CREATE TABLE IF NOT EXISTS representations (fact TEXT, slot INTEGER, key TEXT, PRIMARY KEY(fact, slot)) WITHOUT ROWID;
+            CREATE INDEX IF NOT EXISTS inUse ON representations(key);
+            CREATE TABLE IF NOT EXISTS receipts (
+                id TEXT PRIMARY KEY, project TEXT, run TEXT, time REAL, body TEXT NOT NULL
+            ) WITHOUT ROWID;
+            CREATE INDEX IF NOT EXISTS recent ON receipts(time DESC);
+            CREATE TABLE IF NOT EXISTS retrieved (receipt TEXT, fact TEXT, PRIMARY KEY(receipt,fact)) WITHOUT ROWID;
+            CREATE INDEX IF NOT EXISTS popularity ON retrieved(fact);
+            """)
+    }
+
+    func read<T: Decodable>(_ type: T.Type, _ sql: String, _ params: [String] = []) throws -> [T] {
+        let decoder = JSONDecoder()
+        var result = [T]()
+        try db.memoryQuery(sql, params) { result.append(try decoder.decode(type, from: memoryData($0))) }
+        return result
+    }
+    func values(_ sql: String, _ params: [String] = []) throws -> [String] {
+        var found = [String]()
+        try db.memoryQuery(sql, params) { found.append(memoryText($0)) }
+        return found
+    }
+    func count(_ sql: String, _ params: [String] = []) throws -> Int {
+        var result = 0
+        try db.memoryQuery(sql, params) { result = Int(sqlite3_column_int64($0, 0)) }
+        return result
+    }
+    func json<T: Encodable>(_ value: T) throws -> String {
+        String(decoding: try JSONEncoder().encode(value), as: UTF8.self)
+    }
+
+    func state() throws -> State? { try read(State.self, "SELECT body FROM checkpoint WHERE id=1").first }
+    func save(_ state: State) throws {
+        try db.memoryQuery("INSERT OR REPLACE INTO checkpoint VALUES (1,?)", [json(state)])
+    }
+
+    func fact(_ id: String, project: UUID? = nil) throws -> MemoryFact? {
+        let sql = "SELECT body FROM facts WHERE id=?" + (project != nil ? " AND project=?" : "")
+        return try read(MemoryFact.self, sql, [id] + (project.map { [$0.uuidString] } ?? [])).first
+    }
+
+    func facts(_ ids: [String], project: UUID? = nil) throws -> [MemoryFact] {
+        guard !ids.isEmpty else { return [] }
+        let keys = ids.map { _ in "?" }.joined(separator: ",")
+        let sql = "SELECT body FROM facts WHERE id IN (\(keys))" + (project != nil ? " AND project=?" : "")
+        let values = try read(MemoryFact.self, sql, ids + (project.map { [$0.uuidString] } ?? []))
+        let map = Dictionary(uniqueKeysWithValues: values.map { ($0.id, $0) })
+        return ids.compactMap { map[$0] }
+    }
+
+    func wipe() throws {
+        try index.reset()
+        try db.memorySchema("""
+            DELETE FROM checkpoint;
+            DELETE FROM catalog;
+            DELETE FROM dependencies;
+            DELETE FROM observations;
+            DELETE FROM facts;
+            DELETE FROM names;
+            DELETE FROM embeddings;
+            DELETE FROM representations;
+            DELETE FROM receipts;
+            DELETE FROM retrieved;
+            """)
+    }
+    func flushDeleted() throws {
+        // Fire only after commit. A concurrent reader may defer truncation.
+        try db.memorySchema("PRAGMA wal_checkpoint(TRUNCATE)")
+    }
+
+    /// Recompute exactly the occurrences touched by a source. Dependencies
+    /// point directly at every underlying record read by an adapter.
+    func replace(_ key: MemorySourceKey, in workspace: Database, scope: MemoryScope,
+                 rules: MemoryRules, affected: inout Set<String>) throws {
+        affected.formUnion(try values("SELECT fact FROM observations WHERE origin=?", [key.key]))
+        try db.memoryQuery("DELETE FROM observations WHERE origin=?", [key.key])
+        try db.memoryQuery("DELETE FROM dependencies WHERE origin=?", [key.key])
+        guard let raw = try workspace.memoryRow(key) else {
+            try db.memoryQuery("DELETE FROM catalog WHERE origin=?", [key.key])
+            return
+        }
+        var reader = MemorySourceReader(workspace: workspace, scope: scope)
+        let projection = try reader.project(raw)
+        let observations = projection?.observations ?? []
+        for source in reader.dependencies {
+            try db.memoryQuery("INSERT OR IGNORE INTO dependencies VALUES (?,?)", [key.key, source])
+        }
+        for item in observations {
+            let row = rules.adjusted(item)
+            let id = row.factID
+            try db.memoryQuery("INSERT OR REPLACE INTO observations VALUES (?,?,?,?)",
+                               [row.id, key.key, id, json(row)])
+            affected.insert(id)
+        }
+        var seen = Set<String>()
+        var sourceBytes = 0
+        for item in observations where seen.insert(item.evidence.location).inserted {
+            sourceBytes += item.evidence.quote.utf8.count + 1
+        }
+        if sourceBytes > 0 { sourceBytes += (projection?.title.utf8.count ?? 0) + 1 }
+        try db.memoryQuery("INSERT OR REPLACE INTO catalog VALUES (?,?,?,?,?,?,?,?)",
+                           [key.key, key.kind, key.id.uuidString, projection?.revision ?? "",
+                            projection?.title ?? "", String(observations.count),
+                            projection?.project?.uuidString ?? "", String(sourceBytes)])
+    }
+
+    /// Only current claims have a path in the live graph. The historical
+    /// ledger is available explicitly by ID and through the timeline.
+    func update(_ id: String, rules: MemoryRules, at now: Date, settings: MemoryEmbeddingSettings) throws -> RustFact? {
+        let items = try read(MemoryObservation.self, "SELECT body FROM observations WHERE fact=?", [id])
+        try db.memoryQuery("DELETE FROM names WHERE fact=?", [id])
+        try db.memoryQuery("DELETE FROM representations WHERE fact=?", [id])
+        guard let fact = rules.combine(items) else {
+            try db.memoryQuery("DELETE FROM facts WHERE id=?", [id])
+            return nil
+        }
+        let live = fact.active(at: now)
+        let deadline = [fact.validFrom, fact.validUntil].compactMap { $0 }.filter { $0 > now }.min()
+        let pending = live && settings.enabled
+        let bindings = [
+            fact.id, fact.projectCode, fact.subject.id, fact.predicate.rawValue, fact.object.id, fact.negated ? "1" : "0",
+            fact.predicate.unique ? "1" : "0", fact.category.rawValue, fact.trust.rawValue,
+            String(fact.updated.timeIntervalSince1970), live ? "1" : "0",
+            deadline.map { String($0.timeIntervalSince1970) } ?? "", pending ? "1" : "0", String(items.count), try json(fact)
+        ]
+        try db.memoryQuery("INSERT OR REPLACE INTO facts VALUES (?,?,?,?,?,?,?,?,?,?,?,NULLIF(?,''),?,?,?)", bindings)
+        guard live else { return nil }
+        for entity in [fact.subject, fact.object] where entity.kind != .value {
+            for alias in [entity.name] + entity.aliases {
+                try db.memoryQuery("INSERT OR IGNORE INTO names VALUES (?,?,?,?)",
+                                   [id, entity.id, MemoryKey.normalize(alias), fact.projectCode])
+            }
+        }
+        return fact.edge()
+    }
+}

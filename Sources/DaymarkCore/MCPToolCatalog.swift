@@ -3,14 +3,20 @@ import Foundation
 /// A server exposes a fixed command set for its lifetime. A preset narrows the
 /// grant. Grants never widen a preset to include an unrelated tool.
 public enum MCPPreset: String, CaseIterable, Codable, Sendable {
-    case planner, research, monitor, all
+    case planner, research, monitor, memory, all
 
     fileprivate func permits(_ tool: MCPTool, grant: MCPGrant) -> Bool {
+        // Existing --propose clients have authorized ordinary task,
+        // project and note drafts only. A memory-only preset explicitly
+        // adds the two memory handoff tools without granting any edits.
+        if self == .all, grant == .propose, tool.access == .proposal,
+           tool.name.hasPrefix("daymark_memory_") { return false }
         guard self != .all else { return true }
-        if grant != .read && (tool.name == "daymark_proposal_preview" || tool.name == "daymark_proposal_submit") {
+        if self != .memory && grant != .read && (tool.name == "daymark_proposal_preview" || tool.name == "daymark_proposal_submit") {
             return true
         }
         switch self {
+        case .memory: return tool.name.hasPrefix("daymark_memory_")
         case .planner: return Self.planning.contains(tool.name)
         case .research: return Self.researching.contains(tool.name)
         case .monitor:

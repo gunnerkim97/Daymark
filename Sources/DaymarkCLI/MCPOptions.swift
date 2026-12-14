@@ -32,7 +32,7 @@ struct MCPOptions {
             case "--write", "--propose", "--allow-models", "--list-tools": break
             case "--preset":
                 guard let value = remaining.popFirst(), let choice = MCPPreset(rawValue: value) else {
-                    throw DaymarkError("Choose --preset planner, research, monitor or all.")
+                    throw DaymarkError("Choose --preset planner, research, monitor, memory or all.")
                 }
                 preset = choice
             case "--tools", "--exclude":

@@ -77,7 +77,7 @@ enum CLI {
                 daymarkctl mcp [--preset NAME] [--propose | --write [--allow-models]]
                                [--tools NAMES | --exclude NAMES] [--list-tools]
                 Serve MCP on stdio using 2026-07-28 or 2025-11-25.
-                --preset planner, research, monitor or all (default) narrows the available commands.
+                --preset planner, research, monitor, memory or all (default) narrows the available commands.
                 --list-tools prints JSON, then exits without opening the database.
                 --tools includes only the comma-separated names from that list.
                 --exclude removes the named tools instead. Omit both flags to use the preset as listed.

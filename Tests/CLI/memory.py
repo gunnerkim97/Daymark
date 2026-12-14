@@ -1,0 +1,110 @@
+"""Actual CLI / MCP calls with a temporary workspace, no network access."""
+from integration import LEGACY, command, mcp
+import json
+import os
+from pathlib import Path
+import sqlite3
+import tempfile
+import uuid
+
+
+def new():
+    return str(uuid.uuid4()).upper()
+
+
+def put(kind, record):
+    with sqlite3.connect(os.environ["DAYMARK_DATABASE"]) as db:
+        db.execute("INSERT OR REPLACE INTO records(kind,id,json) VALUES (?,?,?)", (kind, record["id"], json.dumps(record)))
+
+
+def check():
+    command("memory", "stats", fails=True)
+    main = "00000000-0000-4000-8000-000000000029"
+    settings = dict(id=main, enabled=True, providers=["library", "statements", "diary", "projects", "tasks"],
+                    exclusions=[], approved=[], allowTools=True, allowProposals=False, autoBrief=False,
+                    offerConsolidation=False, budget=2000, revision=new(), indexOnLoopback=False,
+                    embedding=dict(provider="off", service=dict(endpoint="http://127.0.0.1:8765/v1",
+                                  model="intfloat/multilingual-e5-small", revision="v1", dimension=384,
+                                  template="e5", pooling="mean")))
+    put("memoryPolicy", settings)
+    first = command("note", "add", "--title", "Transport", "--body", "Mayfair depends on Turquoise.")
+    command("note", "add", "--title", "Materials", "--body", "Turquoise uses Cobalt.")
+    command("note", "add", "--title", "Other", "--body", "Turquoise does not use Cobalt.")
+    put("diaryEntry", {"id": new(), "dayKey": "2026-12-14", "title": "PRIVATE DIARY", "text": "Hidden Lavender", "links": []})
+    stats = command("memory", "stats")
+    assert stats["sources"] == 3 and stats["conflicts"] == 1, stats
+    a = command("memory", "entity", "--name", "mayfair")["items"][0]["id"]
+    b = command("memory", "entity", "--name", "Cobalt")["items"][0]["id"]
+    path = command("memory", "path", "--start", a, "--end", b)["items"]
+    assert len(path) == 2 and path[0]["subject"] == a and path[1]["object"] == b
+    hit = command("memory", "search", "--query", "Mayfair")["items"][0]
+    evidence = command("memory", "evidence", "--fact", hit["id"], "--revision", hit["revision"])
+    assert any("Mayfair" in item["quote"] and len(item["revision"]) == 64 for item in evidence["items"])
+    command("memory", "evidence", "--fact", hit["id"], "--revision", "stale", fails=True)
+    command("memory", "retrieve", "--query", "Mayfair", "--budget", "250", fails=True)
+    command("memory", "consolidate", "--subject", "Team", "--predicate", "uses", "--object", "Copper", fails=True)
+    assert command("memory", "search", "--query", "Lavender")["items"] == []
+    assert len(command("memory", "contradictions")["items"]) == 1
+    assert command("memory", "timeline", "--limit", "1")["nextOffset"] == 1
+    assert command("memory", "triples", "--fact", hit["id"])["subject"]
+    assert command("memory", "expand", "--entity", a)["items"]
+    assert command("memory", "similar", "--fact", hit["id"])["items"] == []
+    settings.update(allowProposals=True, revision=new())
+    put("memoryPolicy", settings)
+    for modern in [False, True]:
+        for grant in [[], ["--propose"]]:
+            with mcp("--preset", "memory", *grant) as pipe:
+                if not modern:
+                    pipe.ask("initialize", {"protocolVersion": LEGACY, "capabilities": {},
+                                             "clientInfo": {"name": "memory", "version": "1"}}, modern=False)
+                    pipe.send("notifications/initialized", modern=False, rpc_id=None)
+                tools = pipe.ask("tools/list", modern=modern)["result"]["tools"]
+                assert len(tools) == (15 if grant else 13)
+                assert all(row["name"].startswith("daymark_memory_") for row in tools)
+
+                def call(name, **fields):
+                    return pipe.ask("tools/call", {"name": "daymark_memory_" + name, "arguments": fields}, modern=modern)
+
+                def invoke(name, **fields):
+                    raw = call(name, **fields)
+                    assert not raw["result"]["isError"], raw
+                    return raw["result"]["structuredContent"]
+
+                brief = invoke("session_start", query="Mayfair", budget=500)
+                assert brief["count"] > 0 and 0 < brief["estimatedTokens"] <= 500
+                session = brief["receipt"]
+                why = invoke("explain", receipt=session)
+                assert why["context"] == brief["context"] and why["signals"]
+                assert "PRIVATE DIARY" not in str(why)
+                assert len(invoke("path", start=a, end=b)["items"]) == 2
+                if grant:
+                    fields = dict(session=session, subject="Editor", negative="Network timeout", prospective="Try offline")
+                    result = invoke("session_end", **fields)
+                    assert result["needsReview"] and len(result["proposals"]) == 2
+                    assert invoke("session_end", **fields) == result
+                    assert call("session_end", **dict(fields, prospective="New result"))["result"]["isError"]
+                    proposal = invoke("consolidate", subject="Editor", predicate="uses", object="Quartz")
+                    assert proposal["needsReview"]
+                    assert all(row["trust"] == "proposal" for row in invoke("triples", filter="pending", category="negative")["items"])
+                    assert "Quartz" not in invoke("session_start", query="Quartz")["context"]
+                else:
+                    assert call("session_end", session=session, subject="Editor", negative="No")["error"]["code"] == -32602
+                    assert call("consolidate", subject="Editor", predicate="uses", object="Quartz")["error"]["code"] == -32602
+                settings.update(allowTools=False, revision=new())
+                put("memoryPolicy", settings)
+                assert call("stats")["result"]["isError"]
+                assert call("explain", receipt=session)["result"]["isError"]
+                settings.update(allowTools=True, revision=new())
+                put("memoryPolicy", settings)
+    command("note", "update", "--id", first["id"], "--body", "Tailor uses Copper.")
+    command("memory", "evidence", "--fact", hit["id"], fails=True)
+    assert not command("memory", "expand", "--entity", a)["items"]
+    put("preferences", {"id": new(), "disabled": ["memory"]})
+    command("memory", "stats", fails=True)
+    print("Memory claims, typed paths, receipts, worker sessions and revocation passed on CLI and both MCP versions.")
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory(prefix="daymark-memory-") as folder:
+        os.environ["DAYMARK_DATABASE"] = str(Path(folder) / "test.sqlite")
+        check()
