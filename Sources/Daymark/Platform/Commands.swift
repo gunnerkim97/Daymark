@@ -49,6 +49,9 @@ struct CommandPalette: View {
             }
         }
         if model.enabled(.agents) && !text.isEmpty {
+            if matches("Delegate to team") {
+                results.append(Entry(id: "team", label: "Delegate to team", detail: "Agents", symbol: "person.2") { model.modal = .team(nil) })
+            }
             for run in model.items(AgentRun.self).filter({ matches($0.title + " " + $0.summary) }).prefix(6) {
                 results.append(Entry(id: run.id.uuidString, label: run.title, detail: run.status.label, symbol: "bubble.left") { model.go(.agents, id: run.id) })
             }

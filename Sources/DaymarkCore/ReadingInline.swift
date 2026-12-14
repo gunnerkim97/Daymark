@@ -18,6 +18,12 @@ public struct ReadingSpan: Sendable, Equatable {
         pattern: #"\[\[([^\[\]\r\n]{1,512})\]\]|==([^=\r\n]{1,1024})=="#
     )
 
+    static func website(_ raw: String) -> URL? {
+        guard raw.utf8.count <= 4096, !raw.contains("\\"), let url = LibraryDocuments.website(raw),
+              url.absoluteString.utf8.count <= 4096 else { return nil }
+        return url
+    }
+
     static func parse(_ input: String) -> [ReadingSpan] {
         let literal = [ReadingSpan(text: input)]
         guard input.utf8.count < 16_384,
@@ -34,13 +40,7 @@ public struct ReadingSpan: Sendable, Equatable {
             if run.imageURL != nil {
                 spans.append(ReadingSpan(text: text.isEmpty ? "Image" : text, intent: .emphasized))
             } else if let link = run.link {
-                let url = link.absoluteString
-                let destination: Destination?
-                if url.utf8.count <= 4096, !url.contains("\\"), let safe = LibraryDocuments.website(url) {
-                    destination = .website(safe)
-                } else {
-                    destination = nil
-                }
+                let destination = website(link.absoluteString).map(Destination.website)
                 spans.append(ReadingSpan(text: text, intent: intent, destination: destination))
             } else if intent.contains(.code) || (!text.contains("[[") && !text.contains("==")) {
                 spans.append(ReadingSpan(text: text, intent: intent))
@@ -70,7 +70,7 @@ public struct ReadingSpan: Sendable, Equatable {
 extension ReadingDocument.Block {
     var fragments: [String] {
         switch self {
-        case .paragraph(let text), .heading(_, let text), .item(_, let text, _), .quote(let text):
+        case .paragraph(let text), .heading(_, let text), .item(_, let text, _), .quote(let text), .citation(_, let text, _):
             return [text]
         case .table(let header, let rows): return header + rows.flatMap { $0 }
         case .divider, .code: return []

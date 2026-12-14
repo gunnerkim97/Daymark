@@ -1,0 +1,165 @@
+#if DEBUG
+import AppKit
+import SwiftUI
+import DaymarkCore
+
+/// Sends synthetic events exclusively to invisible Daymark fixture windows.
+/// Disabled outside a debug preview. Never uses accessibility automation,
+/// the system clipboard, network, calendar access, or real user records.
+@MainActor
+struct InteractionChecks {
+    let window: WorkspaceWindow
+    let model: Workspace
+
+    func run() async throws {
+        guard model.isPreview, NSApp.activationPolicy() == .accessory, window is SnapshotWindow,
+              window.alphaValue == 0, window.frame.maxX < 0, window.frame.maxY < 0,
+              window.contentView?.bounds.size == NSSize(width: 1220, height: 1000),
+              let pack = model.items(ExamplePack.self).first else { throw DaymarkError("Invalid interaction fixture") }
+        try await dashboard(pack)
+        try await checkUndo(pack)
+        try await capture()
+        try layouts()
+        print("All native interaction checks passed.")
+    }
+
+    private func expect(_ ok: Bool, _ name: String) throws {
+        guard ok else { throw DaymarkError("Interaction check failed for " + name) }
+        print("Passed " + name)
+        fflush(stdout)
+    }
+
+    private func click(_ target: NSWindow, x: CGFloat, y: CGFloat) async throws {
+        guard target is SnapshotWindow, target.frame.maxX < 0, target.frame.maxY < 0, target.alphaValue == 0 else {
+            throw DaymarkError("Expected an invisible test window")
+        }
+        func event(_ type: NSEvent.EventType) throws -> NSEvent {
+            guard let result = NSEvent.mouseEvent(with: type, location: NSPoint(x: x, y: y), modifierFlags: [],
+                                                  timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: target.windowNumber,
+                                                  context: nil, eventNumber: 0, clickCount: 1, pressure: 1) else {
+                throw DaymarkError("Unable to create test click")
+            }
+            return result
+        }
+        NSApp.postEvent(try event(.leftMouseUp), atStart: true)
+        target.sendEvent(try event(.leftMouseDown))
+        try await Task.sleep(for: .milliseconds(240))
+    }
+
+    private func key(_ target: NSWindow, _ text: String, code: UInt16, flags: NSEvent.ModifierFlags) async throws {
+        guard target is SnapshotWindow, target.alphaValue == 0, let event = NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: target.windowNumber, context: nil, characters: text, charactersIgnoringModifiers: text,
+            isARepeat: false, keyCode: code) else { throw DaymarkError("Expected an invisible test window") }
+        _ = target.performKeyEquivalent(with: event)
+        try await Task.sleep(for: .milliseconds(290))
+    }
+
+    private func dashboard(_ pack: ExamplePack) async throws {
+        let question = model.items(ResearchQuestion.self).first?.id
+        let blocked = model.items(AgentRun.self).first { $0.status == .blocked }?.id
+        let routine = model.items(Routine.self).sorted(by: Routine.scheduledOrder).first?.id
+        let today = model.now
+        let past = Planner().addingDays(-5, to: today)
+        func isDay(_ date: Date) -> Bool {
+            Calendar.current.isDate(model.selectedDate ?? .distantPast, inSameDayAs: date)
+        }
+        let tests: [(String, CGFloat, CGFloat, () -> Bool)] = [
+            ("Today heading",300,125,{ model.page == .tasks && isDay(today) }),
+            ("Today overflow",825,346,{ model.page == .tasks && isDay(today) }),
+            ("Schedule heading",959,125,{ model.page == .planner && isDay(today) }),
+            ("Schedule rail",1017,195,{ model.page == .planner && isDay(today) }),
+            ("Focus heading",304,414,{ model.page == .focus }),
+            ("Review heading",650,414,{ model.page == .review }),
+            ("Review day",633,550,{ model.page == .review && isDay(past) }),
+            ("Library note",1005,450,{ model.page == .library && pack.notes.contains(model.selection ?? UUID()) }),
+            ("Research row",363,746,{ model.page == .research && question != nil && model.selection == question }),
+            ("Agent needing review",707,772,{ model.page == .agents && blocked != nil && model.selection == blocked }),
+            ("Active agents",619,733,{ model.page == .agents && model.location.section == .activeAgents }),
+            ("Blocked agents",816,733,{ model.page == .agents && model.location.section == .waitingAgents }),
+            ("Current routine",1000,765,{ model.page == .routines && routine != nil && model.selection == routine }),
+            ("Active schedules",935,734,{ model.page == .routines && model.location.section == .enabledSchedules }),
+            ("Project sidebar",65,546,{ model.page == .tasks && model.selection == pack.projectIDs.first })
+        ]
+        for (name, x, y, valid) in tests {
+            model.go(.dashboard)
+            try await Task.sleep(for: .milliseconds(390))
+            try await click(window, x: x, y: 1000 - y)
+            try expect(valid(), name)
+        }
+        model.go(.dashboard)
+    }
+
+    private func checkUndo(_ pack: ExamplePack) async throws {
+        guard let id = pack.tasks.dropFirst().first, let task = model.item(WorkItem.self, id: id) else {
+            throw DaymarkError("No task fixture")
+        }
+        model.toggle(task)
+        try expect(model.item(WorkItem.self, id: id)?.isDone == true, "Complete task")
+        try await key(window, "z", code: 6, flags: .command)
+        try expect(model.item(WorkItem.self, id: id) == task, "Undo task with Command-Z")
+    }
+
+    private func capture() async throws {
+        let example = "검토 Review the proof tomorrow 09:45 45m #print #writing +Studio !!"
+        func editor(in view: NSView) -> NSTextView? {
+            if let text = view as? NSTextView { return text }
+            for child in view.subviews { if let match = editor(in: child) { return match } }
+            return nil
+        }
+        for action in ["Command-Return", "Details click", "Return"] {
+            var captured: WorkItem?
+            var closed = false
+            let host = NSHostingView(rootView: QuickCapture(onClose: { closed = true }, onDetails: { task, _ in
+                captured = task
+            }).environmentObject(model).foregroundStyle(.ink).tint(.brand).background(.canvas))
+            let panel = SnapshotWindow(contentRect: NSRect(origin: .zero, size: host.fittingSize),
+                                       styleMask: [.borderless], backing: .buffered, defer: false)
+            panel.isReleasedWhenClosed = false
+            panel.alphaValue = 0
+            panel.contentView = host
+            panel.setFrameOrigin(NSPoint(x: -13100, y: -13100))
+            panel.orderBack(nil)
+            defer { panel.orderOut(nil) }
+            try await Task.sleep(for: .milliseconds(380))
+            guard let input = editor(in: host) else { throw DaymarkError("No editing field") }
+            input.insertText(example, replacementRange: NSRange(location: 0, length: 0))
+            try await Task.sleep(for: .milliseconds(380))
+            panel.setContentSize(host.fittingSize)
+            try await Task.sleep(for: .milliseconds(210))
+            if action == "Details click" { try await click(panel, x: 135, y: 35) }
+            else { try await key(panel, "\r", code: 36, flags: action == "Return" ? [] : .command) }
+            let matches = model.tasks.filter { $0.title == "검토 Review the proof" }
+            if action == "Return" {
+                try expect(closed && matches.count == 1, "Return creates exactly one task")
+                captured = matches.first
+            } else { try expect(!closed && matches.isEmpty, "Details stays a draft") }
+            guard let task = captured else { throw DaymarkError("Missing capture from " + action) }
+            let day = Planner().addingDays(1, to: model.now)
+            try expect(task.title == "검토 Review the proof" && task.duration == 45 && task.minute == 585 &&
+                       task.priority == 2 && task.tags == ["print", "writing"] && task.day == day &&
+                       task.projectID == model.projects.first(where: { $0.name == "Studio" })?.id, action + " details")
+        }
+    }
+
+    private func layouts() throws {
+        let baseline = model.prefs
+        var draft = baseline
+        draft.disabled.insert(.agents)
+        draft.order.swapAt(0, 1)
+        draft.hiddenWidgets.insert(.planner)
+        let snapshot = DashboardLayout(name: "Test", from: draft)
+        try model.db.save(snapshot)
+        guard let decoded = try model.db.get(DashboardLayout.self, id: snapshot.id) else {
+            throw DaymarkError("Missing layout")
+        }
+        let applied = decoded.applying(to: baseline)
+        try expect(applied.widgets == draft.order.filter { $0 != .planner } && applied.disabled == baseline.disabled,
+                   "Restoring widgets preserves module settings")
+        model.chooseDashboard(decoded)
+        try expect(model.prefs == applied, "Apply named layout")
+        model.undoNotice()
+        try expect(model.prefs == baseline, "Undo layout")
+    }
+}
+#endif

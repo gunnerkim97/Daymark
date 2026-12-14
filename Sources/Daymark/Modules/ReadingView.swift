@@ -40,7 +40,7 @@ private struct ReadingBody: View {
                                 .padding(.top, gap(block, after: index > 0 ? document.blocks[index - 1] : nil))
                         }
                     }.frame(maxWidth: .infinity, alignment: .leading)
-                    sourceToggle
+                    if hasFormatting(document) { sourceToggle }
                 }
             } else {
                 ProgressView().controlSize(.small).accessibilityLabel("Formatting text")
@@ -54,6 +54,12 @@ private struct ReadingBody: View {
             if !Task.isCancelled { document = parsed }
         }
         .sheet(item: $site) { ReadingLinkReview(site: $0) }
+    }
+
+    private func hasFormatting(_ document: ReadingDocument) -> Bool {
+        guard document.blocks.count == 1, case .paragraph(let body) = document.blocks.first, body == text else { return true }
+        let spans = document.spans(for: body)
+        return spans.count != 1 || spans[0].text != text || spans[0].destination != nil || !spans[0].intent.isEmpty
     }
 
     private var sourceToggle: some View {
@@ -83,6 +89,17 @@ private struct ReadingBody: View {
                 ReadingMarker(marker: marker)
                 labels.label(text).font(.system(size: 14)).lineSpacing(3)
             }.padding(.leading, CGFloat(depth * 15))
+        case .citation(let number, let title, let url):
+            HStack(alignment: .firstTextBaseline, spacing: 9) {
+                ReadingMarker(marker: .reference(number))
+                VStack(alignment: .leading, spacing: 4) {
+                    labels.label(title).font(.system(size: 14)).lineSpacing(3)
+                    Button { site = ReadingSite(url: url) } label: {
+                        Label(url.host ?? url.absoluteString, systemImage: "arrow.up.right")
+                            .font(.system(size: 12, weight: .medium)).lineLimit(1).truncationMode(.middle)
+                    }.buttonStyle(.plain).foregroundStyle(.brand).help(url.absoluteString)
+                }
+            }
         case .quote(let text):
             labels.label(text).font(.system(size: 14)).lineSpacing(4)
                 .frame(maxWidth: .infinity, alignment: .leading)

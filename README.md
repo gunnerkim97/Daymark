@@ -1,0 +1,81 @@
+# Daymark
+
+Daymark is a native Mac workspace for planning a day, collecting evidence and following work delegated to people and models. Your tasks, schedule, notes and reviews live in one local SQLite database. You can use Daymark without an account, network connection or model.
+
+![A sample Daymark dashboard with today’s tasks, scheduled time, a focus clock, notes and a weekly review](docs/images/dashboard.png)
+
+*All screenshots use a disposable example project. Model responses and usage in the screenshots are fixtures.*
+
+## Open the app
+
+Daymark supports macOS 14 and later on Apple silicon and Intel. Open the disk image and drag **Daymark** to **Applications**. The default build uses an ad hoc signature for local use. It has no Developer ID signature or Apple notarization. macOS may block a downloaded copy. You can build from the reviewed source on your own Mac using the commands below.
+
+The first launch creates an empty workspace. Choose **Try examples** to explore a photo essay project. Remove its records in **Settings → Data & tools**. If you edit the examples, removing them also removes those edits.
+
+## Plan one day
+
+1. Press **⌘N** and type `Review the proof tomorrow 09:45 45m #print +Studio !!`. Check the preview card. **Return** adds the task. **⌘Return** opens its details. Choose **Keep original text** to preserve every word literally.
+2. In **Tasks**, open a task and add steps. The planned day reserves a place in your schedule. A separate deadline tells you when the work is due. Use **⇧⌘I** to [sort the inbox](docs/Triage.md) and **⇧⌘T** to turn a process into a reusable template.
+3. Open [Planner](docs/Planner.md) and choose **Plan**. Adjust working hours, breaks and days. Review the proposed blocks and any tasks that did not fit. Apply the plan or drag tasks to a time yourself. [Apple Calendar availability and .ics export](docs/Calendar.md) are optional.
+4. Start **Focus** from a task. The running clock appears in the menu bar. At the end, open **Review** to compare the last seven days, record a reflection and choose unfinished work to carry forward.
+5. Press **⌘K** to find another task, note, research question, routine, project or agent run. Use **⌘[** to go back. Other shortcuts are under **Help → Keyboard Shortcuts**.
+
+## Arrange the workspace
+
+Use the sliders on **Dashboard** to drag, resize and hide widgets. **Choose widgets** also offers up and down controls. The layout menu saves arrangements by name and offers starting points for planning, reading or checking on delegated work. Changing a layout leaves module switches alone.
+
+**Settings → Modules** explains each feature and controls its navigation and dashboard visibility. Turning a module off preserves its records. Other modules and authorized tools can still use shared records. Turn off **Routines** to stop future scheduled checks. Use **Appearance** for system, light or dark colors and automatic, sidebar or horizontal navigation. **This Mac** contains the global capture shortcut, login and background options.
+
+## Keep the evidence with the work
+
+- [Library](docs/Library.md) links notes by ID or a unique `[[title]]`. Explore incoming and outgoing links and suggestions from shared tags. Import a Markdown collection or export notes for another editor.
+- [Research](docs/Research.md) keeps a question, source list and verbatim highlights together. Import selected PDF pages, paste material, fetch an article or search Crossref. Each saved answer is a new Library note with a reference list.
+- [Routines](docs/Routines.md) can create a morning plan or evening review, collect feed items and GitHub stars, or run an approved model prompt. The optional background helper only runs non-model jobs. Model schedules require the app to be open.
+
+Follow [Note paths](docs/MemoryPaths.md) between two ideas in Library. Review each connection before including those notes in an agent request.
+
+## Work with agents
+
+![An example answer with a status, duration, numbered plan, quotation and comparison table](docs/images/answer.png)
+
+Connect a local server such as **llama.cpp**, **oMLX**, **LM Studio** or **Ollama**. You can also use **OpenAI**, **Anthropic**, **Gemini API** or an OpenAI-compatible provider. For a signed-in coding tool, choose **Codex CLI**, **Claude Code**, **Gemini CLI** or **Antigravity CLI**. Google connections offer editable Neon, Carbon, Hydrogen and Argon model presets. Availability depends on the installed client, account and provider.
+
+Open **Agents → Connections** to get started. Select the task and notes to include and preview the request. Each run has its own status, short summary, original request, [formatted answer](docs/Reading.md) and reported usage. A completed answer can become a Library note, a draft task or selected checklist steps. The **Usage** tab reports Daymark activity and supplied external measurements. Provider-wide quotas and billing remain with the provider.
+
+Read [connection setup and external reporting](docs/Agents.md) before using a real account. Models can incur charges. The local workspace stores prompts and results. API keys are stored separately in Keychain. Signed-in coding tools use their own account configuration.
+
+Set up [a team](docs/Teams.md) to compare answers to a question or give each member a different part of a task. Open a run for its individual progress updates. In **Usage → Insights**, separate coding plans from API and local usage, compare equal periods and set a personal target.
+
+### Connect another client
+
+The app bundles a command-line tool. Copy an MCP configuration in **Settings → Data & tools**, or inspect a workspace in Terminal.
+
+```sh
+DM="/Applications/Daymark.app/Contents/MacOS/daymarkctl"
+"$DM" --help
+"$DM" workspace today
+"$DM" task list --status open --limit 10
+"$DM" graph context --query "studio" --characters 1800
+```
+
+The [MCP server](docs/CLI.md) uses standard input and output. Default access is read-only. Add `--write` to permit record changes, then `--allow-models` to explicitly allow model calls. A read-only client can still read private content. Connect clients you trust. Daymark opens no listening port for MCP.
+
+## Keep a copy
+
+The workspace is stored at `~/Library/Application Support/Daymark/Daymark.sqlite`. Use **Settings → Data & tools → Save backup** for a consistent SQLite copy. Use [Workspace JSON, Tasks CSV or selective recovery](docs/Portability.md) to move content or recover missing records. A portable export contains a subset of the complete workspace. Backups and exports are readable files. Keep them private and outside your source repository.
+
+## Build from source
+
+Use a Mac with a Swift 6 toolchain and macOS SDK. The package has no third-party runtime dependencies. Run these commands from the repository root.
+
+```sh
+make build
+make check
+make package
+```
+
+Packaging produces `dist/Daymark.app`, a universal disk image and a SHA-256 checksum. `ARCHS=arm64 make package` builds for Apple silicon only. For Developer ID distribution, set `DAYMARK_SIGN_IDENTITY` to your signing identity and `DAYMARK_NOTARY_PROFILE` to a configured notarytool profile. The default local build never submits a file to Apple.
+
+For development, `scripts/debug-app.sh` builds an isolated app. Use `scripts/preview.sh` for offscreen native renders and `DAYMARK_DATABASE` to supply a separate SQLite path to the CLI. The [contributor guide](AGENTS.md) and [module contract](docs/Platform.md) cover adding a page and widget, testing routes, accessibility and persistence. The included macOS workflow builds on push or pull request and retains the disk image as a workflow artifact.
+
+Research notes cover [interaction design](docs/research/design.md), [memory retrieval](docs/research/memory.md), [provider integration](docs/research/agents.md) and [recurring work](docs/research/workflows.md). The [audit folder](docs/audits) records review findings by iteration.

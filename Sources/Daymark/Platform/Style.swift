@@ -21,11 +21,11 @@ extension ShapeStyle where Self == Color {
     static var line: Color { Color.adaptive(0xE3E6EE, 0x353A46) }
     static var wash: Color { Color.adaptive(0xEFF2F8, 0x30343E) }
     static var sidebar: Color { Color.adaptive(0xEDF0F7, 0x1C1F26) }
-    static var good: Color { Color.adaptive(0x16805D, 0x57CA9D) }
-    static var amber: Color { Color.adaptive(0xA3600C, 0xF2B766) }
+    static var good: Color { Color.adaptive(0x147656, 0x57CA9D) }
+    static var amber: Color { Color.adaptive(0x98590B, 0xF2B766) }
     static var iris: Color { Color.adaptive(0x7C55CA, 0xBA9DFD) }
-    static var coral: Color { Color.adaptive(0xC54A4C, 0xF58886) }
-    static var tide: Color { Color.adaptive(0x047C92, 0x52C3DA) }
+    static var coral: Color { Color.adaptive(0xB14344, 0xF58886) }
+    static var tide: Color { Color.adaptive(0x047286, 0x52C3DA) }
 }
 
 extension Color {

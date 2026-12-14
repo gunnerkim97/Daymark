@@ -70,11 +70,14 @@ Every MCP tool is named after a CLI command. For example, `task list` becomes `d
 | `task add`, `task update`, `task step` | Set a literal title, notes, project, checklist, tags, priority, duration, repeat rule, day, start, deadline or reminder. Use `task step --id TASK --title TEXT` to append or include `--step STEP --done true` to check one step. |
 | `task complete`, `task reopen` | Advance recurring tasks through the same service as the app. |
 | `project list`, `project add`, `project update` | Group tasks, set colors and archive projects. |
+| `project summary`, `project milestone` | Review open dates, effort and items needing attention. Link a milestone to a task in the same project. |
 | `plan day`, `plan preview`, `plan apply` | Read blocks and conflicts, then propose and commit a schedule. See [Planner](Planner.md). |
 | `note list`, `note show`, `note add`, `note update`, `note promote` | Search and edit notes or turn one into a task. Use `--task`, `--source` and `--links` to preserve context. |
+| `graph path`, `graph cluster` | Follow [note paths](MemoryPaths.md) and inspect the shared tasks and tags behind optional suggestions. |
 | `graph related`, `graph context` | Inspect relationships or retrieve excerpts around a task, note or query. See [Library](Library.md). |
 | `focus status`, `focus history`, `focus start`, `focus pause`, `focus resume`, `focus finish` | Manage the shared focus timer. For example, `focus start --task TASK --minutes 25`. |
 | `agent profiles`, `agent preview`, `agent run`, `agent list`, `agent show`, `agent cancel` | Inspect saved destinations, review the exact prompt, invoke a connection and check individual results. |
+| `agent team` | Inspect [team roles](Teams.md). Filter `agent list` and `usage report` by `--member` or `--batch`. |
 | `agent begin`, `agent report`, `usage report` | Track external workers and aggregate measured usage. |
 | `routine list`, `routine history` | Inspect scheduling status and results, including note and run UUIDs. |
 | CLI only — `agent connect`, `routine add`, `routine run`, `routine enable`, `routine disable` | Configure loopback or coding CLI connections and operate [Routines](Routines.md). Automatic checks require the Mac app to be running. |

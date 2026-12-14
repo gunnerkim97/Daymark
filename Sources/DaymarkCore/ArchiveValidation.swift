@@ -53,6 +53,7 @@ extension ArchiveContent {
             DaymarkError("Check \(type) \(index + 1) for invalid text, dates, links or values outside the supported range.")
         }
         for (index, row) in projects.enumerated() {
+            try RoadmapMilestone.validate(row.milestones ?? [])
             guard validTitle(row.name), validDate(row.createdAt), row.tint.utf8.count <= 80,
                   row.details.utf8.count <= 4_194_304 else { throw issue("project", index) }
         }

@@ -2,7 +2,7 @@ import SwiftUI
 import DaymarkCore
 
 private enum AgentTab: String, CaseIterable {
-    case runs = "Runs", usage = "Usage", connections = "Connections"
+    case runs = "Runs", team = "Team", usage = "Usage", connections = "Connections"
 }
 
 private enum AgentFilter: String, CaseIterable {
@@ -70,7 +70,7 @@ struct AgentsWidget: View {
         let blocked = active.filter { $0.status == .blocked }
         let profiles = model.items(AgentProfile.self)
         if runs.isEmpty {
-            Button { model.go(.agents) } label: {
+            Button { model.go(.agents, section: profiles.isEmpty ? .connections : .main) } label: {
                 VStack(spacing: 10) {
                     Image(systemName: "bubble.left.and.text.bubble.right")
                         .font(.system(size: 24, weight: .medium)).foregroundStyle(.iris)
@@ -82,12 +82,16 @@ struct AgentsWidget: View {
                 }.frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
             }.buttonStyle(.plain)
         } else {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
-                    Image(systemName: "waveform").foregroundStyle(.iris)
-                    Text("\(active.count - blocked.count) running")
+                    Button { model.go(.agents, section: .activeAgents) } label: {
+                        Label("\(active.count - blocked.count) in progress", systemImage: "waveform").foregroundStyle(.iris)
+                    }.buttonStyle(.plain)
                     Spacer()
-                    Text(blocked.count == 1 ? "1 needs you" : "\(blocked.count) need you").foregroundStyle(blocked.isEmpty ? Color.mutedInk : .amber)
+                    Button { model.go(.agents, section: .waitingAgents) } label: {
+                        Text(blocked.count == 1 ? "1 needs you" : "\(blocked.count) need you")
+                            .foregroundStyle(blocked.isEmpty ? Color.mutedInk : .amber)
+                    }.buttonStyle(.plain)
                 }.font(.system(size: 12, weight: .medium)).monospacedDigit()
                 ForEach(runs.prefix(3)) { run in
                     Button { model.go(.agents, id: run.id) } label: {
@@ -96,13 +100,14 @@ struct AgentsWidget: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack(spacing: 6) {
                                     InfoTag(run.teamMemberName ?? run.agent, color: .iris, dense: true)
-                                        .frame(maxWidth: 106, alignment: .leading)
+                                        .frame(maxWidth: 96, alignment: .leading)
                                     Text(run.taskTitle(in: model) ?? run.title).fontWeight(.medium).lineLimit(1)
                                 }
-                                Text(run.summary).font(.system(size: 12)).foregroundStyle(.mutedInk).lineLimit(1)
+                                Text(run.summary).font(.system(size: 12)).foregroundStyle(.mutedInk)
+                                    .lineLimit(2).multilineTextAlignment(.leading)
                             }
                             Spacer(minLength: 0)
-                        }.frame(height: 42).contentShape(Rectangle())
+                        }.frame(height: 54).contentShape(Rectangle())
                     }.buttonStyle(.plain)
                         .help("\(run.teamMemberName ?? run.agent)\n\(run.status.label)\n\(run.summary)")
                         .accessibilityLabel("\(run.teamMemberName ?? run.agent), \(run.status.label), \(run.title), \(run.summary)")
@@ -136,19 +141,21 @@ struct AgentsPage: View {
                 ModuleToolbar {
                     Picker("Agents", selection: $tab) {
                         ForEach(AgentTab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                    }.pickerStyle(.segmented).labelsHidden().frame(maxWidth: 285)
+                    }.pickerStyle(.segmented).labelsHidden().frame(maxWidth: 365)
                     Spacer(minLength: 0)
-                    if tab == .connections || profiles.isEmpty {
-                        Button("Connect", systemImage: "plus") { connection = AgentProfile(provider: .llamaCpp) }
-                            .buttonStyle(.borderedProminent)
+                    if tab == .team {
+                        EmptyView()
+                    } else if tab == .connections || profiles.isEmpty {
+                        AgentProviderMenu { connection = AgentProfile(provider: $0) }
                     } else {
                         Button("New run", systemImage: "plus") { startComposing(AgentRequest(prompt: "")) }
                             .buttonStyle(.borderedProminent)
                     }
                 }
                 switch tab {
+                case .team: TeamPage()
                 case .connections: AgentConnections(profiles: profiles, edit: { connection = $0 })
-                case .usage: AgentUsagePage(runs: runs)
+                case .usage: MeterUsage(runs: runs)
                 case .runs:
                     if runs.isEmpty {
                         AgentGettingStarted(profiles: profiles, compose: startComposing, connect: { connection = $0 })
@@ -158,10 +165,18 @@ struct AgentsPage: View {
         }
         .sheet(item: $connection) { profile in AgentConnectionEditor(profile: profile) { _ in } }
         .sheet(isPresented: $composing) { AgentComposer(draft: draft) }
-        .onChange(of: model.selection, initial: true) { _, id in
+        .onChange(of: model.location, initial: true) { _, destination in
             detailID = nil
-            guard let id else { return }
+            switch destination.section {
+            case .activeAgents: tab = .runs; filter = .active; search = ""
+            case .waitingAgents: tab = .runs; filter = .blocked; search = ""
+            case .connections: tab = .connections
+            default:
+                if destination.id == nil { tab = .runs; filter = .all }
+            }
+            guard let id = destination.id else { return }
             if model.item(AgentRun.self, id: id) != nil { detailID = id }
+            else if runs.contains(where: { $0.teamBatchID == id }) { tab = .team }
             else if model.enabled(.tasks), model.item(WorkItem.self, id: id) != nil {
                 startComposing(AgentRequest(prompt: "", role: .planner, taskID: id))
             } else if model.enabled(.library), model.item(Note.self, id: id) != nil {
@@ -176,8 +191,9 @@ struct AgentsPage: View {
     }
 
     private func closeDetails() {
+        let batch = tab == .team ? runs.first(where: { $0.id == detailID })?.teamBatchID : nil
         detailID = nil
-        model.go(.agents)
+        model.go(.agents, id: batch)
     }
 
     private var activity: some View {
@@ -312,9 +328,9 @@ private struct AgentGettingStarted: View {
                         Text("Choose a connection, then select which tasks and notes to share for each run.")
                             .foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
                         HStack(spacing: 12) {
-                            setup(.llamaCpp, "Local server", "llama.cpp, oMLX, Ollama, LM Studio", "desktopcomputer", .tide)
-                            setup(.codex, "Coding tool", "Codex, Claude, Gemini, Antigravity", "terminal", .iris)
-                            setup(.openAI, "API key", "OpenAI, Anthropic, Gemini or custom", "cloud", .brand)
+                            setup(.local)
+                            setup(.tool)
+                            setup(.api)
                         }
                     }.panel()
                 }
@@ -342,18 +358,24 @@ private struct AgentGettingStarted: View {
         }
     }
 
-    private func setup(_ provider: AgentProvider, _ title: String, _ detail: String, _ icon: String, _ tint: Color) -> some View {
-        Button { connect(AgentProfile(provider: provider)) } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Image(systemName: icon).font(.system(size: 18)).foregroundStyle(tint).frame(height: 24)
-                    Spacer()
-                    Image(systemName: "plus").font(.system(size: 11, weight: .medium)).foregroundStyle(.mutedInk)
-                }
-                Text(title).fontWeight(.semibold)
-                Text(detail).font(.system(size: 12)).foregroundStyle(.mutedInk).lineLimit(2, reservesSpace: true)
-            }.padding(14).frame(maxWidth: .infinity, alignment: .leading)
-                .background(.wash, in: RoundedRectangle(cornerRadius: 11)).contentShape(Rectangle())
-        }.buttonStyle(.plain)
+    private func setup(_ category: AgentProviderGroup) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Label(category.title, systemImage: category.symbol)
+                .font(.system(size: 13, weight: .semibold)).foregroundStyle(category.tint)
+                .frame(height: 27).padding(.leading, 6)
+            ForEach(category.providers, id: \.self) { provider in
+                Button {
+                    connect(AgentProfile(provider: provider))
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(provider == .compatible ? "Custom API" : provider.label)
+                            .font(.system(size: 12.5, weight: .medium)).lineLimit(1).minimumScaleFactor(0.88)
+                        Spacer(minLength: 0)
+                        Image(systemName: "plus").font(.system(size: 10, weight: .medium)).foregroundStyle(category.tint)
+                    }.padding(.horizontal, 6).frame(height: 26).contentShape(Rectangle())
+                }.buttonStyle(.plain).help("Connect " + provider.label)
+            }
+        }.padding(9).frame(maxWidth: .infinity, alignment: .leading)
+            .background(category.tint.opacity(0.065), in: RoundedRectangle(cornerRadius: 11))
     }
 }

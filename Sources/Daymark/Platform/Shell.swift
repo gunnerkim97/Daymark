@@ -61,11 +61,12 @@ struct Shell: View {
                 case .task(let item, let new, let name): TaskEditor(initial: item, isNew: new, projectName: name)
                 case .capture: QuickCapture()
                 case .search: CommandPalette()
-                case .project(let project): ProjectEditor(initial: project)
+                case .project(let project): ProjectEditor(initial: project, existing: model.projects.contains { $0.id == project.id })
                 case .examples: ExampleSheet()
                 case .shortcuts: ShortcutSheet()
                 case .board: WidgetEditor()
                 case .triage(let project): TriageSheet(projectID: project)
+                case .team(let task): TeamDelegation(taskID: task)
                 case .templates(let seed, let project): TriageTemplates(seed: seed, projectID: project)
                 }
             }.environmentObject(model).tint(.brand)
@@ -225,7 +226,12 @@ struct PageTitle: View {
             }
             Spacer(minLength: 2)
             if model.page == .dashboard {
-                IconButton("Customize dashboard", "slider.horizontal.3") { model.modal = .board }
+                DashboardLayoutsMenu()
+                if model.editingDashboard {
+                    Button("Done") { model.editingDashboard = false }.buttonStyle(.borderedProminent)
+                } else {
+                    IconButton("Edit widgets", "slider.horizontal.3") { model.editingDashboard = true }
+                }
             }
             Button { model.modal = .search } label: {
                 HStack(spacing: 8) {

@@ -22,7 +22,10 @@ struct SettingsPage: View {
                     }
                 }.padding(.bottom, 20).frame(maxWidth: 960).frame(maxWidth: .infinity, alignment: .leading)
             }
-        }.onAppear { if model.selection != nil { tab = "Data & tools" } }
+        }.onChange(of: model.location, initial: true) { _, destination in
+            if destination.section == .thisMac { tab = "This Mac" }
+            else if destination.id != nil { tab = "Data & tools" }
+        }
     }
     var modules: some View {
         VStack(alignment: .leading, spacing: 15) {
@@ -162,6 +165,18 @@ struct ModulePreview: View {
                     case .planner:
                         for i in 0...4 { bar(0.11+CGFloat(i)*0.165,0.13,0.003,0.72,0.2) }
                         bar(0.13,0.22,0.29,0.2,0.75); bar(0.46,0.5,0.31,0.18,0.5); bar(0.79,0.26,0.1,0.33,0.9)
+                    case .research:
+                        let center = CGPoint(x: w * 0.23, y: h * 0.5)
+                        ctx.stroke(Path(ellipseIn: CGRect(x: center.x - 17, y: center.y - 17, width: 34, height: 34)),
+                                   with: .color(c.opacity(0.13)), lineWidth: 4)
+                        var ring = Path()
+                        ring.addArc(center: center, radius: 17, startAngle: .degrees(-90), endAngle: .degrees(153), clockwise: false)
+                        ctx.stroke(ring, with: .color(c), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                        ctx.draw(Text("?").font(.system(size: 18, weight: .semibold)).foregroundColor(c), at: center)
+                        bar(0.41,0.22,0.46,0.08,0.72)
+                        bar(0.41,0.39,0.31,0.08,0.45)
+                        bar(0.40,0.57,0.38,0.22,0.12)
+                        bar(0.42,0.64,0.33,0.08,0.68)
                     case .routines:
                         bar(0.13,0.49,0.74,0.03,0.36)
                         for i in 0...4 { dot(0.14+CGFloat(i)*0.18,0.5,6,i < 3 ? 1 : 0.3) }

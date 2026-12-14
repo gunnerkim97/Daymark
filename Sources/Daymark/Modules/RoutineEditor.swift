@@ -153,7 +153,7 @@ struct RoutineEditor: View {
             if !model.enabled(.agents) {
                 Text("Enable Agents in Settings to schedule a prompt.").foregroundStyle(.amber)
             } else if profiles.isEmpty {
-                Button("Connect a model…") { dismiss(); model.go(.agents) }
+                Button("Connect a model…") { dismiss(); model.go(.agents, section: .connections) }
             } else {
                 Picker("Connection", selection: $draft.profileID) {
                     Text("Choose a connection").tag(nil as UUID?)

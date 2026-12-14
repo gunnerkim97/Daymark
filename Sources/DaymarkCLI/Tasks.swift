@@ -36,6 +36,14 @@ extension Command {
             ]),
             Command("project list", "List projects, including archived projects when requested.", .read,
                     [Field("archived", "Include archived projects.", .boolean)] + Field.paging),
+            Command("project summary", "Inspect an active project's progress, next dates and scheduling risks.", .read, [.id] + Field.paging),
+            Command("project milestone", "Add or edit a project's milestone. Complete it independently of any linked task.", .write, [
+                .id, .version, Field("milestone", "Milestone UUID. Omit to add."),
+                Field("title", "Milestone title. Required for a new milestone."),
+                Field("day", "Target date, today, tomorrow or YYYY-MM-DD. Required for a new milestone."),
+                Field("task", "A task UUID from the same project, or none to unlink."),
+                Field("done", "Mark an existing milestone complete or reopen it.", .boolean)
+            ]),
             Command("project add", "Create a project for grouping tasks.", .write,
                     [Field("name", "Project name.", required: true)] + project),
             Command("project update", "Rename, recolor or archive a project.", .write,
@@ -108,6 +116,8 @@ extension DaymarkAPI {
         case "project list":
             let projects = try db.all(Project.self).filter { p.flag("archived") || !$0.archived }
             return try p.page(projects) { try projectData($0) }
+        case "project summary": return try projectSummary(p)
+        case "project milestone": return try changeMilestone(p)
         case "project update", "project add":
             return try db.transaction {
                 var item = name == "project add" ? Project(name: "") : try fetch(Project.self, p.id())
@@ -183,7 +193,7 @@ extension DaymarkAPI {
         return title
     }
 
-    private func projectData(_ item: Project) throws -> Object {
+    func projectData(_ item: Project) throws -> Object {
         var result = try Wire.object(item)
         result["version"] = try Wire.digest(item)
         return result

@@ -48,6 +48,19 @@ def task_checks():
     uid = item["id"]
     assert item["time"] == "09:45" and item["minute"] == 585
     assert command("task", "list", "--tag", "winter", "--project", project["id"])["total"] == 1
+    m = ["project", "milestone", "--id", project["id"]]
+    with_date = command(*m, "--title", "Approval", "--day", "today", "--task", uid,
+                        "--ifVersion", changed["version"])
+    point = with_date["milestones"][0]["id"]
+    summary = command("project", "summary", "--id", project["id"])
+    assert summary["scheduled"] == 1 and summary["keyDates"]["total"] == 1
+    assert summary["attention"]["items"][0]["issue"] == "taskAfterMilestone"
+    command(*m, "--milestone", point, "--done", "true", "--ifVersion", changed["version"], fails=True)
+    command(*m, "--task", uid, fails=True)
+    command(*m, "--title", "Wrong project", "--day", "today", "--task", str(uuid.uuid4()), fails=True)
+    saved = command(*m, "--milestone", point, "--done", "true", "--ifVersion", with_date["version"])
+    assert saved["milestones"][0]["completedAt"]
+    assert command("project", "summary", "--id", project["id"])["attention"]["total"] == 0
     step = command("task", "step", "--id", uid, "--step", item["steps"][1]["id"],
                    "--done", "true", "--ifVersion", item["version"])
     assert step["steps"][1]["isDone"]
@@ -101,7 +114,18 @@ def note_checks(uid):
     command("note", "add", "--title", "Invalid", "--links", str(uuid.uuid4()), fails=True)
     command("note", "add", "--title", "Invalid", "--source", "file:///tmp", fails=True)
     command("graph", "context", fails=True)
-    print("Library search, links, provenance and version checks passed.")
+    c = command("note", "add", "--title", "Typography", "--tags", "print", "--links", b["id"])
+    d = command("note", "add", "--title", "Binding", "--tags", "print")
+    walk = command("graph", "path", "--from", a["id"], "--to", c["id"])
+    assert [node["id"] for node in walk["notes"]] == [a["id"], b["id"], c["id"]]
+    assert walk["hops"] == 2 and all(not edge["isSuggestion"] for edge in walk["edges"])
+    assert command("graph", "path", "--from", c["id"], "--to", d["id"])["status"] == "disconnected"
+    path = command("graph", "path", "--from", a["id"], "--to", d["id"], "--suggestions", "true")
+    assert path["suggestionCount"] == 1 and path["edges"][-1]["isSuggestion"]
+    cluster = command("graph", "cluster", "--id", a["id"], "--limit", "2")
+    assert len(cluster["notes"]) == 2 and cluster["hasMore"]
+    command("graph", "cluster", "--id", a["id"], "--limit", "129", fails=True)
+    print("Library search, link paths, provenance, suggestions and version checks passed.")
     return a["id"]
 
 
@@ -143,7 +167,11 @@ def agent_checks(uid):
     done = command(*args, "--status", "completed", "--sequence", "3", "--summary", "Verified",
                    "--output", "OK", "--outputTokens", "20", "--estimatedCostUSD", "0.003")
     assert "output" not in done and done["usage"]["inputTokens"] == 100
-    assert command("agent", "show", "--id", run["id"])["output"] == "OK"
+    detail = command("agent", "show", "--id", run["id"])
+    assert detail["output"] == "OK" and "activity" not in done
+    assert [step["summary"] for step in detail["activity"]] == ["Started work", "Reading", "Verified"]
+    assert command("agent", "team")["total"] == 0
+    assert command("agent", "list", "--batch", str(uuid.uuid4()))["total"] == 0
     report = command("usage", "report", "--task", uid)["totals"]
     assert (report["inputTokens"], report["outputTokens"], report["priced"]) == (100, 20, 1)
     assert report["estimatedCostUSD"] == 0.003
@@ -227,7 +255,7 @@ def mcp_checks():
         assert init["result"]["protocolVersion"] == LEGACY
         pipe.send("notifications/initialized", rpc_id=None, modern=False)
         tools = pipe.ask("tools/list", rpc_id=2, modern=False)["result"]["tools"]
-        assert "daymark_research_show" in {tool["name"] for tool in tools}
+        assert {"daymark_project_summary", "daymark_graph_path", "daymark_graph_cluster", "daymark_research_show"} <= {tool["name"] for tool in tools}
         assert "daymark_research_highlight" not in {tool["name"] for tool in tools}
         assert all(tool["annotations"]["readOnlyHint"] for tool in tools)
         assert all(tool["inputSchema"]["additionalProperties"] is False for tool in tools)

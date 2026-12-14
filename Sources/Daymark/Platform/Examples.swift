@@ -51,6 +51,8 @@ struct ExamplePack: Record {
                 try db.save(item)
                 pack.tasks.append(item.id)
             }
+            let proof = RoadmapMilestone(title: "Proof ready", day: planner.addingDays(2, to: now), taskID: pack.tasks[4])
+            try RoadmapService(database: db).save(proof, in: project)
             var notes = [
                 Note(title: "North bank walk", body: "Meet at the station exit just before sunset. Bring the 35 mm lens and a spare battery."),
                 Note(title: "Paper and binding", body: "Try a warm uncoated stock. Compare how the blue shadows in the cover photo print on each sample."),
@@ -111,7 +113,7 @@ struct ExampleSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Explore a sample project").font(.title2.bold())
-            Text("Field journal is a small photo essay with eight tasks, four connected notes and a research question. Try a time block, finish a step or follow a link on the map.")
+            Text("Field journal is a small photo essay with eight tasks, a milestone, four linked notes and a research question. Try a time block, finish a step or follow a link on the map.")
             Text("Remove the sample from Settings › Data & tools at any time. This won’t connect a model or schedule a routine.").foregroundStyle(.secondary)
             HStack {
                 Spacer()

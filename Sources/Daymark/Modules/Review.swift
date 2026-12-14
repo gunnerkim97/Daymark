@@ -180,7 +180,10 @@ struct ReviewPage: View {
     }
     func apply(_ changes: [PlannerChange]) {
         if model.write({ try Planner().apply(changes, to: $0, allowConflicts: true) }) {
-            model.toast("Moved \(changes.count) tasks without fixed times") {
+            let moved = changes.count == 1 ? "Moved 1 task" : "Moved \(changes.count) tasks"
+            let timed = changes.filter { $0.before.minute != nil }.count
+            let detail = timed == 0 ? "" : timed == 1 ? " and cleared one start time" : " and cleared \(timed) start times"
+            model.toast(moved + detail) {
                 model.write { try Planner().apply(changes.map(\.reversed), to: $0, allowConflicts: true) }
             }
         }

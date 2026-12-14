@@ -97,6 +97,7 @@ struct AgentUsagePage: View {
     private func chart(days: [Date], report: AgentUsageReport) -> some View {
         let maximum = max(1, report.byDay.values.map(\.runs).max() ?? 0)
         return VStack(spacing: 6) {
+            Text("Runs by day").font(.system(size: 13, weight: .medium)).frame(maxWidth: .infinity, alignment: .leading)
             HStack(alignment: .bottom, spacing: days.count > 7 ? 3 : 8) {
                 ForEach(days, id: \.self) { date in
                     let key = AgentUsageReport.dayKey(date)
@@ -120,8 +121,6 @@ struct AgentUsagePage: View {
             if days.count > 7, let first = days.first, let last = days.last {
                 HStack {
                     Text(first, format: .dateTime.month().day())
-                    Spacer()
-                    Text("Runs by day")
                     Spacer()
                     Text(last, format: .dateTime.month().day())
                 }.font(.system(size: 12)).foregroundStyle(.mutedInk)

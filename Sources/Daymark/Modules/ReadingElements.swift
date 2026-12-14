@@ -26,6 +26,7 @@ struct ReadingCopyButton: View {
 struct ReadingCode: View {
     let language: String?
     let code: String
+    @State private var wrap = true
 
     var body: some View {
         VStack(spacing: 0) {
@@ -33,13 +34,20 @@ struct ReadingCode: View {
                 Label(language ?? "Code", systemImage: "chevron.left.forwardslash.chevron.right")
                     .font(.system(size: 12, weight: .medium)).foregroundStyle(.mutedInk).lineLimit(1)
                 Spacer()
+                IconButton(wrap ? "Show lines at full width" : "Wrap long lines", wrap ? "arrow.left.and.right" : "arrow.turn.down.left") {
+                    wrap.toggle()
+                }
                 ReadingCopyButton(title: "Copy code", value: code).fixedSize()
             }.padding(.horizontal, 12).frame(height: 33).background(.wash)
-            ScrollView(.horizontal) {
-                let displayed = code.last?.isNewline == true ? String(code.dropLast()) : code
-                Text(verbatim: displayed).font(.system(size: 13, design: .monospaced))
-                    .lineSpacing(3).textSelection(.enabled).fixedSize().padding(12)
-            }.frame(maxWidth: .infinity, alignment: .leading)
+            let displayed = code.last?.isNewline == true ? String(code.dropLast()) : code
+            let label = Text(verbatim: displayed).font(.system(size: 13, design: .monospaced))
+                .lineSpacing(3).textSelection(.enabled)
+            if wrap {
+                label.fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading).padding(12)
+            } else {
+                ScrollView(.horizontal) { label.fixedSize().padding(12) }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }.background(.canvas).clipShape(RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.line).allowsHitTesting(false))
     }
@@ -51,11 +59,10 @@ struct ReadingTable: View {
     let rows: [[String]]
 
     var body: some View {
+        let minimum = CGFloat(header.count * 100)
         ViewThatFits(in: .horizontal) {
-            grid.frame(minWidth: CGFloat(header.count * 105))
-            ScrollView(.horizontal) {
-                grid.frame(width: CGFloat(header.count * 150))
-            }.frame(maxWidth: .infinity, alignment: .leading)
+            grid.frame(minWidth: minimum, idealWidth: minimum, maxWidth: .infinity)
+            records
         }.clipShape(RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.line).allowsHitTesting(false))
     }
@@ -66,6 +73,32 @@ struct ReadingTable: View {
             ForEach(rows.indices, id: \.self) { index in
                 Divider()
                 row(rows[index], isHeader: false)
+            }
+        }
+    }
+
+    // On compact windows keep related values together. Every cell remains
+    // visible and carries its column label without horizontal panning.
+    private var records: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if rows.isEmpty {
+                ForEach(header.indices, id: \.self) { index in
+                    labels.label(header[index]).font(.headline).padding(8)
+                }
+            } else {
+                ForEach(rows.indices, id: \.self) { index in
+                    if index > 0 { Divider() }
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(header.indices, id: \.self) { field in
+                            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                                labels.label(header[field]).font(.system(size: 12, weight: .semibold))
+                                    .frame(width: 87, alignment: .leading)
+                                labels.label(rows[index][field]).font(.system(size: 13))
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }.accessibilityElement(children: .combine)
+                        }
+                    }.padding(12).background(index.isMultiple(of: 2) ? Color.wash.opacity(0.55) : .clear)
+                }
             }
         }
     }

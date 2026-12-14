@@ -151,6 +151,9 @@ public struct ArchivePreview: Sendable, Identifiable {
             let link = Link(owner: owner, target: target, available: proposed[target]?.contains(id) == true)
             counts[link, default: 0] += 1
         }
+        for project in draft.projects {
+            for value in project.milestones ?? [] { reference(.projects, .tasks, value.taskID) }
+        }
         for task in draft.tasks {
             reference(.tasks, .projects, task.projectID)
             reference(.tasks, .tasks, task.nextID)

@@ -156,8 +156,14 @@ struct ResearchPage: View {
                         showQuestion = true
                     } label: {
                         VStack(alignment: .leading, spacing: 7) {
-                            Text(question.title).font(.system(size: 14, weight: .medium)).lineLimit(2)
-                                .multilineTextAlignment(.leading)
+                            HStack(alignment: .firstTextBaseline) {
+                                Text(question.title).font(.system(size: 14, weight: .medium)).lineLimit(2)
+                                    .multilineTextAlignment(.leading)
+                                if compact {
+                                    Spacer(minLength: 4)
+                                    Image(systemName: "chevron.right").font(.caption).foregroundStyle(.mutedInk)
+                                }
+                            }
                             HStack(spacing: 6) {
                                 if let id = question.synthesisID, notes[id] != nil {
                                     Image(systemName: "checkmark.circle.fill").foregroundStyle(.good)

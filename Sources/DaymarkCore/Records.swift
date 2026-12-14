@@ -83,6 +83,7 @@ public struct Project: Record {
     public var tint = "blue"
     public var details = ""
     public var archived = false
+    public var milestones: [RoadmapMilestone]?
     public var createdAt = Date()
     public init(name: String) { self.name = name }
 }

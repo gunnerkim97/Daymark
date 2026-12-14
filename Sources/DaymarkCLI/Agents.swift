@@ -9,12 +9,13 @@ extension Command {
             Field("noteIDs", "Up to six distinct note UUIDs. Only supply explicitly approved context.", .array),
             Field("role", "How the agent should approach the task.", options: AgentRole.allCases.map(\.rawValue))
         ]
-        let scope = [Field.task, Field("provider", "Provider identifier.", options: AgentProvider.allCases.map(\.rawValue)),
+        let scope = [Field.task, Field("member", "Team member UUID."), Field("batch", "Team assignment UUID."), Field("provider", "Provider identifier.", options: AgentProvider.allCases.map(\.rawValue)),
                      Field("model", "Exact model ID.")]
         let counts = ["inputTokens", "outputTokens", "cachedInputTokens", "cacheWriteTokens"].map {
             Field($0, "Cumulative count for the whole run.", .integer, bounds: 0...1_000_000_000_000)
         }
         return [
+            Command("agent team", "List team members, roles, profiles and summary preferences.", .read, Field.paging),
             Command("agent profiles", "List saved connection IDs, providers, models and destination hosts."),
             Command("agent connect", "Add a local model server or installed coding CLI connection.", .cliOnly, [
                 Field("provider", "Use the app for API keys and cloud connections.", required: true,
@@ -49,7 +50,7 @@ extension DaymarkAPI {
         var result = try Wire.object(run)
         result["fingerprint"] = nil
         result["ownerProcessID"] = nil
-        if !full { result["prompt"] = nil; result["output"] = nil }
+        if !full { result["prompt"] = nil; result["output"] = nil; result["activity"] = nil }
         return result
     }
 
@@ -62,6 +63,11 @@ extension DaymarkAPI {
     func agent(_ name: String, _ p: Parameters) async throws -> Object {
         let service = AgentService(database: db)
         switch name {
+        case "agent team":
+            return try p.page(db.all(TeamMember.self)) { member in
+                ["id": member.id.uuidString, "name": member.name, "role": member.role.rawValue,
+                 "profile": member.profileID.uuidString, "summary": member.summary.rawValue] as Object
+            }
         case "agent profiles":
             return ["items": try db.all(AgentProfile.self).map(profileData)]
         case "agent connect":
@@ -74,9 +80,12 @@ extension DaymarkAPI {
             return try profileData(service.saveProfile(profile))
         case "agent list", "usage report":
             let task = try p.optionalID("task")
+            let member = try p.optionalID("member")
+            let batch = try p.optionalID("batch")
             let first = p.has("days") ? Planner().addingDays(1 - p.integer("days"), to: Date()) : .distantPast
             let runs = try db.all(AgentRun.self).filter { run in
                 run.createdAt >= first && (task == nil || task == run.taskID) &&
+                (member == nil || member == run.teamMemberID) && (batch == nil || batch == run.teamBatchID) &&
                 (!p.has("model") || run.model == p.string("model")) &&
                 (!p.has("provider") || run.provider.rawValue == p.string("provider")) &&
                 (!p.has("status") || run.status.rawValue == p.string("status"))

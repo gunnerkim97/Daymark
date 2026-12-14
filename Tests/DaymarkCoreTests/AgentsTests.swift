@@ -32,6 +32,27 @@ final class AgentsTests: XCTestCase {
         return try Database(url: temp.appendingPathComponent("isolated.sqlite"))
     }
 
+    func testActivityIsBoundedAndStaleUpdatesStayOutOfHistory() throws {
+        let database = try db()
+        let service = AgentService(database: database)
+        let run = try service.beginExternal(title: "Check publication", agent: "Proofreader")
+        for i in 1...49 {
+            try service.report(id: run.id, status: .running, summary: "Checked page \(i)", sequence: i)
+        }
+        try service.report(id: run.id, status: .failed, summary: "Old event", sequence: 32)
+        try service.report(id: run.id, status: .running, summary: "Checked page 49", sequence: 50)
+        try service.report(id: run.id, status: .blocked, summary: "Confirm release date", sequence: 51)
+        let current = try service.report(id: run.id, status: .completed, summary: "Ready for review", sequence: 52)
+        let entries = try XCTUnwrap(current.activity)
+        XCTAssertEqual(entries.count, AgentRun.activityLimit)
+        XCTAssertEqual(entries.last?.summary, "Ready for review")
+        XCTAssertEqual(entries.suffix(2).first?.status, .blocked)
+        XCTAssertFalse(entries.contains { $0.summary == "Old event" })
+        XCTAssertEqual(entries.filter { $0.summary == "Checked page 49" }.count, 1)
+        let stored = try database.get(AgentRun.self, id: run.id)
+        XCTAssertEqual(stored?.activity?.map(\.summary), entries.map(\.summary))
+    }
+
     func testExplicitContextAndResponseHistory() async throws {
         let database = try db()
         let transport = FixtureTransport()

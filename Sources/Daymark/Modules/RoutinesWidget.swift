@@ -50,14 +50,16 @@ struct RoutinesWidget: View {
                 }.buttonStyle(.plain)
             } else {
                 HStack(spacing: 8) {
-                    Text("\(active.count) active").foregroundStyle(.mutedInk)
+                    Button("\(active.count) active") { model.go(.routines, section: .enabledSchedules) }
+                        .buttonStyle(.plain).foregroundStyle(.mutedInk)
                     Spacer()
-                    if let first = failed.first {
-                        Button { model.go(.routines, id: first.id) } label: {
+                    if !failed.isEmpty {
+                        Button { model.go(.routines, section: .latestFailures) } label: {
                             Label("\(failed.count) failed", systemImage: "exclamationmark.circle.fill").foregroundStyle(.coral)
                         }.buttonStyle(.plain)
                     } else if jobs.count > active.count {
-                        Text("\(jobs.count - active.count) paused").foregroundStyle(.mutedInk)
+                        Button("\(jobs.count - active.count) paused") { model.go(.routines, section: .pausedSchedules) }
+                            .buttonStyle(.plain).foregroundStyle(.mutedInk)
                     }
                 }.font(.system(size: 12, weight: .medium)).frame(height: 20)
                 ForEach(jobs.prefix(3)) { job in

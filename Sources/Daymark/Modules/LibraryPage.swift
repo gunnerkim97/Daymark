@@ -33,6 +33,7 @@ struct LibraryPage: View {
     @State private var query = ""
     @State private var filter = LibraryFilter.all
     @State private var map = false
+    @State private var paths = false
     @State private var showDetails = false
     @State private var draft: LibraryDraft?
     @State private var pendingTask: Note?
@@ -103,6 +104,12 @@ struct LibraryPage: View {
                 select(id, clearSearch: true)
             }.environmentObject(model)
         }
+        .sheet(isPresented: $paths) {
+            MemoryPaths(startID: selected?.id) { id in
+                map = false
+                select(id, clearSearch: true)
+            }.environmentObject(model)
+        }
         .sheet(item: $pendingTask) { LibraryTaskSheet($0).environmentObject(model) }
         .confirmationDialog("Delete this note?",
                             isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
@@ -154,6 +161,8 @@ struct LibraryPage: View {
                 }
                 .labelsHidden().pickerStyle(.segmented).frame(width: 130).disabled(!hasSelection)
             }
+            Button("Paths", systemImage: "point.topleft.down.curvedto.point.bottomright.up") { paths = true }
+                .fixedSize().help("Explore connections between notes").disabled(index.notes.isEmpty)
             if transferring {
                 ProgressView().controlSize(.small).frame(width: 28).accessibilityLabel("Transferring notes")
             } else {

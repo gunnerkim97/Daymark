@@ -41,6 +41,26 @@ final class ReadingTests: XCTestCase {
         XCTAssertEqual(ReadingDocument(text: "```").blocks, [.code(language: nil, body: "")])
     }
 
+    func testCitationsBindOnlyTheirOwnAdjacentWebsite() throws {
+        let source = """
+        ## Sources
+        [1] First paper
+        https://example.org/first?q=source
+
+        [2] Local excerpt
+        [3] Another source
+        file:///tmp/local
+        """
+        let site = try XCTUnwrap(URL(string: "https://example.org/first?q=source"))
+        XCTAssertEqual(ReadingDocument(text: source).blocks, [
+            .heading(level: 2, text: "Sources"),
+            .citation(number: "[1]", title: "First paper", website: site),
+            .item(.reference("[2]"), text: "Local excerpt", depth: 0),
+            .item(.reference("[3]"), text: "Another source", depth: 0),
+            .paragraph("file:///tmp/local")
+        ])
+    }
+
     func testTablesRequireMatchingColumnsAndPreserveEscapes() {
         let text = """
         Book | Count | Notes

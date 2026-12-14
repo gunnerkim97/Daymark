@@ -89,6 +89,7 @@ struct RoutinesPage: View {
     @State private var expanded: UUID?
     @State private var filterID: UUID?
     @State private var failuresOnly = false
+    @State private var category = PageSection.main
 
     private var jobs: [Routine] { model.items(Routine.self).sorted(by: Routine.scheduledOrder) }
     private var timeline: [RoutineRun] { model.items(RoutineRun.self).sorted { $0.startedAt > $1.startedAt } }
@@ -116,9 +117,10 @@ struct RoutinesPage: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .onChange(of: model.selection, initial: true) { _, id in
-            expanded = id
-            if id != nil { history = false }
+        .onChange(of: model.location, initial: true) { _, destination in
+            expanded = destination.id
+            category = destination.section
+            history = false
         }
         .sheet(item: $editing) { item in
             RoutineEditor(item) { value in
@@ -178,16 +180,37 @@ struct RoutinesPage: View {
     }
 
     private var hint: some View {
-        Label("Missed runs are combined. Enable background checks in Settings to run while Daymark is closed.", systemImage: "clock")
-            .font(.system(size: 12)).foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
+        HStack(spacing: 10) {
+            Label("Missed runs are combined.", systemImage: "clock")
+                .foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
+            Button("Background settings", systemImage: "arrow.up.right") {
+                model.go(.settings, section: .thisMac)
+            }.buttonStyle(.plain).foregroundStyle(.brand)
+        }.font(.system(size: 12))
     }
 
     private var schedules: some View {
-        let all = jobs
+        let all = jobs.filter { job in
+            switch category {
+            case .enabledSchedules: return job.enabled
+            case .pausedSchedules: return !job.enabled
+            case .latestFailures: return job.status == .failed
+            default: return true
+            }
+        }
         let byJob = Dictionary(grouping: timeline, by: \.routineID)
         return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 14) {
+                    if category != .main {
+                        let title = category == .latestFailures ? "Latest run failed" : category == .enabledSchedules ? "Active" : "Paused"
+                        Button { category = .main } label: {
+                            InfoTag(title, symbol: "xmark.circle", color: category == .latestFailures ? .coral : .brand)
+                        }.buttonStyle(.plain).help("Show all schedules")
+                        if all.isEmpty {
+                            Text("No schedules match this filter.").foregroundStyle(.mutedInk)
+                        }
+                    }
                     ForEach([true, false], id: \.self) { enabled in
                         let items = all.filter { $0.enabled == enabled }
                         if !items.isEmpty {

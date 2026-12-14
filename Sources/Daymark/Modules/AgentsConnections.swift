@@ -1,6 +1,45 @@
 import SwiftUI
 import DaymarkCore
 
+enum AgentProviderGroup: CaseIterable {
+    case local, tool, api
+    var title: String {
+        switch self { case .local: return "Local servers"; case .tool: return "Coding tools"; case .api: return "API access" }
+    }
+    var symbol: String {
+        switch self { case .local: return "desktopcomputer"; case .tool: return "terminal"; case .api: return "cloud" }
+    }
+    var tint: Color {
+        switch self { case .local: return .tide; case .tool: return .iris; case .api: return .brand }
+    }
+    var providers: [AgentProvider] {
+        switch self {
+        case .local: return [.llamaCpp, .omlx, .lmStudio, .ollama]
+        case .tool: return [.codex, .claude, .geminiCLI, .antigravity]
+        case .api: return [.openAI, .anthropic, .gemini, .compatible]
+        }
+    }
+}
+
+struct AgentProviderMenu: View {
+    var compact = false
+    let choose: (AgentProvider) -> Void
+    var body: some View {
+        Menu {
+            ForEach(AgentProviderGroup.allCases, id: \.self) { category in
+                Section(category.title) {
+                    ForEach(category.providers, id: \.self) { provider in
+                        Button(provider.label, systemImage: category.symbol) { choose(provider) }
+                    }
+                }
+            }
+        } label: {
+            if compact { Image(systemName: "plus") }
+            else { Label("Connect", systemImage: "plus") }
+        }.fixedSize().help("Add a connection").accessibilityLabel("Add a connection")
+    }
+}
+
 struct AgentConnections: View {
     let profiles: [AgentProfile]
     let edit: (AgentProfile) -> Void
@@ -29,11 +68,10 @@ struct AgentConnections: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(profiles.isEmpty ? "Choose a provider" : "Add another connection")
                         .font(.system(size: 15, weight: .semibold))
-                    group("Local servers", [.llamaCpp, .omlx, .lmStudio, .ollama])
-                    Divider()
-                    group("Coding tools", [.codex, .claude, .geminiCLI, .antigravity])
-                    Divider()
-                    group("API access", [.openAI, .anthropic, .gemini, .compatible])
+                    ForEach(AgentProviderGroup.allCases, id: \.self) { category in
+                        if category != .local { Divider() }
+                        group(category.title, category.providers)
+                    }
                 }.panel()
                 Label("API keys stay in this Mac’s Keychain. Coding tools use their own sign-in.", systemImage: "lock")
                     .foregroundStyle(.mutedInk).font(.system(size: 12))
@@ -182,7 +220,15 @@ struct AgentConnectionEditor: View {
                 Text("Gemini 4").fontWeight(.medium)
                 ForEach(profile.provider.suggestedModels, id: \.self) { id in
                     let label = String(id.dropFirst("gemini-4-".count)).capitalized
-                    Button(label) { profile.model = id }.help(id)
+                    let selected = profile.model == id
+                    Button { profile.model = id } label: {
+                        HStack(spacing: 4) {
+                            if selected { Image(systemName: "checkmark").font(.system(size: 10, weight: .semibold)) }
+                            Text(label)
+                        }.font(.system(size: 12, weight: .medium)).foregroundStyle(selected ? Color.brand : .ink)
+                            .padding(.horizontal, 8).frame(height: 26)
+                            .background(selected ? Color.brand.opacity(0.12) : .wash, in: RoundedRectangle(cornerRadius: 7))
+                    }.buttonStyle(.plain).help(id).accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
             if profile.model == "gemini-4-argon" && profile.provider == .gemini {

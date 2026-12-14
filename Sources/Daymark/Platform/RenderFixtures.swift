@@ -7,10 +7,19 @@ import DaymarkCore
 /// cause a provider request, retrieve an account key, or start a scheduled job.
 @MainActor
 enum RenderFixtures {
+    static func longText(in db: Database) throws {
+        guard var task = try db.all(WorkItem.self).first(where: { !$0.steps.isEmpty }) else { return }
+        task.title = "다음 주 녹음 인터뷰 확인 및 스튜디오 사진 인쇄용 최종 표지 점검과 인터뷰 승인"
+        task.tags = ["긴 프로젝트 이름과 인터뷰", "Reading list", "Paper", "사진", "Review"]
+        task.deadline = Planner().addingDays(-1, to: Date())
+        task.repetition = .weekdays
+        try db.storeTask(task)
+    }
+
     static func agentActivity(in db: Database) throws {
         let pack = try db.all(ExamplePack.self).first
         let tools = [AgentProfile(provider: .geminiCLI, model: "gemini-4-neon"),
-                     AgentProfile(name: "Writing desk", provider: .omlx, model: "Local editor"),
+                     AgentProfile(name: "Writing desk", provider: .omlx, model: "local-editor"),
                      AgentProfile(provider: .codex)]
         for profile in tools { try db.save(profile) }
         let rows: [(Int, String, AgentRole, AgentStatus, String)] = [
@@ -76,6 +85,7 @@ enum RenderFixtures {
         case "noteEditor":
             guard let note = notes.first else { return nil }
             return (AnyView(LibraryEditor(LibraryDraft(note)) { _ in }), .zero)
+        case "insights": return (AnyView(MeterInsights(runs: runs).padding(22).background(.canvas)), pageSize)
         case "widgets": return (AnyView(WidgetEditor()), .zero)
         case "triage": return (AnyView(TriageSheet()), .zero)
         case "templates": return (AnyView(TriageTemplates(seed: [seed])), .zero)
@@ -84,6 +94,10 @@ enum RenderFixtures {
         case "usage": return (AnyView(AgentUsagePage(runs: runs).padding(22).background(.canvas)), pageSize)
         case "routineEditor": return (AnyView(RoutineEditor(RoutineAction.dayPlan.template) { _ in }), .zero)
         case "portability": return (AnyView(ArchiveSettings().padding(22).background(.canvas)), pageSize)
+        case "paths", "cluster":
+            let start = notes.first(where: { $0.title == "North bank walk" })?.id
+            let end = notes.first(where: { $0.title == "Paper and binding" })?.id
+            return (AnyView(MemoryPaths(startID: start, destinationID: name == "paths" ? end : nil)), .zero)
         case "graph":
             if let root = notes.first(where: { !$0.links.isEmpty }) {
                 let index = LibraryIndex(notes: notes)
@@ -99,7 +113,9 @@ enum RenderFixtures {
     static func capture(_ view: AnyView, model: Workspace, size: NSSize) async throws -> Data {
         let host = NSHostingView(rootView: view.environmentObject(model).foregroundStyle(.ink).tint(.brand).background(.canvas))
         let resolved = size == .zero ? host.fittingSize : size
-        let window = NSWindow(contentRect: NSRect(origin: .zero, size: resolved), styleMask: [.borderless], backing: .buffered, defer: false)
+        let window = SnapshotWindow(contentRect: NSRect(origin: .zero, size: resolved), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.alphaValue = 0
         window.backgroundColor = .windowBackgroundColor
         window.contentView = host
         window.setFrameOrigin(NSPoint(x: -12000, y: -12000))

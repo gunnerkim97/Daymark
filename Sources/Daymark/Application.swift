@@ -4,9 +4,33 @@ import Combine
 import UserNotifications
 import DaymarkCore
 
+/// Respect live text editing before acting on the workspace's current Undo offer.
+/// AppKit can otherwise handle the key in an empty window undo manager.
+class WorkspaceWindow: NSWindow {
+    weak var workspace: Workspace?
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        let flags = event.modifierFlags.intersection([.command, .shift, .control, .option])
+        if event.type == .keyDown, flags == .command, event.charactersIgnoringModifiers?.lowercased() == "z",
+           attachedSheet == nil, let workspace, workspace.modal == nil, workspace.notice?.undo != nil {
+            if let editor = firstResponder as? NSTextView, editor.hasMarkedText() || editor.undoManager?.canUndo == true {
+                return super.performKeyEquivalent(with: event)
+            }
+            workspace.undoNotice()
+            return true
+        }
+        return super.performKeyEquivalent(with: event)
+    }
+}
+
+/// Keep render-only windows outside every display, including screens with a
+/// negative origin. Captures use the backing store and never need focus.
+final class SnapshotWindow: WorkspaceWindow {
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+}
+
 @MainActor
 final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, UNUserNotificationCenterDelegate, NSMenuItemValidation {
-    private var window: NSWindow!
+    private var window: WorkspaceWindow!
     private var model: Workspace!
     private var observation: AnyCancellable?
     private var heartbeat: Timer?
@@ -25,6 +49,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 if env["DAYMARK_EMPTY"] != "1" {
                     try ExamplePack.add(to: db, full: true)
                     #if DEBUG
+                    if env["DAYMARK_LONG"] == "1" { try RenderFixtures.longText(in: db) }
                     if env["DAYMARK_RUNS"] == "1" { try RenderFixtures.agentActivity(in: db) }
                     #endif
                     try RoutineService(database: db).save(Routine(title: "Morning plan", action: .dayPlan, schedule: .weekdays(minute: 510)))
@@ -45,7 +70,14 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         let width = min(1230, screen.width - 56)
         let height = min(850, screen.height - 56)
         let rect = NSRect(x: 0, y: 0, width: width, height: height)
-        window = NSWindow(contentRect: rect, styleMask: [.titled,.closable,.resizable,.miniaturizable,.fullSizeContentView], backing: .buffered, defer: false)
+        let mask: NSWindow.StyleMask = [.titled,.closable,.resizable,.miniaturizable,.fullSizeContentView]
+        if preview {
+            window = SnapshotWindow(contentRect: rect, styleMask: mask, backing: .buffered, defer: false)
+            window.alphaValue = 0
+        } else {
+            window = WorkspaceWindow(contentRect: rect, styleMask: mask, backing: .buffered, defer: false)
+        }
+        window.workspace = model
         window.title = "Daymark"
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
@@ -246,6 +278,11 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         window.orderBack(nil)
         do {
             try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+            #if DEBUG
+            if env["DAYMARK_INTERACTIONS"] == "1" {
+                try await InteractionChecks(window: window, model: model).run()
+            }
+            #endif
             for name in pageNames {
                 #if DEBUG
                 if let (pane, size) = RenderFixtures.pane(name, model: model, width: width, height: height) {
@@ -254,10 +291,11 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                     continue
                 }
                 #endif
-                let key = name == "answer" ? "agents" : name
+                let key = name == "answer" ? "agents" : name == "arrange" ? "dashboard" : name
                 guard let m = ModuleID(rawValue: key) else { throw DaymarkError("Unknown preview page " + name) }
                 let runID = model.items(AgentRun.self).first { $0.role == .planner }?.id
                 model.go(m, id: m == .library ? model.items(Note.self).first?.id : name == "answer" ? runID : nil)
+                model.editingDashboard = name == "arrange"
                 try await Task.sleep(for: .milliseconds(440))
                 content.layoutSubtreeIfNeeded()
                 content.displayIfNeeded()

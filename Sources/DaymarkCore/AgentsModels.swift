@@ -198,6 +198,7 @@ public struct AgentRun: Record {
     public var prompt: String
     public var status: AgentStatus
     public var summary: String
+    public var activity: [AgentActivity]?
     public var output = ""
     public var usage = AgentUsage()
     public var createdAt = Date()

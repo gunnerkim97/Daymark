@@ -352,9 +352,14 @@ struct ProjectEditor: View {
     @EnvironmentObject var model: Workspace
     @State private var project: Project
     @State private var confirm = false
-    init(initial: Project) { _project = State(initialValue: initial) }
+    @State private var original: Project?
+    @State private var issue: String?
+    init(initial: Project, existing: Bool) {
+        _project = State(initialValue: initial)
+        _original = State(initialValue: existing ? initial : nil)
+    }
     var body: some View {
-        let existing = model.projects.contains(where: { $0.id == project.id })
+        let existing = original != nil
         VStack(alignment: .leading, spacing: 16) {
             Text(existing ? "Edit project" : "New project").font(.title2.bold())
             TextField("Name", text: $project.name)
@@ -369,25 +374,38 @@ struct ProjectEditor: View {
                 Spacer()
                 if existing { Toggle("Archive", isOn: $project.archived) }
             }
+            if let issue { Text(issue).foregroundStyle(.coral).fixedSize(horizontal: false, vertical: true) }
             HStack {
                 if existing { Button("Delete…", role: .destructive) { confirm = true } }
                 Spacer()
                 Button("Cancel") { model.modal = nil }.keyboardShortcut(.cancelAction)
-                Button("Save") {
-                    project.name = project.name.trimmingCharacters(in: .whitespacesAndNewlines)
-                    if model.save(project) { model.modal = nil; model.go(.tasks, id: project.id) }
-                }.keyboardShortcut(.defaultAction).disabled(project.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                Button("Save") { save() }.keyboardShortcut(.defaultAction)
+                    .disabled(project.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }.padding(24).frame(width: 425)
-            .confirmationDialog("Delete this project and keep its tasks?", isPresented: $confirm) {
+            .confirmationDialog("Delete this project?", isPresented: $confirm, titleVisibility: .visible) {
                 Button("Delete project", role: .destructive) {
-                    if model.write({ db in
-                        for var task in try db.all(WorkItem.self) where task.projectID == project.id {
-                            task.projectID = nil; try db.save(task)
-                        }
-                        try db.delete(Project.self, id: project.id)
-                    }) { model.modal = nil; model.go(.tasks) }
+                    guard let original else { return }
+                    do {
+                        try model.db.removeProject(original)
+                        finish(id: nil)
+                    } catch { issue = error.localizedDescription }
                 }
-            }
+                Button("Cancel", role: .cancel) {}
+            } message: { Text("Tasks will stay in your workspace. The project description and its milestones will be removed.") }
+    }
+
+    private func save() {
+        do {
+            let saved = try model.db.updateProject(project, replacing: original)
+            finish(id: saved.id)
+        } catch { issue = error.localizedDescription }
+    }
+
+    private func finish(id: UUID?) {
+        model.reload()
+        model.modal = nil
+        if model.page.rawValue == "projects" { model.go(model.page, id: id) }
+        else if model.enabled(.tasks) { model.go(.tasks, id: id) }
     }
 }

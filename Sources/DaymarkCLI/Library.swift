@@ -18,6 +18,15 @@ extension Command {
             Command("note promote", "Create a task from a note and attach the note to it.", .write, [.id, .title, .version]),
             Command("graph related", "Inspect a note’s links, backlinks and labeled suggestions.", .read,
                     [.id, Field("suggestions", "Include shared tags and tasks. Defaults to true.", .boolean)] + Field.paging),
+            Command("graph path", "Explain how two notes are connected through links, with optional labeled suggestions.", .read, [
+                Field("from", "Start note UUID.", required: true), Field("to", "End note UUID.", required: true),
+                Field("suggestions", "Allow shared tags or tasks if there is no authored path. Default false.", .boolean),
+                Field("hops", "Maximum distance. Default 8.", .integer, bounds: 1...12)
+            ]),
+            Command("graph cluster", "Explore a bounded neighborhood of authored note links and backlinks.", .read, [
+                .id, Field("hops", "Maximum distance. Default 4.", .integer, bounds: 1...12),
+                Field("limit", "Maximum notes including the root. Default 24.", .integer, bounds: 1...128)
+            ]),
             Command("graph context", "Retrieve bounded excerpts with provenance. Supply a note UUID, task UUID or search query.", .read, [
                 .note, .task, .query, Field("limit", "Maximum excerpts. Default 6.", .integer, bounds: 1...16),
                 Field("characters", "Shared text budget. Default 4000.", .integer, bounds: 1...32000)
@@ -36,6 +45,7 @@ extension DaymarkAPI {
             return try p.page(matches) { note in
                 var record = try noteData(note)
                 record["body"] = nil
+                record["digest"] = nil
                 record["excerpt"] = LibraryIndex.snippet(note.body, query: p.string("query"))
                 return record
             }
@@ -70,6 +80,15 @@ extension DaymarkAPI {
             let id = try p.id()
             guard index.note(id) != nil else { throw DaymarkError("No note with that UUID.") }
             return try p.page(index.related(to: id, includeSuggestions: p.flag("suggestions", true))) { try Wire.object($0) }
+        case "graph path", "graph cluster":
+            let include = name == "graph path" && p.flag("suggestions", false)
+            let index = try MemoryPathIndex(library: LibraryIndex(notes: db.all(Note.self)),
+                                            tasks: include ? db.all(WorkItem.self) : [])
+            if name == "graph cluster" {
+                return try Wire.object(index.cluster(around: p.id(), maxHops: p.integer("hops", 4), limit: p.integer("limit", 24)))
+            }
+            return try Wire.object(index.route(from: p.id("from"), to: p.id("to"), includeSuggestions: include,
+                                               maxHops: p.integer("hops", 8)))
         case "graph context":
             let task = try p.optionalID("task")
             let note = try p.optionalID("note")

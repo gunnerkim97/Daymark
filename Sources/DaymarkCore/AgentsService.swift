@@ -207,6 +207,7 @@ public final class AgentService: Sendable {
             if previous != run {
                 run.updatedAt = Date()
                 if run.status.isTerminal { run.finishedAt = run.updatedAt }
+                run.recordChange(from: previous)
                 try database.save(run)
             }
             return run

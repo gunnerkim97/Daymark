@@ -11,6 +11,7 @@ public struct ReadingDocument: Sendable {
         case heading(level: Int, text: String)
         case item(Marker, text: String, depth: Int)
         case quote(String)
+        case citation(number: String, title: String, website: URL)
         case code(language: String?, body: String)
         case table(header: [String], rows: [[String]])
         case divider
@@ -125,7 +126,15 @@ private struct Scanner {
                 result.append(.divider)
             } else if let item = item(index, entry) {
                 finishParagraph()
-                result.append(item)
+                // Saved research answers keep the full URL on its own line.
+                // Treat only this exact pair as a single bibliography entry.
+                if case .item(.reference(let number), let title, 0) = item,
+                   index + 1 < lines.count, let url = ReadingSpan.website(line(index + 1)) {
+                    result.append(.citation(number: number, title: title, website: url))
+                    index += 1
+                } else {
+                    result.append(item)
+                }
             } else if entry.contains("|"), index + 1 < lines.count,
                       let header = columns(entry), let widths = columns(line(index + 1)),
                       header.count == widths.count, widths.allSatisfy(isTableDivider) {

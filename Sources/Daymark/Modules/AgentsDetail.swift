@@ -56,6 +56,7 @@ struct AgentDetail: View {
                             .lineLimit(1).buttonStyle(.plain).foregroundStyle(.brand)
                     }
                     if !run.output.isEmpty { result }
+                    if let activity = run.activity, activity.count > 1 { AgentActivityHistory(entries: activity) }
                     if !run.prompt.isEmpty || task != nil || !run.noteIDs.isEmpty { context }
                     let replies = model.items(AgentRun.self).filter { $0.parentRunID == run.id }
                     if !replies.isEmpty {

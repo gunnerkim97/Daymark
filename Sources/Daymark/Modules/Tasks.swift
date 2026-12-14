@@ -186,6 +186,7 @@ struct TaskLine: View {
     @EnvironmentObject var model: Workspace
     let task: WorkItem
     var compact = false
+    var showDetails = false
     @State private var hovering = false
     private var project: Project? { model.projects.first { $0.id == task.projectID } }
     var body: some View {
@@ -194,12 +195,33 @@ struct TaskLine: View {
             Button { model.editTask(task) } label: {
                 HStack(spacing: 9) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(task.title).strikethrough(task.isDone).foregroundStyle(task.isDone ? Color.mutedInk : .ink)
-                            .font(.system(size: compact ? 13 : 14, weight: .medium)).lineLimit(1)
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text(task.title).strikethrough(task.isDone).foregroundStyle(task.isDone ? Color.mutedInk : .ink)
+                                .font(.system(size: compact ? 13 : 14, weight: .medium)).lineLimit(compact ? 1 : 2)
+                                .multilineTextAlignment(.leading)
+                            if task.priority > 0 && !task.isDone && !compact {
+                                Text(String(repeating: "!", count: min(3, task.priority)))
+                                    .font(.system(size: 12, weight: .bold)).foregroundStyle(task.priorityTint).fixedSize()
+                                    .accessibilityLabel(task.priorityName + " priority").help(task.priorityName + " priority")
+                            }
+                        }
                         if !compact { TaskLabels(task: task, project: project) }
                     }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, compact ? 0 : 9)
                     if compact {
-                        if let minute = task.minute {
+                        if showDetails {
+                            if !task.steps.isEmpty {
+                                InfoTag("\(task.steps.filter(\.isDone).count)/\(task.steps.count)",
+                                        symbol: "checklist", color: .mutedInk, dense: true)
+                            }
+                            if let project {
+                                InfoTag(project.name, symbol: "folder.fill", color: .project(project.tint), dense: true)
+                                    .frame(maxWidth: 122, alignment: .leading)
+                            }
+                            Group {
+                                if let minute = task.minute { startTime(minute) }
+                                else { Text("Flexible").foregroundStyle(.mutedInk).font(.system(size: 12)) }
+                            }.frame(width: 65, alignment: .trailing)
+                        } else if let minute = task.minute {
                             startTime(minute)
                         } else if let project {
                             Circle().fill(Color.project(project.tint)).frame(width: 7, height: 7).help(project.name)
@@ -249,7 +271,10 @@ struct TaskLine: View {
         Button("Move to Inbox") { move(nil) }
         if model.enabled(.focus) { Button("Focus on this task") { model.go(.focus, id: task.id) } }
         if model.enabled(.research) { Button("Research this…") { model.go(.research, id: task.id) } }
-        if model.enabled(.agents) { Button("Ask an agent…") { model.go(.agents, id: task.id) } }
+        if model.enabled(.agents) {
+            Button("Ask an agent…") { model.go(.agents, id: task.id) }
+            Button("Delegate to team…") { model.modal = .team(task.id) }
+        }
         Button("Save as template…") { model.modal = .templates([task], task.projectID) }
         Button("Duplicate") {
             var copy = task
@@ -279,25 +304,47 @@ private struct TaskLabels: View {
 
     var body: some View {
         if project != nil || !task.tags.isEmpty || !task.steps.isEmpty || task.repetition != .never {
-            TagFlow(gap: 5) {
-                if let project {
-                    InfoTag(project.name, symbol: "folder.fill", color: .project(project.tint), dense: true)
+            ViewThatFits(in: .horizontal) {
+                labels(limit: 3, repeatName: true)
+                if task.tags.count > 1 { labels(limit: 1, repeatName: true) }
+                labels(limit: 0, repeatName: false)
+                HStack(spacing: 5) {
+                    if let project {
+                        InfoTag(project.name, symbol: "folder.fill", color: .project(project.tint), dense: true)
+                    }
+                    if !task.steps.isEmpty { steps }
+                    if !task.tags.isEmpty { InfoTag("+\(task.tags.count)", color: .mutedInk, dense: true).fixedSize() }
+                    if task.repetition != .never { Image(systemName: "repeat").foregroundStyle(.mutedInk) }
                 }
-                if !task.steps.isEmpty {
-                    let count = task.steps.filter(\.isDone).count
-                    InfoTag("\(count)/\(task.steps.count)", symbol: "checklist",
-                            color: count == task.steps.count ? .good : .mutedInk, dense: true)
-                        .accessibilityLabel("\(count) of \(task.steps.count) steps done")
-                }
-                if task.repetition != .never {
-                    InfoTag(task.repetition.rawValue.capitalized, symbol: "repeat", color: .mutedInk, dense: true)
-                }
-                ForEach(Array(task.tags.prefix(3).enumerated()), id: \.offset) { _, value in
-                    InfoTag(value, symbol: "number", color: .mutedInk, dense: true)
-                }
-                if task.tags.count > 3 { InfoTag("+\(task.tags.count - 3)", color: .mutedInk, dense: true) }
             }.padding(.top, 2)
         }
+    }
+
+    private var steps: some View {
+        let count = task.steps.filter(\.isDone).count
+        return InfoTag("\(count)/\(task.steps.count)", symbol: "checklist",
+                       color: count == task.steps.count ? .good : .mutedInk, dense: true)
+            .accessibilityLabel("\(count) of \(task.steps.count) steps done")
+    }
+
+    private func labels(limit: Int, repeatName: Bool) -> some View {
+        HStack(spacing: 5) {
+            if let project {
+                InfoTag(project.name, symbol: "folder.fill", color: .project(project.tint), dense: true)
+            }
+            if !task.steps.isEmpty { steps }
+            if task.repetition != .never {
+                if repeatName { InfoTag(task.repetition.rawValue.capitalized, symbol: "repeat", color: .mutedInk, dense: true) }
+                else { Image(systemName: "repeat").foregroundStyle(.mutedInk) }
+            }
+            ForEach(Array(task.tags.prefix(limit).enumerated()), id: \.offset) { _, value in
+                InfoTag(value, symbol: "number", color: .mutedInk, dense: true)
+            }
+            if task.tags.count > limit {
+                InfoTag("+\(task.tags.count - limit)", color: .mutedInk, dense: true)
+                    .help(task.tags.dropFirst(limit).joined(separator: "\n"))
+            }
+        }.fixedSize(horizontal: true, vertical: false)
     }
 }
 
@@ -311,6 +358,7 @@ struct TaskCheck: View {
                 .foregroundStyle(task.isDone ? Color.good : task.priority == 3 ? .coral : task.priority == 2 ? .amber : task.priority == 1 ? .brand : .mutedInk.opacity(0.68))
                 .frame(width: 23, height: 28).contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityLabel((task.isDone ? "Reopen " : "Complete ") + task.title)
+            .accessibilityValue(task.priority > 0 ? task.priorityName + " priority" : "")
     }
 }
 
@@ -379,7 +427,13 @@ struct TasksWidget: View {
                             .frame(width: geo.size.width * CGFloat(done) / CGFloat(items.count))
                     }
                 }.frame(height: 5).padding(.top, 7).padding(.bottom, 4)
-                ForEach(items.prefix(4)) { task in TaskLine(task: task, compact: true) }
+                GeometryReader { area in
+                    VStack(spacing: 0) {
+                        ForEach(items.prefix(4)) { task in
+                            TaskLine(task: task, compact: true, showDetails: area.size.width >= 480)
+                        }
+                    }
+                }.frame(height: CGFloat(min(items.count, 4)) * 35)
                 Spacer(minLength: 0)
                 HStack {
                     Button("Add for today", systemImage: "plus") { model.newTask(day: model.now) }

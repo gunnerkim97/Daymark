@@ -120,6 +120,7 @@ public struct Triage: Sendable {
             }
             return false
         }
+            || database.all(Project.self).contains { $0.milestones?.contains { linked($0.taskID) } == true }
             || database.all(FocusSession.self).contains { linked($0.taskID) }
             || database.all(ResearchQuestion.self).contains { linked($0.taskID) }
             || database.all(Routine.self).contains { linked($0.taskID) }

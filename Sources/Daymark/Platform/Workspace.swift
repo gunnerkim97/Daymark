@@ -32,7 +32,7 @@ struct Preferences: Record {
 
 enum Modal: Identifiable {
     case task(WorkItem, isNew: Bool, projectName: String? = nil), capture, search, project(Project), examples, shortcuts, board
-    case triage(UUID?), templates([WorkItem], UUID?)
+    case triage(UUID?), templates([WorkItem], UUID?), team(UUID?)
     var id: String {
         switch self {
         case .task(let item, _, _): return "task-\(item.id)"
@@ -43,14 +43,19 @@ enum Modal: Identifiable {
         case .shortcuts: return "shortcuts"
         case .board: return "board"
         case .triage: return "triage"
+        case .team: return "team"
         case .templates: return "templates"
         }
     }
+}
+enum PageSection: Equatable {
+    case main, activeAgents, waitingAgents, connections, latestFailures, enabledSchedules, pausedSchedules, thisMac
 }
 struct Location: Equatable {
     var page: ModuleID
     var id: UUID?
     var date: Date?
+    var section = PageSection.main
 }
 struct Notice: Identifiable {
     let id = UUID()
@@ -159,10 +164,10 @@ final class Workspace: ObservableObject {
     @discardableResult func remove<T: Record>(_ item: T) -> Bool { write { try $0.delete(T.self, id: item.id) } }
 
     func enabled(_ module: ModuleID) -> Bool { !module.optional || !prefs.disabled.contains(module) }
-    func go(_ module: ModuleID, id: UUID? = nil, date: Date? = nil) {
+    func go(_ module: ModuleID, id: UUID? = nil, date: Date? = nil, section: PageSection = .main) {
         guard enabled(module) else { toast("Enable \(module.title) in Settings first."); return }
         modal = nil
-        let next = Location(page: module, id: id, date: date)
+        let next = Location(page: module, id: id, date: date, section: section)
         if next != location {
             history = Array((history + [location]).suffix(32))
             location = next

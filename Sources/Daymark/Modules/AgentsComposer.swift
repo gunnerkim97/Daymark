@@ -6,7 +6,7 @@ struct AgentComposer: View {
     @Environment(\.dismiss) private var dismiss
     @State private var draft: AgentRequest
     @State private var error: String?
-    @State private var adding = false
+    @State private var adding: AgentProfile?
     @State private var choosingTask = false
     @State private var choosingNote = false
     @State private var preview = false
@@ -34,7 +34,7 @@ struct AgentComposer: View {
                     }
                 }.labelsHidden().frame(width: 155)
                 if profiles.isEmpty {
-                    Button("Add a connection", systemImage: "plus") { adding = true }
+                    AgentProviderMenu { adding = AgentProfile(provider: $0) }
                 } else {
                     Picker("Connection", selection: $draft.profileID) {
                         Text("Choose a connection").tag(nil as UUID?)
@@ -42,7 +42,7 @@ struct AgentComposer: View {
                             Text(profile.name).tag(Optional(profile.id))
                         }
                     }.labelsHidden().lineLimit(1)
-                    IconButton("Add connection", "plus") { adding = true }
+                    AgentProviderMenu(compact: true) { adding = AgentProfile(provider: $0) }
                 }
             }
             VStack(alignment: .leading, spacing: 8) {
@@ -107,8 +107,8 @@ struct AgentComposer: View {
                 if draft.profileID == nil && profiles.count == 1 { draft.profileID = profiles.first?.id }
                 focus = true
             }
-            .sheet(isPresented: $adding) {
-                AgentConnectionEditor(profile: AgentProfile(provider: .llamaCpp)) { saved in
+            .sheet(item: $adding) { profile in
+                AgentConnectionEditor(profile: profile) { saved in
                     draft.profileID = saved.id
                 }
             }

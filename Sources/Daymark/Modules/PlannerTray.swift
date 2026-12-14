@@ -106,7 +106,7 @@ private struct PlannerTrayRow: View {
                     .font(.system(size: 11, weight: .medium)).foregroundStyle(.mutedInk)
                 }
                 Spacer(minLength: 0)
-                Image(systemName: "clock.badge.plus").foregroundStyle(.brand).font(.system(size: 13))
+                Image(systemName: "clock.badge").foregroundStyle(.brand).font(.system(size: 13))
                     .opacity(hover ? 1 : 0).accessibilityHidden(true)
             }
             .padding(8).frame(maxWidth: .infinity, alignment: .leading)
