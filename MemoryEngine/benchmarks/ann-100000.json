@@ -1,0 +1,27 @@
+{
+  "ann_with_ffi" : {
+    "p50_ms" : 2.5640000000000001,
+    "p95_ms" : 3.721209
+  },
+  "apply_s" : 29.390438544000023,
+  "bytes" : 232595872,
+  "compact_s" : 1.4882222079999998,
+  "count" : 100000,
+  "dimension" : 512,
+  "encoding_s" : 676.00956688300278,
+  "model" : "NLEmbedding.sentenceEmbedding(english)",
+  "process_peak_rss_mib" : 825.5625,
+  "queries" : 64,
+  "query_encoding" : {
+    "p50_ms" : 8.2550830000000008,
+    "p95_ms" : 13.472667
+  },
+  "recall_at_10" : 0.9609375,
+  "revision" : 1,
+  "self_first" : 64,
+  "swift_full_dot_sort" : {
+    "p50_ms" : 18.990749999999998,
+    "p95_ms" : 25.014500000000002
+  },
+  "top_one_matches" : 61
+}

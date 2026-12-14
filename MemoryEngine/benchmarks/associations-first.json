@@ -1,0 +1,83 @@
+{
+  "cases" : 48,
+  "dimension" : 512,
+  "entities" : 280,
+  "exact_labeled_paths" : 48,
+  "model" : "NLEmbedding.sentenceEmbedding(english)",
+  "process_peak_rss_mib" : 16.09375,
+  "rankings" : {
+    "BM25_hops0" : {
+      "k5" : {
+        "complete_cases" : 0,
+        "next_action_found" : 0,
+        "precision" : 0.20000000000000001,
+        "recall" : 0.25
+      },
+      "k10" : {
+        "complete_cases" : 0,
+        "next_action_found" : 0,
+        "precision" : 0.10000000000000001,
+        "recall" : 0.25
+      }
+    },
+    "BM25_hops1" : {
+      "k5" : {
+        "complete_cases" : 0,
+        "next_action_found" : 0,
+        "precision" : 0.375,
+        "recall" : 0.46875
+      },
+      "k10" : {
+        "complete_cases" : 0,
+        "next_action_found" : 0,
+        "precision" : 0.20000000000000001,
+        "recall" : 0.5
+      }
+    },
+    "BM25_hops3" : {
+      "k5" : {
+        "complete_cases" : 0,
+        "next_action_found" : 0,
+        "precision" : 0.4375,
+        "recall" : 0.546875
+      },
+      "k10" : {
+        "complete_cases" : 0,
+        "next_action_found" : 0,
+        "precision" : 0.25,
+        "recall" : 0.625
+      }
+    },
+    "PPR_reference" : {
+      "k5" : {
+        "complete_cases" : 0,
+        "next_action_found" : 0,
+        "precision" : 0.5,
+        "recall" : 0.625
+      },
+      "k10" : {
+        "complete_cases" : 12,
+        "next_action_found" : 12,
+        "precision" : 0.27500000000000002,
+        "recall" : 0.6875
+      }
+    },
+    "RecallSearch" : {
+      "k5" : {
+        "complete_cases" : 0,
+        "next_action_found" : 0,
+        "precision" : 0.20000000000000001,
+        "recall" : 0.25
+      },
+      "k10" : {
+        "complete_cases" : 0,
+        "next_action_found" : 0,
+        "precision" : 0.10000000000000001,
+        "recall" : 0.25
+      }
+    }
+  },
+  "revision" : 1,
+  "rows" : 432,
+  "verified_legacy_quotes" : 48
+}

@@ -1,6 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+scripts/memory-library.sh
+export DAYMARK_TEST_MEMORY_LIBRARY="$(swift build --show-bin-path)/libdaymark_memory.dylib"
 if printf 'import XCTest\n' | swiftc -typecheck - >/dev/null 2>&1; then
     exec swift test
 fi

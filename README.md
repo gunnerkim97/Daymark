@@ -111,7 +111,7 @@ The workspace is stored at `~/Library/Application Support/Daymark/Daymark.sqlite
 
 ## Build from source
 
-Use a Mac with a Swift 6 toolchain and macOS SDK. The package has no third-party runtime dependencies. Run these commands from the repository root.
+Use a Mac with Swift 6, the macOS SDK, Rust 1.89 or later and Cargo. The [memory library](docs/MemoryEngine.md) is built from the locked Rust dependencies and bundled with Daymark. End users need no Rust installation. For a universal release with rustup, install both standard libraries with `rustup target add aarch64-apple-darwin x86_64-apple-darwin`. Run these commands from the repository root.
 
 ```sh
 make build

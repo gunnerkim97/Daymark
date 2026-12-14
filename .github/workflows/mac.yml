@@ -12,8 +12,16 @@ jobs:
       - uses: actions/checkout@v4
       - name: Inspect Swift
         run: swift --version
+      - name: Prepare both Rust targets
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup override set stable
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          rustc --version
+      - name: Test Rust engine
+        run: cargo test --locked --manifest-path MemoryEngine/Cargo.toml
       - name: Test core
-        run: swift test
+        run: scripts/check-core.sh
       - name: Test agent interface
         run: scripts/check-cli.sh
       - name: Build universal disk image

@@ -1,0 +1,461 @@
+{
+  "dimension" : 512,
+  "English_direct" : {
+    "BM25" : {
+      "any_hit" : 24,
+      "latency" : {
+        "p50_ms" : 0.078208,
+        "p95_ms" : 0.19541600000000001
+      },
+      "missed_at_1" : [
+
+      ],
+      "mrr_at_10" : 1,
+      "top1_correct" : 24,
+      "top3_contains" : 24,
+      "top10_contains" : 24
+    },
+    "cosine" : {
+      "any_hit" : 24,
+      "latency" : {
+        "p50_ms" : 0.46770899999999999,
+        "p95_ms" : 0.54583400000000004
+      },
+      "missed_at_1" : [
+        1,
+        3,
+        7,
+        8,
+        13,
+        22
+      ],
+      "mrr_at_10" : 0.83472222222222214,
+      "top1_correct" : 18,
+      "top3_contains" : 22,
+      "top10_contains" : 23
+    },
+    "count" : 24,
+    "hybrid" : {
+      "any_hit" : 24,
+      "latency" : {
+        "p50_ms" : 0.28779199999999999,
+        "p95_ms" : 0.39345799999999997
+      },
+      "missed_at_1" : [
+
+      ],
+      "mrr_at_10" : 1,
+      "top1_correct" : 24,
+      "top3_contains" : 24,
+      "top10_contains" : 24
+    },
+    "RecallSearch" : {
+      "any_hit" : 24,
+      "latency" : {
+        "p50_ms" : 0.233042,
+        "p95_ms" : 0.30487500000000001
+      },
+      "missed_at_1" : [
+
+      ],
+      "mrr_at_10" : 1,
+      "top1_correct" : 24,
+      "top3_contains" : 24,
+      "top10_contains" : 24
+    }
+  },
+  "English_reworded" : {
+    "BM25" : {
+      "any_hit" : 24,
+      "latency" : {
+        "p50_ms" : 0.111541,
+        "p95_ms" : 0.19600000000000001
+      },
+      "missed_at_1" : [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "mrr_at_10" : 0.088310185185185186,
+      "top1_correct" : 0,
+      "top3_contains" : 3,
+      "top10_contains" : 9
+    },
+    "cosine" : {
+      "any_hit" : 24,
+      "latency" : {
+        "p50_ms" : 0.50862499999999999,
+        "p95_ms" : 0.61370800000000003
+      },
+      "missed_at_1" : [
+        0,
+        1,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        14,
+        15,
+        16,
+        17,
+        21,
+        22
+      ],
+      "mrr_at_10" : 0.37152777777777768,
+      "top1_correct" : 6,
+      "top3_contains" : 10,
+      "top10_contains" : 18
+    },
+    "count" : 24,
+    "hybrid" : {
+      "any_hit" : 24,
+      "latency" : {
+        "p50_ms" : 0.33200000000000002,
+        "p95_ms" : 0.45995799999999998
+      },
+      "missed_at_1" : [
+        0,
+        1,
+        2,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        19,
+        21,
+        22
+      ],
+      "mrr_at_10" : 0.27129629629629631,
+      "top1_correct" : 4,
+      "top3_contains" : 7,
+      "top10_contains" : 14
+    },
+    "RecallSearch" : {
+      "any_hit" : 0,
+      "latency" : {
+        "p50_ms" : 0.11579200000000001,
+        "p95_ms" : 0.144209
+      },
+      "missed_at_1" : [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "mrr_at_10" : 0,
+      "top1_correct" : 0,
+      "top3_contains" : 0,
+      "top10_contains" : 0
+    }
+  },
+  "EnglishHoldout_direct" : {
+    "BM25" : {
+      "any_hit" : 24,
+      "latency" : {
+        "p50_ms" : 0.089707999999999996,
+        "p95_ms" : 0.30041699999999999
+      },
+      "missed_at_1" : [
+
+      ],
+      "mrr_at_10" : 1,
+      "top1_correct" : 24,
+      "top3_contains" : 24,
+      "top10_contains" : 24
+    },
+    "cosine" : {
+      "any_hit" : 24,
+      "latency" : {
+        "p50_ms" : 0.45841599999999999,
+        "p95_ms" : 0.55341700000000005
+      },
+      "missed_at_1" : [
+        0,
+        6,
+        7,
+        9,
+        13,
+        14,
+        15,
+        20,
+        23
+      ],
+      "mrr_at_10" : 0.78125,
+      "top1_correct" : 15,
+      "top3_contains" : 23,
+      "top10_contains" : 24
+    },
+    "count" : 24,
+    "hybrid" : {
+      "any_hit" : 24,
+      "latency" : {
+        "p50_ms" : 0.33337499999999998,
+        "p95_ms" : 0.47179199999999999
+      },
+      "missed_at_1" : [
+
+      ],
+      "mrr_at_10" : 1,
+      "top1_correct" : 24,
+      "top3_contains" : 24,
+      "top10_contains" : 24
+    },
+    "RecallSearch" : {
+      "any_hit" : 24,
+      "latency" : {
+        "p50_ms" : 0.24537500000000001,
+        "p95_ms" : 0.34154099999999998
+      },
+      "missed_at_1" : [
+
+      ],
+      "mrr_at_10" : 1,
+      "top1_correct" : 24,
+      "top3_contains" : 24,
+      "top10_contains" : 24
+    }
+  },
+  "EnglishHoldout_reworded" : {
+    "BM25" : {
+      "any_hit" : 24,
+      "latency" : {
+        "p50_ms" : 0.109541,
+        "p95_ms" : 0.230042
+      },
+      "missed_at_1" : [
+        0,
+        3,
+        5,
+        6,
+        8,
+        9,
+        10,
+        13,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22
+      ],
+      "mrr_at_10" : 0.562962962962963,
+      "top1_correct" : 9,
+      "top3_contains" : 17,
+      "top10_contains" : 22
+    },
+    "cosine" : {
+      "any_hit" : 24,
+      "latency" : {
+        "p50_ms" : 0.49220900000000001,
+        "p95_ms" : 0.65595800000000004
+      },
+      "missed_at_1" : [
+        1,
+        2,
+        4,
+        5,
+        6,
+        7,
+        9,
+        11,
+        12,
+        16,
+        18,
+        20,
+        21,
+        23
+      ],
+      "mrr_at_10" : 0.50287698412698412,
+      "top1_correct" : 10,
+      "top3_contains" : 12,
+      "top10_contains" : 19
+    },
+    "count" : 24,
+    "hybrid" : {
+      "any_hit" : 24,
+      "latency" : {
+        "p50_ms" : 0.31687500000000002,
+        "p95_ms" : 0.44579200000000002
+      },
+      "missed_at_1" : [
+        5,
+        6,
+        7,
+        9,
+        10,
+        11,
+        12,
+        16,
+        17,
+        18,
+        20,
+        21,
+        23
+      ],
+      "mrr_at_10" : 0.60074404761904765,
+      "top1_correct" : 11,
+      "top3_contains" : 16,
+      "top10_contains" : 23
+    },
+    "RecallSearch" : {
+      "any_hit" : 0,
+      "latency" : {
+        "p50_ms" : 0.11658300000000001,
+        "p95_ms" : 0.159834
+      },
+      "missed_at_1" : [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "mrr_at_10" : 0,
+      "top1_correct" : 0,
+      "top3_contains" : 0,
+      "top10_contains" : 0
+    }
+  },
+  "Korean_direct" : {
+    "BM25" : {
+      "any_hit" : 8,
+      "latency" : {
+        "p50_ms" : 0.13575000000000001,
+        "p95_ms" : 0.40858299999999997
+      },
+      "missed_at_1" : [
+
+      ],
+      "mrr_at_10" : 1,
+      "top1_correct" : 8,
+      "top3_contains" : 8,
+      "top10_contains" : 8
+    },
+    "count" : 8,
+    "RecallSearch" : {
+      "any_hit" : 8,
+      "latency" : {
+        "p50_ms" : 0.16270899999999999,
+        "p95_ms" : 0.29408299999999998
+      },
+      "missed_at_1" : [
+
+      ],
+      "mrr_at_10" : 1,
+      "top1_correct" : 8,
+      "top3_contains" : 8,
+      "top10_contains" : 8
+    }
+  },
+  "Korean_reworded" : {
+    "BM25" : {
+      "any_hit" : 8,
+      "latency" : {
+        "p50_ms" : 0.095917000000000002,
+        "p95_ms" : 0.15262500000000001
+      },
+      "missed_at_1" : [
+
+      ],
+      "mrr_at_10" : 1,
+      "top1_correct" : 8,
+      "top3_contains" : 8,
+      "top10_contains" : 8
+    },
+    "count" : 8,
+    "RecallSearch" : {
+      "any_hit" : 8,
+      "latency" : {
+        "p50_ms" : 0.16404099999999999,
+        "p95_ms" : 0.27512500000000001
+      },
+      "missed_at_1" : [
+
+      ],
+      "mrr_at_10" : 1,
+      "top1_correct" : 8,
+      "top3_contains" : 8,
+      "top10_contains" : 8
+    }
+  },
+  "model" : "NLEmbedding.sentenceEmbedding(english)",
+  "process_peak_rss_mib" : 49.09375,
+  "revision" : 1
+}

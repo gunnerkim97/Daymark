@@ -1,0 +1,47 @@
+{
+  "background_edges": 99998,
+  "reader_processes": [
+    {
+      "distinct_generations_seen": 13,
+      "lock_and_search": {
+        "max_us": 58041,
+        "p50_us": 169,
+        "p95_us": 57427,
+        "p99_us": 58041,
+        "samples": 35
+      },
+      "verified_open_us": 3066
+    },
+    {
+      "distinct_generations_seen": 12,
+      "lock_and_search": {
+        "max_us": 88347,
+        "p50_us": 177,
+        "p95_us": 63255,
+        "p99_us": 88347,
+        "samples": 31
+      },
+      "verified_open_us": 3031
+    },
+    {
+      "distinct_generations_seen": 13,
+      "lock_and_search": {
+        "max_us": 64138,
+        "p50_us": 158,
+        "p95_us": 57981,
+        "p99_us": 64138,
+        "samples": 37
+      },
+      "verified_open_us": 2725
+    }
+  ],
+  "updates": 64,
+  "write_window_ms": 457,
+  "writer_lock_and_apply": {
+    "max_us": 18869,
+    "p50_us": 5024,
+    "p95_us": 12020,
+    "p99_us": 18869,
+    "samples": 64
+  }
+}

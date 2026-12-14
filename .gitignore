@@ -8,3 +8,5 @@ xcuserdata/
 .audit/
 *.sqlite*
 *.dmg
+MemoryEngine/target/
+*.memory/

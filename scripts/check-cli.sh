@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [[ -z "${DAYMARKCTL:-}" ]]; then
+    scripts/memory-library.sh
     swift build --product daymarkctl -j "${JOBS:-4}"
     DAYMARKCTL="$(swift build --show-bin-path)/daymarkctl"
 fi

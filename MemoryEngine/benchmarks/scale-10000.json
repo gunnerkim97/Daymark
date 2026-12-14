@@ -1,0 +1,56 @@
+{
+  "compact_s": 0.072223375,
+  "incremental_single_replace": {
+    "max_us": 6828,
+    "p50_us": 5063,
+    "p95_us": 5345,
+    "samples": 32
+  },
+  "ingest_s": 0.070910417,
+  "peak_writer_rss_mib": 20.515625,
+  "reads": {
+    "cold_verified_search_ms": 0.632958,
+    "common": {
+      "max_us": 241,
+      "p50_us": 75,
+      "p95_us": 144,
+      "samples": 32
+    },
+    "path_four": {
+      "max_us": 45,
+      "p50_us": 38,
+      "p95_us": 44,
+      "samples": 32
+    },
+    "peak_reader_rss_mib": 6.15625,
+    "rare": {
+      "max_us": 90,
+      "p50_us": 39,
+      "p95_us": 52,
+      "samples": 32
+    },
+    "scoped_korean": {
+      "max_us": 160,
+      "p50_us": 49,
+      "p95_us": 147,
+      "samples": 32
+    },
+    "three_hops": {
+      "max_us": 60,
+      "p50_us": 41,
+      "p95_us": 58,
+      "samples": 32
+    }
+  },
+  "stats": {
+    "bytes": 3524976,
+    "dimensions": 0,
+    "edges": 10000,
+    "generation": 2,
+    "journal_bytes": 0,
+    "nodes": 10024,
+    "segments": 1,
+    "vectors": 0
+  },
+  "text_bytes": 1004250
+}

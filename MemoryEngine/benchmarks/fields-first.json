@@ -1,0 +1,32 @@
+{
+  "bytes" : 10916304,
+  "deleted_all_five_fields" : true,
+  "dimension" : 512,
+  "model" : "NLEmbedding.sentenceEmbedding(english)",
+  "neighbors" : {
+    "latency" : {
+      "p50_ms" : 1.738334,
+      "p95_ms" : 2.1070829999999998
+    },
+    "queries" : 64,
+    "recall_at_10" : 0.9921875,
+    "returned_above_primary_pair_score" : 640,
+    "returned_at_best_pair_score" : 638,
+    "top_one_matches" : 64
+  },
+  "process_peak_rss_mib" : 121.140625,
+  "query_to_fields" : {
+    "latency" : {
+      "p50_ms" : 0.880583,
+      "p95_ms" : 1.2054579999999999
+    },
+    "queries" : 64,
+    "recall_at_10" : 0.9609375,
+    "returned_above_primary_pair_score" : 401,
+    "returned_at_best_pair_score" : 622,
+    "top_one_matches" : 62
+  },
+  "relationships" : 1024,
+  "revision" : 1,
+  "vectors" : 5120
+}

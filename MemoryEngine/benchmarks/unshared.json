@@ -1,0 +1,81 @@
+{
+  "cases" : 48,
+  "entities" : 480,
+  "exact_labeled_paths" : 48,
+  "process_peak_rss_mib" : 16.1875,
+  "rankings" : {
+    "BM25_hops0" : {
+      "k5" : {
+        "complete_cases" : 0,
+        "next_action_found" : 0,
+        "precision" : 0.20000000000000001,
+        "recall" : 0.25
+      },
+      "k10" : {
+        "complete_cases" : 0,
+        "next_action_found" : 0,
+        "precision" : 0.10000000000000001,
+        "recall" : 0.25
+      }
+    },
+    "BM25_hops1" : {
+      "k5" : {
+        "complete_cases" : 0,
+        "next_action_found" : 0,
+        "precision" : 0.34999999999999998,
+        "recall" : 0.4375
+      },
+      "k10" : {
+        "complete_cases" : 0,
+        "next_action_found" : 0,
+        "precision" : 0.20000000000000001,
+        "recall" : 0.5
+      }
+    },
+    "BM25_hops3" : {
+      "k5" : {
+        "complete_cases" : 0,
+        "next_action_found" : 0,
+        "precision" : 0.34999999999999998,
+        "recall" : 0.4375
+      },
+      "k10" : {
+        "complete_cases" : 36,
+        "next_action_found" : 39,
+        "precision" : 0.35625000000000001,
+        "recall" : 0.890625
+      }
+    },
+    "PPR_reference" : {
+      "k5" : {
+        "complete_cases" : 0,
+        "next_action_found" : 0,
+        "precision" : 0.40000000000000002,
+        "recall" : 0.5
+      },
+      "k10" : {
+        "complete_cases" : 37,
+        "next_action_found" : 37,
+        "precision" : 0.37708333333333333,
+        "recall" : 0.94270833333333337
+      }
+    },
+    "RecallSearch" : {
+      "k5" : {
+        "complete_cases" : 0,
+        "next_action_found" : 0,
+        "precision" : 0.20000000000000001,
+        "recall" : 0.25
+      },
+      "k10" : {
+        "complete_cases" : 0,
+        "next_action_found" : 0,
+        "precision" : 0.10000000000000001,
+        "recall" : 0.25
+      }
+    }
+  },
+  "rows" : 432,
+  "shared_administration" : false,
+  "verified_legacy_quotes" : 48
+}
