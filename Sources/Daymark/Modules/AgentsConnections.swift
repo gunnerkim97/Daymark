@@ -206,9 +206,9 @@ struct AgentConnectionEditor: View {
                     .font(.system(size: 12)).foregroundStyle(.mutedInk)
             }
         }
-        field(profile.provider.requiresKey ? "API key" : "API key · optional") {
+        field(profile.provider.requiresKey ? "API key" : "Optional API key") {
             HStack {
-                SecureField(profile.hasKey ? "Saved in Keychain · type to replace" : "Stored in Keychain", text: $key)
+                SecureField(profile.hasKey ? "Type to replace saved key" : "Stored in Keychain", text: $key)
                     .disabled(clearKey)
                 if profile.hasKey && !profile.provider.requiresKey {
                     Toggle("Remove", isOn: $clearKey)

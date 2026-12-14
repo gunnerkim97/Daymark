@@ -14,7 +14,9 @@ struct CalendarIntegrationSettings: View {
                     Spacer()
                     if calendar.loading { ProgressView().controlSize(.small) }
                     if calendar.enabled {
-                        Button("Refresh") { calendar.refresh() }.disabled(calendar.loading)
+                        Button(calendar.issue == nil ? "Refresh" : "Reconnect…") {
+                            calendar.refresh(request: calendar.issue != nil)
+                        }.disabled(calendar.loading)
                         Button("Disconnect") { calendar.disconnect() }
                     } else {
                         Button("Connect…") { calendar.connect() }.buttonStyle(.borderedProminent)
@@ -54,13 +56,17 @@ struct CalendarIntegrationSettings: View {
                         Toggle("Show event titles in Planner", isOn: Binding(get: { calendar.showTitles }, set: calendar.setTitles))
                         Toggle("Reserve busy all-day events", isOn: Binding(get: { calendar.includeAllDay }, set: calendar.setAllDay))
                         if let last = calendar.lastRead {
-                            Text("Checked \(last.formatted(date: .abbreviated, time: .shortened)) · Free and canceled events are skipped.")
+                            Text("Checked \(last.formatted(date: .abbreviated, time: .shortened)). Free and canceled events are skipped.")
                                 .font(.caption).foregroundStyle(.mutedInk)
                         }
                     }
                 }
-                Text("macOS requires full calendar access to read events. Daymark only reads the calendars you select. Event details stay in memory, outside the workspace and agent tools.")
-                    .foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
+                if !calendar.enabled {
+                    Text("Let Planner find openings around meetings and appointments.")
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Text("macOS requires full access to read events. Daymark checks only selected calendars. Events stay in memory, outside the workspace and agent tools.")
+                    .font(.system(size: 12)).foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
             }.frame(maxWidth: .infinity, alignment: .leading).panel()
             CalendarExportPanel()
         }

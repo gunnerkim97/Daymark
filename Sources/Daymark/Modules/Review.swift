@@ -40,7 +40,7 @@ private struct ActivityChart: View {
                             }
                     }.buttonStyle(.plain).accessibilityAddTraits(picked ? .isSelected : []).onHover { hovering = $0 ? row.day : nil }
                         .accessibilityLabel(row.day.formatted(.dateTime.month().day()) + ", \(count) " + (metric == .completed ? "tasks completed" : "minutes focused"))
-                        .help(row.day.formatted(.dateTime.month().day()) + " · " + metric.format(count))
+                        .help(row.day.formatted(.dateTime.month().day()) + "\n" + metric.format(count))
                 }
             }
         }

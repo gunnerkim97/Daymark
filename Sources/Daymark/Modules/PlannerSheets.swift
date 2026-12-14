@@ -196,7 +196,8 @@ struct PlannerPreviewSheet: View {
             Divider()
             HStack {
                 if available && !preview.changes.isEmpty {
-                    Text("\(preview.changes.count) planned · \(Display.minutes(preview.changes.reduce(0) { $0 + $1.after.duration }))")
+                    InfoTag("\(preview.changes.count) planned", symbol: "calendar.badge.checkmark", color: .good)
+                    Label(Display.minutes(preview.changes.reduce(0) { $0 + $1.after.duration }), systemImage: "timer")
                         .font(.system(size: 12, weight: .medium)).foregroundStyle(.mutedInk)
                 }
                 Spacer()

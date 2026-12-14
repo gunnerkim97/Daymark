@@ -24,6 +24,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 db = try Database(url: dir.appendingPathComponent("Preview.sqlite"))
                 if env["DAYMARK_EMPTY"] != "1" {
                     try ExamplePack.add(to: db, full: true)
+                    #if DEBUG
+                    if env["DAYMARK_RUNS"] == "1" { try RenderFixtures.agentActivity(in: db) }
+                    #endif
                     try RoutineService(database: db).save(Routine(title: "Morning plan", action: .dayPlan, schedule: .weekdays(minute: 510)))
                     try RoutineService(database: db).save(Routine(title: "Evening review", action: .wrapUp, schedule: .daily(minute: 1080)))
                 }
@@ -96,7 +99,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             }
             let seconds = focus.remaining()
             statusItem?.button?.title = (focus.paused ? " Ⅱ " : " ") + String(format: "%02d:%02d", seconds / 60, seconds % 60)
-            statusItem?.button?.toolTip = "Open focus · " + focus.title
+            statusItem?.button?.toolTip = "Open focus for " + focus.title
         } else if let statusItem {
             NSStatusBar.system.removeStatusItem(statusItem)
             self.statusItem = nil
@@ -136,6 +139,8 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         let file = menu("File")
         _ = add(file, "New Task…", "n", #selector(newTask))
         _ = add(file, "New Project…", "n", #selector(project), [.command,.shift])
+        _ = add(file, "Triage Tasks…", "i", #selector(triage), [.command,.shift])
+        _ = add(file, "Task Templates…", "t", #selector(templates), [.command,.shift])
         _ = add(file, "Search…", "k", #selector(search))
         file.addItem(.separator())
         _ = add(file, "Close Window", "w", #selector(NSWindow.performClose(_:)), responder: true)
@@ -172,7 +177,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         switch item.action {
         case #selector(show): return true
         case #selector(undo(_:)): return model.notice?.undo != nil && window.attachedSheet == nil
-        case #selector(newTask), #selector(project): return model.enabled(.tasks) && window.attachedSheet == nil
+        case #selector(newTask), #selector(project), #selector(triage), #selector(templates): return model.enabled(.tasks) && window.attachedSheet == nil
         case #selector(navigate(_:)):
             guard let name = item.representedObject as? String, let m = ModuleID(rawValue: name) else { return false }
             return model.enabled(m) && window.attachedSheet == nil
@@ -190,6 +195,8 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         NSApp.activate(ignoringOtherApps: true)
     }
     @objc func newTask() { if ready && model.enabled(.tasks) { model.modal = .capture } }
+    @objc func triage() { if ready && model.enabled(.tasks) { model.modal = .triage(model.activeProjectID) } }
+    @objc func templates() { if ready && model.enabled(.tasks) { model.modal = .templates([], model.activeProjectID) } }
     @objc func project() { if ready && model.enabled(.tasks) { model.modal = .project(Project(name: "")) } }
     @objc func settings() { if ready { model.go(.settings) } }
     @objc func search() { if ready { model.modal = .search } }
@@ -240,8 +247,17 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         do {
             try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
             for name in pageNames {
-                guard let m = ModuleID(rawValue: name) else { continue }
-                model.go(m, id: m == .library ? model.items(Note.self).first?.id : nil)
+                #if DEBUG
+                if let (pane, size) = RenderFixtures.pane(name, model: model, width: width, height: height) {
+                    let data = try await RenderFixtures.capture(pane, model: model, size: size)
+                    try data.write(to: out.appendingPathComponent(name + ".png"))
+                    continue
+                }
+                #endif
+                let key = name == "answer" ? "agents" : name
+                guard let m = ModuleID(rawValue: key) else { throw DaymarkError("Unknown preview page " + name) }
+                let runID = model.items(AgentRun.self).first { $0.role == .planner }?.id
+                model.go(m, id: m == .library ? model.items(Note.self).first?.id : name == "answer" ? runID : nil)
                 try await Task.sleep(for: .milliseconds(440))
                 content.layoutSubtreeIfNeeded()
                 content.displayIfNeeded()

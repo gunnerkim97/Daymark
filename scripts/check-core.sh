@@ -12,6 +12,8 @@ mkdir -p "$out"
 python3 - "$out" <<'PY'
 import pathlib, re, sys
 out = pathlib.Path(sys.argv[1])
+for old in out.glob('*.swift'):
+    old.unlink()
 lines = ['import Foundation', '@main struct Runner { static func main() async throws {']
 count = 0
 for path in sorted(pathlib.Path('Tests/DaymarkCoreTests').glob('*.swift')):

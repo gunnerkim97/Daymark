@@ -17,7 +17,12 @@ enum Wire {
     }
 
     static func digest<T: Encodable>(_ value: T) throws -> String {
-        SHA256.hash(data: try Database.encoder().encode(value)).map { String(format: "%02x", $0) }.joined()
+        if let question = value as? ResearchQuestion {
+            var json = try object(question)
+            json["reviewedIDs"] = question.reviewedIDs.map(\.uuidString).sorted()
+            return SHA256.hash(data: try data(json)).map { String(format: "%02x", $0) }.joined()
+        }
+        return SHA256.hash(data: try Database.encoder().encode(value)).map { String(format: "%02x", $0) }.joined()
     }
 
     static func send(_ object: Object, to handle: FileHandle = .standardOutput) throws {
@@ -164,7 +169,7 @@ struct Command {
         return Parameters(values: result)
     }
 
-    static var all: [Command] { workspace + tasks + library + planner + agents + routines }
+    static var all: [Command] { workspace + tasks + library + planner + agents + routines + research }
 }
 
 struct Parameters {
@@ -246,6 +251,7 @@ struct DaymarkAPI {
         case "plan": return try plan(command, input)
         case "note", "graph": return try library(command, input)
         case "agent", "usage": return try await agent(command, input)
+        case "research": return try research(command, input)
         case "routine": return try await routine(command, input)
         default: return try workspace(command, input)
         }

@@ -75,7 +75,7 @@ struct RoutinesWidget: View {
                                     .accessibilityLabel(job.status.label)
                             }
                         }.frame(height: 48).contentShape(Rectangle())
-                    }.buttonStyle(.plain).help(job.title + " · " + job.schedule.label)
+                    }.buttonStyle(.plain).help(job.title + "\n" + job.schedule.label)
                 }
             }
             Spacer(minLength: 4)

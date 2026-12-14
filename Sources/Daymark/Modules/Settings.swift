@@ -9,13 +9,14 @@ struct SettingsPage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Picker("Settings", selection: $tab) {
-                ForEach(["Modules", "Appearance", "Calendar", "Data & tools"], id: \.self) { Text($0) }
-            }.labelsHidden().pickerStyle(.segmented).frame(maxWidth: 440, alignment: .leading)
+                ForEach(["Modules", "Appearance", "This Mac", "Calendar", "Data & tools"], id: \.self) { Text($0) }
+            }.labelsHidden().pickerStyle(.segmented).frame(maxWidth: 532, alignment: .leading)
             ScrollView {
                 VStack(alignment: .leading, spacing: 17) {
                     switch tab {
                     case "Modules": modules
-                    case "Appearance": appearance; MacSettings(); BackgroundSettings()
+                    case "Appearance": appearance
+                    case "This Mac": MacSettings(); BackgroundSettings()
                     case "Calendar": CalendarIntegrationSettings()
                     default: data
                     }
@@ -97,6 +98,7 @@ struct SettingsPage: View {
                         }
                 } else { Button("Try a sample project…") { model.modal = .examples } }
             }.frame(maxWidth: .infinity, alignment: .leading).panel()
+            ArchiveSettings()
             VStack(alignment: .leading, spacing: 12) {
                 Text("Agent access").font(.headline)
                 Text("Add this configuration to an MCP client to read your workspace. Only connect trusted clients. The tool runs locally over standard input and output.").foregroundStyle(.mutedInk)

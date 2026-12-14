@@ -5,7 +5,7 @@ final class PlannerTests: XCTestCase {
     private var planner: Planner {
         var calendar = Calendar(identifier: .gregorian)
         calendar.firstWeekday = 2
-        calendar.timeZone = TimeZone(identifier: "Asia/Seoul")!
+        // Stored civil days follow the current system zone during persistence.
         return Planner(calendar: calendar)
     }
     private var monday: Date {

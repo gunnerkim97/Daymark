@@ -152,7 +152,7 @@ final class RoutineTests: XCTestCase {
     func testPauseManualRunAndTaskDigest() async throws {
         let db = try database()
         var task = WorkItem(title: "Check design")
-        task.day = date(monday)
+        task.day = try XCTUnwrap(TaskCapture.date("2026-12-14", calendar: Calendar(identifier: .gregorian)))
         task.minute = 570
         task.notes = "Private notes"
         var closed = WorkItem(title: "Ship")
@@ -170,8 +170,8 @@ final class RoutineTests: XCTestCase {
         let result = try await service.run(job.id, now: date(monday))
         XCTAssertEqual(result.entryCount, 2)
         let note = try XCTUnwrap(db.get(Note.self, id: XCTUnwrap(result.noteID)))
-        XCTAssertTrue(note.body.contains("09:30 · Check design"))
-        XCTAssertTrue(note.body.contains("Pay invoice · overdue"))
+        XCTAssertTrue(note.body.contains("**09:30** Check design"))
+        XCTAssertTrue(note.body.contains("Pay invoice **Overdue**"))
         XCTAssertFalse(note.body.contains("Private notes"))
         XCTAssertNil(try db.get(Routine.self, id: job.id)?.nextRun)
         try service.setEnabled(true, id: job.id, now: date(monday))

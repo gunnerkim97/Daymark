@@ -88,7 +88,7 @@ struct LibraryMap: View {
                         .shadow(color: .black.opacity(0.04), radius: 3, y: 1)
                     }
                     .buttonStyle(.plain).position(positions[offset])
-                    .help("\(connection.reason) · \(connection.title)")
+                    .help("\(connection.reason)\n\(connection.title)")
                     .accessibilityLabel("\(connection.title), \(connection.reason)")
                 }
             }
@@ -221,13 +221,14 @@ struct LibraryWidget: View {
                 }
                 Spacer(minLength: 0)
             }.padding(.leading, linked ? 34 : 0).frame(height: 45).contentShape(Rectangle())
-        }.buttonStyle(.plain).help("\(title) · \(reason)")
+        }.buttonStyle(.plain).help("\(title)\n\(reason)")
     }
 }
 
 extension Note {
     func libraryPreview(query: String = "") -> String {
         guard !body.isEmpty else { return origin }
+        if query.isEmpty, let digest = displayDigest { return digest.summary }
         let snippet = LibraryIndex.snippet(body, query: query)
             .replacingOccurrences(of: "[[", with: "").replacingOccurrences(of: "]]", with: "")
         if let plain = try? AttributedString(markdown: snippet, options: .init(interpretedSyntax: .inlineOnly)) {

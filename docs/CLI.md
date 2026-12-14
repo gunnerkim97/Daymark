@@ -110,7 +110,7 @@ To call a saved model, choose a profile UUID from `agent profiles`. Preview the 
 "$DM" agent preview --parent "$RUN_ID" --prompt "Which change should I make first?"
 ```
 
-For an already-running local server, `agent connect --provider llama.cpp --model MODEL_ID --endpoint http://127.0.0.1:8080/v1` saves a profile. Substitute the actual model ID and address. For a signed-in coding tool, use a provider such as `codex` or `claude`. See [Agents](Agents.md) for provider setup and usage limits.
+For an already-running local server, `agent connect --provider llama.cpp --model MODEL_ID --endpoint http://127.0.0.1:8080/v1` saves a profile. Substitute the actual model ID and address. For a signed-in coding tool, use a provider such as `codex`, `claude`, `gemini-cli`, `agy`. See [Agents](Agents.md) for provider setup and usage limits.
 
 ## Protocol and verification
 
@@ -119,3 +119,19 @@ The server supports newline-delimited JSON-RPC over [MCP stdio](https://modelcon
 Run `scripts/check-cli.sh` to build and exercise the executable. Set `DAYMARKCTL` to a packaged executable path to test that exact build. Tests use a temporary database and a local HTTP fixture with no model credentials.
 
 The CLI-only `routine tick` action runs due local plans and network feeds once. It honors the desktop Routines switch and skips agent jobs even with `--allow-models`. A macOS launch agent can call this command with explicit opt-in in Settings. It does not appear in MCP tool lists.
+
+## Research questions and citations
+
+Start with a note UUID from `note list` or `note add`. Research works against Library records. It does not fetch a URL or invoke a model. The Research page also supports importing articles, Crossref results and selected PDF pages.
+
+```sh
+"$DM" research add --title "Which paper holds detail?" --sources "$NOTE_ID"
+"$DM" research show --id "$QUESTION_ID"
+"$DM" research attach --id "$QUESTION_ID" --sources "$SECOND_NOTE_ID"
+"$DM" research review --id "$QUESTION_ID" --source "$NOTE_ID"
+"$DM" research highlight --id "$QUESTION_ID" --source "$NOTE_ID" \
+  --quote "a unique passage copied from the note" --comment "Check how this was measured."
+"$DM" research answer --id "$QUESTION_ID" --answer "The comparison needs a second sample [1]."
+```
+
+Replace the quoted text with a passage that appears exactly once. The answer becomes a new Library note. Each revision links to the previous one and includes the reference list. Read the citation numbers in `research show` before writing. Include `--ifVersion` with the latest question version to reject concurrent changes. The source rows include their own versions. Recheck those after reading the notes if another person or tool may have edited them.

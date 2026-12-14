@@ -42,6 +42,6 @@ Use `routine run`, `routine disable` or `routine enable` with `--id` and a saved
 
 ## Optional checks while closed
 
-After installing the application, open **Settings › Appearance › Background routines**. macOS may request approval for the login item. The optional [SMAppService](https://developer.apple.com/documentation/servicemanagement/smappservice) launch agent asks the bundled CLI to run `routine tick` at roughly one-minute intervals while you are logged in. It honors the Routines switch. It skips all model jobs, which still need the app open. The workspace does not have to be visible.
+After installing the application, open **Settings › This Mac › Background routines**. macOS may request approval for the login item. The optional [SMAppService](https://developer.apple.com/documentation/servicemanagement/smappservice) launch agent asks the bundled CLI to run `routine tick` at roughly one-minute intervals while you are logged in. It honors the Routines switch. It skips all model jobs, which still need the app open. The workspace does not have to be visible.
 
 The OS can delay checks or skip them while asleep. Due work is coalesced on the next pass. A foreground check and background check use the same database claim. Disable the background setting before removing the app. Signing and local device policy can affect registration. The default setting is off.

@@ -55,6 +55,12 @@ struct TasksPage: View {
                     IconButton("Edit project", "pencil") { model.modal = .project(project) }
                 }
                 Spacer(minLength: 0)
+                IconButton("Triage inbox and overdue tasks (⇧⌘I)", "tray.and.arrow.down") {
+                    model.modal = .triage(project?.id)
+                }
+                IconButton("Task templates (⇧⌘T)", "square.on.square") {
+                    model.modal = .templates([], project?.id)
+                }
                 if !board {
                     TextField("Filter tasks", text: $search).textFieldStyle(.roundedBorder).frame(maxWidth: 206)
                 }
@@ -134,6 +140,9 @@ struct TasksPage: View {
             Button("Select all") { selected = Set(filtered.map(\.id)) }
             Text("\(selected.count) selected").foregroundStyle(.secondary)
             Spacer()
+            Button("Save template…") {
+                model.modal = .templates(filtered.filter { selected.contains($0.id) }, project?.id)
+            }.disabled(selected.isEmpty)
             Menu("Move") {
                 Button("Inbox") { bulk { $0.day = nil; $0.minute = nil } }
                 Button("Today") { bulk { $0.day = Calendar.current.startOfDay(for: Date()); $0.minute = nil } }
@@ -187,35 +196,33 @@ struct TaskLine: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(task.title).strikethrough(task.isDone).foregroundStyle(task.isDone ? Color.mutedInk : .ink)
                             .font(.system(size: compact ? 13 : 14, weight: .medium)).lineLimit(1)
-                        if !compact {
-                            HStack(spacing: 9) {
-                                if let project {
-                                    HStack(spacing: 4) {
-                                        Circle().fill(Color.project(project.tint)).frame(width: 6, height: 6)
-                                        Text(project.name)
-                                    }
-                                }
-                                if let day = task.day { Text(day, format: .dateTime.month(.abbreviated).day()) }
-                                if !task.steps.isEmpty { Label("\(task.steps.filter(\.isDone).count)/\(task.steps.count)", systemImage: "checklist") }
-                                if !task.tags.isEmpty { Text(task.tags.map { "#" + $0 }.joined(separator: "  ")) }
-                                if task.repetition != .never { Image(systemName: "repeat") }
-                                Text(Display.minutes(task.duration))
-                            }.lineLimit(1).font(.system(size: 12)).foregroundStyle(.mutedInk)
+                        if !compact { TaskLabels(task: task, project: project) }
+                    }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, compact ? 0 : 9)
+                    if compact {
+                        if let minute = task.minute {
+                            startTime(minute)
+                        } else if let project {
+                            Circle().fill(Color.project(project.tint)).frame(width: 7, height: 7).help(project.name)
                         }
-                    }
-                    Spacer(minLength: 0)
-                    if !compact, let date = task.deadline {
-                        Label(date.formatted(.dateTime.month(.abbreviated).day()), systemImage: "flag")
-                            .foregroundStyle(!task.isDone && date < Calendar.current.startOfDay(for: model.now) ? Color.coral : .mutedInk).font(.caption).fixedSize()
-                    }
-                    if let minute = task.minute {
-                        let late = !task.isDone && (task.start?.addingTimeInterval(Double(task.duration) * 60) ?? .distantFuture) < model.now
-                        HStack(spacing: 4) {
-                            if late { Image(systemName: "clock.arrow.circlepath").help("Past its planned end") }
-                            Text(Display.time(minute)).monospacedDigit()
-                        }.font(.system(size: 12)).foregroundStyle(late ? Color.amber : .mutedInk)
-                    } else if compact, let project {
-                        Circle().fill(Color.project(project.tint)).frame(width: 7, height: 7).help(project.name)
+                    } else {
+                        if let date = task.deadline {
+                            let expired = !task.isDone && date < Calendar.current.startOfDay(for: model.now)
+                            InfoTag("Due " + date.formatted(.dateTime.month(.abbreviated).day()),
+                                    symbol: "flag.fill", color: expired ? .coral : .amber, dense: true).fixedSize()
+                        }
+                        VStack(alignment: .trailing, spacing: 5) {
+                            if let day = task.day {
+                                Text(day.formatted(.dateTime.weekday().month(.abbreviated).day()))
+                                    .foregroundStyle(task.isOverdue(asOf: model.now) ? Color.coral : .ink)
+                            } else {
+                                Label("Inbox", systemImage: "tray").foregroundStyle(.mutedInk)
+                            }
+                            HStack(spacing: 8) {
+                                if let minute = task.minute { startTime(minute) }
+                                Text(Display.minutes(task.duration)).foregroundStyle(.mutedInk)
+                            }
+                        }.font(.system(size: 12, weight: .medium)).monospacedDigit().lineLimit(1)
+                            .frame(width: 116, alignment: .trailing)
                     }
                 }.frame(maxWidth: .infinity).contentShape(Rectangle())
             }.buttonStyle(.plain).help(task.title)
@@ -223,8 +230,15 @@ struct TaskLine: View {
                 Menu { commands } label: { Image(systemName: "ellipsis").frame(width: 20, height: 26) }
                     .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().opacity(hovering ? 1 : 0.6).accessibilityLabel("Actions for \(task.title)")
             }
-        }.frame(height: compact ? 35 : 58).contentShape(Rectangle()).onHover { hovering = $0 }.contextMenu { commands }
+        }.frame(minHeight: compact ? 35 : 62).contentShape(Rectangle()).onHover { hovering = $0 }.contextMenu { commands }
             .draggable(task.id.uuidString)
+    }
+    private func startTime(_ minute: Int) -> some View {
+        let late = !task.isDone && (task.start?.addingTimeInterval(Double(task.duration) * 60) ?? .distantFuture) < model.now
+        return HStack(spacing: 4) {
+            if late { Image(systemName: "clock.arrow.circlepath").help("Past its planned end") }
+            Text(Display.time(minute)).monospacedDigit()
+        }.font(.system(size: 12, weight: .medium)).foregroundStyle(late ? Color.amber : .brand)
     }
     @ViewBuilder var commands: some View {
         Button("Edit…") { model.editTask(task) }
@@ -234,7 +248,9 @@ struct TaskLine: View {
         Button("Tomorrow") { move(1) }
         Button("Move to Inbox") { move(nil) }
         if model.enabled(.focus) { Button("Focus on this task") { model.go(.focus, id: task.id) } }
+        if model.enabled(.research) { Button("Research this…") { model.go(.research, id: task.id) } }
         if model.enabled(.agents) { Button("Ask an agent…") { model.go(.agents, id: task.id) } }
+        Button("Save as template…") { model.modal = .templates([task], task.projectID) }
         Button("Duplicate") {
             var copy = task
             copy.id = UUID(); copy.nextID = nil; copy.completedAt = nil; copy.createdAt = Date()
@@ -253,6 +269,34 @@ struct TaskLine: View {
             model.toast("Task moved") {
                 model.write { try Planner().apply([change.reversed], to: $0, allowConflicts: true) }
             }
+        }
+    }
+}
+
+private struct TaskLabels: View {
+    let task: WorkItem
+    let project: Project?
+
+    var body: some View {
+        if project != nil || !task.tags.isEmpty || !task.steps.isEmpty || task.repetition != .never {
+            TagFlow(gap: 5) {
+                if let project {
+                    InfoTag(project.name, symbol: "folder.fill", color: .project(project.tint), dense: true)
+                }
+                if !task.steps.isEmpty {
+                    let count = task.steps.filter(\.isDone).count
+                    InfoTag("\(count)/\(task.steps.count)", symbol: "checklist",
+                            color: count == task.steps.count ? .good : .mutedInk, dense: true)
+                        .accessibilityLabel("\(count) of \(task.steps.count) steps done")
+                }
+                if task.repetition != .never {
+                    InfoTag(task.repetition.rawValue.capitalized, symbol: "repeat", color: .mutedInk, dense: true)
+                }
+                ForEach(Array(task.tags.prefix(3).enumerated()), id: \.offset) { _, value in
+                    InfoTag(value, symbol: "number", color: .mutedInk, dense: true)
+                }
+                if task.tags.count > 3 { InfoTag("+\(task.tags.count - 3)", color: .mutedInk, dense: true) }
+            }.padding(.top, 2)
         }
     }
 }
@@ -286,7 +330,13 @@ struct TaskBoard: View {
                                     ForEach(list.sorted(by: WorkItem.plannedOrder)) { task in
                                         VStack(alignment: .leading, spacing: 5) {
                                             TaskLine(task: task, compact: true)
-                                            if let day = task.day { Text(day, format: .dateTime.weekday().month().day()).foregroundStyle(.mutedInk).font(.caption).padding(.leading, 32) }
+                                            TaskLabels(task: task, project: model.projects.first { $0.id == task.projectID })
+                                                .padding(.leading, 32)
+                                            HStack(spacing: 8) {
+                                                if let day = task.day { Text(day, format: .dateTime.weekday().month().day()) }
+                                                Spacer(minLength: 0)
+                                                Label(Display.minutes(task.duration), systemImage: "timer").monospacedDigit()
+                                            }.font(.system(size: 12)).foregroundStyle(.mutedInk).padding(.leading, 32).padding(.vertical, 4)
                                         }.panel(padding: 9)
                                     }
                                 }

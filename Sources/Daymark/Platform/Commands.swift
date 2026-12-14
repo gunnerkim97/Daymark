@@ -20,6 +20,12 @@ struct CommandPalette: View {
             results.append(Entry(id: m.id, label: m.title, detail: "Go to", symbol: m.symbol) { model.go(m) })
         }
         if model.enabled(.tasks) {
+            if matches("Triage tasks inbox overdue") {
+                results.append(Entry(id: "triage", label: "Triage tasks", detail: "⇧⌘I", symbol: "tray") { model.modal = .triage(model.activeProjectID) })
+            }
+            if matches("Task templates reuse") {
+                results.append(Entry(id: "templates", label: "Task templates", detail: "⇧⌘T", symbol: "square.on.square") { model.modal = .templates([], model.activeProjectID) })
+            }
             for task in model.tasks.filter({ matches([$0.title,$0.notes,$0.tags.joined(separator: " ")].joined(separator: " ")) }).prefix(12) {
                 results.append(Entry(id: task.id.uuidString, label: task.title, detail: "Task", symbol: task.isDone ? "checkmark.circle" : "circle") { model.editTask(task) })
             }
@@ -30,6 +36,16 @@ struct CommandPalette: View {
         if model.enabled(.library) && !text.isEmpty {
             for note in LibraryIndex(notes: model.items(Note.self)).search(text, limit: 8) {
                 results.append(Entry(id: note.id.uuidString, label: note.title, detail: "Note", symbol: "doc.text") { model.go(.library, id: note.id) })
+            }
+        }
+        if model.enabled(.research) && !text.isEmpty {
+            for question in model.items(ResearchQuestion.self).filter({ matches($0.title) }).prefix(6) {
+                results.append(Entry(id: question.id.uuidString, label: question.title, detail: "Research", symbol: "text.magnifyingglass") { model.go(.research, id: question.id) })
+            }
+        }
+        if model.enabled(.routines) && !text.isEmpty {
+            for routine in model.items(Routine.self).filter({ matches($0.title) }).prefix(5) {
+                results.append(Entry(id: routine.id.uuidString, label: routine.title, detail: "Routine", symbol: "clock") { model.go(.routines, id: routine.id) })
             }
         }
         if model.enabled(.agents) && !text.isEmpty {
@@ -83,7 +99,8 @@ struct ShortcutSheet: View {
     @Environment(\.dismiss) var dismiss
     let shortcuts = [
         ("Capture a task","⌘ N"),("Search and jump","⌘ K"),("Open Settings","⌘ ,"),
-        ("Go back","⌘ ["),("Go to a page","⌘ 1 – 8"),("Show or hide the sidebar","⌃ ⌘ S"),
+        ("Triage tasks","⇧ ⌘ I"),("Task templates","⇧ ⌘ T"),
+        ("Go back","⌘ ["),("Go to a page","⌘ 1 – 9"),("Show or hide the sidebar","⌃ ⌘ S"),
         ("Undo the last offered change","⌘ Z"),("Close a sheet","Esc")
     ]
     var body: some View {

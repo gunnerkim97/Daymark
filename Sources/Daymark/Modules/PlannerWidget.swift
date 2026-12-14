@@ -22,7 +22,7 @@ struct PlannerWidget: View {
                         Text("booked").foregroundStyle(.mutedInk).font(.system(size: 12, weight: .medium))
                         Spacer(minLength: 0)
                         if !model.calendarConnection.ready(for: day.date) {
-                            Image(systemName: "calendar.badge.exclamationmark").foregroundStyle(.amber)
+                            Image(systemName: "exclamationmark.circle").foregroundStyle(.amber)
                                 .help(model.calendarConnection.status)
                         } else if day.conflictMinutes > 0 {
                             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.amber)
@@ -76,7 +76,7 @@ struct PlannerWidget: View {
                             .frame(height: 34).contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .help("\(Display.time(block.start))–\(Display.time(block.end)) · \(block.item.title)")
+                        .help("\(Display.time(block.start))–\(Display.time(block.end))\n\(block.item.title)")
                         .accessibilityHint(calendar ? "Show calendar details" : "Edit task")
                     }
                 }

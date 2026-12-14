@@ -1,0 +1,117 @@
+#if DEBUG
+import AppKit
+import SwiftUI
+import DaymarkCore
+
+/// Preview-only examples live in the renderer's disposable database. They never
+/// cause a provider request, retrieve an account key, or start a scheduled job.
+@MainActor
+enum RenderFixtures {
+    static func agentActivity(in db: Database) throws {
+        let pack = try db.all(ExamplePack.self).first
+        let tools = [AgentProfile(provider: .geminiCLI, model: "gemini-4-neon"),
+                     AgentProfile(name: "Writing desk", provider: .omlx, model: "Local editor"),
+                     AgentProfile(provider: .codex)]
+        for profile in tools { try db.save(profile) }
+        let rows: [(Int, String, AgentRole, AgentStatus, String)] = [
+            (1, "Find the strongest opening", .researcher, .running, "Comparing the ferry interview with the field notes."),
+            (1, "Check the interview transcript", .reviewer, .blocked, "Please confirm the spelling of the ferry operator’s name."),
+            (2, "Plan the first spread", .planner, .completed, "Start with the wide shot and let the interview carry the second page."),
+            (5, "Review the print estimate", .reviewer, .completed, "The proof includes two paper stocks. Only one is priced."),
+            (6, "Write the pickup note", .writer, .completed, "The draft is ready for pickup confirmation.")
+        ]
+        for (index, row) in rows.enumerated() {
+            let profile = tools[index % tools.count]
+            let draft = AgentRequest(prompt: row.2.example, profileID: profile.id, role: row.2,
+                                     taskID: pack?.tasks[row.0], noteIDs: Array(pack?.notes.prefix(2) ?? []))
+            var run = AgentRun(title: row.1, agent: profile.name, provider: profile.provider, model: profile.model, request: draft)
+            run.status = row.3
+            run.summary = row.4
+            run.createdAt = Date().addingTimeInterval(-Double([75, 480, 1900, 100000, 279000][index]))
+            run.updatedAt = run.createdAt.addingTimeInterval(45)
+            run.startedAt = run.createdAt
+            run.destination = profile.destination
+            if row.3 == .completed {
+                run.finishedAt = run.updatedAt
+                run.usage = AgentUsage(inputTokens: 1210 + index * 325, outputTokens: index * 131, cachedInputTokens: 144)
+                run.output = row.4
+                if row.2 == .planner {
+                    run.output += """
+
+
+                    ## Before lunch
+                    1. Print the **river at dawn** at full size.
+                    2. Set the ferry photograph next to the interview.
+                    3. Check the gutter on the folded proof.
+
+                    > Leave space for the caption under the wide shot.
+
+                    ## Print check
+                    | Stock | Weight | Proof |
+                    |---|---|---|
+                    | Natural | 100 gsm | Ready |
+                    | Bright white | 120 gsm | Requested |
+                    """
+                }
+            }
+            try db.save(run)
+        }
+    }
+
+    static func pane(_ name: String, model: Workspace, width: CGFloat, height: CGFloat) -> (AnyView, NSSize)? {
+        let pageSize = NSSize(width: width, height: height)
+        let seed = model.tasks.first { !$0.steps.isEmpty } ?? WorkItem(title: "Review the proof")
+        let notes = model.items(Note.self)
+        let runs = model.items(AgentRun.self)
+        let composed = AgentRequest(prompt: AgentRole.planner.example, profileID: model.items(AgentProfile.self).first?.id, role: .planner,
+                                    taskID: seed.id, noteIDs: Array(notes.prefix(2).map(\.id)))
+        switch name {
+        case "capture": return (AnyView(QuickCapture(initial: "검토 Review the proof tomorrow 09:45 45m #print #writing +Studio !!")), .zero)
+        case "blank": return (AnyView(QuickCapture()), .zero)
+        case "editor": return (AnyView(TaskEditor(initial: seed, isNew: false)), .zero)
+        case "manyTags":
+            var task = seed
+            task.tags = ["Editorial desk", "Interview tape", "Long descriptive project subject", "Print", "사진"]
+            return (AnyView(TaskEditor(initial: task, isNew: false)), .zero)
+        case "noteEditor":
+            guard let note = notes.first else { return nil }
+            return (AnyView(LibraryEditor(LibraryDraft(note)) { _ in }), .zero)
+        case "widgets": return (AnyView(WidgetEditor()), .zero)
+        case "triage": return (AnyView(TriageSheet()), .zero)
+        case "templates": return (AnyView(TriageTemplates(seed: [seed])), .zero)
+        case "composer": return (AnyView(AgentComposer(draft: composed)), .zero)
+        case "gemini": return (AnyView(AgentConnectionEditor(profile: AgentProfile(provider: .geminiCLI, model: "gemini-4-neon")) { _ in }), .zero)
+        case "usage": return (AnyView(AgentUsagePage(runs: runs).padding(22).background(.canvas)), pageSize)
+        case "routineEditor": return (AnyView(RoutineEditor(RoutineAction.dayPlan.template) { _ in }), .zero)
+        case "portability": return (AnyView(ArchiveSettings().padding(22).background(.canvas)), pageSize)
+        case "graph":
+            if let root = notes.first(where: { !$0.links.isEmpty }) {
+                let index = LibraryIndex(notes: notes)
+                return (AnyView(LibraryReader(note: root, index: index, map: .constant(true), draft: .constant(nil), pendingTask: .constant(nil),
+                                              deleting: .constant(nil), select: { _ in }, searchTag: { _ in }, export: {})
+                    .padding(22).background(.canvas)), pageSize)
+            }
+            return nil
+        default: return nil
+        }
+    }
+
+    static func capture(_ view: AnyView, model: Workspace, size: NSSize) async throws -> Data {
+        let host = NSHostingView(rootView: view.environmentObject(model).foregroundStyle(.ink).tint(.brand).background(.canvas))
+        let resolved = size == .zero ? host.fittingSize : size
+        let window = NSWindow(contentRect: NSRect(origin: .zero, size: resolved), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.backgroundColor = .windowBackgroundColor
+        window.contentView = host
+        window.setFrameOrigin(NSPoint(x: -12000, y: -12000))
+        window.orderBack(nil)
+        defer { window.orderOut(nil) }
+        try await Task.sleep(for: .milliseconds(410))
+        host.layoutSubtreeIfNeeded()
+        host.displayIfNeeded()
+        guard let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { throw DaymarkError("Unable to capture pane") }
+        host.cacheDisplay(in: host.bounds, to: bitmap)
+        guard let data = bitmap.representation(using: .png, properties: [:]) else { throw DaymarkError("Unable to encode pane") }
+        return data
+    }
+}
+#endif

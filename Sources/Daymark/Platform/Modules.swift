@@ -2,10 +2,16 @@ import SwiftUI
 import DaymarkCore
 
 enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
-    case dashboard, tasks, planner, focus, review, library, agents, routines, settings
+    case dashboard, tasks, planner, focus, review, library, research, agents, routines, settings
     var id: String { rawValue }
     static var features: [ModuleID] { allCases.filter(\.optional) }
     var optional: Bool { self != .dashboard && self != .settings }
+    var workspaceSection: Bool {
+        switch self {
+        case .library, .research, .agents, .routines: return true
+        default: return false
+        }
+    }
     var spec: (String, String, Color, String) {
         switch self {
         case .dashboard: return ("Dashboard", "square.grid.2x2", .brand, "Your widgets at a glance.")
@@ -14,6 +20,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .focus: return ("Focus", "timer", .iris, "Start a quiet work session with a task and keep a log of your time.")
         case .review: return ("Review", "chart.bar.xaxis", .good, "See what you finished and decide what to carry into tomorrow.")
         case .library: return ("Library", "books.vertical", .tide, "Connect notes, sources and tasks. Follow links on a map or in a list.")
+        case .research: return ("Research", "text.magnifyingglass", .brand, "Collect articles, papers and notes. Save quotes and write an answer with citations.")
         case .agents: return ("Agents", "bubble.left.and.bubble.right", .iris, "Delegate a task to a model and follow each run and its usage.")
         case .routines: return ("Routines", "arrow.triangle.2.circlepath", .amber, "Schedule digests, check feeds and collect new GitHub stars.")
         case .settings: return ("Settings", "gearshape", .mutedInk, "Make Daymark your own.")
@@ -40,6 +47,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .focus: FocusPage()
         case .review: ReviewPage()
         case .library: LibraryPage()
+        case .research: ResearchPage()
         case .agents: AgentsPage()
         case .routines: RoutinesPage()
         case .settings: SettingsPage()
@@ -52,6 +60,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .focus: FocusWidget()
         case .review: ReviewWidget()
         case .library: LibraryWidget()
+        case .research: ResearchWidget()
         case .agents: AgentsWidget()
         case .routines: RoutinesWidget()
         default: EmptyView()

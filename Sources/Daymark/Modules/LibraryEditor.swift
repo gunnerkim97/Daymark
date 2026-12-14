@@ -19,7 +19,7 @@ struct LibraryEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State private var note: Note
     @State private var source: String
-    @State private var tags: String
+    @State private var pendingTag = ""
     @State private var linking = false
     @State private var choosingTask = false
     @State private var confirmDiscard = false
@@ -34,11 +34,10 @@ struct LibraryEditor: View {
         self.saved = saved
         _note = State(initialValue: draft.content)
         _source = State(initialValue: draft.content.sourceURL ?? "")
-        _tags = State(initialValue: draft.content.tags.joined(separator: ", "))
     }
 
     private var changed: Bool {
-        note != draft.content || tags != draft.content.tags.joined(separator: ", ")
+        note != draft.content || !pendingTag.isEmpty
             || source != (draft.content.sourceURL ?? "")
     }
     private var url: String { source.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -89,8 +88,7 @@ struct LibraryEditor: View {
                 }
                 GridRow {
                     Label("Tags", systemImage: "tag").foregroundStyle(.mutedInk)
-                    TextField("Separate with commas", text: $tags)
-                        .accessibilityLabel("Tags")
+                    TagInput(tags: $note.tags, pending: $pendingTag, candidates: model.items(Note.self).flatMap(\.tags))
                 }
                 GridRow {
                     Label("Links", systemImage: "link").foregroundStyle(.mutedInk)
@@ -151,7 +149,7 @@ struct LibraryEditor: View {
     private func save(copy: Bool = false) {
         guard !invalid else { return }
         var updated = note
-        updated.tags = LibraryDocuments.tags(tags)
+        updated.tags = TagInput.includingDraft(note.tags, pendingTag)
         updated.sourceURL = url.isEmpty ? nil : url
         if copy {
             updated.id = UUID()

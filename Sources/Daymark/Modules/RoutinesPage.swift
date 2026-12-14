@@ -38,9 +38,9 @@ extension Routine {
         if date <= now { return "Due now" }
         let time = date.formatted(date: .omitted, time: .shortened)
         let calendar = Calendar.current
-        if calendar.isDate(date, inSameDayAs: now) { return "Today · " + time }
+        if calendar.isDate(date, inSameDayAs: now) { return "Today at " + time }
         if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now),
-           calendar.isDate(date, inSameDayAs: tomorrow) { return "Tomorrow · " + time }
+           calendar.isDate(date, inSameDayAs: tomorrow) { return "Tomorrow at " + time }
         return date.formatted(date: .abbreviated, time: .shortened)
     }
 
@@ -268,8 +268,15 @@ struct RoutinesPage: View {
             if opened {
                 Divider()
                 VStack(alignment: .leading, spacing: 8) {
-                    Label(job.schedule.label + " · " + job.timeZoneID, systemImage: "calendar")
-                        .foregroundStyle(.mutedInk).textSelection(.enabled)
+                    HStack(spacing: 15) {
+                        Fact(label: "Schedule", value: job.schedule.label, symbol: "repeat", color: .brand)
+                        Divider().frame(height: 30)
+                        Fact(label: "Time zone", value: job.timeZoneID, symbol: "globe")
+                        if let last = records.first {
+                            Divider().frame(height: 30)
+                            Fact(label: "Last run", value: last.status.label, symbol: last.status.symbol, color: last.status.tint)
+                        }
+                    }.padding(.bottom, 6)
                     if !job.source.isEmpty {
                         Label(job.source, systemImage: "globe").foregroundStyle(.mutedInk).textSelection(.enabled)
                     }
@@ -294,7 +301,10 @@ struct RoutinesPage: View {
                 }.padding(.leading, 2)
             } else {
                 HStack(spacing: 8) {
-                    Text(job.schedule.label).font(.system(size: 12)).foregroundStyle(.mutedInk).lineLimit(1)
+                    InfoTag(job.schedule.label, symbol: "repeat", color: .mutedInk)
+                    if job.status != .ready {
+                        InfoTag(job.status.label, symbol: job.status.symbol, color: job.status.tint)
+                    }
                     Spacer()
                     if !records.isEmpty {
                         Button { showHistory(job) } label: {
@@ -347,7 +357,7 @@ struct RoutinesPage: View {
             defer { pending.remove(job.id); model.reload() }
             do {
                 let result = try await service.run(job.id)
-                if result.status == .failed { model.toast("Routine failed · " + result.summary) }
+                if result.status == .failed { model.toast("Routine failed. " + result.summary) }
                 else { model.toast(result.summary) }
                 if model.page == .routines { expanded = job.id }
             } catch { model.report(error) }

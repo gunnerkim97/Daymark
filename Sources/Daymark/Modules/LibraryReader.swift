@@ -25,14 +25,18 @@ struct LibraryReader: View {
                     }
                 } else {
                     if !note.tags.isEmpty { tags }
-                    if !note.body.isEmpty {
-                        LibraryText(note: note, index: index, select: select)
+                    if let digest = note.displayDigest {
+                        LibraryDigest(digest: digest)
+                    } else if !note.body.isEmpty {
+                        ReadingView(text: note.body, resolve: { title in
+                            index.resolve(title: title).flatMap { $0 == note.id ? nil : $0 }
+                        }, select: select)
                     }
                     if let url = LibraryDocuments.website(note.sourceURL) {
                         Link(destination: url) {
                             HStack(spacing: 8) {
                                 Image(systemName: "globe")
-                                Text(url.absoluteString).lineLimit(1).truncationMode(.middle)
+                                Text(url.host ?? url.absoluteString).lineLimit(1).truncationMode(.middle)
                                 Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .medium))
                             }.frame(minHeight: 24).foregroundStyle(.brand)
                         }.help(url.absoluteString)
@@ -56,11 +60,7 @@ struct LibraryReader: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 8) {
-                Image(systemName: note.sourceURL == nil ? "doc.text" : "globe")
-                    .foregroundStyle(.tide)
-                Text(note.origin).lineLimit(1)
-                    .font(.system(size: 12, weight: .medium)).foregroundStyle(.tide)
-                Text("·").foregroundStyle(.mutedInk)
+                InfoTag(note.origin, symbol: note.sourceURL == nil ? "doc.text" : "globe", color: .tide)
                 Text(note.updatedAt.formatted(date: .abbreviated, time: .shortened))
                     .font(.system(size: 12)).foregroundStyle(.mutedInk).lineLimit(1)
                 Spacer(minLength: 0)
@@ -85,14 +85,13 @@ struct LibraryReader: View {
     }
 
     private var tags: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 12) {
-                ForEach(Array(note.tags.enumerated()), id: \.offset) { _, tag in
-                    Button("#" + tag) { searchTag(tag) }
-                        .font(.system(size: 12, weight: .medium)).buttonStyle(.plain)
-                        .foregroundStyle(.tide).help("Show #\(tag)")
+        TagFlow {
+            ForEach(Array(note.tags.enumerated()), id: \.offset) { _, tag in
+                Button { searchTag(tag) } label: {
+                    InfoTag(tag, symbol: "tag", color: .iris)
                 }
-            }.padding(.vertical, 2)
+                .buttonStyle(.plain).help("Show notes tagged #\(tag)")
+            }
         }
     }
 
@@ -104,7 +103,7 @@ struct LibraryReader: View {
                         Button { model.editTask(item) } label: {
                             Label(item.title, systemImage: item.isDone ? "checkmark.circle.fill" : "checkmark.circle")
                                 .lineLimit(1).foregroundStyle(item.isDone ? Color.good : .brand)
-                        }.help("Open task · \(item.title)")
+                        }.help("Open task “\(item.title)”")
                     } else {
                         Button("Make a task", systemImage: "plus.circle") { pendingTask = note }
                     }
@@ -142,8 +141,12 @@ struct LibraryReader: View {
                                 .frame(width: 22, height: 26)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(connection.title).font(.system(size: 13, weight: .medium)).lineLimit(1)
-                                Text(connection.isSuggestion ? "Suggested · \(connection.reason)" : connection.reason)
-                                    .font(.system(size: 12)).foregroundStyle(.mutedInk).lineLimit(1)
+                                HStack(spacing: 6) {
+                                    if connection.isSuggestion {
+                                        InfoTag("Suggested", color: .iris, dense: true).fixedSize()
+                                    }
+                                    Text(connection.reason).font(.system(size: 12)).foregroundStyle(.mutedInk).lineLimit(1)
+                                }
                             }
                             Spacer()
                         }.frame(minHeight: 39).contentShape(Rectangle())
@@ -173,42 +176,5 @@ struct LibraryReader: View {
                 }
             }
         }
-    }
-}
-
-private struct LibraryText: View {
-    let note: Note
-    let index: LibraryIndex
-    let select: (UUID) -> Void
-    private static let references = try! NSRegularExpression(pattern: #"\[\[([^\[\]\r\n]{1,512})\]\]"#)
-
-    var body: some View {
-        Text(rendered)
-            .textSelection(.enabled).font(.system(size: 14)).lineSpacing(4)
-            .fixedSize(horizontal: false, vertical: true)
-            .environment(\.openURL, OpenURLAction { url in
-                if url.scheme == "daymark-note", let host = url.host, let id = UUID(uuidString: host),
-                   id != note.id, index.note(id) != nil {
-                    select(id)
-                    return .handled
-                }
-                return LibraryDocuments.website(url.absoluteString) == nil ? .discarded : .systemAction
-            })
-    }
-
-    private var rendered: AttributedString {
-        let source = note.body
-        // Keep long imports readable without parsing a full document on each resize.
-        guard source.utf8.count < 64_000 else { return AttributedString(source) }
-        var text = source
-        let matches = Self.references.matches(in: source, range: NSRange(source.startIndex..., in: source))
-        for match in matches.reversed() {
-            guard let range = Range(match.range, in: text), let inner = Range(match.range(at: 1), in: text),
-                  let id = index.resolve(title: String(text[inner])), id != note.id else { continue }
-            let replacement = "[\(text[inner])](daymark-note://\(id.uuidString))"
-            text.replaceSubrange(range, with: replacement)
-        }
-        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
-        return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(source)
     }
 }

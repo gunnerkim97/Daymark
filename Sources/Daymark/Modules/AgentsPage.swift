@@ -57,9 +57,7 @@ extension AgentRun {
 struct AgentActivityLabel: View {
     let status: AgentStatus
     var body: some View {
-        Label(status.label, systemImage: status.symbol)
-            .font(.system(size: 12, weight: .medium)).foregroundStyle(status.tint)
-            .fixedSize()
+        InfoTag(status.label, symbol: status.symbol, color: status.tint).fixedSize()
     }
 }
 
@@ -89,21 +87,25 @@ struct AgentsWidget: View {
                     Image(systemName: "waveform").foregroundStyle(.iris)
                     Text("\(active.count - blocked.count) running")
                     Spacer()
-                    Text("\(blocked.count) need you").foregroundStyle(blocked.isEmpty ? Color.mutedInk : .amber)
+                    Text(blocked.count == 1 ? "1 needs you" : "\(blocked.count) need you").foregroundStyle(blocked.isEmpty ? Color.mutedInk : .amber)
                 }.font(.system(size: 12, weight: .medium)).monospacedDigit()
                 ForEach(runs.prefix(3)) { run in
                     Button { model.go(.agents, id: run.id) } label: {
                         HStack(spacing: 10) {
                             Image(systemName: run.status.symbol).foregroundStyle(run.status.tint).frame(width: 16)
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(run.taskTitle(in: model) ?? run.title).fontWeight(.medium).lineLimit(1)
+                                HStack(spacing: 6) {
+                                    InfoTag(run.teamMemberName ?? run.agent, color: .iris, dense: true)
+                                        .frame(maxWidth: 106, alignment: .leading)
+                                    Text(run.taskTitle(in: model) ?? run.title).fontWeight(.medium).lineLimit(1)
+                                }
                                 Text(run.summary).font(.system(size: 12)).foregroundStyle(.mutedInk).lineLimit(1)
                             }
                             Spacer(minLength: 0)
                         }.frame(height: 42).contentShape(Rectangle())
                     }.buttonStyle(.plain)
-                        .help("\(run.agent) · \(run.status.label)\n\(run.summary)")
-                        .accessibilityLabel("\(run.agent), \(run.status.label), \(run.title), \(run.summary)")
+                        .help("\(run.teamMemberName ?? run.agent)\n\(run.status.label)\n\(run.summary)")
+                        .accessibilityLabel("\(run.teamMemberName ?? run.agent), \(run.status.label), \(run.title), \(run.summary)")
                 }
                 Spacer(minLength: 0)
             }
@@ -181,7 +183,7 @@ struct AgentsPage: View {
     private var activity: some View {
         let matching = runs.filter { run in
             filter.includes(run.status) && (search.isEmpty ||
-                [run.agent, run.title, run.model, run.taskTitle(in: model) ?? "", run.summary]
+                [run.agent, run.teamMemberName ?? "", run.title, run.model, run.taskTitle(in: model) ?? "", run.summary]
                     .contains { $0.localizedStandardContains(search) })
         }
         return VStack(spacing: 14) {
@@ -275,19 +277,20 @@ private struct AgentRunRow: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(run.title).fontWeight(.semibold).lineLimit(1)
                     Text(run.summary).font(.system(size: 13)).foregroundStyle(.mutedInk).lineLimit(2)
-                    HStack(spacing: 6) {
+                    TagFlow {
+                        if let name = run.teamMemberName { InfoTag(name, symbol: "person.fill", dense: true) }
                         if run.provider != .external {
-                            Image(systemName: run.role.symbol)
-                            Text(run.role.label)
-                            Text("·")
+                            InfoTag(run.role.label, symbol: run.role.symbol, color: .iris, dense: true)
                         }
-                        Text(run.agent).lineLimit(1)
-                        Text("·")
-                        Text(run.updatedAt, style: .relative).lineLimit(1)
-                    }.font(.system(size: 12)).foregroundStyle(.mutedInk)
-                }
-                Spacer(minLength: 0)
-                AgentActivityLabel(status: run.status)
+                        InfoTag(run.agent, symbol: run.provider.isLocal ? "desktopcomputer" :
+                                    run.provider.isCLI || run.provider == .external ? "terminal" : "cloud", color: .mutedInk, dense: true)
+                    }
+                }.frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .trailing, spacing: 7) {
+                    AgentActivityLabel(status: run.status)
+                    Text(run.updatedAt, style: .relative).font(.system(size: 12))
+                        .foregroundStyle(.mutedInk).lineLimit(1)
+                }.fixedSize()
                 Image(systemName: "chevron.right").font(.caption.weight(.medium))
                     .foregroundStyle(hover ? Color.brand : .mutedInk)
             }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())

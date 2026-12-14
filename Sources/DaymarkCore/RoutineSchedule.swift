@@ -8,13 +8,13 @@ public enum RoutineSchedule: Codable, Equatable, Sendable {
 
     public var label: String {
         switch self {
-        case .daily(let minute): return "Daily · " + Self.time(minute)
-        case .weekdays(let minute): return "Weekdays · " + Self.time(minute)
+        case .daily(let minute): return "Daily at " + Self.time(minute)
+        case .weekdays(let minute): return "Weekdays at " + Self.time(minute)
         case .interval(let n):
             if n == 60 { return "Hourly" }
             if n % 60 == 0 { return "Every \(n / 60) hours" }
             return n == 1 ? "Every minute" : "Every \(n) minutes"
-        case .cron(let expression): return "Cron · " + expression
+        case .cron(let expression): return "Cron " + expression
         }
     }
 

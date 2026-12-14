@@ -37,6 +37,11 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(TaskCapture("Today").task.title, "Today")
         XCTAssertEqual(TaskCapture("Discuss 26:93").task.title, "Discuss 26:93")
         XCTAssertNil(TaskCapture.date("2026-02-29"))
+        XCTAssertNil(TaskCapture.date("0000-01-15"))
+        XCTAssertNil(TaskCapture.date("2027-1--02"))
+        XCTAssertNil(TaskCapture.date("2027-+1-02"))
+        XCTAssertEqual(TaskCapture("Discuss ratio 1:2").task.title, "Discuss ratio 1:2")
+        XCTAssertEqual(TaskCapture("Wake at 9:05").task.minute, 545)
     }
 
     func testCivilDateStorageAndCompletionInstant() throws {

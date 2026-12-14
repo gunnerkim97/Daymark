@@ -144,7 +144,7 @@ struct LibraryPage: View {
                         .frame(width: 28, height: 28)
                 }
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                .help("Filter notes · \(filter.rawValue)").accessibilityLabel("Filter notes, \(filter.rawValue)")
+                .help("Filter notes\n\(filter.rawValue)").accessibilityLabel("Filter notes, \(filter.rawValue)")
                 Spacer(minLength: 0)
             }
             if !compact || single {
@@ -260,7 +260,7 @@ struct LibraryPage: View {
                 if let id = ids.first, model.page == .library { select(id, clearSearch: true) }
                 let skipped = urls.count - ids.count
                 let message = "Imported \(ids.count) " + (ids.count == 1 ? "note" : "notes")
-                model.toast(message + (skipped > 0 ? " · Skipped \(skipped) existing" : ""))
+                model.toast(message + (skipped > 0 ? ". Skipped \(skipped) existing" : ""))
             } catch { model.report(error) }
         }
     }

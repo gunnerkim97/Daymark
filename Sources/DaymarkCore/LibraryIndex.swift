@@ -163,7 +163,7 @@ public struct LibraryIndex: Sendable {
         for root in roots where candidates.count < count {
             for neighbor in related(to: root.id, includeSuggestions: false) {
                 if let note = byID[neighbor.id] {
-                    add(note, "\(neighbor.reason) · \(root.title.prefix(80))")
+                    add(note, "\(neighbor.reason) with “\(root.title.prefix(80))”")
                 }
                 if candidates.count == count { break }
             }

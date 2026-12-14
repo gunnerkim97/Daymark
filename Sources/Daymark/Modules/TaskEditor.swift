@@ -9,6 +9,11 @@ struct QuickCapture: View {
     @State private var literal = false
     @State private var today = false
     @FocusState private var focused: Bool
+    init(onClose: (() -> Void)? = nil, onDetails: ((WorkItem, String?) -> Void)? = nil, initial: String = "") {
+        self.onClose = onClose
+        self.onDetails = onDetails
+        _text = State(initialValue: initial)
+    }
     var parsed: TaskCapture {
         var result = TaskCapture(text)
         if literal { result = TaskCapture(""); result.task.title = text.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -31,40 +36,66 @@ struct QuickCapture: View {
                     Button(literal ? "Use shortcuts" : "Keep original text") { literal.toggle() }.buttonStyle(.plain).foregroundStyle(.brand)
                 }
             }
-            TextField("What needs doing?", text: $text)
+            TextField("What needs doing?", text: $text, axis: .vertical)
+                .lineLimit(1...3)
                 .textFieldStyle(.plain).font(.system(size: 21, weight: .medium)).focused($focused)
-                .onSubmit { commit(result) }
-            if result.parsed {
-                VStack(alignment: .leading, spacing: 7) {
-                    Text(item.title).fontWeight(.medium).lineLimit(2)
-                    Text(summary(result)).font(.system(size: 12)).foregroundStyle(.brand).lineLimit(3)
-                }.frame(maxWidth: .infinity, alignment: .leading).padding(12)
-                    .background(.brand.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+                .onSubmit { commit(parsed) }
+            if result.parsed || today {
+                captureCard(result)
             } else {
-                Text("Try “Read proposal tomorrow 10:00 45m #work +Studio !!”").font(.system(size: 12)).foregroundStyle(.mutedInk)
+                HStack(spacing: 6) {
+                    Text("Try").font(.system(size: 12)).foregroundStyle(.mutedInk)
+                    Text("Read proposal").font(.system(size: 12, weight: .medium))
+                    InfoTag("tomorrow", symbol: "calendar", dense: true)
+                    InfoTag("10:00", symbol: "clock", dense: true)
+                    InfoTag("45m", color: .mutedInk, dense: true)
+                    InfoTag("#work", color: .tide, dense: true)
+                    InfoTag("+Studio", color: .iris, dense: true)
+                    InfoTag("!!", color: .amber, dense: true)
+                }
             }
             Divider()
             HStack {
                 Toggle("Today", isOn: $today).toggleStyle(.button)
-                Button("Details…") { commit(result, edit: true) }.keyboardShortcut(.return, modifiers: .command)
+                Button("Details…") { commit(parsed, edit: true) }.keyboardShortcut(.return, modifiers: .command)
                 Spacer()
                 Button("Cancel") { close() }.keyboardShortcut(.cancelAction)
-                Button("Add task") { commit(result) }.keyboardShortcut(.defaultAction).disabled(item.title.isEmpty)
+                Button("Add task") { commit(parsed) }.keyboardShortcut(.defaultAction).disabled(item.title.isEmpty)
             }
         }.padding(24).frame(width: 530).onAppear { focused = true }
     }
     func close() {
         if let onClose { onClose() } else { model.modal = nil }
     }
-    func summary(_ result: TaskCapture) -> String {
-        let t = result.task
-        var details = [t.day?.formatted(.dateTime.weekday().month().day()) ?? "Inbox"]
-        if let minute = t.minute { details.append(Display.time(minute)) }
-        details.append(Display.minutes(t.duration))
-        if let project = result.projectName { details.append((t.projectID == nil ? "New project · " : "") + project) }
-        if t.priority > 0 { details.append("Priority \(t.priority)") }
-        details += t.tags.map { "#" + $0 }
-        return details.joined(separator: "   ·   ")
+    @ViewBuilder private func captureCard(_ result: TaskCapture) -> some View {
+        let task = result.task
+        let project = model.projects.first { $0.id == task.projectID }
+        VStack(alignment: .leading, spacing: 13) {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "circle").foregroundStyle(.mutedInk).font(.system(size: 15))
+                Text(task.title.isEmpty ? "Untitled task" : task.title)
+                    .font(.system(size: 15, weight: .semibold)).lineLimit(2)
+                Spacer(minLength: 4)
+                if task.priority > 0 { InfoTag(task.priorityName, symbol: "flag.fill", color: task.priorityTint) }
+            }
+            HStack(spacing: 14) {
+                Fact(label: "Plan for", value: task.day?.formatted(.dateTime.weekday().month().day()) ?? "Inbox", symbol: "calendar", color: .brand)
+                Divider().frame(height: 29)
+                Fact(label: "Start", value: task.minute.map(Display.time) ?? "Flexible", symbol: "clock")
+                Divider().frame(height: 29)
+                Fact(label: "Duration", value: Display.minutes(task.duration), symbol: "timer")
+            }
+            if !task.tags.isEmpty || project != nil || result.projectName != nil {
+                TagFlow {
+                    if let project { InfoTag(project.name, symbol: "folder.fill", color: .project(project.tint)) }
+                    else if let name = result.projectName { InfoTag(name, symbol: "folder.badge.plus", color: .iris).help("Create project " + name) }
+                    ForEach(Array(task.tags.prefix(7).enumerated()), id: \.offset) { _, value in
+                        InfoTag(value, symbol: "number", color: .tide)
+                    }
+                    if task.tags.count > 7 { InfoTag("+\(task.tags.count - 7)", color: .mutedInk) }
+                }
+            }
+        }.frame(maxWidth: .infinity, alignment: .leading).panel(padding: 15)
     }
     func commit(_ result: TaskCapture, edit: Bool = false) {
         var item = result.task
@@ -94,7 +125,7 @@ struct TaskEditor: View {
     let initial: WorkItem
     let isNew: Bool
     @State private var item: WorkItem
-    @State private var tagText: String
+    @State private var pendingTag = ""
     @State private var nextStep = ""
     @State private var confirmDelete = false
     @State private var conflict = false
@@ -107,7 +138,6 @@ struct TaskEditor: View {
         _addingProject = State(initialValue: projectName != nil)
         self.initial = initial; self.isNew = isNew
         _item = State(initialValue: initial)
-        _tagText = State(initialValue: initial.tags.joined(separator: ", "))
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 15) {
@@ -158,18 +188,29 @@ struct TaskEditor: View {
     }
     var scheduling: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 12) {
+            HStack(spacing: 9) {
                 optionalDate("Plan for", date: $item.day)
+                Spacer(minLength: 0)
+                Button("Today") { item.day = Calendar.current.startOfDay(for: model.now) }
+                Button("Tomorrow") { item.day = Planner().addingDays(1, to: model.now) }
+            }
+            HStack(spacing: 10) {
                 if item.day != nil {
                     Toggle("Time", isOn: Binding(get: { item.minute != nil }, set: { item.minute = $0 ? 540 : nil }))
                     if item.minute != nil {
                         DatePicker("Time", selection: Binding(get: { item.start ?? Date() }, set: { item.minute = Planner().minute(of: $0) }),
                                    displayedComponents: .hourAndMinute).labelsHidden()
                     }
+                } else {
+                    Label("Estimate", systemImage: "timer").foregroundStyle(.mutedInk)
                 }
                 Spacer()
-                Button("Today") { item.day = Calendar.current.startOfDay(for: model.now) }
-                Button("Tomorrow") { item.day = Planner().addingDays(1, to: model.now) }
+                TextField("Minutes", value: $item.duration, format: .number)
+                    .frame(width: 62).multilineTextAlignment(.trailing).accessibilityLabel("Duration in minutes")
+                Stepper("min", value: $item.duration, in: 1...1440, step: 5)
+                Menu("Duration") {
+                    ForEach([10,15,25,30,45,60,90,120], id: \.self) { m in Button(Display.minutes(m)) { item.duration = m } }
+                }.fixedSize()
             }.onChange(of: item.day, initial: true) {
                 if let date = item.day { model.calendarConnection.load(around: date) }
                 else { item.minute = nil }
@@ -177,22 +218,17 @@ struct TaskEditor: View {
             HStack {
                 optionalDate("Deadline", date: $item.deadline)
                 Spacer()
-                TextField("Minutes", value: $item.duration, format: .number).frame(width: 59).multilineTextAlignment(.trailing)
-                Stepper("min", value: $item.duration, in: 1...1440, step: 5)
-                Menu("Duration") {
-                    ForEach([10,15,25,30,45,60,90,120], id: \.self) { m in Button(Display.minutes(m)) { item.duration = m } }
-                }.fixedSize()
-            }
-            HStack {
                 Picker("Repeat", selection: $item.repetition) {
                     ForEach(Repetition.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
-                }.frame(maxWidth: 206)
-                Spacer()
-                if item.minute != nil {
+                }.frame(width: 206)
+            }
+            if item.minute != nil {
+                HStack {
                     Picker("Remind", selection: $item.reminder) {
                         Text("Never").tag(Int?.none)
                         ForEach(Set([0,5,10,15,30,60,item.reminder ?? 0]).sorted(), id: \.self) { m in Text(m == 0 ? "At start" : "\(m) min before").tag(Optional(m)) }
                     }.frame(width: 222)
+                    Spacer()
                 }
             }
             if item.reminder != nil && !model.prefs.alerts && item.minute != nil {
@@ -206,6 +242,7 @@ struct TaskEditor: View {
     func optionalDate(_ label: String, date: Binding<Date?>) -> some View {
         HStack(spacing: 6) {
             Toggle(label, isOn: Binding(get: { date.wrappedValue != nil }, set: { date.wrappedValue = $0 ? Calendar.current.startOfDay(for: Date()) : nil }))
+                .fixedSize()
             if date.wrappedValue != nil {
                 DatePicker(label, selection: Binding(get: { date.wrappedValue ?? Date() }, set: { date.wrappedValue = Calendar.current.startOfDay(for: $0) }),
                            displayedComponents: .date).labelsHidden()
@@ -229,7 +266,10 @@ struct TaskEditor: View {
                     ForEach(0..<4, id: \.self) { n in Text(["None","Low","Medium","High"][n]).tag(n) }
                 }.frame(width: 168)
             }
-            TextField("Tags, separated by commas", text: $tagText)
+            HStack(spacing: 12) {
+                Text("Tags").foregroundStyle(.mutedInk).frame(width: 40, alignment: .leading)
+                TagInput(tags: $item.tags, pending: $pendingTag, candidates: model.tasks.flatMap(\.tags))
+            }
         }
     }
     var checklist: some View {
@@ -257,9 +297,21 @@ struct TaskEditor: View {
                 Button(note.title, systemImage: "doc.text") { save(then: .library, destination: note.id) }.buttonStyle(.link)
             }
         }
+        if model.enabled(.research) {
+            ForEach(model.items(ResearchQuestion.self).filter { $0.taskID == item.id }) { q in
+                Button(q.title, systemImage: "text.magnifyingglass") { save(then: .research, destination: q.id) }.buttonStyle(.link)
+            }
+        }
         if model.enabled(.agents) {
             ForEach(model.items(AgentRun.self).filter { $0.taskID == item.id }) { run in
-                Button(run.status.label + " · " + run.summary, systemImage: "bubble.left") { save(then: .agents, destination: run.id) }.buttonStyle(.link).lineLimit(2)
+                Button { save(then: .agents, destination: run.id) } label: {
+                    HStack(spacing: 8) {
+                        AgentActivityLabel(status: run.status)
+                        Text(run.summary).lineLimit(2).multilineTextAlignment(.leading)
+                        Spacer()
+                        Image(systemName: "chevron.right").foregroundStyle(.mutedInk).font(.caption)
+                    }.contentShape(Rectangle())
+                }.buttonStyle(.plain)
             }
         }
     }
@@ -270,7 +322,8 @@ struct TaskEditor: View {
     func save(force: Bool = false, toggle: Bool = false, then page: ModuleID? = nil, destination: UUID? = nil) {
         addStep()
         item.title = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        item.tags = tagText.split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        item.tags = TagInput.includingDraft(item.tags, pendingTag)
+        pendingTag = ""
         item.steps.removeAll { $0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
         do {
             try model.db.transaction {

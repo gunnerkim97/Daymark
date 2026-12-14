@@ -103,7 +103,7 @@ struct PlannerTimeline: View {
                 .accessibilityLabel(day.date.formatted(date: .complete, time: .omitted))
                 .accessibilityValue("\(Display.minutes(day.bookedMinutes)) booked" + (today ? ", today" : ""))
                 .accessibilityAddTraits(selected ? .isSelected : [])
-                .help("\(day.date.formatted(date: .complete, time: .omitted)) · \(Display.minutes(day.bookedMinutes)) booked")
+                .help("\(day.date.formatted(date: .complete, time: .omitted))\n\(Display.minutes(day.bookedMinutes)) booked")
             }
         }
         .padding(.leading, week ? 0 : 12)
@@ -128,9 +128,18 @@ private struct PlannerSummary: View {
                 .lineLimit(1).foregroundStyle(.mutedInk)
             if !problems.isEmpty {
                 Menu {
-                    ForEach(Array(problems.enumerated()), id: \.offset) { _, block in
-                        Button("\(block.item.title) · \(block.hasConflict ? "Overlap" : "After deadline")") {
-                            actions.position(block.item)
+                    if problems.contains(where: \.hasConflict) {
+                        Section("Overlap") {
+                            ForEach(Array(problems.filter(\.hasConflict).enumerated()), id: \.offset) { _, block in
+                                Button(block.item.title) { actions.position(block.item) }
+                            }
+                        }
+                    }
+                    if problems.contains(where: \.isLate) {
+                        Section("After deadline") {
+                            ForEach(Array(problems.filter(\.isLate).enumerated()), id: \.offset) { _, block in
+                                Button(block.item.title) { actions.position(block.item) }
+                            }
                         }
                     }
                 } label: {
@@ -167,7 +176,7 @@ private struct PlannerSummary: View {
             Menu {
                 Text("\(Display.time(hours.lowerBound))–\(Display.time(hours.upperBound))")
                 ForEach(slots, id: \.lowerBound) { slot in
-                    Button("\(Display.time(slot.lowerBound))–\(Display.time(slot.upperBound)) · \(Display.minutes(slot.count))") {
+                    Button("\(Display.time(slot.lowerBound))–\(Display.time(slot.upperBound))  (\(Display.minutes(slot.count)))") {
                         actions.add(day.date, slot.lowerBound, min(slot.count, 30))
                     }
                 }
@@ -358,16 +367,16 @@ private struct PlannerEvent: View {
         + (block.continuesTomorrow ? " ↗" : "")
     }
     private var description: String {
-        "\(item.title) · \(range)" + (block.hasConflict ? " · Overlap" : "") + (block.isLate ? " · After deadline" : "")
+        "\(item.title)\n\(range)" + (block.hasConflict ? "\nOverlap" : "") + (block.isLate ? "\nAfter deadline" : "")
     }
 
     @ViewBuilder var body: some View {
         if readOnly {
-            control.help(description + " · Apple Calendar")
-                .accessibilityLabel("Apple Calendar · " + description)
+            control.help(description + "\nApple Calendar")
+                .accessibilityLabel("Apple Calendar\n" + description)
                 .accessibilityHint("Show calendar details")
         } else {
-            control.help(description + " · Click to schedule or drag to move")
+            control.help(description + "\nClick to schedule or drag to move")
                 .accessibilityLabel(description)
                 .accessibilityHint("Change the scheduled time or duration")
                 .accessibilityAction(named: "Edit task") { actions.edit(item) }
@@ -397,9 +406,13 @@ private struct PlannerEvent: View {
                             Text(range).font(.system(size: 11, weight: .medium).monospacedDigit()).foregroundStyle(.ink)
                         }
                     }
-                    if height >= 49 && roomy {
-                        Text((readOnly ? "Calendar · " : "") + Display.minutes(item.duration) + (block.hasConflict ? " · Overlap" : "") + (block.isLate ? " · After deadline" : ""))
-                            .font(.system(size: 12)).foregroundStyle(warning ? Color.amber : .mutedInk).lineLimit(1)
+                    if height >= 55 && roomy {
+                        HStack(spacing: 6) {
+                            Label(Display.minutes(item.duration), systemImage: "timer").foregroundStyle(.mutedInk)
+                            if readOnly && !warning { Text("Apple Calendar").foregroundStyle(.tide) }
+                            if block.hasConflict { InfoTag("Overlap", color: .amber, dense: true) }
+                            if block.isLate { InfoTag("After deadline", color: .coral, dense: true) }
+                        }.font(.system(size: 12)).lineLimit(1)
                     } else if !roomy && width >= 52 && height >= 57 {
                         Text(width >= 106 ? range : Display.time(block.start))
                             .font(.system(size: 11).monospacedDigit()).foregroundStyle(.mutedInk)
@@ -511,7 +524,7 @@ private struct PlannerMonthCell: View {
         .buttonStyle(.plain)
         .accessibilityLabel(day.date.formatted(date: .complete, time: .omitted))
         .accessibilityValue("\(count) items, \(Display.minutes(day.bookedMinutes)) booked, \(day.due.count) due" + (warning ? ", needs review" : ""))
-        .help("Open \(day.date.formatted(date: .complete, time: .omitted)) · \(count) items · \(day.due.count) due")
+        .help("Open \(day.date.formatted(date: .complete, time: .omitted))\n\(count) items\n\(day.due.count) due")
         .contextMenu { Button("Add Task…") { actions.add(day.date, nil, 30) } }
         .plannerDrop(hover: { target = $0 != nil }) { id, _ in
             if let item = model.item(WorkItem.self, id: id) { actions.move(id, day.date, item.minute) }

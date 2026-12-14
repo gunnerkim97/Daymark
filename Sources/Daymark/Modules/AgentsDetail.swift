@@ -47,7 +47,12 @@ struct AgentDetail: View {
                 VStack(alignment: .leading, spacing: 14) {
                     overview
                     if let id = run.parentRunID, let parent = model.item(AgentRun.self, id: id) {
-                        Button("In reply to · " + parent.title, systemImage: "arrow.turn.up.left") { model.go(.agents, id: id) }
+                        Button { model.go(.agents, id: id) } label: {
+                            HStack {
+                                InfoTag("In reply to", symbol: "arrow.turn.up.left", color: .mutedInk)
+                                Text(parent.title)
+                            }
+                        }
                             .lineLimit(1).buttonStyle(.plain).foregroundStyle(.brand)
                     }
                     if !run.output.isEmpty { result }
@@ -88,9 +93,11 @@ struct AgentDetail: View {
     private var overview: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Label(run.provider == .external ? run.agent : "\(run.role.label) · \(run.agent)",
-                      systemImage: run.provider == .external ? "terminal" : run.role.symbol)
-                    .font(.system(size: 13, weight: .medium)).foregroundStyle(.mutedInk).lineLimit(1)
+                if let name = run.teamMemberName { InfoTag(name, symbol: "person.fill") }
+                if run.provider != .external {
+                    InfoTag(run.role.label, symbol: run.role.symbol, color: .iris)
+                }
+                Text(run.agent).font(.system(size: 13, weight: .medium)).foregroundStyle(.mutedInk).lineLimit(1)
                 Spacer()
                 AgentActivityLabel(status: run.status)
             }
@@ -99,18 +106,27 @@ struct AgentDetail: View {
                 Text(run.summary).foregroundStyle(run.status == .failed ? Color.coral : .ink)
                     .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
             }
-            HStack(spacing: 6) {
-                if !run.status.isTerminal && run.status != .blocked { ProgressView().controlSize(.small) }
-                Text(run.createdAt.formatted(date: .abbreviated, time: .shortened)).lineLimit(1)
-                Text("·")
+            HStack(spacing: 14) {
+                Fact(label: "Created", value: run.createdAt.formatted(date: .abbreviated, time: .shortened), symbol: "calendar")
+                Divider().frame(height: 28)
                 if let end = run.finishedAt {
                     let seconds = max(0, Int(end.timeIntervalSince(run.startedAt ?? run.createdAt)))
-                    Text(seconds == 0 ? "<1s" : Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond)))
+                    Fact(label: "Duration", value: seconds == 0 ? "<1s" : Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond)),
+                         symbol: "timer")
                 } else {
-                    Text(run.startedAt ?? run.createdAt, style: .timer)
+                    VStack(alignment: .leading, spacing: 5) {
+                        Label("Elapsed", systemImage: "timer").font(.caption).foregroundStyle(.mutedInk)
+                        HStack {
+                            if !run.status.isTerminal && run.status != .blocked { ProgressView().controlSize(.small) }
+                            Text(run.startedAt ?? run.createdAt, style: .timer).font(.system(size: 13.5, weight: .semibold)).monospacedDigit()
+                        }
+                    }.frame(maxWidth: .infinity, alignment: .leading)
                 }
-                Spacer()
-            }.font(.system(size: 12)).monospacedDigit().foregroundStyle(.mutedInk)
+                if !run.model.isEmpty {
+                    Divider().frame(height: 28)
+                    Fact(label: "Model", value: run.model, symbol: "cpu").help(run.model)
+                }
+            }.padding(.top, 4)
         }.panel()
     }
 
@@ -134,8 +150,7 @@ struct AgentDetail: View {
                     model.toast("Result copied")
                 }
             }
-            Text(verbatim: run.output).textSelection(.enabled).lineSpacing(4)
-                .frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true)
+            ReadingView(text: run.output)
         }.panel()
     }
 
@@ -160,7 +175,8 @@ struct AgentDetail: View {
                 }
             }
             if let destination = run.destination {
-                Text("Destination · \(destination)").font(.system(size: 12)).foregroundStyle(.mutedInk).lineLimit(2)
+                LabeledContent("Destination") { Text(destination).textSelection(.enabled).lineLimit(2) }
+                    .font(.system(size: 12)).foregroundStyle(.mutedInk)
             }
         }.frame(maxWidth: .infinity, alignment: .leading).panel()
     }
@@ -189,7 +205,7 @@ struct AgentDetail: View {
 
     private func saveNote() {
         var note = Note(title: run.title, body: run.output)
-        note.origin = "Agent · \(run.agent)"
+        note.origin = "From \(run.agent)"
         note.taskID = task?.id
         note.links = run.noteIDs.filter { model.item(Note.self, id: $0) != nil }
         if model.save(note) {

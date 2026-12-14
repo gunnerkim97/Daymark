@@ -39,7 +39,7 @@ struct AgentComposer: View {
                     Picker("Connection", selection: $draft.profileID) {
                         Text("Choose a connection").tag(nil as UUID?)
                         ForEach(profiles) { profile in
-                            Text("\(profile.name) · \(profile.modelLabel)").tag(Optional(profile.id))
+                            Text(profile.name).tag(Optional(profile.id))
                         }
                     }.labelsHidden().lineLimit(1)
                     IconButton("Add connection", "plus") { adding = true }
@@ -53,10 +53,15 @@ struct AgentComposer: View {
                     .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(focus ? Color.brand : .line))
                     .accessibilityLabel("Your request")
                 if draft.prompt.isEmpty {
-                    Button("Use example · \(draft.role.example)") {
+                    Button {
                         draft.prompt = draft.role.example
                         focus = true
-                    }.buttonStyle(.plain).foregroundStyle(.brand).font(.system(size: 12)).lineLimit(2)
+                    } label: {
+                        HStack(alignment: .top, spacing: 9) {
+                            InfoTag("Try", symbol: "lightbulb", dense: true)
+                            Text(draft.role.example).foregroundStyle(.mutedInk).lineLimit(2).multilineTextAlignment(.leading)
+                        }.contentShape(Rectangle())
+                    }.buttonStyle(.plain).font(.system(size: 12)).help("Use this request")
                 }
                 if draft.prompt.count > AgentService.promptLimit {
                     Text("Shorten your request to \(AgentService.promptLimit.formatted()) characters.")
@@ -78,11 +83,10 @@ struct AgentComposer: View {
                 contextPicker
             }
             if let selected {
-                Label {
+                HStack(spacing: 8) {
+                    InfoTag(selected.modelLabel, symbol: "cpu", color: .iris, dense: true).frame(maxWidth: 175, alignment: .leading)
                     Text("Daymark sends your request and the selected context to \(selected.destination).")
                         .fixedSize(horizontal: false, vertical: true)
-                } icon: {
-                    Image(systemName: selected.provider.isLocal ? "desktopcomputer" : "arrow.up.right.circle")
                 }.font(.system(size: 12)).foregroundStyle(.mutedInk)
             }
             if let error {
@@ -174,16 +178,16 @@ struct AgentComposer: View {
             .filter { !draft.noteIDs.contains($0.id) }
         if suggestions.isEmpty { Text("No linked notes") }
         ForEach(suggestions) { suggestion in
-            Button(suggestion.title + " · " + suggestion.reason) {
+            Button(suggestion.title) {
                 if draft.noteIDs.count < AgentService.noteLimit { draft.noteIDs.append(suggestion.id) }
-            }
+            }.help(suggestion.reason)
         }
     }
 
     private func attached(_ text: String?, symbol: String, remove: @escaping () -> Void) -> some View {
         HStack(spacing: 8) {
             Image(systemName: symbol).foregroundStyle(.mutedInk)
-            Text(text ?? "Unavailable · remove before sending").lineLimit(1)
+            Text(text ?? "Remove this unavailable item before sending").lineLimit(1)
             Spacer(minLength: 0)
             IconButton("Remove from context", "xmark", action: remove)
         }.padding(.leading, 11).padding(.trailing, 2).frame(height: 30)
@@ -204,7 +208,7 @@ struct AgentComposer: View {
                     let result = try await service.execute(run.id)
                     model.reload()
                     if model.selection != run.id && result.status != .cancelled {
-                        model.toast("\(result.agent) · \(result.status.label)")
+                        model.toast("\(result.agent) run \(result.status.label.lowercased())")
                     }
                 } catch {
                     model.reload()
@@ -218,7 +222,7 @@ struct AgentComposer: View {
     }
 }
 
-private struct AgentContextList: View {
+struct AgentContextList: View {
     @EnvironmentObject private var model: Workspace
     @Environment(\.dismiss) private var dismiss
     @Binding var draft: AgentRequest

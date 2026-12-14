@@ -8,6 +8,7 @@ struct ExamplePack: Record {
     var tasks = [UUID]()
     var notes = [UUID]()
     var sessions = [UUID]()
+    var questionID: UUID?
 
     static func add(to db: Database, full: Bool = false) throws {
         try db.transaction {
@@ -62,6 +63,11 @@ struct ExamplePack: Record {
                 note.tags = ["journal"]; note.origin = "Example"
                 try db.save(note); pack.notes.append(note.id)
             }
+            var question = ResearchQuestion(title: "Which moment should open the essay?", taskID: pack.tasks[2])
+            question.sourceIDs = Array(pack.notes.prefix(3))
+            question.reviewedIDs.insert(pack.notes[0])
+            try db.save(question)
+            pack.questionID = question.id
             if full {
                 for (day, count) in [1,5,2,4,3,6,2].enumerated() {
                     for i in 0..<count {
@@ -93,6 +99,7 @@ struct ExamplePack: Record {
             note.links.removeAll { notes.contains($0) }
             if note != before { try db.save(note) }
         }
+        if let questionID { try db.delete(ResearchQuestion.self, id: questionID) }
         for id in sessions { try db.delete(FocusSession.self, id: id) }
         for id in projectIDs { try db.delete(Project.self, id: id) }
         try db.delete(ExamplePack.self, id: id)
@@ -104,7 +111,7 @@ struct ExampleSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Explore a sample project").font(.title2.bold())
-            Text("Field journal is a small photo essay with eight tasks and four connected notes. Try a time block, finish a step or follow a link on the map.")
+            Text("Field journal is a small photo essay with eight tasks, four connected notes and a research question. Try a time block, finish a step or follow a link on the map.")
             Text("Remove the sample from Settings › Data & tools at any time. This won’t connect a model or schedule a routine.").foregroundStyle(.secondary)
             HStack {
                 Spacer()

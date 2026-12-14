@@ -158,7 +158,13 @@ struct RoutineEditor: View {
                 Picker("Connection", selection: $draft.profileID) {
                     Text("Choose a connection").tag(nil as UUID?)
                     ForEach(profiles) { profile in
-                        Text("\(profile.name) · \(profile.modelLabel)").tag(Optional(profile.id))
+                        Text(profile.name).tag(Optional(profile.id))
+                    }
+                }
+                if let selected = profiles.first(where: { $0.id == draft.profileID }) {
+                    TagFlow {
+                        InfoTag(selected.modelLabel, symbol: "cpu", color: .iris, dense: true)
+                        InfoTag(selected.destination, symbol: "arrow.up.right", color: .mutedInk, dense: true)
                     }
                 }
                 if model.enabled(.tasks) {
@@ -224,13 +230,21 @@ struct RoutineEditor: View {
             case .cron:
                 TextField("0 9 * * 1-5", text: $expression).font(.system(.body, design: .monospaced))
                     .accessibilityLabel("Cron expression")
-                Text("Minute   Hour   Day   Month   Weekday   ·   Sunday is 0 or 7")
-                    .font(.system(size: 12)).foregroundStyle(.mutedInk)
+                TagFlow {
+                    ForEach(["Minute", "Hour", "Day", "Month", "Weekday"], id: \.self) { value in
+                        InfoTag(value, color: .mutedInk, dense: true)
+                    }
+                }
+                Text("Use 0 or 7 for Sunday.").font(.caption).foregroundStyle(.mutedInk)
             }
             switch next {
             case .success(let date):
-                Label(draft.enabled ? "Next run · " + localDate(date) : "Paused · Run manually at any time", systemImage: "clock")
-                    .font(.system(size: 13, weight: .medium)).foregroundStyle(.brand)
+                HStack(spacing: 9) {
+                    InfoTag(draft.enabled ? "Next run" : "Paused", symbol: draft.enabled ? "clock" : "pause.fill",
+                            color: draft.enabled ? .brand : .mutedInk)
+                    Text(draft.enabled ? localDate(date) : "Run manually at any time")
+                        .font(.system(size: 13, weight: .medium))
+                }
             case .failure(let failure):
                 Text(failure.localizedDescription).font(.system(size: 13)).foregroundStyle(.coral)
             }

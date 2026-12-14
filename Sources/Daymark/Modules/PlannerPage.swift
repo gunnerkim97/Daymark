@@ -234,7 +234,7 @@ struct PlannerPage: View {
                 }
             }.frame(width: 28, height: 28).contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityLabel("Calendars and export")
-            .help("Calendars and export · " + connection.status)
+            .help("Calendars and export\n" + connection.status)
     }
 
     private var addButton: some View {

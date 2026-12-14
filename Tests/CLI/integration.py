@@ -105,6 +105,33 @@ def note_checks(uid):
     return a["id"]
 
 
+def research_checks(task, note):
+    question = command("research", "add", "--task", task, "--title", "Which paper?", "--sources", note)
+    uid = question["id"]
+    assert question["sourceCount"] == 1 and question["sources"][0]["citation"] == 1
+    command("research", "add", "--title", "Should roll back", "--sources", str(uuid.uuid4()), fails=True)
+    assert command("research", "list")["total"] == 1
+    article = command("note", "add", "--title", "Transcript", "--body", "판화 잉크. 잉크.")
+    attached = command("research", "attach", "--id", uid, "--sources", article["id"], "--ifVersion", question["version"])
+    assert attached["sources"][1]["title"] == "Transcript"
+    command("research", "review", "--id", uid, "--source", note, "--ifVersion", question["version"], fails=True)
+    for source in (article["id"], note):
+        attached = command("research", "review", "--id", uid, "--source", source, "--ifVersion", attached["version"])
+    assert command("research", "show", "--id", uid)["version"] == attached["version"]
+    assert attached["reviewedIDs"] == sorted([note, article["id"]])
+    for quote in ("잉크", "not found"):
+        command("research", "highlight", "--id", uid, "--source", article["id"], "--quote", quote, fails=True)
+    saved = command("research", "highlight", "--id", uid, "--source", article["id"],
+                    "--quote", "판화 잉크", "--comment", "Confirm ink", "--ifVersion", attached["version"])
+    assert saved["highlightCount"] == 1
+    result = command("research", "answer", "--id", uid, "--answer", "Try a sample [2].", "--ifVersion", saved["version"])
+    answer = command("note", "show", "--id", result["synthesisID"])
+    assert answer["links"] == [note, article["id"]] and "판화 잉크 [2]" in answer["body"]
+    assert "[1] Paper" in answer["body"] and "[2] Transcript" in answer["body"]
+    assert command("research", "list", "--task", task, "--query", "paper")["total"] == 1
+    print("Research questions, exact quotes, independent revisions and citations passed.")
+
+
 def agent_checks(uid):
     run = command("agent", "begin", "--title", "Verify specs", "--agent", "Reviewer", "--task", uid)
     args = ["agent", "report", "--id", run["id"]]
@@ -200,6 +227,8 @@ def mcp_checks():
         assert init["result"]["protocolVersion"] == LEGACY
         pipe.send("notifications/initialized", rpc_id=None, modern=False)
         tools = pipe.ask("tools/list", rpc_id=2, modern=False)["result"]["tools"]
+        assert "daymark_research_show" in {tool["name"] for tool in tools}
+        assert "daymark_research_highlight" not in {tool["name"] for tool in tools}
         assert all(tool["annotations"]["readOnlyHint"] for tool in tools)
         assert all(tool["inputSchema"]["additionalProperties"] is False for tool in tools)
         call = {"name": "daymark_task_add", "arguments": {"title": "No access"}}
@@ -215,6 +244,7 @@ def mcp_checks():
         assert discover["cacheScope"] == "private" and MODERN in discover["supportedVersions"]
         names = [row["name"] for row in pipe.ask("tools/list")["result"]["tools"]]
         assert names == sorted(set(names))
+        assert "daymark_research_highlight" in names
         assert "daymark_task_add" in names and "daymark_agent_run" not in names
         assert "daymark_routine_run" not in names and "daymark_agent_connect" not in names
         call = {"name": "daymark_task_add", "arguments": {"title": "MCP test", "duration": False}}
@@ -299,6 +329,7 @@ if __name__ == "__main__":
         task_id = task_checks()
         plan_checks()
         note_id = note_checks(task_id)
+        research_checks(task_id, note_id)
         agent_checks(task_id)
         routine_checks()
         mcp_checks()

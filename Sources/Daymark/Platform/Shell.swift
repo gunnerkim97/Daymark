@@ -65,6 +65,8 @@ struct Shell: View {
                 case .examples: ExampleSheet()
                 case .shortcuts: ShortcutSheet()
                 case .board: WidgetEditor()
+                case .triage(let project): TriageSheet(projectID: project)
+                case .templates(let seed, let project): TriageTemplates(seed: seed, projectID: project)
                 }
             }.environmentObject(model).tint(.brand)
         }
@@ -77,8 +79,8 @@ struct Shell: View {
 
 struct Sidebar: View {
     @EnvironmentObject var model: Workspace
-    private let primary: [ModuleID] = [.dashboard,.tasks,.planner,.focus,.review]
-    private let secondary: [ModuleID] = [.library,.agents,.routines]
+    private let primary = ModuleID.allCases.filter { !$0.workspaceSection && $0 != .settings }
+    private let secondary = ModuleID.features.filter(\.workspaceSection)
     var body: some View {
         VStack(spacing: 0) {
             HStack {
@@ -133,10 +135,10 @@ struct ProjectLink: View {
     var body: some View {
         let selected = model.page == .tasks && model.selection == project.id
         Button { model.go(.tasks, id: project.id) } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: 7) {
                 Circle().fill(Color.project(project.tint)).frame(width: 8, height: 8).frame(width: 19)
-                Text(project.name).lineLimit(1)
-                Spacer()
+                Text(project.name).lineLimit(1).help(project.name)
+                Spacer(minLength: 0)
                 let count = model.tasks.filter { $0.projectID == project.id && !$0.isDone }.count
                 if count > 0 { Text("\(count)").font(.system(size: 12)).monospacedDigit().foregroundStyle(.mutedInk) }
             }.frame(height: 32).padding(.horizontal, 10)

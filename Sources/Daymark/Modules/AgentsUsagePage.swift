@@ -101,7 +101,7 @@ struct AgentUsagePage: View {
                 ForEach(days, id: \.self) { date in
                     let key = AgentUsageReport.dayKey(date)
                     let count = report.byDay[key]?.runs ?? 0
-                    let description = "\(date.formatted(date: .abbreviated, time: .omitted)) · \(count) runs"
+                    let description = "\(date.formatted(date: .abbreviated, time: .omitted))\n\(count) runs"
                     Button { day = day == key ? nil : key } label: {
                         VStack(spacing: 4) {
                             if days.count == 7 {
@@ -183,7 +183,7 @@ struct AgentUsagePage: View {
                 }
                 HStack {
                     Text("\(value.metered) of \(value.runs) metered")
-                    if value.failed > 0 { Text("· \(value.failed) failed").foregroundStyle(.coral) }
+                    if value.failed > 0 { InfoTag("\(value.failed) failed", symbol: "exclamationmark.circle", color: .coral, dense: true) }
                     Spacer()
                     if value.priced > 0 { Text("Est. \(value.estimatedCostUSD.agentDollars)") }
                 }.font(.system(size: 12)).foregroundStyle(.mutedInk)

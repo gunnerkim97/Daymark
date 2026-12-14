@@ -64,8 +64,9 @@ public struct TaskCapture: Sendable {
             } else if token.hasSuffix("h"), let n = Int(token.dropLast()), (1...24).contains(n) {
                 task.duration = n * 60
             } else if token.contains(":"), token.count <= 5 {
-                let parts = token.split(separator: ":")
-                if parts.count == 2, let hour = Int(parts[0]), let minute = Int(parts[1]), (0..<24).contains(hour), (0..<60).contains(minute) {
+                let parts = token.split(separator: ":", omittingEmptySubsequences: false)
+                if parts.count == 2, (1...2).contains(parts[0].count), parts[1].count == 2,
+                   parts.allSatisfy({ part in part.utf8.allSatisfy { (48...57).contains($0) } }), let hour = Int(parts[0]), let minute = Int(parts[1]), (0..<24).contains(hour), (0..<60).contains(minute) {
                     task.minute = hour * 60 + minute
                     if task.day == nil { task.day = calendar.startOfDay(for: now) }
                 } else { remaining.append(word) }
@@ -85,8 +86,10 @@ public struct TaskCapture: Sendable {
     }
 
     public static func date(_ token: String, calendar: Calendar = .current) -> Date? {
-        let parts = token.split(separator: "-")
-        guard parts.count == 3, parts[0].count == 4, let y = Int(parts[0]), let m = Int(parts[1]), let d = Int(parts[2]),
+        let parts = token.split(separator: "-", omittingEmptySubsequences: false)
+        guard parts.count == 3, parts[0].count == 4, parts[1].count == 2, parts[2].count == 2,
+              parts.allSatisfy({ part in part.utf8.allSatisfy { (48...57).contains($0) } }),
+              let y = Int(parts[0]), y > 0, let m = Int(parts[1]), let d = Int(parts[2]),
               let day = calendar.date(from: DateComponents(year: y, month: m, day: d)),
               calendar.component(.month, from: day) == m, calendar.component(.day, from: day) == d else { return nil }
         return day

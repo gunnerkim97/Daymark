@@ -68,7 +68,7 @@ public struct AgentProfile: Record {
 
     public var modelLabel: String { model.isEmpty ? "CLI default" : model }
     public var destination: String {
-        if provider.isCLI { return provider.label + " · CLI account" }
+        if provider.isCLI { return provider.label + " account" }
         return URL(string: endpoint)?.host ?? endpoint
     }
 
@@ -190,6 +190,9 @@ public struct AgentRun: Record {
     public var parentRunID: UUID?
     public var profileID: UUID?
     public var agent: String
+    public var teamMemberID: UUID?
+    public var teamMemberName: String?
+    public var teamBatchID: UUID?
     public var provider: AgentProvider
     public var model: String
     public var prompt: String

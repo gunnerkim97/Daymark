@@ -32,6 +32,7 @@ struct Preferences: Record {
 
 enum Modal: Identifiable {
     case task(WorkItem, isNew: Bool, projectName: String? = nil), capture, search, project(Project), examples, shortcuts, board
+    case triage(UUID?), templates([WorkItem], UUID?)
     var id: String {
         switch self {
         case .task(let item, _, _): return "task-\(item.id)"
@@ -41,6 +42,8 @@ enum Modal: Identifiable {
         case .examples: return "examples"
         case .shortcuts: return "shortcuts"
         case .board: return "board"
+        case .triage: return "triage"
+        case .templates: return "templates"
         }
     }
 }
@@ -171,8 +174,13 @@ final class Workspace: ObservableObject {
             if enabled(dest.page) { location = dest; editingDashboard = false; return }
         }
     }
+    var activeProjectID: UUID? {
+        guard page == .tasks, let id = selection, projects.contains(where: { $0.id == id }) else { return nil }
+        return id
+    }
     func newTask(_ title: String = "", day: Date? = nil, minute: Int? = nil, duration: Int = 30) {
         var item = WorkItem(title: title)
+        item.projectID = activeProjectID
         item.day = day.map(Calendar.current.startOfDay(for:))
         item.minute = minute
         item.duration = duration
@@ -185,7 +193,7 @@ final class Workspace: ObservableObject {
             let result = try db.setCompleted(task.id, done: !task.isDone)
             if task.nextID == nil, let nextID = result.nextID { spawned = try db.get(WorkItem.self, id: nextID) }
         }) {
-            toast(task.isDone ? "Reopened task" : spawned == nil ? "Task complete" : "Complete · Next occurrence scheduled") { [weak self] in
+            toast(task.isDone ? "Reopened task" : spawned == nil ? "Task complete" : "Completed and scheduled the next occurrence") { [weak self] in
                 self?.write { db in
                     guard var current = try db.get(WorkItem.self, id: task.id), current.isDone != task.isDone else { return }
                     if let spawned, try db.get(WorkItem.self, id: spawned.id) == spawned {
