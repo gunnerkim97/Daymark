@@ -267,6 +267,7 @@ enum RenderFixtures {
             guard let note = notes.first else { return nil }
             return (AnyView(LibraryEditor(LibraryDraft(note)) { _ in }), .zero)
         case "insights": return (AnyView(MeterInsights(runs: runs).padding(22).background(.canvas)), pageSize)
+        case "menuAgents": return (AnyView(TodayPopover(agentsFirst: true) { _ in }), .zero)
         case "menu": return (AnyView(TodayPopover { _ in }), .zero)
         case "menuTimer":
             if model.currentSession == nil { model.startFocus(task: seed, minutes: 25) }
@@ -275,6 +276,8 @@ enum RenderFixtures {
         case "viewEdit": return (AnyView(TaskViewManager(selected: TaskViewRule.starters[0], editing: true)), .zero)
         case "pinChooser": return (AnyView(PinChooser { _ in }), .zero)
         case "widgets": return (AnyView(WidgetEditor()), .zero)
+        case "reminderAccess", "reminderDenied", "reminderLists", "reminderMatch", "reminders", "reminderPlanned", "reminderReceipt":
+            return ReminderFixture.pane(name, model: model, size: pageSize)
         case "batch", "batchReview":
             let text = "- [ ] Photos for the cover tomorrow 10:00 #journal\n  - [ ] Check exposure\n- [x] Contact the printer\n- [ ] 표지 검토 15m +Studio"
             let plan = name == "batchReview" ? try? BatchCapture(database: model.db).preview(text) : nil

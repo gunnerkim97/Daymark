@@ -43,6 +43,7 @@
   <key>NSPrincipalClass</key><string>NSApplication</string>
   <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
   <key>NSCalendarsFullAccessUsageDescription</key><string>Daymark reads events from the calendars you choose to avoid double-booking your time. Events stay on this Mac.</string>
+  <key>NSRemindersFullAccessUsageDescription</key><string>Daymark reads pending reminders in the list you choose so you can copy selected titles, priorities and dates into tasks. The originals stay unchanged.</string>
   <key>NSAppTransportSecurity</key>
   <dict><key>NSAllowsLocalNetworking</key><true/></dict>
   <key>NSHumanReadableCopyright</key><string>Daymark</string>

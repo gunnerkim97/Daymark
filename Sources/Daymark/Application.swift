@@ -135,6 +135,11 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             case .day: self.model.go(.tasks, date: self.model.now)
             case .inbox: self.model.go(.tasks, section: .inbox)
             case .preferences: self.model.go(.settings, section: .thisMac)
+            case .run(let id): self.model.openMenuAgent(id)
+            case .status(let id):
+                if self.model.enabled(.agents) {
+                    self.model.go(.agents, id: self.model.enabled(.tasks) ? id : nil, section: .workerStatus)
+                }
             case .capture, .miniFocus: break
             }
         }
@@ -199,6 +204,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         _ = add(app, "Quit Daymark", "q", #selector(NSApplication.terminate(_:)), responder: true)
         let file = menu("File")
         _ = add(file, "New Task…", "n", #selector(newTask))
+        _ = add(file, "Copy from Reminders…", "", #selector(copyReminders))
         _ = add(file, "Add a List of Tasks…", "l", #selector(addList), [.command,.shift])
         _ = add(file, "New Meeting Note…", "m", #selector(meeting), [.command,.shift])
         _ = add(file, "New Project…", "n", #selector(project), [.command,.shift])
@@ -248,7 +254,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         case #selector(project): return (model.enabled(.tasks) || model.enabled(.projects)) && window.attachedSheet == nil
         case #selector(taskFit): return model.canSuggestTasks && window.attachedSheet == nil
         case #selector(recall), #selector(meeting): return model.enabled(.library) && window.attachedSheet == nil
-        case #selector(newTask), #selector(addList), #selector(triage), #selector(templates): return model.enabled(.tasks) && window.attachedSheet == nil
+        case #selector(copyReminders), #selector(newTask), #selector(addList), #selector(triage), #selector(templates): return model.enabled(.tasks) && window.attachedSheet == nil
         case #selector(navigate(_:)):
             guard let name = item.representedObject as? String, let m = ModuleID(rawValue: name) else { return false }
             return model.enabled(m) && window.attachedSheet == nil
@@ -269,6 +275,11 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
     @objc func taskFit() { if ready { model.showFit() } }
     @objc func recall() { if ready && model.enabled(.library) { model.modal = .recall("", project: model.enabled(.projects) ? model.activeProjectID : nil) } }
     @objc func newTask() { if ready && model.enabled(.tasks) { model.modal = .capture } }
+    @objc func copyReminders() {
+        if ready && model.enabled(.tasks) {
+            model.modal = .copyReminders(model.enabled(.projects) ? model.activeProjectID : nil)
+        }
+    }
     @objc func addList() { if ready && model.enabled(.tasks) { model.modal = .batch(model.activeProjectID, "") } }
     @objc func triage() { if ready && model.enabled(.tasks) { model.modal = .triage(model.activeProjectID) } }
     @objc func templates() { if ready && model.enabled(.tasks) { model.modal = .templates([], model.activeProjectID) } }
@@ -330,6 +341,10 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         do {
             try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
             #if DEBUG
+            if env["DAYMARK_BENCH_NAV"] == "1" {
+                try await NavigationBench(model: model, window: window).run()
+                exit(0)
+            }
             if env["DAYMARK_INTERACTIONS"] == "1" {
                 try await InteractionChecks(window: window, model: model).run()
             }
@@ -383,6 +398,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { ["habits","habitCard","habitEdit"].contains($0) }) {
                 try RenderFixtures.installHabits(model, long: env["DAYMARK_LONG"] == "1")
             }
+            if env["DAYMARK_PAPER"] == "1" { try RenderFixtures.writePaperExamples(model: model, to: out) }
             if env["DAYMARK_STYLES"] == "1" { try RenderFixtures.widgetStyles(model) }
             #endif
             for name in pageNames {

@@ -4,6 +4,7 @@ import DaymarkCore
 
 enum TodayAction {
     case show(ModuleID), edit(WorkItem), capture, day, inbox, preferences, miniFocus
+    case run(UUID), status(UUID?)
 }
 
 /// The item lives only while the user has opted in or a timer is running.
@@ -19,7 +20,9 @@ final class TodayMenu: NSObject, NSPopoverDelegate {
     func update(_ model: Workspace) {
         self.model = model
         let focus = model.currentSession
-        guard model.prefs.showMenuBar == true || focus != nil || popover?.isShown == true else {
+        let agents = model.prefs.showAgentMenuBar == true && model.enabled(.agents) ? model.menuAgents : .empty
+        let showAgents = agents.active > 0 && focus == nil
+        guard model.prefs.showMenuBar == true || focus != nil || showAgents || popover?.isShown == true else {
             if let item {
                 NSStatusBar.system.removeStatusItem(item)
                 self.item = nil
@@ -35,18 +38,21 @@ final class TodayMenu: NSObject, NSPopoverDelegate {
             item?.button?.toolTip = "Daymark Today"
         }
         guard let button = item?.button else { return }
-        let icon = focus.map { $0.paused ? "pause.circle" : ($0.isBreak ? "cup.and.saucer" : "timer") } ?? "checkmark.square"
+        let icon = focus.map { $0.paused ? "pause.circle" : ($0.isBreak ? "cup.and.saucer" : "timer") }
+            ?? (showAgents ? agents.menuSymbol : "checkmark.square")
+        let hint = showAgents ? "Daymark, " + agents.hint : "Daymark Today"
+        if button.toolTip != hint { button.toolTip = hint }
         if lastImage != icon {
             let image = NSImage(systemSymbolName: icon, accessibilityDescription: "Daymark Today")
             image?.isTemplate = true
             button.image = image
-            button.imagePosition = focus == nil ? .imageOnly : .imageLeading
+            button.imagePosition = focus == nil && !showAgents ? .imageOnly : .imageLeading
             lastImage = icon
         }
         let title = focus.map { session -> String in
             let seconds = session.remaining()
             return String(format: " %02d:%02d", seconds / 60, seconds % 60)
-        } ?? ""
+        } ?? (showAgents ? " \(agents.menuCount)" : "")
         if button.title != title { button.title = title }
     }
 
@@ -54,7 +60,9 @@ final class TodayMenu: NSObject, NSPopoverDelegate {
         guard let model, let button = item?.button else { return }
         if let popover, popover.isShown { popover.performClose(nil); return }
         model.tick()
-        let view = TodayPopover { [weak self] action in
+        let showWorkers = model.prefs.showAgentMenuBar == true && model.enabled(.agents) &&
+            model.currentSession == nil && model.menuAgents.active > 0
+        let view = TodayPopover(agentsFirst: showWorkers) { [weak self] action in
             self?.popover?.performClose(nil)
             self?.perform?(action)
         }.environmentObject(model)
@@ -79,16 +87,21 @@ final class TodayMenu: NSObject, NSPopoverDelegate {
 struct TodayPopover: View {
     @EnvironmentObject var model: Workspace
     let perform: (TodayAction) -> Void
+    @State private var agents: Bool
+    init(agentsFirst: Bool = false, perform: @escaping (TodayAction) -> Void) {
+        self.perform = perform
+        _agents = State(initialValue: agentsFirst)
+    }
+    private var workers: Bool { model.enabled(.agents) && agents }
     private var showWork: Bool { model.enabled(.tasks) }
     private var showTimer: Bool { model.enabled(.focus) || model.currentSession != nil }
 
     var body: some View {
-        let report = TodayAgenda(tasks: showWork ? model.tasks : [], now: model.now)
         VStack(alignment: .leading, spacing: 13) {
             HStack(spacing: 9) {
                 DaymarkSymbol(size: 25)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Today").font(.system(size: 17, weight: .semibold))
+                    Text(workers ? "Agents" : "Today").font(.system(size: 17, weight: .semibold))
                     Text(model.now, format: .dateTime.weekday(.wide).month(.abbreviated).day())
                         .font(.system(size: 12)).foregroundStyle(.mutedInk)
                 }
@@ -99,9 +112,19 @@ struct TodayPopover: View {
                         .buttonStyle(.borderedProminent).keyboardShortcut("n")
                 }
             }
-            if showTimer, let session = model.currentSession { timer(session) }
-            if showWork {
-                tasks(report)
+            if model.enabled(.agents) {
+                Picker("Menu view", selection: $agents) {
+                    Text("Today").tag(false)
+                    Text("Agents").tag(true)
+                }.pickerStyle(.segmented).labelsHidden().frame(width: 316)
+            }
+            if workers {
+                AgentMenu(report: model.menuAgents, perform: perform)
+            } else if showTimer, let session = model.currentSession {
+                timer(session)
+            }
+            if showWork && !workers {
+                tasks(TodayAgenda(tasks: model.tasks, now: model.now))
                 if let notice = model.notice, notice.undo != nil {
                     HStack {
                         Text(notice.message).lineLimit(2)

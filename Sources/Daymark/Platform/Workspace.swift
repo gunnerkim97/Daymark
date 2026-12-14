@@ -27,6 +27,7 @@ struct Preferences: Record {
     var showDate = true
     var showTips = true
     var showMenuBar: Bool?
+    var showAgentMenuBar: Bool?
     var widgets: [ModuleID] {
         let sorted = order + ModuleID.features.filter { !order.contains($0) }
         return sorted.filter { !hiddenWidgets.contains($0) && !disabled.contains($0) }
@@ -41,6 +42,7 @@ enum Modal: Identifiable {
     case projectPlan(AgentRun?)
     case recall(String, note: UUID? = nil, task: UUID? = nil, project: UUID? = nil)
     case divide(WorkItem), fit(Date, UUID?), meeting(MeetingDraft), views, selection(String), selectedNote(Note)
+    case copyReminders(UUID?)
     case batch(UUID?, String), triage(UUID?), templates([WorkItem], UUID?), team(UUID?)
     var id: String {
         switch self {
@@ -62,6 +64,7 @@ enum Modal: Identifiable {
         case .meeting(let draft): return "meeting-\(draft.id)"
         case .views: return "views"
         case .selectedNote: return "selectedNote"
+        case .copyReminders: return "copyReminders"
         case .batch: return "batch"
         case .triage: return "triage"
         case .team: return "team"
@@ -132,7 +135,9 @@ final class Workspace: ObservableObject {
     var selectedDate: Date? { location.date }
     var tasks: [WorkItem] { items(WorkItem.self) }
     private var sortedProjects: (version: UUID, values: [Project])?
+    var menuAgentCache: (runs: UUID, summaries: UUID, value: AgentMenuReport)?
     let mapCache = WorkspaceMapCache()
+    let taskList = TaskListCache()
     private var dependencyCache: (version: UUID, graph: TaskDependencies)?
     private var openCounts: (version: UUID, values: [UUID?: Int])?
     var projects: [Project] {
@@ -142,6 +147,17 @@ final class Workspace: ObservableObject {
         let values = raw.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         sortedProjects = (stamp, values)
         return values
+    }
+
+    // A widget, the reader and context pickers share one immutable graph.
+    // Another record kind or a minute tick cannot change written links.
+    private var libraryCache: (version: UUID, index: LibraryIndex)?
+    var libraryIndex: LibraryIndex {
+        guard let version = stamp(Note.self) else { return LibraryIndex(notes: []) }
+        if let saved = libraryCache, saved.version == version { return saved.index }
+        let index = LibraryIndex(notes: items(Note.self))
+        libraryCache = (version, index)
+        return index
     }
 
     private var decisionCache: (version: UUID, log: DecisionIndex)?

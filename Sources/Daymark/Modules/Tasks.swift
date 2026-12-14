@@ -1,22 +1,6 @@
 import SwiftUI
 import DaymarkCore
 
-enum TaskScope: String, CaseIterable, Identifiable {
-    case all = "Open", inbox = "Inbox", today = "Today", upcoming = "Upcoming", overdue = "Overdue", done = "Done"
-    var id: String { rawValue }
-    func matches(_ item: WorkItem, date: Date) -> Bool {
-        let today = Calendar.current.startOfDay(for: date)
-        switch self {
-        case .all: return !item.isDone
-        case .inbox: return !item.isDone && item.day == nil
-        case .today: return item.belongs(to: today) || (!item.isDone && item.deadline.map { Calendar.current.isDate($0, inSameDayAs: today) } == true)
-        case .upcoming: return !item.isDone && (item.day ?? .distantPast) > today && !item.belongs(to: today)
-        case .overdue: return item.isOverdue(asOf: today)
-        case .done: return item.isDone
-        }
-    }
-}
-
 struct TasksPage: View {
     @EnvironmentObject var model: Workspace
     @State private var scope = TaskScope.all
@@ -33,20 +17,10 @@ struct TasksPage: View {
     private var project: Project? { model.selection.flatMap { model.item(Project.self, id: $0) } }
 
     private var seed: TaskViewRule {
-        var rule = activeView?.copy(named: "") ?? TaskViewRule()
+        var rule = activeView?.copy(named: "") ?? (board ? TaskViewRule() : scope.rule)
         if activeView == nil {
             rule.projectID = project?.id
             if board { rule.state = .all }
-            else {
-                switch scope {
-                case .all: break
-                case .inbox: rule.planned = .unset
-                case .today: rule.todayList = true; rule.state = .all
-                case .upcoming: rule.planned = .future
-                case .overdue: rule.overdue = true
-                case .done: rule.state = .done
-                }
-            }
         }
         if !search.isEmpty { rule.text = search }
         if let tag {
@@ -60,30 +34,11 @@ struct TasksPage: View {
         return rule
     }
 
-    private var source: [WorkItem] {
-        let id = project?.id
-        let base = activeView?.filter(model.tasks, projects: model.projects, now: model.now) ?? model.tasks
-        if id == nil && tag == nil && search.isEmpty { return base }
-        return base.filter { task in
-            (id == nil || task.projectID == id)
-                && (tag.map { task.tags.contains($0) } ?? true)
-                && (search.isEmpty || ([task.title, task.notes] + task.tags + task.steps.map(\.title)).joined(separator: " ").localizedCaseInsensitiveContains(search))
-        }
+    private var filtered: TaskListCache.Result {
+        model.taskList.read(in: model, scope: board ? nil : scope, project: project?.id,
+                            view: activeView, tag: tag, search: search, sort: sort)
     }
 
-    private var filtered: [WorkItem] {
-        let rule = activeView
-        let items = rule != nil ? source : source.filter { scope.matches($0, date: model.now) }
-        return items.sorted { a,b in
-            if rule?.state == .done || (rule == nil && scope == .done) {
-                return (a.completedAt ?? .distantPast) > (b.completedAt ?? .distantPast)
-            }
-            if sort == "Priority", a.priority != b.priority { return a.priority > b.priority }
-            if sort == "Deadline", a.deadline != b.deadline { return a.deadline ?? .distantFuture < b.deadline ?? .distantFuture }
-            if sort == "Newest" { return a.createdAt > b.createdAt }
-            return WorkItem.plannedOrder(a,b)
-        }
-    }
     var body: some View {
         VStack(alignment: .leading, spacing: 13) {
             ModuleToolbar {
@@ -96,6 +51,9 @@ struct TasksPage: View {
                     }
                     Button("Dependency map", systemImage: "point.3.connected.trianglepath.dotted") {
                         model.openTaskMap(project: project?.id)
+                    }
+                    Button("Copy from Reminders…", systemImage: "list.bullet.circle") {
+                        model.modal = .copyReminders(model.enabled(.projects) ? model.activeProjectID : nil)
                     }
                     Button("Add a list of tasks…", systemImage: "text.badge.plus") { model.modal = .batch(model.activeProjectID, "") }
                     Button("New project…") { model.modal = .project(Project(name: "")) }
@@ -118,7 +76,7 @@ struct TasksPage: View {
                     Picker("Order", selection: $sort) { ForEach(["Plan","Priority","Deadline","Newest"], id: \.self) { Text($0) } }
                     Divider()
                     Button("All tags") { tag = nil }
-                    ForEach(Set(model.tasks.flatMap(\.tags)).sorted(), id: \.self) { value in
+                    ForEach(model.taskList.tags(in: model), id: \.self) { value in
                         Button("#" + value) { tag = value }
                     }
                 } label: { Image(systemName: "line.3.horizontal.decrease.circle") }.menuStyle(.borderlessButton).fixedSize().help("Sort and filter by tag")
@@ -139,7 +97,7 @@ struct TasksPage: View {
                 Button("Show open tasks") { model.go(.tasks) }
                 Spacer()
             } else if board {
-                TaskBoard(items: source, sort: sort, search: $search)
+                TaskBoard(items: filtered.items, sort: sort, search: $search)
             } else {
                 HStack(spacing: 10) {
                     if activeView == nil {
@@ -152,7 +110,8 @@ struct TasksPage: View {
                     Spacer(minLength: 2)
                     Button(selecting ? "Cancel" : "Select") { selected = []; selecting.toggle() }.buttonStyle(.plain).foregroundStyle(.brand)
                 }
-                let list = filtered
+                let result = filtered
+                let list = result.items
                 if selecting {
                     TaskSelectionBar(visible: list, selected: $selected) {
                         selecting = false
@@ -162,11 +121,7 @@ struct TasksPage: View {
                 PageScroll {
                     LazyVStack(spacing: 0) {
                         if !selecting && activeView == nil {
-                            HStack(spacing: 10) {
-                                Image(systemName: "plus").fontWeight(.medium).foregroundStyle(.brand).frame(width: 22)
-                                TextField("Add a task", text: $quickText).textFieldStyle(.plain).font(.system(size: 14)).onSubmit(add)
-                                if !quickText.isEmpty { Button("Add", action: add) }
-                            }.padding(.horizontal, 16).frame(height: 48)
+                            TaskQuickAdd(text: $quickText, add: add)
                             Divider()
                         }
                         if list.isEmpty {
@@ -192,7 +147,7 @@ struct TasksPage: View {
                 HStack {
                     Text("\(list.count) \(list.count == 1 ? "task" : "tasks")")
                     Spacer()
-                    Text(Display.minutes(list.filter { !$0.isDone }.reduce(0) { $0 + $1.duration }) + " remaining").monospacedDigit()
+                    Text(Display.minutes(result.remaining) + " remaining").monospacedDigit()
                 }.font(.system(size: 12)).foregroundStyle(.mutedInk).padding(.horizontal, 4)
             }
         }.onChange(of: model.location, initial: true) { old, location in
@@ -205,7 +160,7 @@ struct TasksPage: View {
         }.onChange(of: scope) { selected.removeAll() }
             .onChange(of: search) { selected.removeAll() }
             .onChange(of: tag) { selected.removeAll() }
-            .onChange(of: model.revision) { if selecting { selected.formIntersection(filtered.map(\.id)) } }
+            .onChange(of: model.revision) { if selecting { selected.formIntersection(filtered.items.map(\.id)) } }
     }
     private func changeLayout() {
         guard model.page == .tasks else { return }
@@ -226,6 +181,21 @@ struct TasksPage: View {
         default: break
         }
         if model.save(item) { quickText = ""; search = "" }
+    }
+}
+
+// Keep keystrokes local to this field. The parent owns the draft so
+// switching layouts or selecting tasks still preserves unsubmitted text.
+private struct TaskQuickAdd: View {
+    @Binding var text: String
+    let add: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "plus").fontWeight(.medium).foregroundStyle(.brand).frame(width: 22)
+            TextField("Add a task", text: $text).textFieldStyle(.plain).font(.system(size: 14)).onSubmit(add)
+            if !text.isEmpty { Button("Add", action: add) }
+        }.padding(.horizontal, 16).frame(height: 48)
     }
 }
 
@@ -393,26 +363,30 @@ private struct TaskLabels: View {
 
     var body: some View {
         if (!task.isDone && task.progress != .todo) || task.part != nil || (!task.waitsFor.isEmpty && !task.isDone) || project != nil || !task.tags.isEmpty || !task.steps.isEmpty || task.repetition != .never {
-            ViewThatFits(in: .horizontal) {
-                labels(limit: 3, repeatName: true)
-                if task.tags.count > 1 { labels(limit: 1, repeatName: true) }
-                labels(limit: 0, repeatName: false)
-                HStack(spacing: 5) {
-                    if let part = task.part {
-                        InfoTag("\(part.number)/\(part.total)", symbol: "rectangle.split.3x1", color: .iris, dense: true)
+            // Measure the alternatives once at the final label width.
+            // Repeating that work for every HStack proposal stalls long lists.
+            GeometryReader { size in
+                ViewThatFits(in: .horizontal) {
+                    labels(limit: 3, repeatName: true)
+                    if task.tags.count > 1 { labels(limit: 1, repeatName: true) }
+                    labels(limit: 0, repeatName: false)
+                    HStack(spacing: 5) {
+                        if let part = task.part {
+                            InfoTag("\(part.number)/\(part.total)", symbol: "rectangle.split.3x1", color: .iris, dense: true)
+                        }
+                        if task.progress != .todo && !task.isDone {
+                            Image(systemName: task.progress.symbol).foregroundStyle(task.progress.tint).help(task.progress.label)
+                        }
+                        linked(compact: true)
+                        if let project {
+                            InfoTag(project.name, symbol: "folder.fill", color: .project(project.tint), dense: true)
+                        }
+                        if !task.steps.isEmpty { steps }
+                        if !task.tags.isEmpty { InfoTag("+\(task.tags.count)", color: .mutedInk, dense: true).fixedSize() }
+                        if task.repetition != .never { Image(systemName: "repeat").foregroundStyle(.mutedInk) }
                     }
-                    if task.progress != .todo && !task.isDone {
-                        Image(systemName: task.progress.symbol).foregroundStyle(task.progress.tint).help(task.progress.label)
-                    }
-                    linked(compact: true)
-                    if let project {
-                        InfoTag(project.name, symbol: "folder.fill", color: .project(project.tint), dense: true)
-                    }
-                    if !task.steps.isEmpty { steps }
-                    if !task.tags.isEmpty { InfoTag("+\(task.tags.count)", color: .mutedInk, dense: true).fixedSize() }
-                    if task.repetition != .never { Image(systemName: "repeat").foregroundStyle(.mutedInk) }
-                }
-            }.padding(.top, 2)
+                }.frame(width: size.size.width, height: size.size.height, alignment: .leading)
+            }.frame(height: 18).padding(.top, 2)
         }
     }
 
@@ -483,8 +457,11 @@ struct TaskCheck: View {
 
 struct TasksWidget: View {
     @EnvironmentObject var model: Workspace
+    @State private var today = TaskListCache()
+
     var body: some View {
-        let items = model.tasks.filter { TaskScope.today.matches($0, date: model.now) }.sorted(by: WorkItem.plannedOrder)
+        let result = today.read(in: model, scope: .today)
+        let items = result.items
         let done = items.filter(\.isDone).count
         VStack(spacing: 0) {
             if items.isEmpty {
@@ -493,7 +470,7 @@ struct TasksWidget: View {
                 HStack {
                     Text("\(done) of \(items.count) done")
                     Spacer()
-                    Text(Display.minutes(items.filter { !$0.isDone }.reduce(0) { $0 + $1.duration }) + " left")
+                    Text(Display.minutes(result.remaining) + " left")
                 }.font(.system(size: 12, weight: .medium)).foregroundStyle(.mutedInk)
                 GeometryReader { geo in
                     Capsule().fill(.wash).overlay(alignment: .leading) {

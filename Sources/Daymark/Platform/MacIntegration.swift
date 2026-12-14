@@ -73,6 +73,14 @@ struct MacSettings: View {
                 set: { model.prefs.showMenuBar = $0 }
             ))
             Text("Check your next time block or capture a task. An active focus timer always appears.").foregroundStyle(.mutedInk)
+            if model.enabled(.agents) {
+                Toggle("Show active agents in the menu bar", isOn: Binding(
+                    get: { model.prefs.showAgentMenuBar == true },
+                    set: { model.prefs.showAgentMenuBar = $0 }
+                ))
+                Text("A raised hand counts agents waiting for you. A running timer keeps its place.")
+                    .foregroundStyle(.mutedInk)
+            }
             Toggle("Open Daymark when I log in", isOn: Binding(get: { login }, set: { enabled in
                 Task { @MainActor in
                     do {

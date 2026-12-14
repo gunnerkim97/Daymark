@@ -216,7 +216,7 @@ struct AgentComposer: View {
     }
 
     @ViewBuilder private var relatedNotes: some View {
-        let index = LibraryIndex(notes: model.items(Note.self))
+        let index = model.libraryIndex
         let suggestions = index.context(query: draft.prompt, taskID: draft.taskID, noteID: draft.noteIDs.first, limit: 10)
             .filter { !draft.noteIDs.contains($0.id) }
         if suggestions.isEmpty { Text("No linked notes") }
@@ -290,7 +290,7 @@ struct AgentContextList: View {
                 }
             }
         }.padding(16).frame(width: 342, height: 325)
-            .onAppear { if notes { library = LibraryIndex(notes: model.items(Note.self)) } }
+            .onAppear { if notes { library = model.libraryIndex } }
     }
 
     @ViewBuilder private var noteRows: some View {

@@ -2,19 +2,6 @@ import SwiftUI
 import UniformTypeIdentifiers
 import DaymarkCore
 
-/// Reuse the immutable snapshot across selection, resize and unrelated workspace updates.
-final class LibrarySnapshot {
-    private var records: [Note] = []
-    private var index = LibraryIndex(notes: [])
-    func get(_ notes: [Note]) -> LibraryIndex {
-        if records != notes {
-            records = notes
-            index = LibraryIndex(notes: notes)
-        }
-        return index
-    }
-}
-
 private enum LibraryFilter: String, CaseIterable {
     case all = "All notes", sources = "Sources", meetings = "Meetings", attached = "With tasks", unlinked = "Unlinked"
 
@@ -41,7 +28,6 @@ struct LibraryPage: View {
     @State private var pendingTask: Note?
     @State private var deleting: Note?
     @State private var transferring = false
-    @State private var snapshot = LibrarySnapshot()
     @FocusState private var searching: Bool
 
     var body: some View {
@@ -53,9 +39,11 @@ struct LibraryPage: View {
     }
 
     @ViewBuilder private var notesPage: some View {
-        let index = snapshot.get(model.items(Note.self))
-        let matches = index.search(query, limit: index.notes.count).filter { filter.accepts($0, index: index) }
-        let selected = matches.first(where: { $0.id == model.selection }) ?? matches.first
+        let index = model.libraryIndex
+        let ranked = query.isEmpty ? index.notes : index.search(query, limit: index.notes.count)
+        let activeFilter = filter
+        let matches = activeFilter == .all ? ranked : ranked.filter { activeFilter.accepts($0, index: index) }
+        let selected = model.selection.flatMap { id in matches.first { $0.id == id } } ?? matches.first
         GeometryReader { size in
             let compact = size.size.width < 675
             let single = compact && showDetails && selected != nil

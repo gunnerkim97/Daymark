@@ -52,6 +52,32 @@ final class LibraryTests: XCTestCase {
         XCTAssertEqual(LibraryIndex(notes: [parent, original, duplicate]).related(to: parent.id).first?.id, duplicate.id)
     }
 
+    func testRelatedLimitPreservesEvidenceAndSuggestionOrder() {
+        var root = Note(title: "Paper", body: "[[Guide]]")
+        let guide = Note(title: "Guide")
+        root.tags = ["print", "shop"]
+        root.taskID = UUID()
+        var linkedTask = Note(title: "Task notes")
+        linkedTask.taskID = root.taskID
+        linkedTask.tags = ["print"]
+        var older = Note(title: "Old stock")
+        older.tags = ["PRINT", "print", "Shop"]
+        older.updatedAt = .distantPast
+        var recent = Note(title: "New stock")
+        recent.tags = ["print"]
+        var another = Note(title: "Vendor")
+        another.tags = ["shop"]
+        let index = LibraryIndex(notes: [root, older, another, linkedTask, guide, recent])
+        let all = index.related(to: root.id)
+        XCTAssertEqual(all.map(\.id), [guide.id, linkedTask.id, recent.id, older.id, another.id])
+        XCTAssertEqual(all.map(\.kind), [.reference, .sharedTask, .sharedTag, .sharedTag, .sharedTag])
+        XCTAssertEqual(all[3].reason, "Also tagged #print")
+        for limit in -1...8 {
+            XCTAssertEqual(index.related(to: root.id, limit: limit), Array(all.prefix(max(0, limit))))
+        }
+        XCTAssertEqual(index.related(to: root.id, includeSuggestions: false, limit: 3), Array(all.prefix(1)))
+    }
+
     func testSearchCoversKoreanTagsFieldsAndBoundaries() {
         var primary = Note(title: "Résumé", body: "일정 확인")
         primary.tags = ["Planning"]

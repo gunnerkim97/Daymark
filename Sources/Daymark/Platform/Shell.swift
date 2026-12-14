@@ -101,6 +101,7 @@ struct Shell: View {
                 case .shortcuts: ShortcutSheet()
                 case .guide: FieldGuide()
                 case .board: WidgetEditor()
+                case .copyReminders(let project): ReminderCopySheet(projectID: project)
                 case .batch(let project, let text): BatchCaptureSheet(projectID: project, text: text)
                 case .triage(let project): TriageSheet(projectID: project)
                 case .handoff(let taskID): HandoffSheet(taskID: taskID)

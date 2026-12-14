@@ -4,6 +4,8 @@ Choose **Agents → Status**. Filter by task or worker, then choose **Working**,
 
 Every card belongs to a single run. The upper label is the team member’s name when available, or the connection or external worker name. The role, run state, linked task and activity are separate. Expand the activity count for up to 32 changes. Activity shows what was reported. A worker can continue without reporting progress. In particular, [terminal hooks](AgentHooks.md) may identify only a tool or a lifecycle event.
 
+Use [the Mac menu bar](Mac.md) for a list of active workers, a waiting count and shortcuts into this task’s status.
+
 ## Ask for a short interpretation
 
 1. On one card, choose **Summarize…** and select a saved connection. The summarizer can differ from the original worker. For instance, choose a local server to review updates from a coding tool.

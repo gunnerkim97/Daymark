@@ -106,13 +106,19 @@ public struct LibraryIndex: Sendable {
 
     /// Suggestions never become persisted links just because two notes share a tag.
     public func related(to id: UUID, includeSuggestions: Bool = true) -> [LibraryConnection] {
-        guard let root = byID[id] else { return [] }
+        related(to: id, includeSuggestions: includeSuggestions, limit: .max)
+    }
+
+    /// Return a prefix in the same evidence-first order as the full list.
+    public func related(to id: UUID, includeSuggestions: Bool = true, limit: Int) -> [LibraryConnection] {
+        guard limit > 0, let root = byID[id] else { return [] }
         let out = outgoing[id] ?? [], back = incoming[id] ?? []
         let stored = Set(root.links)
         let chosen = root.referenceChoices.map { Set($0.values) } ?? []
         var results: [LibraryConnection] = []
         func append(_ ids: Set<UUID>, _ kind: LibraryConnection.Kind, _ reason: String) {
-            for other in ids.compactMap({ byID[$0] }).sorted(by: Self.recentFirst) {
+            guard results.count < limit else { return }
+            for other in ids.compactMap({ byID[$0] }).sorted(by: Self.recentFirst).prefix(limit - results.count) {
                 var label = reason
                 if kind == .reference && chosen.contains(other.id) {
                     label = "Chosen for a written link"
@@ -136,19 +142,26 @@ public struct LibraryIndex: Sendable {
         append(backlinks, .backlink, "Links here")
         append(reverseOnly.subtracting(backlinks), .mentionedBy, "Mentions this note")
 
-        guard includeSuggestions else { return results }
+        guard includeSuggestions, results.count < limit else { return results }
         var seen = out.union(back)
         seen.insert(id)
+        // Both buckets are built in recentFirst order. Walk them in place
+        // so a popular tag never needs a second sort of full note records.
+        func suggest(_ ids: [UUID], _ kind: LibraryConnection.Kind, _ reason: String) {
+            for candidate in ids where seen.insert(candidate).inserted {
+                guard let peer = byID[candidate] else { continue }
+                results.append(.init(id: peer.id, title: peer.title, kind: kind, reason: reason))
+                if results.count == limit { return }
+            }
+        }
         for taskID in root.relatedTaskIDs {
-            let peers = Set(tasks[taskID] ?? []).subtracting(seen)
-            append(peers, .sharedTask, "Same task")
-            seen.formUnion(peers)
+            suggest(tasks[taskID] ?? [], .sharedTask, "Same task")
+            if results.count == limit { return results }
         }
         for tag in root.tags {
             if root.decision != nil, Self.key(tag) == "decision" { continue }
-            let peers = Set(tags[Self.key(tag)] ?? []).subtracting(seen)
-            append(peers, .sharedTag, "Also tagged #\(tag)")
-            seen.formUnion(peers)
+            suggest(tags[Self.key(tag)] ?? [], .sharedTag, "Also tagged #\(tag)")
+            if results.count == limit { return results }
         }
         return results
     }

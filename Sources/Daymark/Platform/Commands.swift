@@ -137,6 +137,11 @@ struct CommandPalette: View {
                     })
                 }
             }
+            if !request.text.isEmpty, matches("Copy from Reminders import Reminders Copy from Apple Reminders") {
+                results.append(Entry(id: "copyReminders", label: "Copy from Reminders", detail: "Tasks", symbol: "list.bullet.circle") {
+                    model.modal = .copyReminders(model.enabled(.projects) ? model.activeProjectID : nil)
+                })
+            }
             if matches("Add a list of tasks paste checklist") {
                 results.append(Entry(id: "batch", label: "Add a list of tasks", detail: "⇧⌘L", symbol: "text.badge.plus") {
                     model.modal = .batch(model.activeProjectID, "")

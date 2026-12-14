@@ -8,6 +8,16 @@ In **Settings → This Mac**, turn on **Keep Today in the menu bar**. A running 
 
 Choose a task title to edit it, its circle to complete it, or the play button to focus for the shorter of its estimate and the default session length. To pause or finish an active session, use the same popover. Closing the main window keeps Daymark running. Quitting ends menu access until relaunch.
 
+## Check agents without opening the main window
+
+Switch to **Agents** inside Today. **Live** shows queued, running and blocked workers. **Needs you** shows requests for input. **Recent** lists the eight most recently updated finished runs. Choose a worker to open that exact run. The task link below it filters [Status](WorkerStatus.md) to all workers on the same task. Status summaries and comparison requests stay out of the worker count.
+
+![Worker cards and direct task links in the menu bar](images/menu-agents.png)
+
+**Settings → This Mac → Show active agents in the menu bar** is optional and starts off. With it on, a waveform shows the number working. A raised hand takes its place when one or more workers need you. That count covers only blocked workers. The regular timer has priority during Focus. When the last worker finishes the item disappears unless Today is pinned or a timer is running.
+
+A **Summary** tag appears only for a current, completed model summary. Otherwise you see the last reported activity. The menu makes no model requests. Worker names and messages appear only inside the popover. Turning off Agents hides the switch, tab and indicator.
+
 ## Capture a selection
 
 The packaged Daymark app advertises two [macOS Services](https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/SysServices/Articles/providing.html). Use the installed copy in Applications. Select plain text in a Mac app and look under **Services** in its application or contextual menu. If needed, use **System Settings → Keyboard → Keyboard Shortcuts → Services** to enable the entries or give them shortcuts.

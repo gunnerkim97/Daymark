@@ -140,13 +140,12 @@ struct LibraryMap: View {
 struct LibraryWidget: View {
     @EnvironmentObject private var model: Workspace
     @State private var draft: LibraryDraft?
-    @State private var snapshot = LibrarySnapshot()
 
     var body: some View {
-        let index = snapshot.get(model.items(Note.self))
+        let index = model.libraryIndex
         VStack(alignment: .leading, spacing: 0) {
             if let note = index.notes.first {
-                let connections = Array(index.related(to: note.id).prefix(2))
+                let connections = index.related(to: note.id, limit: 2)
                 Button { model.go(.library, id: note.id) } label: {
                     HStack(alignment: .top, spacing: 10) {
                         Image(systemName: note.sourceURL == nil ? "doc.text" : "globe")
