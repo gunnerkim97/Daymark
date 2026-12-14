@@ -97,8 +97,22 @@ pub(crate) struct Triple {
     pub object: u32,
     pub project: u32,
     pub text: Span,
-    pub terms: u32,
+    length_and_flags: u32,
     pub vectors: Cell,
+}
+
+// The lexical analyzer accepts at most 128 KiB of text per edge.
+// The high bit was always zero in earlier v1 frames. Preserve the existing
+// 44-byte layout so a merge never needs to rewrite old snapshots first.
+const VALUE_OBJECT: u32 = 1 << 31;
+
+impl Triple {
+    pub fn terms(&self) -> u32 {
+        self.length_and_flags & !VALUE_OBJECT
+    }
+    pub fn value_object(&self) -> bool {
+        self.length_and_flags & VALUE_OBJECT != 0
+    }
 }
 
 // Byte size and offsets are independent of process address or pointer width.
@@ -118,6 +132,7 @@ pub(crate) struct Row<'a> {
     pub subject: &'a str,
     pub predicate: &'a str,
     pub object: &'a str,
+    pub object_is_value: bool,
     pub text: &'a str,
     pub project: &'a str,
     pub vectors: Embeddings<'a>,
@@ -130,6 +145,7 @@ impl<'a> From<&'a Edge> for Row<'a> {
             subject: &e.subject,
             predicate: &e.predicate,
             object: &e.object,
+            object_is_value: e.object_is_value,
             text: &e.text,
             project: &e.project,
             vectors: Embeddings::Input(&e.vectors),
@@ -330,6 +346,7 @@ impl<'a> Frame<'a> {
             subject: self.name(self.nodes[edge.subject as usize].name),
             predicate: self.name(self.predicates[edge.predicate as usize]),
             object: self.name(self.nodes[edge.object as usize].name),
+            object_is_value: edge.value_object(),
             text: self.name(edge.text),
             project: self.name(self.projects[edge.project as usize].name),
             vectors: Embeddings::Mapped(
@@ -345,6 +362,7 @@ impl<'a> Frame<'a> {
         };
         item.subject == row.subject
             && item.object == row.object
+            && item.object_is_value == row.object_is_value
             && item.predicate == row.predicate
             && item.text == row.text
             && item.project == row.project
@@ -427,6 +445,9 @@ impl Build {
 
         for (ordinal, row) in rows.iter().enumerate() {
             let (bag, length) = lexical::frequencies([row.text, row.predicate]);
+            if length >= VALUE_OBJECT {
+                return Err(LARGE);
+            }
             for (word, frequency) in bag {
                 terms.entry(word).or_default().push(Posting {
                     edge: ordinal as u32,
@@ -478,7 +499,7 @@ impl Build {
                 predicate: predicates[row.predicate],
                 project,
                 text: intern(&mut data.blob, row.text)?,
-                terms: length,
+                length_and_flags: length | if row.object_is_value { VALUE_OBJECT } else { 0 },
                 vectors: Cell { begin, count },
             });
         }

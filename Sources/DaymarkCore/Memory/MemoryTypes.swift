@@ -160,7 +160,7 @@ public struct MemoryFact: Codable, Sendable, Equatable, Identifiable {
     var projectCode: String { project?.uuidString ?? "" }
     func edge(vectors: [[Float]] = []) -> RustFact {
         RustFact(id: id, subject: subject.id, predicate: predicate.rawValue, object: object.id,
-                 text: readerText, project: projectCode, vectors: vectors)
+                 text: readerText, project: projectCode, vectors: vectors, objectIsValue: object.kind == .value)
     }
 }
 

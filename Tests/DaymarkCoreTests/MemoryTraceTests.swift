@@ -102,4 +102,24 @@ final class MemoryTraceTests: XCTestCase {
         XCTAssertTrue(try service.nameChoices("fri").isEmpty)
         XCTAssertFalse(try service.nameChoices("").contains { $0.name == "Dinner" })
     }
+
+    func testRecordStatusesAreVisibleWithoutJoiningUnrelatedProjects() throws {
+        let service = try library()
+        let first = Project(name: "Ferry portraits")
+        let second = Project(name: "Bookbinding class")
+        try service.database.save(first)
+        try service.database.save(second)
+        let a = MemoryEntity.record(.project, first.name, first.id)
+        let b = MemoryEntity.record(.project, second.name, second.id)
+        for rebuild in [false, true] {
+            _ = try service.synchronize(rebuild: rebuild)
+            let hits = try service.expand(a.id, hops: 4)
+            let status = try XCTUnwrap(hits.first?.fact)
+            XCTAssertEqual(status.object.name, "Active")
+            XCTAssertEqual(hits.count, 1)
+            XCTAssertEqual(try service.path(from: a.id, to: status.object.id), [status])
+            XCTAssertEqual(try service.path(from: a.id, to: b.id), [])
+            XCTAssertEqual(try service.trace(from: b.id, to: a.id), [])
+        }
+    }
 }

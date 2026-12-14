@@ -22,6 +22,9 @@ pub struct Edge {
     pub subject: String,
     pub predicate: String,
     pub object: String,
+    /// A literal value is a valid endpoint, never a bridge between records.
+    #[serde(default)]
+    pub object_is_value: bool,
     pub text: String,
     #[serde(default)]
     pub project: String,

@@ -109,9 +109,9 @@ impl Visibility {
                     let project = bytes.name(bytes.projects[e.project as usize].name);
                     let counters = live.projects.get_mut(project).ok_or(CORRUPT)?;
                     counters.edges -= 1;
-                    counters.tokens -= u64::from(e.terms);
+                    counters.tokens -= u64::from(e.terms());
                     live.all.edges -= 1;
-                    live.all.tokens -= u64::from(e.terms);
+                    live.all.tokens -= u64::from(e.terms());
                     bump(&mut degrees, bytes, e, -1);
                 }
                 if let Some(new) = replace {
@@ -253,11 +253,14 @@ impl<'a> Scope<'a> {
         bytes.name(bytes.edges[pos.ordinal as usize].id)
     }
 
-    pub fn endpoints(&self, pos: Pos) -> (&'a str, &'a str) {
+    pub fn seeds(&self, pos: Pos) -> (&'a str, Option<&'a str>) {
         let bytes = self.parts[pos.block].frame;
         let edge = &bytes.edges[pos.ordinal as usize];
         let key = |v: u32| bytes.name(bytes.nodes[v as usize].name);
-        (key(edge.subject), key(edge.object))
+        (
+            key(edge.subject),
+            (!edge.value_object()).then(|| key(edge.object)),
+        )
     }
 
     pub fn find(&self, id: &str) -> Option<Pos> {
@@ -299,8 +302,9 @@ impl<'a> Scope<'a> {
     }
 
     /// Visit visible edges in either direction. A false callback stops
-    /// immediately, even at a very high degree hub.
-    pub fn around(&self, node: &str, mut visit: impl FnMut(Pos, &'a str) -> bool) -> bool {
+    /// immediately, even at a very high degree hub. The third argument
+    /// tells the visitor if the opposite endpoint is a literal value.
+    pub fn around(&self, node: &str, mut visit: impl FnMut(Pos, &'a str, bool) -> bool) -> bool {
         for (block, part) in self.parts.iter().enumerate() {
             let f = part.frame;
             let Some(k) = f.node(node) else {
@@ -317,7 +321,12 @@ impl<'a> Scope<'a> {
                 } else {
                     edge.subject
                 };
-                if !visit(Pos { block, ordinal }, f.name(f.nodes[other as usize].name)) {
+                let literal = edge.subject == k && edge.value_object();
+                if !visit(
+                    Pos { block, ordinal },
+                    f.name(f.nodes[other as usize].name),
+                    literal,
+                ) {
                     return false;
                 }
             }

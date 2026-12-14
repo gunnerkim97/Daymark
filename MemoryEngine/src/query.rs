@@ -113,7 +113,7 @@ fn lexical_search(scope: &Scope<'_>, query: &str, limit: usize) -> Ranked {
                     continue;
                 }
                 let i = p.edge as usize;
-                let value = weight.score(p.frequency, part.frame.edges[i].terms);
+                let value = weight.score(p.frequency, part.frame.edges[i].terms());
                 if dense {
                     scores[i] += value;
                 } else {
@@ -302,8 +302,8 @@ fn hybrid<'a>(
         let direct = top(scope, hits.iter().map(|(p, h)| (*p, h.score)).collect(), 12);
         for (rank, (pos, score)) in direct.iter().enumerate() {
             let weight = 0.72 * score.min(1.) / (1. + rank as f64 * 0.18);
-            let (s, o) = scope.endpoints(*pos);
-            for id in [s, o] {
+            let (s, o) = scope.seeds(*pos);
+            for id in std::iter::once(s).chain(o) {
                 frontier.entry(id).or_default().add(*pos, weight);
             }
         }
@@ -388,8 +388,8 @@ fn activate<'a>(
                 break;
             }
             let mut adj = Vec::new();
-            scope.around(source, |p, other| {
-                adj.push((p, other));
+            scope.around(source, |p, other, literal| {
+                adj.push((p, other, literal));
                 remaining -= 1;
                 remaining > 0 && adj.len() < degree_cap
             });
@@ -398,7 +398,7 @@ fn activate<'a>(
             }
             let degree = adj.len() as f64;
             let attenuation = 1. / (1. + degree.log2() * 0.26);
-            for (pos, other) in adj {
+            for (pos, other, literal) in adj {
                 let strength = signal.for_edge(pos) * attenuation;
                 if strength == 0. {
                     continue;
@@ -407,7 +407,7 @@ fn activate<'a>(
                     hops: depth as u32,
                     ..Hit::default()
                 });
-                let rarity = if graph_only {
+                let rarity = if graph_only || literal {
                     1.
                 } else {
                     *degrees.entry(other).or_insert_with(|| {
@@ -421,7 +421,7 @@ fn activate<'a>(
                 if hit.hops == 0 || hit.hops == depth as u32 {
                     combine(&mut hit.graph, strength * rarity);
                 }
-                if depth < hops && !seen.contains(other) {
+                if !literal && depth < hops && !seen.contains(other) {
                     combine(
                         &mut frontier.entry(other).or_default().mass,
                         strength * 0.82 * rarity.sqrt(),
@@ -452,12 +452,12 @@ fn path<'a>(scope: &Scope<'a>, start: &'a str, end: &'a str, hops: usize) -> Res
             break;
         }
         let mut found = false;
-        scope.around(node, |edge, other| {
+        scope.around(node, |edge, other, literal| {
             work += 1;
             if work > 2_000_000 {
                 return false;
             }
-            if other == start || visited.contains_key(other) {
+            if (literal && other != end) || other == start || visited.contains_key(other) {
                 return true;
             }
             visited.insert(other, (node, edge));

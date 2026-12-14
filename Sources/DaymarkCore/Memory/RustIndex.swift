@@ -11,6 +11,11 @@ struct RustFact: Codable, Sendable {
     let text: String
     let project: String
     var vectors: [[Float]]
+    var objectIsValue = false
+    private enum CodingKeys: String, CodingKey {
+        case id, subject, predicate, object, text, project, vectors
+        case objectIsValue = "object_is_value"
+    }
 }
 
 public struct MemoryIndexMetrics: Codable, Sendable, Equatable {

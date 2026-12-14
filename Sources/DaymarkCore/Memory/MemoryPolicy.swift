@@ -157,7 +157,7 @@ struct MemoryScope: Sendable {
         let modules = providers.map(\.rawValue).sorted().joined(separator: ",")
         let versions = permittedVersions.map { $0.key + "-" + $0.value }.sorted().joined(separator: ",")
         let exclusions = policy.exclusions.map(\.key).sorted().joined(separator: ",")
-        return MemoryKey.make("g", "4", policy.revision.uuidString, modules, versions, exclusions,
+        return MemoryKey.make("g", "4-value-objects", policy.revision.uuidString, modules, versions, exclusions,
                               policy.embedding.identity, TimeZone.current.identifier)
     }
     func accepts(_ item: MemorySourceKey, provider: MemoryProvider, revision: String) -> Bool {

@@ -109,6 +109,7 @@ fn record(i: usize) -> Edge {
         id: format!("e{i:07}"),
         subject: node(g, j),
         predicate: predicate.to_string(),
+        object_is_value: false,
         object: if j == 9 { project(g) } else { node(g, j + 1) },
         project: project(g),
         text: format!("folio{i:07} {}. {text}", choices[g % choices.len()]),

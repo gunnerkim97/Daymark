@@ -797,3 +797,70 @@ fn reported_cosines_match_the_full_five_by_five_geometric_maximum() {
         }
     }
 }
+
+#[test]
+fn shared_status_is_not_a_relationship() {
+    let s = Scratch::new();
+    let mut tasks = [
+        edge("a", "book", "open", "studio", "binder"),
+        edge("b", "print", "open", "studio", "cotton"),
+    ];
+    for item in &mut tasks {
+        item["object_is_value"] = json!(true);
+    }
+    let route = |a: &str, b: &str| s.send(json!({"op":"path","start":a,"end":b}))["path"].clone();
+    s.send(json!({"op":"apply","upsert":tasks}));
+    for _ in 0..2 {
+        assert_eq!(route("book", "print"), json!([]));
+        assert_eq!(route("book", "open"), json!(["a"]));
+        assert_eq!(route("open", "print"), json!(["b"]));
+        assert_eq!(
+            ids(&s.send(json!({"op":"search","seeds":["book"],"hops":4}))),
+            ["a"]
+        );
+        assert_eq!(
+            ids(&s.send(json!({"op":"search","query":"binder","hops":4}))),
+            ["a"]
+        );
+        assert_eq!(
+            ids(&s.send(json!({"op":"search","seeds":["open"],"hops":1}))),
+            ["a", "b"]
+        );
+        s.send(json!({"op":"compact"}));
+    }
+    let links = [
+        edge("c", "book", "Mina", "studio", "editor"),
+        edge("d", "Mina", "Ari", "studio", "coordinator"),
+        edge("e", "Ari", "print", "studio", "proof"),
+    ];
+    s.send(json!({"op":"apply","upsert":links}));
+    assert_eq!(route("book", "print"), json!(["c", "d", "e"]));
+    s.send(json!({"op":"compact"}));
+    assert_eq!(route("print", "book"), json!(["e", "d", "c"]));
+}
+
+#[test]
+fn changing_only_the_value_flag_changes_traversal_and_preserves_bm25() {
+    let s = Scratch::new();
+    let mut rows = [
+        edge("x", "work", "done", "set", "setuptools"),
+        edge("y", "task", "done", "set", "setuptools paper reprint"),
+    ];
+    s.send(json!({"op":"apply","upsert":rows}));
+    let rank = || s.send(json!({"op":"search","query":"setuptools","hops":0}));
+    let route = || s.send(json!({"op":"path","start":"work","end":"task"}))["path"].clone();
+    let normal = rank()["hits"].clone();
+    assert_eq!(route(), json!(["x", "y"]));
+    for row in &mut rows {
+        row["object_is_value"] = json!(true);
+    }
+    s.send(json!({"op":"apply","upsert":rows}));
+    assert_eq!(route(), json!([]));
+    assert_eq!(rank()["hits"], normal);
+    for row in &mut rows {
+        row["object_is_value"] = json!(false);
+    }
+    s.send(json!({"op":"apply","upsert":rows}));
+    assert_eq!(route(), json!(["x", "y"]));
+    assert_eq!(rank()["hits"], normal);
+}
