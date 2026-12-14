@@ -5,6 +5,7 @@ import SwiftUI
 /// alone so older clients can still display and rearrange the rest of a board.
 enum DashboardStyle: String, Sendable, Identifiable {
     case standard, progress, month, usage, decisions, reading, estimates
+    case memoryHistory
     case sessionNotes, habitHistory, measures, openings, milestones, highlights
 
     var id: String { rawValue }
@@ -24,6 +25,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
         case .openings: return "Longest openings"
         case .milestones: return "Milestones"
         case .highlights: return "Highlights"
+        case .memoryHistory: return "Briefing history"
         }
     }
 
@@ -55,6 +57,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
         case .measures: return "Compare each measure with its target for the first active goal."
         case .openings: return "Check the longest free interval and total open time each day for the next week."
         case .milestones: return "Open a project on the date of an unfinished milestone."
+        case .memoryHistory: return "Compare estimated tokens with all indexed excerpts, then inspect a recent retrieval."
         case .highlights: return "Revisit a recent quote in its research source."
         case .estimates: return "Compare estimates with logged time for tasks finished in the last 7 days."
         }
@@ -64,6 +67,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
     func content(for module: ModuleID) -> some View {
         switch self {
         case .standard: module.widget
+        case .memoryHistory: MemoryActivityWidget()
         case .progress: TaskProgressWidget()
         case .month: PlannerMonthWidget()
         case .usage: AgentUsageWidget()
@@ -79,6 +83,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
     func open(_ module: ModuleID, in model: Workspace) {
         switch self {
         case .progress: model.go(.tasks, section: .progressBoard)
+        case .memoryHistory: model.go(.memory, section: model.memoryPolicy?.enabled == true ? .memoryLog : .memorySettings)
         case .usage: model.go(.agents, section: .agentUsageModel(nil))
         case .decisions: model.openDecisions()
         case .reading: model.go(.routines, section: .readingQueue)
@@ -105,6 +110,7 @@ extension BoardItem {
         case .forecast: return [.standard, .openings]
         case .projects: return [.standard, .milestones]
         case .research: return [.standard, .highlights]
+        case .memory: return [.standard, .memoryHistory]
         default: return [.standard]
         }
     }

@@ -45,6 +45,10 @@ import SwiftUI
     static func pane(_ name: String, model: Workspace, width: CGFloat, height: CGFloat) -> (AnyView, NSSize)? {
         let panel: MemoryPanel
         switch name {
+        case "memoryCard":
+            return (AnyView(MemoryActivityWidget().padding(16)), NSSize(width: 266, height: 232))
+        case "memoryPair":
+            return (AnyView(WidgetBody(item: BoardItem(.memory), style: .standard, size: .tall).padding(16)), NSSize(width: 320, height: 519))
         case "memorySetup": panel = .settings
         case "memoryAdd": panel = .entry
         case "memoryImport": panel = .files

@@ -32,6 +32,7 @@ To keep both views, choose **Tall** or **Large**. To place them separately, sele
 | Goals | Goals | **Goal measures** compares the first active goal’s current values with their targets. |
 | Forecast | Forecast | **Longest openings** compares each day’s total free time with the longest continuous opening. |
 | Projects | Projects | **Milestones** opens the chosen project at an upcoming or overdue checkpoint. |
+| Memory | Recent claims and review counts | **[Briefing history](Memory.md)** compares selected tokens with all indexed excerpts and opens the exact evidence behind a retrieval. |
 | Research | Research | **Highlights** shows recent passages and opens the source or its question if the source is gone. |
 
 Decisions and Reading list show up to three matches. The widget title always opens the full page. Reading list requires Library. Estimates requires Tasks and Focus. If a related module is turned off, the card falls back to its first style until the module is enabled again.

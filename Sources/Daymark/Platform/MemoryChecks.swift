@@ -74,6 +74,23 @@ extension InteractionChecks {
             card.orderOut(nil)
         }
 
+        guard let latest = overview.receipts.first else { throw DaymarkError("Missing retrieval receipt.") }
+        let activityGlance = try await host(MemoryActivityWidget(glance: true).frame(width: 234, height: 64))
+        try await click(activityGlance, x: 72, y: 32)
+        try expect(local.location.section == .memoryReceipt(latest.id), "Briefing Glance shows the most recent receipt")
+        activityGlance.orderOut(nil)
+        for width in [234.0, 530, 950] {
+            let card = try await host(MemoryActivityWidget().frame(width: width, height: 200))
+            try await click(card, x: 95, y: 180)
+            try expect(local.location.section == .memoryLog, "The token comparison opens history at \(width) points")
+            for (i, receipt) in overview.receipts.prefix(3).enumerated() {
+                let positions = [67, width - 45, width - 5]
+                try await click(card, x: positions[i], y: 99 - 27 * Double(i))
+                try expect(local.location.section == .memoryReceipt(receipt.id), "History row \(i + 1) opens its own evidence at \(width) points")
+            }
+            card.orderOut(nil)
+        }
+
         let home = try await host(MemoryHome(overview: overview).frame(width: 912, height: 850, alignment: .top))
         try await click(home, x: 142, y: 828)
         try expect(desk.page == .find, "The overview search target opens memory search")
