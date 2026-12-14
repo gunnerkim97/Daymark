@@ -51,6 +51,7 @@ extension BackupCategory {
         case .liveShow: return "Live cue clock"
         case .connections: return "Profiles and team"
         case .proposals: return "Agent proposals"
+        case .workerQuestions: return "Worker questions and replies"
         case .runs: return "Agent history"
         case .routines: return "Routines and reading"
         case .usage: return "Usage settings and imports"

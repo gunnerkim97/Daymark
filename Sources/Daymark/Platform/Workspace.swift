@@ -94,6 +94,7 @@ enum PageSection: Equatable {
     case forecastTrial, forecastConcerns
     case showCue(UUID), newShow, showHistory(UUID)
     case peopleDue, peoplePromised, peopleWaiting
+    case questions(QuestionShelf), questionGuide, questionFromWorker
     case deskNew
     case rehearsalScope(RehearsalIndex.Scope), rehearsalStart, rehearsalNew, rehearsalLog(Date?)
     case progressBoard, readingQueue, decisionLog, taskMap, reviewTime, reviewFocus, workerStatus, agentTeam, agentUsage
@@ -156,6 +157,7 @@ final class Workspace: ObservableObject {
     var selectedDate: Date? { location.date }
     var tasks: [WorkItem] { items(WorkItem.self) }
     private var sortedProjects: (version: UUID, values: [Project])?
+    var questionCache: (posts: UUID, runs: UUID, value: QuestionIndex)?
     var menuAgentCache: (runs: UUID, summaries: UUID, value: AgentMenuReport)?
     let mapCache = WorkspaceMapCache()
     let rehearsalCache = RehearsalCache()

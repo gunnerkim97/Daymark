@@ -239,6 +239,8 @@ enum RenderFixtures {
         case "rehearsalCard", "rehearsalWide", "rehearsalMini", "rehearsalNew", "rehearsalEditor",
              "rehearsalRepair", "rehearsalProposal", "rehearsalSource":
             return RehearsalFixture.pane(name, model: model)
+        case "questionWidget", "questionMini", "questionWide", "questionReply", "questionDirect", "questionEdit", "questionLesson":
+            return QuestionFixture.pane(name, model: model)
         case "deskWidget", "deskWide", "deskMini", "deskReview", "deskEditor":
             return DeskFixture.pane(name, model: model)
         case "habitCard": return (AnyView(WidgetCard(module: BoardItem(.habits))), NSSize(width: 292, height: 270))

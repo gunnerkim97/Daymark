@@ -169,6 +169,15 @@ struct ModulePreview: View {
                             bar(0.32, y + 0.12, 0.16, 0.04, 0.50)
                             dot(0.83, y + 0.08, min(w, h) * 0.045)
                         }
+                    case .questions:
+                        bar(0.11, 0.14, 0.19, 0.12, 0.88)
+                        bar(0.62, 0.14, 0.25, 0.12, 0.36)
+                        for i in 0..<2 {
+                            let y = 0.38 + CGFloat(i) * 0.24
+                            bar(0.11, y, 0.76, 0.18, 0.11)
+                            bar(0.16, y + 0.06, i == 0 ? 0.38 : 0.47, 0.06, 0.70)
+                            dot(0.76, y + 0.09, min(w, h) * 0.055)
+                        }
                     case .tables:
                         for i in 0..<3 {
                             let y = 0.19 + CGFloat(i) * 0.22

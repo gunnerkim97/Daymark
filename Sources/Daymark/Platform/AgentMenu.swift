@@ -95,6 +95,20 @@ struct AgentMenu: View {
                     if scope != .recent { Spacer(minLength: 0) }
                 }
             }
+            if filter != .recent, model.enabled(.questions), !report.waiting.isEmpty, !model.items(WorkerQuestion.self).isEmpty {
+                let index = model.questionIndex
+                if !index.waiting.isEmpty {
+                    Button { perform(.show(.questions)) } label: {
+                        HStack {
+                            Image(systemName: ModuleID.questions.symbol)
+                            Text(index.waiting.count == 1 ? "1 open question" : "\(index.waiting.count) open questions")
+                            Spacer()
+                            InfoTag(index.recipients == 1 ? "1 worker" : "\(index.recipients) workers", color: .tide, dense: true)
+                            Image(systemName: "chevron.right").imageScale(.small)
+                        }.contentShape(Rectangle())
+                    }.buttonStyle(.plain).foregroundStyle(.tide).help("Review waiting questions")
+                }
+            }
             if visible.isEmpty {
                 VStack(spacing: 11) {
                     Image(systemName: "waveform").foregroundStyle(.mutedInk).font(.title2)

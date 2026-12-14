@@ -141,6 +141,7 @@ public struct Triage: Sendable {
             || database.all(BriefPlan.self).contains { $0.taskIDs.contains(where: ids.contains) }
             || database.all(TaskHandoff.self).contains { linked($0.taskID) }
             || database.all(VisualProof.self).contains { $0.issues.contains { linked($0.taskID) } }
+            || database.all(WorkerChoice.self).contains { createdProject != nil && $0.projectID == createdProject }
             || database.all(WorkDesk.self).contains { desk in
                 guard let ref = desk.start else { return false }
                 return (ref.kind == .task && linked(ref.id)) || (ref.kind == .project && ref.id == createdProject)

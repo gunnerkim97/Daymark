@@ -22,6 +22,8 @@ The first launch creates an empty workspace. Press **⇧⌘/** to open the [Daym
 
 Preview [repeating tasks](docs/Recurrence.md) before committing dates. Start a [Briefing](docs/Briefing.md) to pick three priorities, see which agents need your input and prepare a short update for the day.
 
+Answer [Questions](docs/Questions.md) from cooperating workers together. Select recipients, review the answer and track which clients collected it. Try a local example without connecting a model.
+
 Review [Proposals](docs/Proposals.md) from an agent before changing tasks, projects or notes. Choose individual edits, inspect their dependencies and undo approved groups in History.
 
 Combine multiple measures in [Goals](docs/Goals.md). Check a reading against the underlying work, record a change in outlook or draft the next task from a shortfall. Track [Habits](docs/Habits.md) with one-click check-ins, tagged task completions or Focus minutes. Select a date in the 13-week calendar to see what counted.

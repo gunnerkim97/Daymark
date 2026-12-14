@@ -41,6 +41,8 @@ Coding tools run under the current macOS user with their own login. The app sear
 
 ## External reporting
 
+Use [Questions](Questions.md) with cooperating local workers. Each can submit a direct question or refer to one exact shared decision. Choose the recipients and track delivery separately from progress.
+
 A separate worker can report progress without screen automation. Use the bundled CLI to begin a run, copy the returned ID and send updates.
 
 ```sh

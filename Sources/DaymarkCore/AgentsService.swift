@@ -323,7 +323,8 @@ public final class AgentService: Sendable {
     }
 
     @discardableResult
-    public func beginExternal(title: String, agent: String, taskID: UUID? = nil, model: String = "") throws -> AgentRun {
+    public func beginExternal(title: String, agent: String, taskID: UUID? = nil, model: String = "",
+                              acceptsQuestions: Bool = false) throws -> AgentRun {
         guard !title.agentTrimmed.isEmpty, !agent.agentTrimmed.isEmpty else {
             throw DaymarkError("Supply both an agent name and a task description.")
         }
@@ -333,6 +334,7 @@ public final class AgentService: Sendable {
         run.status = .running
         run.summary = "Started work"
         run.startedAt = Date()
+        run.acceptsQuestions = acceptsQuestions ? true : nil
         run.taskID = taskID
         try database.save(run)
         return run

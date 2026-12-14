@@ -2,13 +2,13 @@ import SwiftUI
 import DaymarkCore
 
 enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
-    case dashboard, tasks, planner, focus, review, library, research, agents, routines, projects, briefing, workspaceMap, forecast, habits, goals, canvas, people, proposals, proofs, tables, rehearsal, desks, show, settings
+    case dashboard, tasks, planner, focus, review, library, research, agents, routines, projects, briefing, workspaceMap, forecast, habits, goals, canvas, people, proposals, proofs, tables, rehearsal, desks, show, questions, settings
     var id: String { rawValue }
     static var features: [ModuleID] { allCases.filter(\.optional) }
     var optional: Bool { self != .dashboard && self != .settings }
     var workspaceSection: Bool {
         switch self {
-        case .library, .research, .agents, .routines, .projects, .workspaceMap, .canvas, .people, .proposals, .proofs, .tables, .rehearsal, .desks, .show: return true
+        case .library, .research, .agents, .routines, .projects, .workspaceMap, .canvas, .people, .proposals, .proofs, .tables, .rehearsal, .desks, .show, .questions: return true
         default: return false
         }
     }
@@ -37,6 +37,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .tables: return ("Table Lab", "tablecells", .tide, "Explore a CSV with interactive charts. See the rows behind a number and compare saved versions.")
         case .desks: return ("Desks", "macwindow.on.rectangle", .brand, "Gather files, websites and a Daymark view for a project. Review what opens each time.")
         case .show: return ("Run of show", "play.rectangle.on.rectangle", .showInk, "Time a rehearsal or live event, protect fixed cues and review cuts before the next deadline.")
+        case .questions: return ("Questions", "bubble.left.and.exclamationmark.bubble.right", .tide, "Answer selected local workers together and see which ones collected the reply.")
         case .settings: return ("Settings", "gearshape", .mutedInk, "Make Daymark your own.")
         }
     }
@@ -79,6 +80,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .tables: TablesPage()
         case .desks: DeskPage()
         case .show: ShowPage()
+        case .questions: QuestionsPage()
         case .settings: SettingsPage()
         }
     }
@@ -98,6 +100,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .canvas: CanvasWidget()
         case .goals: GoalsWidget()
         case .show: ShowWidget()
+        case .questions: QuestionsWidget()
         case .people: PeopleWidget()
         case .proofs: ProofsWidget()
         case .tables: TablesWidget()

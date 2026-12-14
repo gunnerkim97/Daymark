@@ -435,6 +435,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("table") }) {
                 try TableFixture.install(model, long: env["DAYMARK_LONG"] == "1")
             }
+            if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("question") }) {
+                try QuestionFixture.install(model, long: env["DAYMARK_LONG"] == "1")
+            }
             if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("desk") }) {
                 try DeskFixture.install(model, long: env["DAYMARK_LONG"] == "1")
             }
@@ -459,6 +462,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 case "decisions": "library"
                 case "answer", "workerStatus": "agents"
                 case "arrange": "dashboard"
+                case "questionOutbox", "questionArchive", "questionChoices": "questions"
                 case "forecastTrial", "forecastReview", "forecastWeek": "forecast"
                 case "showPlan", "showHistory", "showDraft": "show"
                 case "peopleDetail", "peopleDue": "people"
@@ -491,6 +495,13 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                     if name == "peopleDetail" { model.go(.people, id: PeopleFixture.person(model)?.id) }
                     else { model.go(.people, section: .peopleDue) }
                     #endif
+                } else if name == "questionChoices" {
+                    model.go(.questions, section: .questions(.choices))
+                } else if name == "questionOutbox" {
+                    model.go(.questions, id: model.questionIndex.outbox.first?.id, section: .questions(.outbox))
+                } else if name == "questionArchive" {
+                    model.go(.questions, id: model.questionIndex.history.first(where: { $0.state == .collected })?.id,
+                             section: .questions(.history))
                 } else if name == "rehearsalLog" {
                     model.go(.rehearsal, date: Planner().addingDays(-3, to: model.now), section: .rehearsalLog(nil))
                 } else if name == "rehearsalStudy" || name == "rehearsalDetail" || name == "rehearsalHistory" {

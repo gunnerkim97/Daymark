@@ -31,7 +31,8 @@ extension Command {
                     .read, [.id] + Field.paging),
             Command("agent show", "Read one run, including its prompt, answer and metering.", .read, [.id]),
             Command("agent begin", "Start tracking an external agent. Does not call a model.", .write,
-                    [.title, Field("agent", "Agent name.", required: true), .task, Field("model", "External model ID.")]),
+                    [.title, Field("agent", "Agent name.", required: true), .task, Field("model", "External model ID."),
+                     Field("questions", "Opt in to local questions through the CLI. Does not forward messages.", .boolean)]),
             Command("agent report", "Update an external run with a short summary and optional cumulative usage.", .write, [
                 .id, Field("sequence", "Monotonically increasing number.", .integer, required: true, bounds: 1...9_007_199_254_740_991),
                 Field("status", "Current state.", required: true, options: AgentStatus.allCases.filter { $0 != .queued }.map(\.rawValue)),
@@ -129,7 +130,8 @@ extension DaymarkAPI {
         case "agent cancel": return try agentData(service.cancel(p.id()))
         case "agent begin":
             return try agentData(service.beginExternal(title: p.string("title"), agent: p.string("agent"),
-                                                       taskID: p.optionalID("task"), model: p.string("model")))
+                                                       taskID: p.optionalID("task"), model: p.string("model"),
+                                                       acceptsQuestions: p.flag("questions")))
         case "agent report":
             guard let status = AgentStatus(rawValue: p.string("status")) else { throw DaymarkError("Unknown agent status.") }
             return try db.transaction {

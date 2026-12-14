@@ -147,6 +147,8 @@ Capacity slots use minutes since local midnight and exclude the end time. `540` 
 
 ## Agents and progress hooks
 
+[Questions](Questions.md#connect-a-worker) lets cooperating external workers ask for a decision and collect the reviewed answer. The CLI handles exchange and MCP offers counts only.
+
 The CLI-only `agent hook` adapter can report activity in Gemini CLI, Claude Code and Codex CLI. Use [the setup guide](AgentHooks.md) to review each tool’s JSON and what Daymark retains.
 
 For a new worker, call `agent begin` once and use its returned `id` as `RUN_ID`. Set `TASK_ID` to the related task’s UUID. A higher sequence number replaces the current summary. Replays, older sequences and updates after a terminal state are ignored. Report cumulative usage and leave missing measurements unspecified.

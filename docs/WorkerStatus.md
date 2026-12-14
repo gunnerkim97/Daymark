@@ -8,6 +8,8 @@ Use [the Mac menu bar](Mac.md) for a list of active workers, a waiting count and
 
 ## Ask for a short interpretation
 
+For an opted-in external worker, **Review question** opens its [original question](Questions.md) and any recipients asking about the same choice. A reply and a model interpretation are independent.
+
 1. On one card, choose **Summarize…** and select a saved connection. The summarizer can differ from the original worker. For instance, choose a local server to review updates from a coding tool.
 2. Choose **Main finding**, **Next action**, **Open question** or **Decision needed**. A saved team member supplies the initial preference.
 3. Daymark includes the latest eight reported updates at most, limited to 300 characters each, the current state and an update counter. Summaries can already contain part of an answer, personal details or error text. The original prompt and output are optional excerpts. The underlying task, notes, other workers and prior conversation are never attached automatically.

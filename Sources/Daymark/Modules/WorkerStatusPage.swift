@@ -138,6 +138,20 @@ private struct WorkerCard: View {
                     .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
                     .frame(maxWidth: .infinity, minHeight: 37, alignment: .topLeading)
             }.padding(12).background(.wash, in: RoundedRectangle(cornerRadius: 11))
+            if run.acceptsQuestions == true, model.enabled(.questions),
+               let question = model.items(WorkerQuestion.self).first(where: { $0.runID == run.id && $0.sequence == run.sequence }) {
+                let status = question.state(for: run)
+                Button {
+                    model.go(.questions, id: question.id, section: status == .waiting ? .questionFromWorker : .questions(status.shelf))
+                } label: {
+                    HStack {
+                        Label(status == .waiting ? "Review question" : "View question", systemImage: ModuleID.questions.symbol)
+                        Spacer()
+                        InfoTag(status.label, color: status.color, dense: true)
+                        Image(systemName: "chevron.right").imageScale(.small)
+                    }.contentShape(Rectangle())
+                }.buttonStyle(.plain).foregroundStyle(.tide)
+            }
             if let report = worker.report { result(report) }
             TagFlow(gap: 7) {
                 if run.teamMemberName != nil || run.agent != run.provider.label {

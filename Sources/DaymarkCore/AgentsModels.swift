@@ -210,6 +210,8 @@ public struct AgentRun: Record {
     public var startedAt: Date?
     public var finishedAt: Date?
     public var sequence = 0
+    /// Explicitly opted-in external clients only. Observational hooks never set this.
+    public var acceptsQuestions: Bool?
     public var destination: String?
     var fingerprint: String?
     var ownerProcessID: Int32?
