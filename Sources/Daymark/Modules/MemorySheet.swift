@@ -20,6 +20,7 @@ struct MemorySheet: View {
             } else {
                 switch panel {
                 case .fact(let id): MemoryInspector(id: id)
+                case .intervals(let id, let around): MemoryIntervalSheet(claim: id, around: around)
                 case .impact(let claim): MemoryImpactSheet(claim: claim)
                 case .receipt(let id): MemoryReceiptView(id: id)
                 case .entry: MemoryEntryForm()

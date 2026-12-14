@@ -56,6 +56,23 @@ def check():
     assert pair["state"] == pair["alternate"]["state"] == "found", pair
     assert [item["objectName"] for item in pair["alternate"]["items"]] == ["Reed", "Flax"]
     hit = command("memory", "search", "--query", "Mayfair")["items"][0]
+    history = ("memory", "intervals", "--fact", hit["id"], "--start", "2000-01-01T00:00:00Z",
+               "--end", "2100-01-01T00:00:00Z")
+    grouped = command(*history)
+    assert grouped["included"] == 0 and grouped["omittedSuggestions"] == 1
+    history += ("--suggestions", "true")
+    spans = command(*history, "--limit", "1")
+    assert spans["items"][0]["coverage"] == "gap" and spans["nextOffset"] == 1
+    stamp = spans["snapshot"]
+    next_page = command(*history, "--offset", "1", "--snapshot", stamp)
+    assert next_page["items"] and next_page["usingRecordDates"] > 0
+    refs = command(*history, "--at", "2099-12-31T23:59:59Z", "--snapshot", stamp)["items"]
+    assert any(row["id"] == hit["id"] and row["usesRecordDate"] for row in refs)
+    assert "Mayfair" not in str(refs) and "Mayfair" not in str(spans)
+    command(*history, "--snapshot", "invalid", fails=True)
+    command(*history, "--at", "2100-01-01T00:00:00Z", fails=True)
+    command(*history, "--at", "2022-02-30T00:00:00Z", fails=True)
+    command(*history, "--at", "2022-02-20", fails=True)
     evidence = command("memory", "evidence", "--fact", hit["id"], "--revision", hit["revision"])
     assert any("Mayfair" in item["quote"] and len(item["revision"]) == 64 for item in evidence["items"])
     command("memory", "evidence", "--fact", hit["id"], "--revision", "stale", fails=True)
@@ -87,7 +104,7 @@ def check():
                                              "clientInfo": {"name": "memory", "version": "1"}}, modern=False)
                     pipe.send("notifications/initialized", modern=False, rpc_id=None)
                 tools = pipe.ask("tools/list", modern=modern)["result"]["tools"]
-                assert len(tools) == (17 if grant else 15)
+                assert len(tools) == (18 if grant else 16)
                 assert all(row["name"].startswith("daymark_memory_") for row in tools)
 
                 def call(name, **fields):
@@ -116,6 +133,9 @@ def check():
                 brief = invoke("session_start", query="Mayfair", budget=500)
                 assert brief["count"] > 0 and 0 < brief["estimatedTokens"] <= 500
                 session = brief["receipt"]
+                observed = invoke("intervals", fact=hit["id"], start=history[5], end=history[7], suggestions=True, snapshot=stamp)
+                assert observed["items"][0]["coverage"] == "gap"
+                assert observed["included"] >= 1
                 indexed = invoke("impact", fact=hit["id"])
                 assert indexed["items"][0]["receipt"] == session
                 assert indexed["items"][0]["positions"] == [1]
@@ -185,6 +205,7 @@ def check():
                 put("memoryPolicy", settings)
                 assert call("session_start", reuse=session, query="Mayfair")["result"]["isError"]
                 assert call("stats")["result"]["isError"]
+                assert call("intervals", fact=hit["id"], start=history[5], end=history[7])["result"]["isError"]
                 assert call("impact", fact=hit["id"])["result"]["isError"]
                 assert call("explain", receipt=session)["result"]["isError"]
                 assert call("changes", receipt=session)["result"]["isError"]
@@ -225,6 +246,7 @@ def check():
     assert json.loads(issue["context"].splitlines()[1])["conflict"]
     command("note", "update", "--id", first["id"], "--body", "Tailor uses Copper.")
     command("memory", "evidence", "--fact", hit["id"], fails=True)
+    command(*history, fails=True)
     command("memory", "impact", "--fact", hit["id"], fails=True)
     unseen = command("memory", "impact")
     assert len(unseen["items"]) == 2 and unseen["items"][0]["changes"][0]["status"] == "unavailable"

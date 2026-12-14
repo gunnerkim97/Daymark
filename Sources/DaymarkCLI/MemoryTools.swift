@@ -43,6 +43,12 @@ extension Command {
                      Field("position", "One-based position in that original briefing.", .integer, bounds: 1...60), project] + page),
             Command("memory timeline", "Browse current and historical relationships by recording date.", .read,
                     [entity, project, category, filter] + page),
+            Command("memory intervals", "Compare dates for one subject and predicate in its exact project. Current evidence only. Undated starts use the earliest shown record. Gaps do not prove absence. End is exclusive. UTC seconds.", .read,
+                    [requiredFact, project, Field("start", "Inclusive, e.g. 2026-01-01T00:00:00Z.", required: true),
+                     Field("end", "Exclusive UTC timestamp.", required: true),
+                     Field("at", "Return claim references at this UTC instant instead of spans."),
+                     Field("snapshot", "Require the same comparison as an earlier response."),
+                     Field("suggestions", "Include unreviewed suggestions alongside established claims.", .boolean)] + page),
             Command("memory contradictions", "List overlapping claims that disagree and need review.", .read, [project] + page),
             Command("memory session_start", "Start a project session with a cited briefing on prior attempts, constraints and next steps.", .read, prompt + packing),
             Command("memory session_end", "Close a session and leave proposed outcomes for human review. Requires Memory proposal access.", .proposal,
@@ -144,6 +150,56 @@ private enum MemoryWire {
         return result
     }
 
+    static func intervals(_ memory: MemoryService, parameters p: Parameters,
+                          project: UUID?, limit: Int, offset: Int) throws -> Object {
+        func instant(_ key: String) throws -> Date {
+            let string = p.string(key)
+            guard string.utf8.count == 20, let date = try? Date(string, strategy: .iso8601),
+                  date.ISO8601Format() == string else {
+                throw DaymarkError("Use a UTC timestamp with whole seconds, for example 2026-01-01T00:00:00Z.")
+            }
+            return date
+        }
+        let value = try memory.compareDates(fact: p.string("fact"), project: project, from: instant("start"),
+                                            until: instant("end"), includeSuggestions: p.flag("suggestions"))
+        var result: Object
+        if p.has("at") {
+            guard let span = value.span(at: try instant("at")) else {
+                throw DaymarkError("Choose a time within the range, before its exclusive end.")
+            }
+            result = page(Array(span.members.dropFirst(offset)), limit: limit, offset: offset) { index in
+                let row = value.rows[index]
+                var claim: Object = ["id": row.id, "revision": row.fact.revision,
+                                     "disputed": span.disputed.contains(index), "trust": row.fact.trust.rawValue,
+                                     "begins": row.begins.ISO8601Format(), "usesRecordDate": row.usesRecordDate]
+                if let end = row.ends { claim["ends"] = end.ISO8601Format() }
+                return claim
+            }
+            result["coverage"] = span.coverage.rawValue
+            result["spanStart"] = span.start.ISO8601Format()
+            result["spanEnd"] = span.end.ISO8601Format()
+        } else {
+            result = page(Array(value.spans.dropFirst(offset)), limit: limit, offset: offset) { span in
+                ["start": span.start.ISO8601Format(), "end": span.end.ISO8601Format(),
+                 "coverage": span.coverage.rawValue, "claims": span.members.count,
+                 "disputed": span.disputed.count]
+            }
+        }
+        result["gapSeconds"] = value.gapSeconds
+        result["conflictSeconds"] = value.conflictSeconds
+        result["usingRecordDates"] = value.rows.filter(\.usesRecordDate).count
+        result["omittedSuggestions"] = value.omittedUnreviewed
+        result["rejected"] = value.rejected
+        result["outsideRange"] = value.outsideRange
+        result["emptyRanges"] = value.emptyRanges
+        result["included"] = value.rows.count
+        result["snapshot"] = value.fingerprint
+        if p.has("snapshot"), p.string("snapshot") != value.fingerprint {
+            throw DaymarkError("This date comparison changed. Start again from its first page.")
+        }
+        return result
+    }
+
     static func page<T>(_ values: [T], limit: Int, offset: Int, _ transform: (T) throws -> Object) rethrows -> Object {
         var result: Object = ["items": try values.prefix(limit).map(transform)]
         if values.count > limit { result["nextOffset"] = offset + limit }
@@ -179,6 +235,8 @@ extension DaymarkAPI {
         case "memory entity":
             let matches = try memory.entities(named: p.string("name"), project: project)
             return ["items": try matches.map(Wire.object), "ambiguous": matches.count > 1]
+        case "memory intervals":
+            return try MemoryWire.intervals(memory, parameters: p, project: project, limit: limit, offset: offset)
         case "memory timeline", "memory triples":
             if p.has("fact") {
                 guard entity == nil, category == nil, !p.has("filter"), !p.has("limit"), !p.has("offset") else {

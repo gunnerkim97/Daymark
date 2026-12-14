@@ -24,10 +24,12 @@ enum MemoryDestination: String, CaseIterable, Identifiable {
 enum MemoryPanel: Identifiable {
     case copies(MemorySourceKey?)
     case impact(String?)
+    case intervals(String,Date)
     case fact(String), receipt(UUID), settings, entry, files, vectors, export, resolve, source(MemorySourceKey)
     var id: String {
         switch self {
         case .copies(let source): "copies-" + (source?.key ?? "all")
+        case .intervals(let claim, _): "intervals-" + claim
         case .impact(let claim): "impact-" + (claim ?? "all")
         case .fact(let id): "fact-" + id
         case .receipt(let id): "receipt-" + id.uuidString

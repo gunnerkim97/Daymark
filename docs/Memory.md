@@ -33,6 +33,10 @@ The project selector limits browsing, history, search and export. **Private choi
 
 File inspection accepts selected UTF-8 text and source-code formats. A preview covers at most 120 eligible files or 6 MB, with a 2 MB individual limit. File-name filters, likely-secret checks and symlink rejection are safeguards. They cannot detect every private value. Review the files before importing. Daymark stores copies, so the source directory need not stay mounted.
 
+## Compare effective dates
+
+Open a claim and choose [Compare dates](MemoryIntervals.md). Use the time strip to check when it overlaps with other claims in the same project, where they disagree and where dates are missing.
+
 ## Understand a result
 
 A relationship has a subject, a directed predicate and an object. Its evidence includes a record ID, source-version digest, location, date, method and quoted passage. The relationship revision covers the supporting observations. Several records can support one relationship. A shared keyword or an embedding neighbor does not establish an asserted link.

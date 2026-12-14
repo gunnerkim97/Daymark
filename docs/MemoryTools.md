@@ -17,7 +17,7 @@ Use **Settings → Data & tools** to copy the **Memory** preset. For a client us
 }
 ```
 
-Check the inventory without opening any database. A read-only Memory server exposes 15 tools. Add `--tools` and a comma-separated list to narrow this further. For example, a client that only needs an initial briefing, original quotes and an explanation can use the following selection.
+Check the inventory without opening any database. A read-only Memory server exposes 16 tools. Add `--tools` and a comma-separated list to narrow this further. For example, a client that only needs an initial briefing, original quotes and an explanation can use the following selection.
 
 ```sh
 DM="/Applications/Daymark.app/Contents/MacOS/daymarkctl"
@@ -91,6 +91,7 @@ For a command named `memory search`, the MCP tool name is `daymark_memory_search
 | `timeline` | All visible history by default. The filters are `current`, `former`, `pending`, `upcoming` and `all`. |
 | `contradictions` | Currently overlapping claims that disagree on a single-valued relation or deny the same relation. |
 | `explain` | Replayable authorized context and per-item ranking signals. A changed receipt can have fewer visible facts. |
+| `intervals` | [Compare effective dates](MemoryIntervals.md) for a single relationship and spot gaps, overlaps or conflicts. Pass `at` for the claim IDs in one period. |
 | `impact` | [Find affected session briefings](MemoryImpact.md) newest first. Optionally match a specific claim. Use `next` as `after` in the same scope to fetch more. |
 | `changes` | Check the original positions against current access, evidence, trust and conflict status. Includes bounded updates. |
 | `stats` | Counts, retrieval timings and token estimates. Workspace-wide file sizes are omitted for project-scoped reads. |

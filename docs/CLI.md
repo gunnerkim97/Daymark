@@ -113,7 +113,7 @@ Every MCP tool is named after a CLI command. For example, `task list` becomes `d
 | `graph audit`, `graph review`, `graph resolve` | [Review written links](LinkReview.md) and the proposed destinations. Resolving one choice requires a fresh digest and write permission. |
 | `connection history`, `connection models`, `connection attempts` | [Compare connections](ConnectionHistory.md) or inspect past attempts by model, task, role and period. Read-only. |
 | `graph recall`, `graph passage` | [Search passages and verify citations](Recall.md). Include linked context only when requested. |
-| `memory search`, `memory retrieve`, `memory session_start` | Search approved Memory sources, examine individual claims and get a budgeted briefing. See [Memory tools](MemoryTools.md) for the fifteen read operations, two opt-in proposal actions and the optional `reuse` protocol. |
+| `memory search`, `memory retrieve`, `memory session_start` | Search approved Memory sources, examine individual claims and get a budgeted briefing. See [Memory tools](MemoryTools.md) for the sixteen read operations, two opt-in proposal actions and the optional `reuse` protocol. |
 | `memory session_end`, `memory consolidate` | Propose a handoff or a single claim after separate desktop approval. |
 | `graph path`, `graph cluster` | Follow [note paths](MemoryPaths.md) and inspect the shared tasks and tags behind optional suggestions. |
 | `graph related`, `graph context` | Inspect relationships or retrieve excerpts around a task, note or query. See [Library](Library.md). |

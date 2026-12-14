@@ -42,6 +42,9 @@ struct MemoryInspector: View {
                 if correction { edit(fact) }
                 else {
                     MemoryRelatedEntities(fact: fact) { entity in alias = entity }
+                    Button("Compare dates", systemImage: "calendar.badge.clock") {
+                        related = .intervals(fact.id, fact.validFrom ?? fact.validUntil ?? fact.updated)
+                    }.help("Check for gaps and conflicting dates for this relationship")
                     citations(fact)
                     Button("Session briefings with this claim", systemImage: "clock.arrow.circlepath") {
                         related = .impact(fact.id)
