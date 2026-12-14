@@ -68,6 +68,13 @@ struct TaskSelectionBar: View {
                             ForEach(allTags, id: \.self) { tag in Button(tag) { apply(.removeTags([tag])) } }
                         }
                     }
+                    if done == 0 {
+                        Menu("Progress", systemImage: "rectangle.split.3x1") {
+                            ForEach(TaskProgress.allCases, id: \.self) { stage in
+                                Button(stage.label, systemImage: stage.symbol) { apply(.progress(stage)) }
+                            }
+                        }
+                    }
                     Menu("Priority", systemImage: "flag") {
                         ForEach(0...3, id: \.self) { level in
                             Button(["None","Low","Medium","High"][level]) { apply(.priority(level)) }

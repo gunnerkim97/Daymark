@@ -23,7 +23,7 @@ struct FocusPage: View {
         guard tasksOn, session == nil, task == nil else { return [] }
         let dependencies = model.dependencies
         return Array(model.tasks.filter {
-            !$0.isDone && ($0.belongs(to: model.now) || $0.deadline.map { Calendar.current.isDate($0, inSameDayAs: model.now) } == true)
+            !$0.isDone && $0.progress != .hold && ($0.belongs(to: model.now) || $0.deadline.map { Calendar.current.isDate($0, inSameDayAs: model.now) } == true)
                 && !dependencies.blocked($0)
         }.sorted(by: WorkItem.plannedOrder).prefix(3))
     }

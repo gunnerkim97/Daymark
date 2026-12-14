@@ -229,7 +229,10 @@ extension Note {
     func libraryPreview(query: String = "") -> String {
         guard !body.isEmpty else { return origin }
         if query.isEmpty, let digest = displayDigest { return digest.summary }
-        let snippet = LibraryIndex.snippet(body, query: query)
+        // Keep provenance fields in the reader. A dashboard preview of a
+        // saved article should lead with the actual excerpt.
+        let excerpt = readingItemID != nil && query.isEmpty ? String(body.prefix { !$0.isNewline }) : body
+        let snippet = LibraryIndex.snippet(excerpt.isEmpty ? body : excerpt, query: query)
             .replacingOccurrences(of: "[[", with: "").replacingOccurrences(of: "]]", with: "")
         if let plain = try? AttributedString(markdown: snippet, options: .init(interpretedSyntax: .inlineOnly)) {
             return String(plain.characters)

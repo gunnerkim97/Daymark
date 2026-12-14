@@ -89,6 +89,18 @@ struct RoutinesPage: View {
     @State private var runConfirmation: Routine?
     @State private var pending: Set<UUID> = []
     @State private var history = false
+    private enum Tab { case schedules, history, reading }
+    private var reading: Bool { model.enabled(.library) && model.location.section == .readingQueue }
+    private var chosenTab: Binding<Tab> {
+        Binding(get: { reading ? .reading : history ? .history : .schedules }, set: { tab in
+            if tab == .reading {
+                if !reading, model.enabled(.library) { model.go(.routines, section: .readingQueue) }
+            } else {
+                history = tab == .history
+                if reading { model.go(.routines) }
+            }
+        })
+    }
     @State private var expanded: UUID?
     @State private var filterID: UUID?
     @State private var failuresOnly = false
@@ -103,15 +115,20 @@ struct RoutinesPage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             ModuleToolbar {
-                Picker("Routines", selection: $history) {
-                    Text("Schedules").tag(false)
-                    Text("History").tag(true)
-                }.pickerStyle(.segmented).labelsHidden().frame(width: 177)
+                Picker("Routines", selection: chosenTab) {
+                    Text("Schedules").tag(Tab.schedules)
+                    Text("History").tag(Tab.history)
+                    if model.enabled(.library) { Text("Reading").tag(Tab.reading) }
+                }.pickerStyle(.segmented).labelsHidden().frame(width: model.enabled(.library) ? 265 : 177)
                 Spacer()
-                Button("New routine", systemImage: "plus") { editing = RoutineAction.dayPlan.template }
+                Button("New routine", systemImage: "plus") {
+                    editing = (reading ? RoutineAction.feed : RoutineAction.dayPlan).template
+                }
                     .buttonStyle(.borderedProminent)
             }
-            if history {
+            if reading {
+                ReadingQueuePage { action in editing = action.template }
+            } else if history {
                 historyPage
             } else if jobs.isEmpty {
                 templates
@@ -120,10 +137,12 @@ struct RoutinesPage: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .onChange(of: model.location, initial: true) { _, destination in
-            expanded = destination.id
-            category = destination.section
-            history = false
+        .onChange(of: model.location, initial: true) { old, destination in
+            expanded = destination.section == .readingQueue ? nil : destination.id
+            category = destination.section == .readingQueue ? .main : destination.section
+            if old.section != .readingQueue || destination.section != .main || destination.id != nil {
+                history = false
+            }
         }
         .sheet(item: $editing) { item in
             RoutineEditor(item) { value in
@@ -157,7 +176,7 @@ struct RoutinesPage: View {
     }
 
     private var templates: some View {
-        ScrollView {
+        PageScroll {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Choose a starting point").font(.system(size: 15, weight: .semibold))
                 VStack(spacing: 0) {
@@ -203,7 +222,7 @@ struct RoutinesPage: View {
         }
         let byJob = Dictionary(grouping: timeline, by: \.routineID)
         return ScrollViewReader { proxy in
-            ScrollView {
+            PageScroll {
                 LazyVStack(alignment: .leading, spacing: 14) {
                     if category != .main {
                         let title = category == .latestFailures ? "Needs attention" : category == .enabledSchedules ? "Active" : "Paused"
@@ -273,8 +292,14 @@ struct RoutinesPage: View {
                 }
                 Menu {
                     CopyRecordLink(.routine, job.id)
+                    OpenWorkspaceMap(.routine, job.id)
                     Button("Edit routine…", systemImage: "pencil") { editing = job }.disabled(active)
                     Button("Show history", systemImage: "clock") { showHistory(job) }
+                    if job.action.readsFeeds && model.enabled(.library) {
+                        Button("Show reading list", systemImage: "book") {
+                            model.go(.routines, id: job.id, section: .readingQueue)
+                        }
+                    }
                     Divider()
                     Button("Delete routine…", systemImage: "trash", role: .destructive) { deleting = job }.disabled(active)
                 } label: {
@@ -321,6 +346,11 @@ struct RoutinesPage: View {
                     }
                     HStack {
                         Button("Edit…") { editing = job }.disabled(active)
+                        if job.action.readsFeeds && model.enabled(.library) {
+                            Button("Reading list", systemImage: "book") {
+                                model.go(.routines, id: job.id, section: .readingQueue)
+                            }
+                        }
                         Spacer()
                         Button("Show history", systemImage: "clock") { showHistory(job) }
                             .buttonStyle(.plain).foregroundStyle(.brand)
@@ -368,7 +398,7 @@ struct RoutinesPage: View {
                 EmptyPanel(failuresOnly ? "No issues" : "No runs yet", symbol: "clock",
                            message: failuresOnly ? "Clear the filter to see other runs." : "Run a routine manually or wait for the next scheduled time.").panel()
             } else {
-                ScrollView {
+                PageScroll {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         ForEach(records) { run in
                             if records.first?.id != run.id { Divider() }
@@ -404,9 +434,11 @@ private struct RoutineHistoryRow: View {
         VStack(alignment: .leading, spacing: 7) {
             if let title { Text(title).font(.system(size: 14, weight: .semibold)) }
             HStack(spacing: 8) {
-                Label(run.status.label, systemImage: run.status.symbol).foregroundStyle(run.status.tint)
-                Text(run.startedAt.formatted(date: .abbreviated, time: .shortened))
-                Text(run.scheduled ? "Scheduled" : "Manual")
+                InfoTag(run.status.label, symbol: run.status.symbol, color: run.status.tint, dense: true)
+                InfoTag(run.scheduled ? "Scheduled" : "Manual", symbol: run.scheduled ? "clock" : "play",
+                        color: .mutedInk, dense: true)
+                Spacer(minLength: 4)
+                Text(run.startedAt.formatted(date: .abbreviated, time: .shortened)).monospacedDigit()
             }.font(.system(size: 12)).foregroundStyle(.mutedInk)
             if run.summary != run.status.label {
                 Text(run.summary).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)

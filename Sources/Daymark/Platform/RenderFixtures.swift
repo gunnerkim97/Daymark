@@ -134,6 +134,12 @@ enum RenderFixtures {
         let composed = AgentRequest(prompt: AgentRole.planner.example, profileID: model.items(AgentProfile.self).first?.id, role: .planner,
                                     taskID: seed.id, noteIDs: Array(notes.prefix(2).map(\.id)))
         switch name {
+        case "saveReading":
+            guard let item = try? ReadingQueue(database: model.db).items.first else { return nil }
+            return (AnyView(ReadingQueueSave(item: item)), .zero)
+        case "reviewReading":
+            guard let review = try? ReadingQueueService.Review(ReadingQueue(database: model.db).filtered(.unread)) else { return nil }
+            return (AnyView(ReadingQueueReview(review)), .zero)
         case "decisionForm", "decisionReview":
             var value = DecisionDraft(evidence: Array(notes.prefix(2)))
             value.title = "Review the color proofs in daylight"

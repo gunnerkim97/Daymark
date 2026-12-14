@@ -134,7 +134,7 @@ struct TasksPage: View {
                 Button("Show open tasks") { model.go(.tasks) }
                 Spacer()
             } else if board {
-                TaskBoard(items: source)
+                TaskBoard(items: source, sort: sort, search: $search)
             } else {
                 HStack(spacing: 10) {
                     if activeView == nil {
@@ -192,7 +192,7 @@ struct TasksPage: View {
             }
         }.onChange(of: model.location, initial: true) { _, location in
             scope = location.section == .inbox ? .inbox : location.date == nil ? .all : .today
-            search = ""; tag = nil; selecting = false; selected = []; board = false
+            search = ""; tag = nil; selecting = false; selected = []; board = location.section == .progressBoard
         }.onChange(of: scope) { selected.removeAll() }
             .onChange(of: search) { selected.removeAll() }
             .onChange(of: tag) { selected.removeAll() }
@@ -308,10 +308,19 @@ struct TaskLine: View {
             Text(Display.time(minute)).monospacedDigit()
         }.font(.system(size: 12, weight: .medium)).foregroundStyle(late ? Color.amber : .brand)
     }
-    @ViewBuilder var commands: some View {
+    var commands: some View { TaskCommands(task: task) }
+}
+
+struct TaskCommands: View {
+    @EnvironmentObject private var model: Workspace
+    let task: WorkItem
+    var includeProgress = true
+
+    var body: some View {
         Button("Edit…") { model.editTask(task) }
         CopyRecordLink(.task, task.id)
         OpenWorkspaceMap(.task, task.id)
+        if includeProgress && !task.isDone { TaskProgressMenu(task: task) }
         Button(task.isDone ? "Reopen" : "Complete") { model.toggle(task) }
         Divider()
         Button("Today") { move(0) }
@@ -340,6 +349,7 @@ struct TaskLine: View {
             var copy = task
             copy.id = UUID(); copy.nextID = nil; copy.completedAt = nil; copy.createdAt = Date()
             copy.part = nil
+            copy.progress = .todo
             copy.steps = task.steps.map { Step(title: $0.title) }
             model.modal = .task(copy, isNew: true)
         }
@@ -365,7 +375,7 @@ private struct TaskLabels: View {
     let project: Project?
 
     var body: some View {
-        if task.part != nil || (!task.waitsFor.isEmpty && !task.isDone) || project != nil || !task.tags.isEmpty || !task.steps.isEmpty || task.repetition != .never {
+        if (!task.isDone && task.progress != .todo) || task.part != nil || (!task.waitsFor.isEmpty && !task.isDone) || project != nil || !task.tags.isEmpty || !task.steps.isEmpty || task.repetition != .never {
             ViewThatFits(in: .horizontal) {
                 labels(limit: 3, repeatName: true)
                 if task.tags.count > 1 { labels(limit: 1, repeatName: true) }
@@ -373,6 +383,9 @@ private struct TaskLabels: View {
                 HStack(spacing: 5) {
                     if let part = task.part {
                         InfoTag("\(part.number)/\(part.total)", symbol: "rectangle.split.3x1", color: .iris, dense: true)
+                    }
+                    if task.progress != .todo && !task.isDone {
+                        Image(systemName: task.progress.symbol).foregroundStyle(task.progress.tint).help(task.progress.label)
                     }
                     linked(compact: true)
                     if let project {
@@ -414,6 +427,9 @@ private struct TaskLabels: View {
             if let part = task.part {
                 InfoTag(part.label, symbol: "rectangle.split.3x1", color: .iris, dense: true)
             }
+            if task.progress != .todo && !task.isDone {
+                InfoTag(task.progress.label, symbol: task.progress.symbol, color: task.progress.tint, dense: true)
+            }
             linked()
             if let project {
                 InfoTag(project.name, symbol: "folder.fill", color: .project(project.tint), dense: true)
@@ -445,47 +461,6 @@ struct TaskCheck: View {
                 .frame(width: 23, height: 28).contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityLabel((task.isDone ? "Reopen " : "Complete ") + task.title)
             .accessibilityValue(task.priority > 0 ? task.priorityName + " priority" : "")
-    }
-}
-
-struct TaskBoard: View {
-    @EnvironmentObject var model: Workspace
-    let items: [WorkItem]
-    var body: some View {
-        GeometryReader { geo in
-            ScrollView(.horizontal) {
-                HStack(alignment: .top, spacing: 14) {
-                    ForEach(["Inbox","Planned","Done"], id: \.self) { lane in
-                        let list = items.filter { ($0.isDone ? "Done" : $0.day == nil ? "Inbox" : "Planned") == lane }
-                        VStack(alignment: .leading, spacing: 10) {
-                            HStack { Text(lane).font(.headline); Spacer(); Text("\(list.count)").foregroundStyle(.secondary) }
-                            ScrollView {
-                                LazyVStack(spacing: 8) {
-                                    ForEach(list.sorted(by: WorkItem.plannedOrder)) { task in
-                                        VStack(alignment: .leading, spacing: 5) {
-                                            TaskLine(task: task, compact: true)
-                                            TaskLabels(task: task, project: model.projects.first { $0.id == task.projectID })
-                                                .padding(.leading, 32)
-                                            HStack(spacing: 8) {
-                                                if let day = task.day { Text(day, format: .dateTime.weekday().month().day()) }
-                                                Spacer(minLength: 0)
-                                                Label(Display.minutes(task.duration), systemImage: "timer").monospacedDigit()
-                                            }.font(.system(size: 12)).foregroundStyle(.mutedInk).padding(.leading, 32).padding(.vertical, 4)
-                                        }.panel(padding: 9)
-                                    }
-                                }
-                            }
-                        }.frame(width: max(224, (geo.size.width - 28) / 3 - 20)).padding(10)
-                            .background(.wash, in: RoundedRectangle(cornerRadius: 14))
-                            .dropDestination(for: String.self) { data, _ in
-                                guard let raw = data.first, let id = UUID(uuidString: raw), let item = items.first(where: { $0.id == id }) else { return false }
-                                guard let target = TaskMutation.BoardLane(rawValue: lane) else { return false }
-                                return model.changeTasks(.board(target), tasks: [item])
-                            }
-                    }
-                }.frame(height: geo.size.height)
-            }
-        }
     }
 }
 

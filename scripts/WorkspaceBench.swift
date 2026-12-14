@@ -5,8 +5,12 @@ import DaymarkCore
 /// frame rates or launch time, and deliberately excludes the network.
 @main
 struct Bench {
-    static func main() throws {
+    static func main() async throws {
         let count = min(100_000, max(10, Int(CommandLine.arguments.dropFirst().first ?? "10000") ?? 10_000))
+        if CommandLine.arguments.dropFirst(2).first == "search" {
+            await WorkspaceSearchBench.run(count)
+            return
+        }
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("DaymarkBench-" + UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: dir) }
         let db = try Database(url: dir.appendingPathComponent("Fixture.sqlite"))

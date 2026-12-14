@@ -68,7 +68,7 @@ enum Modal: Identifiable {
 enum PageSection: Equatable {
     case citation(UUID)
     case mapItem(WorkReference)
-    case readingQueue, decisionLog, taskMap, reviewFocus, workerStatus, agentTeam, agentUsage
+    case progressBoard, readingQueue, decisionLog, taskMap, reviewFocus, workerStatus, agentTeam, agentUsage
     case main, inbox, activeAgents, waitingAgents, connections, latestFailures, enabledSchedules, pausedSchedules, thisMac, modules, dataTools, appearance, calendars
 }
 struct Location: Equatable {
@@ -208,6 +208,26 @@ final class Workspace: ObservableObject {
             }
         }
     }
+    /// The first lookup may reach records that have never been displayed.
+    /// Keep SQLite decoding out of the key-event path. A concurrent read,
+    /// reload or cancellation wins over a late background snapshot.
+    func prepareSearchRecords<T: Record>(_ type: T.Type, for expectedRevision: Int) async throws {
+        try Task.checkCancellation()
+        guard expectedRevision == revision else { throw CancellationError() }
+        if validated.contains(T.kind) { return }
+        let previous = cache[T.kind] as? RecordSnapshot<T>
+        let zone = TimeZone.current
+        let snapshot = try await Task.detached(priority: .userInitiated) { [db] in
+            try db.snapshot(type, updating: previous)
+        }.value
+        try Task.checkCancellation()
+        guard expectedRevision == revision, TimeZone.current == zone else { throw CancellationError() }
+        if !validated.contains(T.kind) {
+            cache[T.kind] = snapshot
+            validated.insert(T.kind)
+        }
+    }
+
     func items<T: Record>(_ type: T.Type) -> [T] {
         let previous = cache[T.kind] as? RecordSnapshot<T>
         if validated.contains(T.kind) { return previous?.items ?? [] }

@@ -164,6 +164,7 @@ struct TaskViewConditions: View {
             let title = date == .unset || date == .set ? label : (deadline ? "Due " : "Planned ") + label.lowercased()
             add(title, deadline ? "flag" : "calendar", deadline ? .coral : .brand)
         }
+        if let stage = TaskProgress(rawValue: rule.state.rawValue) { add(stage.label, stage.symbol, stage.tint) }
         if rule.state == .waiting { add("Waiting", "link", .amber) }
         if rule.state == .ready { add("Ready", "checkmark.circle", .good) }
         if rule.state == .repeating { add("Repeating", "repeat", .iris) }

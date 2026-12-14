@@ -11,6 +11,7 @@ public enum TaskMutation: Sendable {
     case addTags([String])
     case removeTags([String])
     case completed(Bool)
+    case progress(TaskProgress)
     case board(BoardLane)
 
     public enum BoardLane: String, CaseIterable, Sendable { case inbox = "Inbox", planned = "Planned", done = "Done" }
@@ -53,6 +54,11 @@ extension Triage {
                 case .completed(let done):
                     if task.isDone == done { continue }
                     task = try database.setCompleted(task.id, done: done, at: now, calendar: calendar)
+                case .progress(let stage):
+                    if task.isDone {
+                        task = try database.setCompleted(task.id, done: false, at: now, calendar: calendar)
+                    }
+                    task.progress = stage
                 case .board(let lane):
                     task = try database.setCompleted(task.id, done: lane == .done, at: now, calendar: calendar)
                     if lane == .inbox { task.day = nil; task.minute = nil }

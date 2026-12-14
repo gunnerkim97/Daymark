@@ -326,6 +326,19 @@ struct TaskEditor: View {
                     ForEach(0..<4, id: \.self) { n in Text(["None","Low","Medium","High"][n]).tag(n) }
                 }.frame(width: 168)
             }
+            if !item.isDone {
+                HStack(spacing: 10) {
+                    Picker("Progress", selection: $item.progress) {
+                        ForEach(TaskProgress.allCases, id: \.self) { stage in
+                            Text(stage.label).tag(stage)
+                        }
+                    }.pickerStyle(.segmented).frame(maxWidth: 356)
+                    if item.progress == .hold {
+                        InfoTag("Skip auto-planning", symbol: "pause.circle", color: .amber, dense: true)
+                            .help("Existing dates and times stay in place.")
+                    }
+                }
+            }
             HStack(spacing: 12) {
                 Text("Tags").foregroundStyle(.mutedInk).frame(width: 40, alignment: .leading)
                 TagInput(tags: $item.tags, pending: $pendingTag, candidates: model.tasks.flatMap(\.tags))

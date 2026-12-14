@@ -91,7 +91,7 @@ public struct TaskFit: Equatable, Sendable, Identifiable {
         var candidates = [Candidate]()
         var roomNeeded = Int.max
         for item in tasks {
-            guard !item.isDone, item.minute == nil, (1...1440).contains(item.duration),
+            guard !item.isDone, item.progress != .hold, item.minute == nil, (1...1440).contains(item.duration),
                   (item.day == day || (item.day == nil && request.includeBacklog)),
                   !request.excluded.contains(item.id),
                   options.projectID == nil || item.projectID == options.projectID,

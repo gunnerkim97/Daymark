@@ -9,6 +9,7 @@ extension Command {
             Field("time", "HH:mm or none to remove the time. A new time on an undated task defaults to today."),
             Field("duration", "Estimated minutes.", .integer, bounds: 1...1440),
             Field("deadline", "Inclusive YYYY-MM-DD deadline, today, tomorrow or none."),
+            Field("stage", "Progress of an open task. Completion uses task complete.", options: TaskProgress.allCases.map(\.rawValue)),
             Field("priority", "0 is normal and 3 is highest.", .integer, bounds: 0...3),
             Field("tags", "Replace all tags.", .array),
             Field("prerequisites", "Replace prior task links with these task UUIDs. Pass an empty list to clear.", .array),
@@ -20,7 +21,7 @@ extension Command {
         ]
         return [
             Command("task list", "Find tasks by status, assigned date, project, text or tag. Defaults to open tasks.", .read, [
-                Field("status", "Task state.", options: ["open", "done", "all", "overdue", "inbox", "ready", "waiting", "repeating"]),
+                Field("status", "Task state.", options: ["open", "done", "all", "overdue", "inbox", "ready", "waiting", "repeating", "todo", "doing", "hold"]),
                 .day, Field("project", "Project UUID."), Field("tag", "Exact tag."), .query
             ] + Field.paging),
             Command("task show", "Get one task with its notes, checklist, version and schedule warnings.", .read, [.id]),
@@ -93,6 +94,7 @@ extension DaymarkAPI {
         var result = try Wire.object(task)
         result["version"] = try Wire.digest(task)
         result["done"] = task.isDone
+        result["stage"] = task.progressKey
         result["localDay"] = task.day.map { AgentUsageReport.dayKey($0, calendar: Calendar(identifier: .gregorian)) }
         result["localDeadline"] = task.deadline.map { AgentUsageReport.dayKey($0, calendar: Calendar(identifier: .gregorian)) }
         result["time"] = task.minute.map { String(format: "%02d:%02d", $0 / 60, $0 % 60) }
@@ -138,6 +140,7 @@ extension DaymarkAPI {
                 if !tag.isEmpty && !item.tags.contains(where: { $0.lowercased() == tag }) { return false }
                 if !query.isEmpty && !([item.title, item.notes] + item.tags + item.steps.map(\.title))
                     .contains(where: { $0.localizedCaseInsensitiveContains(query) }) { return false }
+                if let stage = TaskProgress(rawValue: status) { return !item.isDone && item.progress == stage }
                 switch status {
                 case "repeating": return item.isOpenRepeat
                 case "waiting": return links?.blocked(item) == true
@@ -195,6 +198,10 @@ extension DaymarkAPI {
                     item.notes = p.string("notes", item.notes)
                     item.duration = p.integer("duration", item.duration)
                     item.priority = p.integer("priority", item.priority)
+                    if let value = TaskProgress(rawValue: p.string("stage")) {
+                        guard !item.isDone else { throw DaymarkError("Reopen this task before changing its progress.") }
+                        item.progress = value
+                    }
                     if p.has("project") {
                         item.projectID = try p.optionalID("project", clearable: true)
                         if let id = item.projectID { _ = try fetch(Project.self, id) }

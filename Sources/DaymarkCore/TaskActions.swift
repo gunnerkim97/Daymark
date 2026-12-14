@@ -12,6 +12,7 @@ extension Database {
                 var next = item
                 next.id = UUID()
                 next.part = nil
+                next.progress = .todo
                 next.waitsFor = []   // Links belong only to this occurrence.
                 next.completedAt = nil
                 next.createdAt = now

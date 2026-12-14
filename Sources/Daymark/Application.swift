@@ -352,6 +352,11 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 model.prefs = layout
             }
             #endif
+            #if DEBUG
+            if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { ["reading", "saveReading", "reviewReading"].contains($0) }) {
+                try ReadingQueueDemo.install(model)
+            }
+            #endif
             for name in pageNames {
                 #if DEBUG
                 if let (pane, size) = RenderFixtures.pane(name, model: model, width: width, height: height) {
@@ -360,7 +365,14 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                     continue
                 }
                 #endif
-                let key = name == "decisions" ? "library" : name == "taskMap" ? "tasks" : name == "answer" || name == "workerStatus" ? "agents" : name == "arrange" ? "dashboard" : name == "saved" ? "tasks" : name
+                let key: String = switch name {
+                case "taskBoard", "taskMap", "saved": "tasks"
+                case "decisions": "library"
+                case "answer", "workerStatus": "agents"
+                case "arrange": "dashboard"
+                case "reading": "routines"
+                default: name
+                }
                 guard let m = ModuleID(rawValue: key) else { throw DaymarkError("Unknown preview page " + name) }
                 let runID = model.items(AgentRun.self).first { $0.role == .planner }?.id
                 var destination = m == .library ? model.items(Note.self).first?.id : name == "answer" ? runID : nil
@@ -371,7 +383,22 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                     destination = try TaskViewStore(database: model.db).save(rule).id
                     model.reload()
                 }
-                if name == "decisions" {
+                if name == "reading" {
+                    model.go(.routines, section: .readingQueue)
+                } else if name == "taskBoard" {
+                    #if DEBUG
+                    if let examples = model.items(ExamplePack.self).first, examples.tasks.count >= 5 {
+                        for index in [1, 2, 4] {
+                            if var task = model.item(WorkItem.self, id: examples.tasks[index]) {
+                                task.progress = index == 4 ? .hold : .doing
+                                try model.db.storeTask(task)
+                            }
+                        }
+                        model.reload()
+                    }
+                    model.go(.tasks, section: .progressBoard)
+                    #endif
+                } else if name == "decisions" {
                     #if DEBUG
                     model.openDecisions(try RenderFixtures.decisionHistory(model))
                     #endif

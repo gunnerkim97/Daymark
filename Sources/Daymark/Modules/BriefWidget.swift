@@ -41,7 +41,7 @@ struct BriefWidget: View {
                     }.buttonStyle(.plain)
                 }
                 Spacer(minLength: 0)
-                Button(value.priorities.isEmpty && tasks && value.missing == 0 && model.openTaskCount() > 0 ? "Choose priorities" : "Open briefing",
+                Button("Open briefing",
                        systemImage: "arrow.up.right") {
                     model.go(.briefing)
                 }.font(.system(size: 12, weight: .medium)).buttonStyle(.plain).foregroundStyle(.brand)

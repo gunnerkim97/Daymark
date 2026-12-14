@@ -81,8 +81,14 @@ struct RoutinesWidget: View {
                 }
             }
             Spacer(minLength: 4)
-            Button("New routine", systemImage: "plus") { editing = RoutineAction.dayPlan.template }
-                .foregroundStyle(.brand).buttonStyle(.plain).frame(height: 28)
+            HStack(spacing: 8) {
+                Button("New routine", systemImage: "plus") { editing = RoutineAction.dayPlan.template }
+                Spacer(minLength: 0)
+                if jobs.contains(where: { $0.action.readsFeeds }), model.enabled(.library) {
+                    Button("Reading", systemImage: "book") { model.go(.routines, section: .readingQueue) }
+                        .help("Read saved headlines and GitHub stars")
+                }
+            }.foregroundStyle(.brand).buttonStyle(.plain).frame(height: 28)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .sheet(item: $editing) { routine in

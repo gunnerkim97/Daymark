@@ -73,17 +73,20 @@ extension Planner {
         var candidate = target
         candidate.minute = nil
         records.append(candidate)
-        return preview(tasks: records, request: request)
+        return preview(tasks: records, request: request, manual: target.id)
     }
 
     /// Deterministic first-fit planning, in quarter-hour increments. Existing time
     /// blocks stay fixed. A person can exclude a lower-value suggestion and rerun.
     public func preview(tasks: [WorkItem], request: PlannerRequest) -> PlannerPreview {
+        preview(tasks: tasks, request: request, manual: nil)
+    }
+    private func preview(tasks: [WorkItem], request: PlannerRequest, manual: UUID?) -> PlannerPreview {
         let first = calendar.startOfDay(for: request.day)
         let last = addingDays(min(31, max(1, request.days)), to: first)
         let today = calendar.startOfDay(for: request.now)
         let candidates = tasks.filter { item in
-            guard !item.isDone, !request.excluded.contains(item.id) else { return false }
+            guard !item.isDone, item.id == manual || item.progress != .hold, !request.excluded.contains(item.id) else { return false }
             guard let day = item.day else { return request.includeBacklog }
             return item.minute == nil && day >= first && day < last
         }.sorted(by: Self.order)

@@ -1,7 +1,7 @@
 import Foundation
 
 public enum TaskViewState: String, CaseIterable, Codable, Sendable {
-    case open, done, all, ready, waiting, repeating
+    case open, done, all, ready, waiting, repeating, todo, doing, hold
 }
 
 /// Planned days and deadlines are independent. "Next seven" starts at

@@ -53,9 +53,9 @@ struct BriefAlertList: View {
                 VStack(alignment: .leading, spacing: 7) {
                     Label(read ? "No reviewed items" : "All caught up", systemImage: "checkmark.circle").font(.headline)
                         .foregroundStyle(.good)
-                    Text(read ? "Reviewed items leave this list when they’re resolved." : value.isToday ?
-                         "Deadlines, blocked work and requests from agents appear here." :
-                         "Open deadlines and milestones for this date appear here.")
+                    Text(read ? "Reviewed items leave this list when they’re resolved." :
+                         value.reviewed.isEmpty ? "No outstanding items for this date." :
+                         "You can return to items you marked as reviewed.")
                         .font(.callout).foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
                 }.padding(.vertical, 12)
             } else {

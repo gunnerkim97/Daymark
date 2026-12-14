@@ -36,6 +36,7 @@ struct TaskViewPredicate {
 
     func matches(_ task: WorkItem) -> Bool {
         if rule.state == .done && !task.isDone || rule.state == .open && task.isDone { return false }
+        if let stage = TaskProgress(rawValue: rule.state.rawValue), task.isDone || task.progress != stage { return false }
         if rule.state == .repeating && !task.isOpenRepeat { return false }
         if let completed {
             guard !task.isDone else { return false }

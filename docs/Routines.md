@@ -1,5 +1,7 @@
 # Routines
 
+Open the [Reading list](ReadingQueue.md) to search the articles and repositories that your routines have collected, save sources or review several at once.
+
 By default, Daymark checks for work once a minute while running, even with the main window closed. Quitting the app or sleeping the Mac suspends checks. On return, each overdue schedule gets one run with current data. Background checks for non-model work are optional.
 
 ## Set up a routine

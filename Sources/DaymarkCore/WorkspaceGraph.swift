@@ -58,7 +58,7 @@ public struct WorkspaceGraph: Sendable {
             link(ref, .projectPlan, .run, item.sourceRunID)
         }
         for item in input.tasks {
-            let ref = add(.task, item.id, item.title, item.isDone ? "Completed" : "Open", item.completedAt ?? item.createdAt)
+            let ref = add(.task, item.id, item.title, item.isDone ? "Completed" : item.progress.label, item.completedAt ?? item.createdAt)
             link(ref, .member, .project, item.projectID)
             link(ref, .successor, .task, item.nextID)
             for earlier in item.waitsFor { link(ref, .prerequisite, .task, earlier) }

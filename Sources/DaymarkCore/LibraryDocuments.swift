@@ -58,6 +58,9 @@ public enum LibraryDocuments {
                 guard seen.insert(id).inserted else { return false }
                 return try db.get(Note.self, id: id) != nil
             }
+            if let previous = original?.digest, previous != item.digest {
+                try db.delete(ReadingReceipt.self, id: item.id)
+            }
             item.updatedAt = Date()
             try db.save(item)
         }
@@ -72,6 +75,7 @@ public enum LibraryDocuments {
                 referring.links.removeAll { $0 == note.id }
                 try db.save(referring)
             }
+            if note.digest != nil { try db.delete(ReadingReceipt.self, id: note.id) }
             try db.delete(Note.self, id: note.id)
         }
     }

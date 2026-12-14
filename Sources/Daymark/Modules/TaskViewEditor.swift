@@ -88,6 +88,9 @@ struct TaskViewEditor: View {
                 Spacer(minLength: 1)
                 Picker("Task state", selection: $rule.state) {
                     Text("Open").tag(TaskViewState.open)
+                    Text("To do").tag(TaskViewState.todo)
+                    Text("In progress").tag(TaskViewState.doing)
+                    Text("On hold").tag(TaskViewState.hold)
                     Text("Ready").tag(TaskViewState.ready)
                     Text("Waiting").tag(TaskViewState.waiting)
                     Text("Repeating").tag(TaskViewState.repeating)

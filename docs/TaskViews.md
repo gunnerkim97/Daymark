@@ -1,5 +1,7 @@
 # Saved views in Tasks
 
+Choose To do, In progress or On hold to follow live stages on the [task board](TaskBoard.md).
+
 A saved view answers the same question each time you open it. For example, a view for short errands can update as tasks get scheduled, finished or tagged. A task may appear in several views. Completing it changes that one task everywhere.
 
 ## Try a view

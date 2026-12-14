@@ -96,6 +96,7 @@ struct DecisionDetail: View {
                             Spacer(minLength: 4)
                             if source.matches(linked) {
                                 InfoTag("As cited", symbol: "checkmark", color: .good, dense: true)
+                                    .help("The saved title, text and source URL are unchanged.")
                             } else {
                                 InfoTag("Changed", symbol: "exclamationmark.triangle", color: .amber, dense: true)
                             }
@@ -117,7 +118,7 @@ struct DecisionDetail: View {
             }
             ForEach(index.history(of: note)) { version in
                 let selected = version.id == note.id
-                Button { open(version.id) } label: {
+                Button { if !selected { open(version.id) } } label: {
                     HStack(alignment: .top, spacing: 11) {
                         Text("v\(version.decision?.number ?? 1)").font(.system(size: 12, weight: .medium).monospacedDigit())
                             .foregroundStyle(selected ? Color.brand : .mutedInk)

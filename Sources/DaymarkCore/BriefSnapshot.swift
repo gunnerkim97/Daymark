@@ -80,7 +80,7 @@ public struct BriefSnapshot: Sendable {
             let due = task.deadline.map { $0 < end } ?? false
             let waiting = graph.blocked(task)
             if planned { placed.append(task) }
-            if (planned || due || task.day == nil), !waiting, !chosen.contains(task.id) { options.append(task) }
+            if (planned || due || task.day == nil), !waiting, task.progress != .hold, !chosen.contains(task.id) { options.append(task) }
             // Show each task once. A deadline takes precedence over the block.
             if due, let date = task.deadline {
                 let key = AgentUsageReport.dayKey(date, calendar: calendar)

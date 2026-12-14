@@ -263,7 +263,9 @@ struct LibraryPage: View {
 
     private func remove(_ note: Note) {
         var referring: [UUID] = []
+        var reading: ReadingReceipt?
         if model.write({ db in
+            if note.digest != nil { reading = try db.get(ReadingReceipt.self, id: note.id) }
             referring = try db.all(Note.self).filter { $0.links.contains(note.id) }.map(\.id)
             try LibraryDocuments.delete(note, in: db)
         }) {
@@ -272,6 +274,9 @@ struct LibraryPage: View {
                 model?.write { db in
                     guard try db.get(Note.self, id: note.id) == nil else { return }
                     _ = try LibraryDocuments.insert([note], in: db)
+                    if let reading, try db.get(ReadingReceipt.self, id: note.id) == nil {
+                        try db.save(reading)
+                    }
                     for id in referring {
                         if var item = try db.get(Note.self, id: id), !item.links.contains(note.id) {
                             item.links.append(note.id)

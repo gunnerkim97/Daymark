@@ -10,8 +10,10 @@ struct CommandPalette: View {
         var hint: String? = nil
         var tag: String? = nil
         var hue: Color = .mutedInk
+        var day: Date? = nil
         let action: () -> Void
     }
+    private static let resultLimit = 35
     @EnvironmentObject var model: Workspace
     @State private var text = ""
     @State private var highlight = 0
@@ -19,16 +21,36 @@ struct CommandPalette: View {
     @State private var scope: WorkspaceSearch.Kind?
     @State private var results = [WorkspaceSearch.Hit]()
     @State private var answered: Query?
-    @State private var pendingReturn: Query?
-    init(initial: String = "") { _text = State(initialValue: initial) }
+    @State private var pendingReturn: Submission?
+    @State private var loading: Load?
+    @State private var failure: Query?
+    @State private var failureText = ""
+    init(initial: String = "", scope: WorkspaceSearch.Kind? = nil) {
+        _text = State(initialValue: initial)
+        _scope = State(initialValue: scope)
+    }
+
     private struct Query: Hashable {
         let text: String
-        let scope: WorkspaceSearch.Kind?
-        let revision: Int
+        let source: WorkspaceSearchSource
     }
-    private var request: Query { Query(text: text.trimmingCharacters(in: .whitespacesAndNewlines), scope: scope, revision: model.revision) }
+    private struct Load {
+        let source: WorkspaceSearchSource
+        let worker: Task<WorkspaceSearch, Error>
+    }
+    private struct Submission {
+        let query: Query
+        let position: Int
+        let entryID: String?
+    }
+    private var request: Query {
+        Query(text: text.trimmingCharacters(in: .whitespacesAndNewlines),
+              source: WorkspaceSearchSource(model: model, scope: scope))
+    }
     private var waiting: Bool { !request.text.isEmpty && request != answered }
     var entries: [Entry] {
+        let request = request
+        let waiting = !request.text.isEmpty && request != answered
         var results: [Entry] = []
         func matches(_ value: String) -> Bool { scope == nil && (request.text.isEmpty || value.localizedCaseInsensitiveContains(request.text)) }
         for m in ModuleID.allCases where model.enabled(m) && matches(m.title) {
@@ -71,6 +93,11 @@ struct CommandPalette: View {
             })
         }
         if model.enabled(.tasks) {
+            if matches("Task board kanban progress schedule in progress on hold") {
+                results.append(Entry(id: "taskBoard", label: "Task board", detail: "Tasks", symbol: "rectangle.split.3x1") {
+                    model.go(.tasks, id: model.activeProjectID, section: .progressBoard)
+                })
+            }
             if matches("Dependency map prerequisites longest chain task links") {
                 results.append(Entry(id: "taskMap", label: "Dependency map", detail: "Tasks", symbol: "point.3.connected.trianglepath.dotted") {
                     model.openTaskMap(project: model.activeProjectID)
@@ -81,10 +108,12 @@ struct CommandPalette: View {
                     model.modal = .views
                 })
             }
-            for rule in model.taskViews + TaskViewRule.starters where request.text.isEmpty && matches(rule.name) {
-                results.append(Entry(id: "view-" + rule.id.uuidString, label: rule.name, detail: "Task view", symbol: rule.taskViewSymbol) {
-                    model.go(.tasks, id: rule.id)
-                })
+            if scope == nil && request.text.isEmpty {
+                for rule in model.taskViews + TaskViewRule.starters {
+                    results.append(Entry(id: "view-" + rule.id.uuidString, label: rule.name, detail: "Task view", symbol: rule.taskViewSymbol) {
+                        model.go(.tasks, id: rule.id)
+                    })
+                }
             }
             if matches("Add a list of tasks paste checklist") {
                 results.append(Entry(id: "batch", label: "Add a list of tasks", detail: "⇧⌘L", symbol: "text.badge.plus") {
@@ -132,7 +161,7 @@ struct CommandPalette: View {
         let kind = hit.kind
         let image = kind == .task && hit.done ? "checkmark.circle.fill" : kind.image
         return Entry(id: kind.rawValue + hit.id.uuidString, label: hit.title,
-                     detail: kind.name, symbol: image, hint: hit.detail, tag: hit.tag, hue: kind.tint) {
+                     detail: kind.name, symbol: image, hint: hit.detail, tag: hit.tag, hue: kind.tint, day: hit.day) {
             if kind == .milestone {
                 model.go(.projects, id: hit.projectID, date: hit.day)
             } else if let destination = DaymarkLink.Kind(rawValue: kind.rawValue) {
@@ -143,105 +172,214 @@ struct CommandPalette: View {
         }
     }
 
+    /// Multiple rapid searches can share a single pending cold read.
+    private func load(_ source: WorkspaceSearchSource) async throws -> WorkspaceSearch {
+        if let loading, loading.source == source { return try await loading.worker.value }
+        loading?.worker.cancel()
+        let worker = Task { @MainActor [model] in try await source.snapshot(in: model) }
+        loading = Load(source: source, worker: worker)
+        return try await worker.value
+    }
+
     private func find(_ query: Query) async {
-        guard !query.text.isEmpty else { results = []; answered = query; return }
-        do { try await Task.sleep(for: .milliseconds(55)) } catch { return }
-        guard !Task.isCancelled && query == request else { return }
-        func includes(_ kind: WorkspaceSearch.Kind) -> Bool {
-            (query.scope == nil || query.scope == kind) && kind.available(in: model)
-        }
-        let data = WorkspaceSearch(
-            tasks: includes(.task) ? model.tasks : [],
-            notes: includes(.note) ? model.items(Note.self) : [],
-            projects: includes(.project) || includes(.milestone) || includes(.task) ? model.projects : [],
-            questions: includes(.question) ? model.items(ResearchQuestion.self) : [],
-            routines: includes(.routine) ? model.items(Routine.self) : [],
-            runs: includes(.run) ? model.items(AgentRun.self) : [],
-            views: includes(.view) ? model.taskViews + TaskViewRule.starters : []
-        )
-        let worker = Task.detached(priority: .userInitiated) { data.matches(query.text, only: query.scope) }
-        let matches = await withTaskCancellationHandler { await worker.value } onCancel: { worker.cancel() }
         guard query == request, !Task.isCancelled else { return }
-        results = matches.filter { $0.kind.available(in: model) }
-        answered = query
-        if pendingReturn == query {
-            pendingReturn = nil
+        failure = nil
+        if loading?.source != query.source {
+            loading?.worker.cancel()
+            loading = nil
+        }
+        guard !query.text.isEmpty else {
+            loading?.worker.cancel()
+            loading = nil
+            results = []
+            answered = query
+            return
+        }
+        do {
+            // Coalesce pending text changes for one frame. Enter works
+            // immediately for page commands, even during a large read.
+            try await Task.sleep(for: .milliseconds(16))
+            guard query == request else { return }
+            let data = try await load(query.source)
+            guard !Task.isCancelled, query == request else { return }
+            let matches = await data.matching(query.text, only: query.source.scope, limit: Self.resultLimit,
+                                              excluding: query.source.hidden)
+            guard !Task.isCancelled, query == request else { return }
+            model.tick()
+            guard query == request else { return }
+            results = matches
+            answered = query
             let fresh = entries
-            if fresh.indices.contains(highlight) { fresh[highlight].action() }
+            highlight = min(highlight, max(fresh.count - 1, 0))
+            if let pending = pendingReturn, pending.query == query {
+                pendingReturn = nil
+                if let id = pending.entryID { fresh.first(where: { $0.id == id })?.action() }
+                else if !fresh.isEmpty { fresh[min(pending.position, fresh.count - 1)].action() }
+            }
+        } catch is CancellationError {
+            return
+        } catch {
+            guard !Task.isCancelled, query == request else { return }
+            pendingReturn = nil
+            failureText = error.localizedDescription
+            failure = query
+            loading = nil
         }
     }
 
+    private func submit() {
+        let query = request
+        let current = entries
+        let entry = current.indices.contains(highlight) ? current[highlight] : nil
+        if waiting {
+            if let entry { entry.action() }
+            else if query != failure { pendingReturn = Submission(query: query, position: highlight, entryID: nil) }
+            return
+        }
+        // An external editor can save just before Return. Resolve the same
+        // record again, never an unrelated row that took its position.
+        if !query.text.isEmpty { model.tick() }
+        if query != request {
+            guard query.source.hidden == request.source.hidden else { return }
+            pendingReturn = Submission(query: request, position: highlight, entryID: entry?.id == "new" ? nil : entry?.id)
+        } else { entry?.action() }
+    }
+
     var body: some View {
+        let query = request
         let list = entries
+        let terms = WorkspaceSearch.tokens(query.text).filter { !$0.hasPrefix("#") }
         VStack(spacing: 12) {
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.mutedInk)
                 TextField("Search tasks, notes, projects and pages", text: $text)
                     .focused($focused).textFieldStyle(.plain).font(.system(size: 17))
-                    .onSubmit {
-                        if waiting { pendingReturn = request }
-                        else {
-                            let current = entries
-                            if current.indices.contains(highlight) { current[highlight].action() }
-                        }
-                    }
-                    .onChange(of: request) { _, current in
+                    .onSubmit(submit)
+                    .onChange(of: query, initial: true) { _, current in
                         highlight = 0
-                        if pendingReturn != current { pendingReturn = nil }
+                        if let pending = pendingReturn, pending.query != current {
+                            let sameInput = pending.query.text == current.text &&
+                                pending.query.source.scope == current.source.scope &&
+                                pending.query.source.hidden == current.source.hidden
+                            pendingReturn = sameInput ? Submission(query: current, position: pending.position, entryID: pending.entryID) : nil
+                        }
+                        if let scope, current.source.hidden.contains(scope) { self.scope = nil }
                     }
-                    .onKeyPress(.upArrow) { highlight = max(0, highlight - 1); return .handled }
-                    .onKeyPress(.downArrow) { highlight = max(0, min(list.count - 1, highlight + 1)); return .handled }
-                if waiting { ProgressView().controlSize(.small) }
+                    .onKeyPress(.upArrow) {
+                        highlight = max(0, highlight - 1)
+                        return .handled
+                    }
+                    .onKeyPress(.downArrow) {
+                        let upper = waiting ? entries.count + Self.resultLimit : entries.count - 1
+                        highlight = max(0, min(upper, highlight + 1))
+                        return .handled
+                    }
                 Menu {
-                    Button("Everything") { scope = nil }
-                    Divider()
-                    ForEach(WorkspaceSearch.Kind.allCases.filter { $0.available(in: model) }, id: \.self) { kind in
-                        Button(kind.name, systemImage: kind.image) { scope = kind }
-                    }
+                    Picker("Search in", selection: $scope) {
+                        Text("Everything").tag(WorkspaceSearch.Kind?.none)
+                        ForEach(WorkspaceSearch.Kind.allCases.filter { $0.available(in: model) }, id: \.self) { kind in
+                            Label(kind.name, systemImage: kind.image).tag(Optional(kind))
+                        }
+                    }.pickerStyle(.inline)
                 } label: {
                     Label(scope?.name ?? "All", systemImage: scope?.image ?? "line.3.horizontal.decrease.circle")
                 }.fixedSize().help("Limit results to one kind of item")
+                    .accessibilityLabel("Search in").accessibilityValue(scope?.name ?? "Everything")
                 Button("Esc") { model.modal = nil }.keyboardShortcut(.cancelAction)
             }.padding(.horizontal, 8)
             Divider()
             ScrollViewReader { scroller in
                 ScrollView {
-                    if list.isEmpty && !waiting { EmptyPanel("No results", symbol: "magnifyingglass", message: "Try a different search.") }
+                    if failure == query {
+                        VStack(spacing: 12) {
+                            EmptyPanel("Search unavailable", symbol: "exclamationmark.triangle",
+                                       message: failureText)
+                            Button("Try again") { model.reload() }
+                        }.padding()
+                    } else if list.isEmpty && !waiting {
+                        EmptyPanel("No results", symbol: "magnifyingglass", message: "Try another phrase or choose Everything.")
+                    }
                     LazyVStack(spacing: 3) {
                         ForEach(Array(list.enumerated()), id: \.element.id) { index, entry in
-                            Button(action: entry.action) {
+                            Button {
+                                guard request == query else { return }
+                                entry.action()
+                            } label: {
                                 HStack(spacing: 12) {
                                     Image(systemName: entry.symbol).foregroundStyle(entry.hue).frame(width: 19)
                                     VStack(alignment: .leading, spacing: 3) {
-                                        marked(entry.label).lineLimit(1)
+                                        marked(entry.label, terms: terms).lineLimit(1)
                                         if let hint = entry.hint, !hint.isEmpty {
-                                            marked(hint).font(.system(size: 12)).foregroundStyle(.mutedInk).lineLimit(1)
+                                            marked(hint, terms: terms).font(.system(size: 12)).foregroundStyle(.mutedInk).lineLimit(1)
                                         }
                                     }
                                     Spacer(minLength: 6)
                                     if let tag = entry.tag {
                                         InfoTag(tag, symbol: "number", color: .tide, dense: true).frame(maxWidth: 100, alignment: .trailing)
+                                    } else if let day = entry.day {
+                                        let today = Calendar.current.isDate(day, inSameDayAs: model.now)
+                                        InfoTag(today ? "Today" : day.formatted(.dateTime.month(.abbreviated).day()),
+                                                symbol: "calendar", color: .mutedInk, dense: true)
+                                            .fixedSize().help(day.formatted(date: .long, time: .omitted))
                                     }
                                     InfoTag(entry.detail, color: entry.hue, dense: true).fixedSize()
                                 }.padding(.horizontal, 11).frame(height: entry.hint == nil ? 36 : 51)
                                     .background(index == highlight ? Color.brand.opacity(0.1) : .clear, in: RoundedRectangle(cornerRadius: 8))
                                     .contentShape(Rectangle())
-                            }.id(entry.id).buttonStyle(.plain).onHover { if $0 { highlight = index } }
+                            }.id(entry.id).buttonStyle(.plain)
+                                .accessibilityAddTraits(index == highlight ? .isSelected : [])
+                                .onHover { if $0 && request == query { highlight = index } }
                         }
                     }
                 }.onChange(of: highlight) {
                     if list.indices.contains(highlight) { scroller.scrollTo(list[highlight].id) }
                 }.onChange(of: list.first?.id) {
-                    if let first = list.first { scroller.scrollTo(first.id, anchor: .top) }
+                    if list.indices.contains(highlight) { scroller.scrollTo(list[highlight].id, anchor: .top) }
                 }
-            }.frame(height: 332)
-        }.padding(18).frame(width: 570).onAppear { focused = true }
-            .task(id: request) { await find(request) }
+            }.frame(height: 312)
+            Divider()
+            footer(query: query, entries: list)
+        }.padding(18).frame(width: 570).onAppear { model.tick(); focused = true }
+            .onDisappear { loading?.worker.cancel(); loading = nil; pendingReturn = nil }
+            .task(id: query) { await find(query) }
     }
 
-    private func marked(_ value: String) -> Text {
+    private func footer(query: Query, entries: [Entry]) -> some View {
+        let creating = entries.indices.contains(highlight) && entries[highlight].id == "new"
+        let count = entries.count - (entries.last?.id == "new" ? 1 : 0)
+        return HStack(spacing: 17) {
+            if failure == query {
+                Label("Search unavailable", systemImage: "exclamationmark.circle").foregroundStyle(.amber)
+            } else if waiting {
+                HStack(spacing: 7) {
+                    ProgressView().controlSize(.mini)
+                    Text("Searching…")
+                }
+            } else if query.text.isEmpty && (scope == nil || scope == .task || scope == .note) {
+                Text("Type # to find a tag")
+            } else if query.text.isEmpty {
+                Text("Type to search")
+            } else if count > 0 {
+                Text(count == 1 ? "1 match" : "Showing \(count) matches").monospacedDigit()
+            } else if creating {
+                Text("No matches")
+            }
+            Spacer()
+            if entries.count > 1 {
+                Label("Move", systemImage: "arrow.up.arrow.down")
+                    .accessibilityLabel("Use the arrow keys to move between matches")
+            }
+            if !entries.isEmpty {
+                Label(creating ? "Open draft" : "Open", systemImage: "return")
+                    .accessibilityLabel(creating ? "Return starts a task draft" : "Return opens the selected item")
+            }
+        }.font(.system(size: 12, weight: .medium)).foregroundStyle(.mutedInk)
+            .frame(height: 16).padding(.horizontal, 8)
+    }
+
+    private func marked(_ value: String, terms: [String]) -> Text {
         var highlighted = AttributedString(value)
-        for token in WorkspaceSearch.tokens(request.text) where !token.hasPrefix("#") {
+        for token in terms {
             if let part = highlighted.range(of: token, options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]) {
                 highlighted[part].inlinePresentationIntent = .stronglyEmphasized
                 highlighted[part].foregroundColor = Color.brand
@@ -267,49 +405,5 @@ struct ShortcutSheet: View {
             }
             HStack { Spacer(); Button("Done") { dismiss() }.keyboardShortcut(.defaultAction) }
         }.padding(24).frame(width: 425)
-    }
-}
-
-private extension WorkspaceSearch.Kind {
-    var name: String {
-        switch self {
-        case .task: return "Task"
-        case .view: return "Task view"
-        case .note: return "Note"
-        case .run: return "Agent run"
-        case .project: return "Project"
-        case .milestone: return "Milestone"
-        case .question: return "Research"
-        case .routine: return "Routine"
-        }
-    }
-
-    var image: String {
-        switch self {
-        case .task: return "circle"
-        case .view: return "rectangle.stack"
-        case .note: return "doc.text"
-        case .run: return "bubble.left"
-        case .project: return "folder"
-        case .milestone: return "flag"
-        case .question: return ModuleID.research.symbol
-        case .routine: return "clock"
-        }
-    }
-
-    var module: ModuleID {
-        switch self {
-        case .task, .view: return .tasks
-        case .note: return .library
-        case .run: return .agents
-        case .project, .milestone: return .projects
-        case .question: return .research
-        case .routine: return .routines
-        }
-    }
-
-    var tint: Color { module.color }
-    @MainActor func available(in model: Workspace) -> Bool {
-        model.enabled(module) || (self == .project && model.enabled(.tasks))
     }
 }

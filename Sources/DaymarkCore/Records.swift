@@ -32,6 +32,7 @@ public struct WorkItem: Record {
     @CivilDay public var deadline: Date?
     public var priority = 0
     public var steps: [Step] = []
+    public internal(set) var stage: TaskProgress?
     public var completedAt: Date?
     public var createdAt = Date()
     public var repetition: Repetition = .never {
@@ -95,6 +96,9 @@ public struct Note: Record {
     public var digest: NoteDigest?
     public var meeting: MeetingRecord?
     public var decision: DecisionRecord?
+    /// Opaque attribution to one article within a digest. The digest itself
+    /// is a regular Note link. Neither routine nor run IDs are needed.
+    public var readingItemID: UUID?
     public var sourceURL: String?
     public var taskID: UUID?
     public var links: [UUID] = []

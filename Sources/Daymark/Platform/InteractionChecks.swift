@@ -26,6 +26,8 @@ struct InteractionChecks {
         try await linkChecks()
         try await boardChecks(pack)
         try await workspaceMapChecks()
+        try await taskBoardChecks()
+        try await workspaceSearchChecks()
         try await projectPlanChecks()
         try await agentThreadChecks()
         try await reviewChecks()
@@ -34,6 +36,7 @@ struct InteractionChecks {
         try await keyboardSafetyChecks()
         try await decisionChecks()
         try await archiveChecks()
+        try await readingQueueChecks()
         print("All native interaction checks passed.")
     }
 

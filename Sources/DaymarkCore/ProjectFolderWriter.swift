@@ -204,6 +204,7 @@ struct ProjectFolderWriter {
         if task.priority > 0 { text += "- **Priority**  \(["None", "Low", "Medium", "High"][task.priority])\n" }
         if !task.tags.isEmpty { text += "- **Tags**  \(task.tags.map(Self.inline).joined(separator: ", "))\n" }
         if let part = task.part { text += "- **Sequence**  \(part.label)\n" }
+        if !task.isDone && task.progress != .todo { text += "- **Progress**  \(task.progressLabel)\n" }
         if task.repetition != .never { text += "- **Repeat**  \(Self.repeatText(task))\n" }
         for prerequisite in task.waitsFor {
             text += "- **Waits for**  \(taskTitles[prerequisite] ?? "Task outside this export")\n"
