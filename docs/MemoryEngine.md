@@ -247,7 +247,28 @@ For each probe, Swift computes dot products over the entire normalized matrix wi
 | 10,000 | 23,084,656 | 51.26 s | 2.34 s | 0.08 s | 162.3 MiB |
 | 100,000 | 232,595,872 | 676.01 s | 29.39 s | 1.49 s | 825.6 MiB |
 
-The Rust timings include Swift request encoding, C dispatch and result decoding. The Swift reference pays for a full sort and is only one possible exact implementation. For small collections, a linear scan can be faster. An [early 1,024-vector trial](../MemoryEngine/benchmarks/ann-1024-first.json) measured 0.14 ms for Swift against 0.54 ms through the C ABI. Peak process RSS includes the model, the independent reference matrix, Swift, Rust and mapped pages. The larger run took place while other development jobs were active. Encoding dominates initial indexing cost. The million-row test used **text relationships only**. No million-vector timing is claimed. These figures describe reproduction of a numerical nearest-neighbor ranking. The separate labeled relevance experiment measures usefulness to a reader.
+The Rust timings include Swift request encoding, C dispatch and result decoding. The Swift reference pays for a full sort and is only one possible exact implementation. For small collections, a linear scan can be faster. An [early 1,024-vector trial](../MemoryEngine/benchmarks/ann-1024-first.json) measured 0.14 ms for Swift against 0.54 ms through the C ABI. Peak process RSS includes the model, the independent reference matrix, Swift, Rust and mapped pages. The larger run took place while other development jobs were active. Encoding dominates initial indexing cost. These figures describe reproduction of a numerical nearest-neighbor ranking. The separate labeled relevance experiment measures usefulness to a reader.
+
+### A million sentence embeddings
+
+The separate [disk-backed study](../MemoryEngine/benchmarks/LargeCorpus.swift) used one million synthetic sentences. Each sentence includes a project setting to keep all the combinations distinct. The indexed text is templated English. Every row has an actual 512-dimensional English Apple sentence embedding. These figures measure nearest-neighbor agreement. Relevance for real work and Korean queries needs a separate test.
+
+Two processes encoded toward each other. The [first](../MemoryEngine/benchmarks/encode-1000000.json) produced 595,968 vectors in 9,717.53 s. The [second](../MemoryEngine/benchmarks/backfill-1000000.json) produced 404,032 in 7,594.42 s. Their times overlap. Both checked SHA-256 digests on completed blocks before reusing them. The reference occupies roughly 2 GB separately from the compact index.
+
+| Measure | [First build and search](../MemoryEngine/benchmarks/large-1000000.json) |
+| --- | ---: |
+| Results shared with the exact top ten | 593/640 (92.66%) |
+| Exact winner ranked first | 59/64 |
+| Stored vector retrieved itself first | 64/64 |
+| Returned cosines checked within 0.00001 | 640/640 |
+| Median and 95th percentile with Swift bridge | 29.58 ms and 5,575.63 ms |
+| Apply and compact | 370.13 s and 26.81 s |
+| Index | 2,337,353,048 bytes |
+| Peak process RSS | 2,945.77 MiB |
+
+Accelerate scored all 64 queries together against the stored vectors in 8.54 s. That is a batched exact reference. The Rust searches ran separately and were interleaved with the self checks. Query timing excludes sentence encoding. A single sweep on this busy Mac had long pauses. [Three repeat passes](MemorySweep.md) preserve all slow samples and report process-level counters. The measured engine predates later projection and route features. Separate [workspace measurements](MemoryEvaluation.md) cover the cost of building and revising a mixed catalog with no vectors.
+
+To reproduce on a Mac with the English model, run `MemoryEngine/scripts/benchmark.sh large 1000000`. This also generates any missing blocks. Use `encode` and `backfill` instead of `large` in two terminals to prepare blocks in parallel. Then run `large` for the independent reference and Rust searches. Expect hours of preparation and several gigabytes of scratch space. A quick check can use `large 1041`.
 
 ### Five representations per relationship
 

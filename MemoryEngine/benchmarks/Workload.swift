@@ -199,7 +199,10 @@ func evaluateANN(_ engine: Engine, count n: Int) throws -> [String: Any] {
         defer { try? FileManager.default.removeItem(at: engine.scratch) }
         var report: [String: Any]
         let arg = CommandLine.arguments.dropFirst().first ?? "10000"
-        if arg == "quality" || arg == "development" {
+        if arg == "encode" || arg == "backfill" || arg == "large" {
+            let count = Int(CommandLine.arguments.dropFirst(2).first ?? "") ?? 0
+            report = try largeStudy(engine, count: count, encodeOnly: arg != "large", fromEnd: arg == "backfill")
+        } else if arg == "quality" || arg == "development" {
             report = try evaluateQuality(engine, useHoldout: arg == "quality")
         } else if arg == "fields" {
             report = try evaluateFields(engine)

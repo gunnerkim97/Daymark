@@ -1,0 +1,9 @@
+{
+  "count" : 1000000,
+  "dimension" : 512,
+  "encoding_or_check_s" : 9717.5305161659999,
+  "fresh" : 595968,
+  "model" : "NLEmbedding.sentenceEmbedding(english)",
+  "process_peak_rss_mib" : 49.984375,
+  "revision" : 1
+}

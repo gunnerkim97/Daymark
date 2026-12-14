@@ -1,0 +1,22 @@
+{
+  "ann_with_ffi" : {
+    "p50_ms" : 29.576750000000001,
+    "p95_ms" : 5575.6309590000001
+  },
+  "apply_s" : 370.13337912499998,
+  "batch_reference_s" : 8.5363692090000001,
+  "bytes" : 2337353048,
+  "compact_s" : 26.812623500000001,
+  "count" : 1000000,
+  "dimension" : 512,
+  "encoding_or_check_s" : 5.1281402500000004,
+  "fresh" : 0,
+  "model" : "NLEmbedding.sentenceEmbedding(english)",
+  "process_peak_rss_mib" : 2945.765625,
+  "queries" : 64,
+  "recall_at_10" : 0.92656249999999996,
+  "revision" : 1,
+  "self_first" : 64,
+  "top_one_matches" : 59,
+  "verified" : 640
+}

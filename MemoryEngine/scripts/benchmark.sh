@@ -11,7 +11,7 @@ export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-14.0}"
 out="$CARGO_TARGET_DIR/measurements"
 mkdir -p "$out"
 usage() {
-  echo 'Use scale [10000|100000|1000000], edits [10000|100000|200000], contention, ann [1024..100000], fields, quality, development, associations or unshared.' >&2
+  echo 'Use scale [10000|100000|1000000], edits [10000|100000|200000], contention, ann [1024..100000], encode, backfill or large [1024..1000000], fields, quality, development, associations or unshared.' >&2
   exit 2
 }
 [[ "$#" -le 2 ]] || usage
@@ -35,6 +35,21 @@ case "${1:-}" in
     cargo build --locked --release -j 2 --example scale
     "$CARGO_TARGET_DIR/release/examples/scale" "$size" | tee "$out/scale-$size.json"
     exit 0
+    ;;
+  encode|backfill|large)
+    size="${2:-10000}"
+    [[ "$size" =~ ^[1-9][0-9]{3,6}$ ]] || usage
+    (( size >= 1024 && size <= 1000000 )) || usage
+    argument="$1"
+    report="$argument-$size"
+    if [[ "$argument" == large && "${DAYMARK_ANN_SWEEPS-1}" != 1 ]]; then
+      [[ "$DAYMARK_ANN_SWEEPS" =~ ^[2-5]$ ]] || {
+        echo 'Choose 1 through 5 ANN sweeps with DAYMARK_ANN_SWEEPS.' >&2
+        exit 2
+      }
+      report="$report-sweeps-$DAYMARK_ANN_SWEEPS"
+    fi
+    export DAYMARK_ANN_SCRATCH="${DAYMARK_ANN_SCRATCH:-$out/reference}"
     ;;
   ann)
     argument="${2:-10000}"
@@ -60,8 +75,9 @@ else
   core="$(swift build "${package[@]}" --show-bin-path)"
 fi
 lib="$CARGO_TARGET_DIR/release"
-swiftc -target "$(uname -m)-apple-macosx14.0" -swift-version 5 -O -parse-as-library \
+runner="$CARGO_TARGET_DIR/swift-eval-$argument"
+swiftc -Xcc -DACCELERATE_NEW_LAPACK -target "$(uname -m)-apple-macosx14.0" -swift-version 5 -O -parse-as-library \
   -import-objc-header include/daymark_memory.h -I "$core/Modules" \
   "$core"/DaymarkCore.build/*.swift.o -lsqlite3 -L "$lib" -ldaymark_memory \
-  -Xlinker -rpath -Xlinker "$lib" benchmarks/*.swift -o "$CARGO_TARGET_DIR/swift-eval"
-"$CARGO_TARGET_DIR/swift-eval" "$argument" | tee "$out/$report.json"
+  -Xlinker -rpath -Xlinker "$lib" benchmarks/*.swift -o "$runner"
+"$runner" "$argument" ${size:+"$size"} | tee "$out/$report.json"
