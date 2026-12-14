@@ -107,6 +107,7 @@ enum PageSection: Equatable {
     case writingSection(UUID), writingReview, writingCheck, writingRead, writingNew, writingVersions, writingSources
     case packNew, packChanges, packAnswer
     case diaryFind, diarySuggestions
+    case updatesNeeded, updatesWaiting, updatesMember(UUID)
     case dispatchNew, dispatchTrips, dispatchVisit(UUID)
     case watchNew, watchPending, watchTasks, watchAllTasks, watchChange(UUID, Int)
     case researchHighlight(UUID)

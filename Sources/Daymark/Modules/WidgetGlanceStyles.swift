@@ -8,6 +8,7 @@ extension WidgetGlance {
         case .workshopResults: WorkshopResultsWidget(glance: true)
         case .claimOwners: FileClaimWidget(owners: true, glance: true)
         case .memoryHistory: MemoryActivityWidget(glance: true)
+        case .updateReplies: DecisionUpdatesWidget(glance: true, replies: true)
         case .dispatchTrips: DispatchPlanWidget(glance: true, list: true)
         case .watchTasks: WatchlistWidget(glance: true, followUps: true)
         case .month: month

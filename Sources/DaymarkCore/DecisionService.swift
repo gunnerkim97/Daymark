@@ -136,6 +136,7 @@ public struct DecisionService: Sendable {
             let notes = try database.all(Note.self)
             guard !notes.contains(where: { $0.links.contains(id) }),
                   try !database.all(ResearchQuestion.self).contains(where: { $0.sourceIDs.contains(id) }),
+                  try !database.all(DecisionAudience.self).contains(where: { $0.id == id || $0.refers(to: id) }),
                   try !database.all(AgentRun.self).contains(where: { $0.noteIDs.contains(id) }) else {
                 throw DaymarkError("The new decision is now linked to other work.")
             }

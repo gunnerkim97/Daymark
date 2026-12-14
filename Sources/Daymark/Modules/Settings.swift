@@ -254,6 +254,17 @@ struct ModulePreview: View {
                             bar(0.36, y + 0.02, 0.32, 0.07, 0.62)
                             bar(0.76, y, 0.12, 0.12, 0.32)
                         }
+                    case .updates:
+                        bar(0.10, 0.11, 0.47, 0.11, 0.83)
+                        for row in 0..<3 {
+                            let y = 0.37 + CGFloat(row) * 0.22
+                            bar(0.10, y - 0.04, 0.32, 0.08, 0.35)
+                            for column in 0..<3 {
+                                let x = 0.55 + CGFloat(column) * 0.15
+                                if row == column { dot(x, y, min(w, h) * 0.060) }
+                                else { bar(x - 0.04, y - 0.015, 0.08, 0.03, 0.36) }
+                            }
+                        }
                     case .dispatch:
                         bar(0.10, 0.10, 0.48, 0.11, 0.80)
                         bar(0.62, 0.10, 0.29, 0.11, 0.26)

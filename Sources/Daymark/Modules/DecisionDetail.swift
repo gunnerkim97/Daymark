@@ -12,6 +12,11 @@ struct DecisionDetail: View {
             if let record = note.decision {
                 VStack(alignment: .leading, spacing: 16) {
                     heading(record)
+                    if model.enabled(.updates) {
+                        Button("Who needs an update?", systemImage: "megaphone") {
+                            model.go(.updates, id: record.seriesID)
+                        }.help("Review which version each person heard")
+                    }
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Why").font(.headline).accessibilityAddTraits(.isHeader)
                         Text(verbatim: note.body).font(.system(size: 14)).lineSpacing(4).textSelection(.enabled)

@@ -61,6 +61,7 @@ extension BackupCategory {
         case .layouts: return "Saved layouts"
         case .packs: return "Reading packs and answers"
         case .memory: return "Memory sources, rules and permissions"
+        case .updates: return "Decision participants and recorded conversations"
         case .dispatch: return "Trips, stops and reservation links"
         case .watchlist: return "Watchlist snapshots, links and reviews"
         case .workshop: return "Workshop recipes and batch history"

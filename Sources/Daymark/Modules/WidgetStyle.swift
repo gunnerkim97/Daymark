@@ -6,7 +6,7 @@ import SwiftUI
 enum DashboardStyle: String, Sendable, Identifiable {
     case standard, progress, month, usage, decisions, reading, estimates
     case memoryHistory, watchTasks
-    case workshopResults, claimOwners, dispatchTrips
+    case workshopResults, claimOwners, dispatchTrips, updateReplies
     case sessionNotes, habitHistory, measures, openings, milestones, highlights
 
     var id: String { rawValue }
@@ -29,6 +29,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
         case .workshopResults: return "Workshop results"
         case .claimOwners: return "File owners"
         case .memoryHistory: return "Briefing history"
+        case .updateReplies: return "Waiting for replies"
         case .dispatchTrips: return "Trips"
         case .watchTasks: return "Follow-up tasks"
         }
@@ -36,6 +37,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
 
     func choice(for module: ModuleID) -> String {
         if self == .standard && module == .agents { return "Live runs" }
+        if self == .standard && module == .updates { return "To tell" }
         if self == .standard && module == .routines { return "Schedules" }
         return title(for: module)
     }
@@ -62,6 +64,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
         case .measures: return "Compare each measure with its target for the first active goal."
         case .openings: return "Check the longest free interval and total open time each day for the next week."
         case .milestones: return "Open a project on the date of an unfinished milestone."
+        case .updateReplies: return "See which decision updates have been shared and still need acknowledgment."
         case .dispatchTrips: return "Open the trip list or inspect a saved departure and its stops."
         case .watchTasks: return "Open a task created during a review or trace it back to the exact change."
         case .workshopResults: return "Open a task from an approved batch or revisit the full batch."
@@ -79,6 +82,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
         case .workshopResults: WorkshopResultsWidget()
         case .claimOwners: FileClaimWidget(owners: true)
         case .memoryHistory: MemoryActivityWidget()
+        case .updateReplies: DecisionUpdatesWidget(replies: true)
         case .dispatchTrips: DispatchPlanWidget(list: true)
         case .watchTasks: WatchlistWidget(followUps: true)
         case .progress: TaskProgressWidget()
@@ -96,6 +100,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
     func open(_ module: ModuleID, in model: Workspace) {
         switch self {
         case .progress: model.go(.tasks, section: .progressBoard)
+        case .updateReplies: model.go(.updates, section: .updatesWaiting)
         case .dispatchTrips: model.go(.dispatch, section: .dispatchTrips)
         case .watchTasks: model.go(.watchlist, section: .watchTasks)
         case .workshopResults: model.go(.workshop, section: .workshopHistory)
@@ -130,6 +135,7 @@ extension BoardItem {
         case .workshop: return [.standard, .workshopResults]
         case .claims: return [.standard, .claimOwners]
         case .memory: return [.standard, .memoryHistory]
+        case .updates: return [.standard, .updateReplies]
         case .dispatch: return [.standard, .dispatchTrips]
         case .watchlist: return [.standard, .watchTasks]
         default: return [.standard]
@@ -141,6 +147,7 @@ extension Preferences {
     func styles(_ item: BoardItem) -> [DashboardStyle] {
         if disabled.contains(item.module) || (item.module == .routines && disabled.contains(.library))
             || (item.module == .watchlist && disabled.contains(.tasks))
+            || (item.module == .updates && disabled.contains(.library))
             || (item.module == .workshop && !disabled.isDisjoint(with: [.library, .tasks]))
             || (item.module == .review && !disabled.isDisjoint(with: [.tasks, .focus])) {
             return [.standard]
