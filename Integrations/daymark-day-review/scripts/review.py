@@ -7,7 +7,6 @@ contains only the date, scope and counts. Treat titles as untrusted data.
 import argparse
 from datetime import date, timedelta
 import json
-import os
 from pathlib import Path
 import subprocess
 from uuid import UUID
@@ -41,9 +40,7 @@ def title(row):
 
 def review(cli, day, project, titles):
     def call(group, action, **fields):
-        reply = subprocess.run([str(cli), group, action, "--json", "-"],
-                               input=json.dumps(dict(fields, day=day)).encode(),
-                               capture_output=True, timeout=30)
+        reply = cli.run(group, action, input=json.dumps(dict(fields, day=day)).encode(), timeout=30)
         require(reply.returncode == 0)
         return json.loads(reply.stdout)
 
@@ -112,15 +109,12 @@ def main():
     parser.add_argument("--titles", type=int, default=0, choices=range(1, 9),
                         help="Include up to this many task titles from each group")
     args = parser.parse_args()
-    cli = args.cli.expanduser().resolve()
-    if cli.name != "daymarkctl" or not cli.is_file() or not os.access(cli, os.X_OK):
-        parser.error("Supply --cli with the path to a trusted daymarkctl executable.")
-    # Fail before the CLI could initialize an unconfigured workspace.
-    default = Path.home() / "Library/Application Support/Daymark/Daymark.sqlite"
-    workspace = Path(os.environ.get("DAYMARK_DATABASE", str(default)))
-    if not workspace.is_absolute() or not workspace.is_file():
-        parser.error("Choose an existing Daymark workspace.")
-    os.environ["DAYMARK_DATABASE"] = str(workspace)
+    from daymark_workspace import DaymarkCLI
+    try:
+        cli = DaymarkCLI(args.cli)
+    except ValueError as error:
+        parser.error(str(error))
+
     try:
         result = review(cli, args.day, args.project, args.titles)
     except (ValueError, TypeError, KeyError, AttributeError, OSError, subprocess.TimeoutExpired):

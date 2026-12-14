@@ -6,7 +6,7 @@ Daymark is a native Mac workspace for planning a day, collecting evidence and fo
 
 *All screenshots use a disposable example project. Model responses and usage in the screenshots are fixtures.*
 
-The [local transfer](docs/AccountHandoff.md) includes **Daymark-Tour.html**, a [bilingual guide](docs/OfflineGuide.md) with 92 native previews. [Daymark Delivery](docs/Delivery.md) can check the files after a move to another Mac.
+The [local transfer](docs/AccountHandoff.md) includes **Daymark-Tour.html**, a [bilingual guide](docs/OfflineGuide.md) with 92 native previews. Use the [keyboard guide](docs/Keyboard.md) for menu paths and shortcuts. [Daymark Delivery](docs/Delivery.md) can check the files after a move to another Mac.
 
 ## Open the app
 
@@ -39,6 +39,8 @@ Use [Dispatch](docs/Dispatch.md) to fit a pickup and delivery around opening hou
 Use [Decision updates](docs/DecisionUpdates.md) to check who heard an earlier decision, compare the wording and record replies.
 
 Use [Diary](docs/Diary.md) to write about any date. Choose moments from work you finished, plans or earlier entries. Try a local question or review suggestions from a connected model before inserting a paragraph.
+
+[Plan parallel work](docs/Capacity.md) before assigning a batch. Compare worker counts, see when jobs compete for memory and find the smallest allowance that meets a finish time. The offline example is in **Daymark-Capacity.html**.
 
 Coordinate [File claims](docs/FileClaims.md) across cooperating workers. Check overlapping paths and review a handoff before a new owner takes over.
 

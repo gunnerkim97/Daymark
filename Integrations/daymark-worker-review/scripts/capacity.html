@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Worker plan · Daymark</title>
+<style>
+:root{color-scheme:light dark;--ground:#f4f5f8;--paper:#fff;--ink:#17263b;--muted:#52637b;--rule:#dfe4eb;--wash:#f2f5fa;--selected:#edf4ff;--accent:#235ab0;--water:#03736a;--fill:#b8e2da;--focus:#4779d8}
+@media(prefers-color-scheme:dark){:root{--ground:#15191e;--paper:#20262f;--ink:#edf3ff;--muted:#b0c0d2;--rule:#3c4758;--wash:#272e38;--selected:#253958;--accent:#99c7ff;--water:#79d7ca;--fill:#29665e;--focus:#8abaff}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;-webkit-font-smoothing:antialiased;color:var(--ink);background:var(--ground);font-variant-numeric:tabular-nums}
+main{max-width:1160px;padding:32px 38px 48px;margin:auto}h1,h2,p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer;background:none;padding:0;border:0;text-align:left}button:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-offset:3px}button:hover{filter:brightness(.935)}
+header,.row,.side,.clock,.metricRow,.brand{display:flex;align-items:center;gap:12px}
+header,.row{justify-content:space-between}header{margin-bottom:25px;color:var(--muted)}.brand{font-size:15px;font-weight:650;color:var(--ink);gap:9px}.brand svg{width:28px;height:28px}.tag{font-size:12px;font-weight:550;border-radius:7px;padding:4px 9px;background:var(--selected);color:var(--accent)}
+h1{font-size:clamp(27px,3.2vw,37px);line-height:1.15;letter-spacing:-1.2px}h2{font-size:16px;letter-spacing:-.28px;font-weight:650}.sub{color:var(--muted);margin-top:6px}
+#options{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:20px 0 16px}
+.option{display:flex;flex-direction:column;align-items:stretch;border-radius:13px;padding:13px 15px;background:var(--paper);border:1px solid var(--rule);gap:3px}
+.option[aria-pressed=true]{border-color:var(--focus);background:var(--selected);box-shadow:inset 0 0 0 1px var(--focus)}
+.option span{font-size:12px;color:var(--muted);font-weight:500}.option strong{font-size:17px;font-weight:650;letter-spacing:-.4px}
+.option b{font-size:21px;font-weight:630;color:var(--accent)}.option small{font-size:12px;margin-left:4px;color:var(--muted);font-weight:500}
+.card{background:var(--paper);border:1px solid var(--rule);border-radius:16px;padding:20px 22px;margin-top:14px}
+#caption{font-size:13px;color:var(--muted);margin-top:5px}.chart{margin-top:19px;overflow-x:auto;padding:4px 4px 8px}
+#diagram{min-width:500px;--left:88px}.track{display:grid;grid-template-columns:var(--left) minmax(0,1fr);align-items:center;gap:10px;margin:8px 0}
+.key{font-size:12px;font-weight:540;color:var(--muted)}.rail{height:35px;position:relative;background-color:var(--wash);border-radius:7px}
+.rail:before,.meter:before{content:"";position:absolute;inset:0;background:linear-gradient(to right,var(--rule) 1px,transparent 1px) 0 0/20% 100%;pointer-events:none}
+.block{height:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:white;font-size:12px;font-weight:570;padding:0 8px;border-radius:7px;position:absolute}
+.block.thin{padding:0;text-align:center}.block[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px;z-index:2}
+.block:focus-visible{outline:3px solid var(--focus);outline-offset:3px;z-index:3}.axis{display:flex;justify-content:space-between;position:relative;color:var(--muted);font-size:11.5px;height:16px}
+.axis span{position:absolute;transform:translateX(-50%)}.axis span:first-child{transform:none}.axis span:last-child{transform:translateX(-100%)}
+.meter{position:relative;height:56px;border-bottom:1px solid var(--rule);border-top:1px dashed var(--water);margin-top:6px}
+.fill{position:absolute;bottom:0;background:var(--fill);border-top:2px solid var(--water)}
+.cursor{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);pointer-events:none;z-index:3}
+#at{width:100%;accent-color:var(--water);margin:6px 0;cursor:pointer}.key strong{display:block;color:var(--water);font-family:inherit}
+#reading{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;padding:14px 15px;border-radius:10px;background:var(--wash)}
+#reading strong{font-size:15px;display:block;overflow-wrap:anywhere}#reading span{display:block;color:var(--muted);font-size:12px;margin-bottom:1px}
+#running{font-size:13px;overflow-wrap:anywhere}.tableFrame{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;margin-top:12px}
+th,td{padding:11px 10px;border-bottom:1px solid var(--rule)}th{color:var(--muted);font-size:12px;font-weight:560}th:first-child,td:first-child{text-align:left;width:42%}
+td:first-child button{display:flex;align-items:center;gap:10px;max-width:100%;font-weight:550;white-space:normal;overflow-wrap:anywhere}
+tr.picked td{background:var(--selected)}td:first-child button span:last-child{min-width:0;max-width:340px}
+.swatch{display:inline-block;text-align:center;min-width:25px;padding:4px 6px;border-radius:6px;font-size:11px;line-height:1.3;color:#fff;flex:none}
+tbody tr:last-child td{border:0}.explain{border-top:1px solid var(--rule);padding:14px 0 0;margin-top:10px;color:var(--muted);overflow-wrap:anywhere}
+footer{color:var(--muted);font-size:12px;line-height:1.6;margin-top:17px;max-width:88ch}
+@media(max-width:740px){main{padding:20px 13px 30px}.card{padding:15px 13px}.tag{font-size:11px}#options{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.option{padding:11px}.option strong{font-size:15px}.option b{font-size:19px}#reading{grid-template-columns:1fr 1fr}#reading div:last-child{grid-column:1/-1}#diagram{min-width:0;--left:60px}.axis{font-size:10px}.key{font-size:11px}.track{gap:6px}.block{font-size:11px;padding:0 3px}.option:first-child:last-child,.option:nth-child(5){grid-column:1/-1}header{margin-bottom:17px}th,td{padding:9px 8px}}
+@media print{main{padding:0}.option:not([aria-pressed=true]){display:none}.card{break-inside:avoid}.block,.fill,.swatch{-webkit-print-color-adjust:exact;print-color-adjust:exact}#reading{border:1px solid var(--rule)}}
+#target[hidden]{display:none}
+.targetGrid{display:grid;grid-template-columns:1fr 1.2fr auto;align-items:center;gap:12px;margin:16px 0 4px}
+.targetGrid .key,.targetGrid label{font-size:12px;color:var(--muted);display:block;line-height:1.35;margin-bottom:5px}
+#deadline{width:12ch;max-width:100%;min-height:32px;border-radius:7px;padding:3px 7px;border:1px solid var(--rule);background:var(--wash);font-weight:600}
+#minimum{display:block;font-size:21px;font-weight:650;color:var(--water);line-height:32px}
+#loadTarget{background:#2257ad;color:white;padding:8px 15px;border-radius:9px;font-weight:550;text-align:center}
+#loadTarget:disabled{color:var(--muted);background:var(--wash);cursor:default}
+#budgets{display:grid;gap:7px;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));margin-top:14px}
+.threshold{background:var(--wash);border:1px solid transparent;border-radius:9px;padding:10px 12px;display:grid;font-weight:560;gap:5px;min-width:0;overflow-wrap:anywhere}
+.threshold span{color:var(--muted);font-size:12px;font-weight:500}
+.threshold[aria-pressed=true]{border-color:var(--water);background:var(--selected)}
+.threshold:hover,.option:hover{box-shadow:inset 0 0 0 1px var(--focus)}
+#cost{font-size:13px;color:var(--muted);margin-top:8px}
+@media(max-width:740px){.targetGrid{grid-template-columns:1fr 1fr}#loadTarget{grid-column:1/-1}#budgets{grid-template-columns:repeat(2,minmax(0,1fr))}.option{overflow-wrap:anywhere}.row{flex-wrap:wrap}}
+@media print{#loadTarget{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><svg aria-hidden="true" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#285fce"/><circle cx="21" cy="10" r="4" fill="#ffcf62"/><path d="M5 16 Q10 11 16 16 T27 16 M5 22 Q10 17 16 22 T27 22" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round"/></svg> Daymark</div>
+<div class="side"><span id="kind" class="tag"></span><span>Offline plan</span></div>
+</header>
+<h1>Plan parallel work</h1>
+<p class="sub" id="summary"></p>
+<div id="options" role="group" aria-label="Compare resource limits"></div>
+<section class="card" aria-label="Worker timeline">
+<div class="row"><h2>Worker timeline</h2><span id="proof" class="tag"></span></div>
+<p id="caption"></p>
+<div class="chart"><div id="diagram"></div></div>
+<div id="reading" aria-live="polite">
+<div><span>Slots in use</span><strong id="active"></strong></div>
+<div><span>Memory left</span><strong id="free"></strong></div>
+<div><span>Running at this minute</span><strong id="running"></strong></div>
+</div>
+</section>
+<section class="card" id="target" aria-label="Minimum memory for a finish time" hidden>
+<div class="row"><h2>When do you need to finish?</h2><span class="tag" id="fixed"></span></div>
+<div class="targetGrid">
+<div><label for="deadline">Finish within</label><input id="deadline" type="number" min="1" max="26280000" step="1" inputmode="numeric" aria-label="Finish within minutes"> min</div>
+<div><span class="key">Minimum memory</span><strong id="minimum"></strong></div>
+<button id="loadTarget">Show timeline</button>
+</div>
+<div id="cost" role="status"></div>
+<div id="budgets" role="group" aria-label="First budget for each faster finish"></div>
+</section>
+<section class="card" aria-label="Job details">
+<div class="row"><h2>Job details</h2><span class="tag" id="total"></span></div>
+<div class="tableFrame">
+<table>
+<thead><tr><th>Job</th><th>Slot</th><th>Start</th><th>Finish</th><th>Ready wait</th><th>Memory</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+<p class="explain" id="reason"></p>
+</section>
+<footer>This plan uses supplied estimates. A job stays on one worker and uses its whole memory estimate until it finishes. Ready wait starts after all prerequisites finish. No workers were launched or reserved. This report can contain private names. Check it before sharing.</footer>
+</main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+"use strict";
+const {jobs,plans,example,thresholds,finishBy}=JSON.parse(document.getElementById("data").textContent);
+const $=id=>document.getElementById(id);
+const byID=new Map(jobs.map((x,i)=>[x.id,{...x,number:i+1}]));
+const shades=["#285db4","#087a71","#865194","#ac5818","#405378","#8e4550","#445b22"];
+const color=id=>shades[(byID.get(id).number-1)%shades.length];
+const title=id=>byID.get(id).title || id;
+const format=n=>n.toLocaleString("en-US");
+const units=n=>n%1024===0 ? format(n/1024)+" GiB" : format(n)+" MiB";
+const minutes=n=>format(n)+" min";
+const tag=id=>String(byID.get(id).number).padStart(2,"0");
+const make=(type,cls="",value="")=>{const e=document.createElement(type);if(cls)e.className=cls;e.textContent=value;return e};
+let plan=plans[0], chosen=plan.schedule[0].id, minute=0;
+function ready(job){return Math.max(0,...job.after.map(id=>plan.schedule.find(x=>x.id===id).end))}
+function activeAt(t){return plan.schedule.filter(x=>x.start<=t&&x.end>t)}
+function memoryAt(t){return activeAt(t).reduce((n,x)=>n+byID.get(x.id).memoryMiB,0)}
+function track(text,element){
+  const div=make("div","track");div.append(make("div","key",text),element);$("diagram").append(div);return div
+}
+function position(el,start,end){
+  el.style.left=(100*start/plan.duration)+"%";
+  if(end!==undefined)el.style.width=(100*(end-start)/plan.duration)+"%";
+}
+function probe(t){
+  minute=Math.max(0,Math.min(Math.trunc(t),plan.duration));
+  $("at").value=minute;$("clock").textContent=minutes(minute);
+  $("active").textContent=activeAt(minute).length+" of "+plan.slots;
+  $("free").textContent=units(plan.memoryMiB-memoryAt(minute))+" of "+units(plan.memoryMiB);
+  $("running").textContent=activeAt(minute).map(x=>tag(x.id)).join(", ")||"None";
+  document.querySelectorAll(".cursor").forEach(el=>position(el,minute));
+}
+function choose(id,jump=true){
+  chosen=id;
+  for(const el of document.querySelectorAll("[data-index]")){
+    const on=Number(el.dataset.index)===byID.get(id).number;
+    if(el.tagName==="TR")el.classList.toggle("picked",on);
+    else el.setAttribute("aria-pressed",String(on));
+  }
+  const row=plan.schedule.find(x=>x.id===id), job=byID.get(id), wait=row.start-ready(job);
+  const links=job.after.length ? "Needs "+job.after.map(tag).join(", ")+". " : "No prerequisites. ";
+  $("reason").textContent=title(id)+" takes "+minutes(job.minutes)+". "+links+
+    (wait ? "Ready at "+minutes(ready(job))+", then waits "+minutes(wait)+" in this order." : "Starts as soon as the job is ready.");
+  if(jump)probe(row.start)
+}
+function render(index,custom){
+  plan=custom||plans[index];
+  document.querySelectorAll(".option").forEach((el,i)=>el.setAttribute("aria-pressed",String(i===index)));
+  $("proof").textContent=plan.optimal ? "Shortest verified" : "Feasible estimate";
+  const delta=plan.duration-plans[0].duration;
+  $("caption").textContent="Peak memory "+units(plan.peakMiB)+". "+
+   (index===0 ? "Move the time slider to inspect the load." : delta===0?"Same finish time as your plan.":
+    minutes(Math.abs(delta))+(delta<0?" earlier":" later")+" than your plan.")+
+    (plan.optimal?"":" Lower bound "+minutes(plan.lowerBound)+".");
+  if(custom)$("caption").textContent=units(custom.memoryMiB)+" minimum for "+minutes(custom.duration)+" with "+
+    custom.slots+(custom.slots===1?" worker.":" workers.")+" Choose Your limits to reset.";
+  $("diagram").replaceChildren();$("rows").replaceChildren();
+  const scale=make("div","axis");
+  const ticks=Math.min(innerWidth<550 && plan.duration>9999?2:5,plan.duration);
+  for(let i=0;i<=ticks;i++){const t=Math.round(i*plan.duration/ticks),label=make("span","",format(t));position(label,t);scale.append(label)}
+  track("Minutes",scale);
+  const lanes=Math.max(...plan.schedule.map(x=>x.lane),Math.min(4,plan.slots));
+  for(let n=1;n<=lanes;n++){
+    const rail=make("div","rail");track("Worker "+n,rail);
+    for(const row of plan.schedule.filter(r=>r.lane===n)){
+      const job=byID.get(row.id);
+      const share=job.minutes/plan.duration;
+      const b=make("button","block",share<0.044?"":tag(job.id)+(share>(innerWidth<550?0.4:0.17)?"   "+title(job.id):""));
+      if(share<0.17)b.classList.add("thin");
+      b.style.background=color(job.id);b.style.maxWidth="100%";position(b,row.start,row.end);
+      if(share<0.044)b.style.padding="0";
+      b.dataset.index=job.number;
+      b.title=title(job.id)+", "+minutes(row.start)+" to "+minutes(row.end)+", "+units(job.memoryMiB);
+      b.setAttribute("aria-label",b.title);b.onclick=()=>choose(job.id);
+      rail.append(b)
+    }
+    if(!rail.childElementCount){const label=make("div","key","Available");label.style.padding="8px 12px";rail.append(label)}
+    rail.append(make("div","cursor"))
+  }
+  const meter=make("div","meter");track("Memory",meter).firstChild.append(make("strong","",units(plan.memoryMiB)));
+  const times=[...new Set(plan.schedule.flatMap(x=>[x.start,x.end]))].sort((a,b)=>a-b);
+  for(let i=0;i<times.length-1;i++){
+    const rect=make("div","fill");position(rect,times[i],times[i+1]);rect.style.height=100*memoryAt(times[i])/plan.memoryMiB+"%";
+    rect.title=units(memoryAt(times[i]));meter.append(rect)
+  }
+  meter.append(make("div","cursor"));
+  const slider=make("input");slider.type="range";slider.id="at";slider.min="0";slider.max=plan.duration;
+  slider.setAttribute("aria-label","Inspect a minute");slider.oninput=()=>probe(Number(slider.value));track("",slider).firstChild.id="clock";
+  for(const row of plan.schedule){
+    const job=byID.get(row.id),tr=make("tr");tr.dataset.index=job.number;
+    const btn=make("button"),swatch=make("span","swatch",tag(row.id));swatch.style.background=color(job.id);
+    btn.append(swatch,make("span","",title(job.id)));btn.dataset.index=job.number;btn.onclick=()=>choose(job.id);
+    const first=make("td");first.append(btn);tr.append(first);
+    for(const cell of [row.lane,minutes(row.start),minutes(row.end),minutes(row.start-ready(job)),units(job.memoryMiB)])tr.append(make("td","",cell));
+    $("rows").append(tr)
+  }
+  choose(chosen,false);probe(minute)
+}
+$("summary").textContent="Compare worker limits and memory allowances for "+jobs.length+(jobs.length===1?" job.":" jobs.")+" Times start at minute zero.";
+$("total").textContent=jobs.length+(jobs.length===1?" job":" jobs");
+$("kind").textContent=example?"Example":"Private estimates";
+plans.forEach((p,i)=>{
+  const label=i===0?"Your limits":p.slots!==plans[0].slots?(p.slots>plans[0].slots?"More workers":"Fewer workers"):
+    (p.memoryMiB>plans[0].memoryMiB?"More memory":"Less memory");
+  const b=make("button","option");const duration=make("b","",format(p.duration));duration.append(make("small","","min"));
+  b.append(make("span","",label),make("strong","",p.slots+(p.slots===1?" slot, ":" slots, ")+units(p.memoryMiB)),duration);
+  b.onclick=()=>render(i);$("options").append(b)
+});
+function setTarget(){
+  const box=$("deadline"), value=box.valueAsNumber;
+  const valid=box.validity.valid && Number.isSafeInteger(value) && value>0;
+  box.setAttribute("aria-invalid",String(!valid));
+  const best=valid?thresholds.find(p=>p.duration<=value):undefined;
+  const button=$("loadTarget");
+  button.disabled=!best;
+  button.onclick=null;
+  const choices=[...document.querySelectorAll(".threshold")];
+  choices.forEach((el,i)=>el.setAttribute("aria-pressed",String(thresholds[i]===best)));
+  if(!best){
+    $("minimum").textContent=valid?"Out of reach":"—";
+    $("cost").textContent=valid?"The earliest possible finish at this worker limit is "+minutes(thresholds[thresholds.length-1].duration)+".":
+        "Enter a whole number of minutes from 1 to 26,280,000.";
+    return
+  }
+  const change=best.memoryMiB-plans[0].memoryMiB;
+  $("minimum").textContent=units(best.memoryMiB);
+  $("cost").textContent="Finishes in "+minutes(best.duration)+". "+
+    (change===0?"Uses your original allowance.":units(Math.abs(change))+(change<0?" less":" more")+" than your original allowance.");
+  button.onclick=()=>{
+    chosen=best.schedule[0].id;render(-1,best);probe(0);
+    const timeline=$("diagram").closest("section");
+    timeline.tabIndex=-1;timeline.focus({preventScroll:true});timeline.scrollIntoView({block:"start"})
+  }
+}
+if(thresholds.length){
+  $("target").hidden=false;
+  $("fixed").textContent=plans[0].slots+(plans[0].slots===1?" worker":" workers");
+  $("deadline").value=finishBy||plans[0].duration;
+  $("deadline").oninput=setTarget;
+  for(const point of thresholds){
+    const cell=make("button","threshold",units(point.memoryMiB));
+    cell.append(make("span","",minutes(point.duration)));
+    cell.onclick=()=>{$("deadline").value=point.duration;setTarget()};
+    $("budgets").append(cell)
+  }
+  setTarget()
+}
+render(0)
+</script>
+</body>
+</html>

@@ -7,7 +7,6 @@ An optional usage report covers attempts created in a calendar-day window.
 import argparse
 import json
 import math
-import os
 from pathlib import Path
 import subprocess
 from uuid import UUID
@@ -160,18 +159,14 @@ def main():
         parser.error("Choose how many blocked workers to include with --workers.")
     if args.days is not None and not 1 <= args.days <= 3660:
         parser.error("Choose 1 through 3660 days.")
-    cli = args.cli.expanduser().resolve()
-    if cli.name != "daymarkctl" or not cli.is_file() or not os.access(cli, os.X_OK):
-        parser.error("Supply --cli with the path to a trusted daymarkctl executable.")
-    default = Path.home() / "Library/Application Support/Daymark/Daymark.sqlite"
-    workspace = Path(os.environ.get("DAYMARK_DATABASE", str(default)))
-    if not workspace.is_absolute() or not workspace.is_file():
-        parser.error("Choose an existing Daymark workspace.")
+    from daymark_workspace import DaymarkCLI
+    try:
+        cli = DaymarkCLI(args.cli)
+    except ValueError as error:
+        parser.error(str(error))
 
     def call(group, action, **fields):
-        response = subprocess.run([str(cli), group, action, "--json", "-"], input=json.dumps(fields).encode(),
-                                  env=dict(os.environ, DAYMARK_DATABASE=str(workspace)),
-                                  capture_output=True, timeout=30)
+        response = cli.run(group, action, input=json.dumps(fields).encode(), timeout=30)
         check(response.returncode == 0)
         return json.loads(response.stdout)
 

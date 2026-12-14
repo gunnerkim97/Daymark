@@ -63,7 +63,63 @@ import WebKit
         try data.write(to: output.appendingPathComponent(name + ".png"))
     }
 
-    func run() async throws {
+    func verifyPlan() async throws {
+        try await check("""
+            return plans.length===5 && jobs.length===6 && $('rows').children.length===6 &&
+                document.querySelectorAll('.block').length===6 && $('proof').textContent==='Shortest verified' &&
+                plan.duration===55 && $('free').textContent==='0 GiB of 12 GiB' && $('active').textContent==='2 of 3';
+            """, "Six jobs, five estimates and initial memory use")
+        try await shot("capacity")
+        try await check("""
+            const cards=document.querySelectorAll('.option');
+            for(const [i,minutes] of [55,55,55,64,38].entries()){
+                cards[i].click();
+                if(plan.duration!==minutes || cards[i].getAttribute('aria-pressed')!=='true')return false;
+                for(let t=0;t<=minutes;t++){
+                    $('at').value=t;$('at').dispatchEvent(new Event('input'));
+                    if(minute!==t || memoryAt(t)>plan.memoryMiB || activeAt(t).length>plan.slots)return false;
+                }
+            }
+            cards[0].click();document.querySelector('.block[data-index="2"]').click();
+            return minute===24 && chosen==='B' && $('reason').textContent.includes('waits 24 min') &&
+                $('free').textContent==='6 GiB of 12 GiB' && $('active').textContent==='1 of 3';
+            """, "Timeline selection and every memory interval")
+        try await check("""
+            const deadline=$('deadline'), button=$('loadTarget');
+            const input=n=>{deadline.value=n;deadline.dispatchEvent(new Event('input'))};
+            if($('target').hidden||$('minimum').textContent!=='10 GiB'||deadline.value!=='55')return false;
+            input(37);
+            if(!button.disabled||!$('cost').textContent.includes('38 min'))return false;
+            input(0);
+            if(!button.disabled||deadline.getAttribute('aria-invalid')!=='true')return false;
+            input(41);
+            if(button.disabled||$('minimum').textContent!=='14 GiB')return false;
+            button.click();
+            if(plan.duration!==41||plan.memoryMiB!==14336||minute!==0)return false;
+            for(const [i,b] of Array.from(document.querySelectorAll('.threshold')).entries()){
+                b.click();button.click();
+                if(plan!==thresholds[i]||b.getAttribute('aria-pressed')!=='true')return false;
+            }
+            input(55);document.querySelectorAll('.option')[0].click();
+            $('target').scrollIntoView({block:'center'});
+            return plan.duration===55 && thresholds.length===6;
+            """, "Minimum allowance, infeasible targets and six timeline changes")
+        try await Task.sleep(for: .milliseconds(180))
+        try await shot("capacity-target")
+        window.setContentSize(NSSize(width: 390, height: 820))
+        try await Task.sleep(for: .milliseconds(250))
+        try await check("""
+            window.scrollTo(0,0);
+            document.querySelectorAll('.option')[4].click();
+            $('rows').querySelector('[data-index="6"] button').click();
+            return plan.duration===38 && chosen==='F' && minute===32 && innerWidth<=400 &&
+                document.documentElement.scrollWidth<=innerWidth;
+            """, "Handheld job comparison and detail")
+        try await shot("capacity-mobile")
+        window.orderOut(nil)
+    }
+
+    func run(plan: Bool) async throws {
         guard file.isFileURL, file.pathExtension == "html", FileManager.default.fileExists(atPath: file.path) else {
             throw Failure(message: "Choose the local tour.")
         }
@@ -71,6 +127,7 @@ import WebKit
         for _ in 0..<500 where !loaded && error == nil { try await Task.sleep(for: .milliseconds(100)) }
         if let error { throw error }
         guard loaded else { throw Failure(message: "Guide did not open.") }
+        if plan { try await verifyPlan(); return }
         try await check("""
             return document.querySelectorAll('#links button').length === 46 &&
                 $('walk').options.length === 8 && $('shot').naturalWidth >= 1220 &&
@@ -155,11 +212,12 @@ import WebKit
     static func main() {
         let app = NSApplication.shared
         app.setActivationPolicy(.prohibited)
-        guard CommandLine.arguments.count == 3 else { print("Supply the tour and screenshot directory."); exit(2) }
+        let plan = CommandLine.arguments.count == 4 && CommandLine.arguments.last == "--capacity"
+        guard CommandLine.arguments.count == 3 || plan else { print("Supply an HTML file and screenshot directory."); exit(2) }
         Task { @MainActor in
             let job = Check(file: URL(fileURLWithPath: CommandLine.arguments[1]).standardizedFileURL,
                             output: URL(fileURLWithPath: CommandLine.arguments[2]))
-            do { try await job.run(); exit(0) }
+            do { try await job.run(plan: plan); exit(0) }
             catch { print("Guide verification failed", error); exit(1) }
         }
         app.run()
