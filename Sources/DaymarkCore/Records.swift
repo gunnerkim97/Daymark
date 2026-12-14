@@ -38,10 +38,10 @@ public struct WorkItem: Record {
     public var notes = ""
     public var projectID: UUID?
     public var tags: [String] = []
-    public var day: Date?
+    @CivilDay public var day: Date?
     public var minute: Int?
     public var duration = 30
-    public var deadline: Date?
+    @CivilDay public var deadline: Date?
     public var priority = 0
     public var steps: [Step] = []
     public var completedAt: Date?
@@ -59,8 +59,9 @@ public struct WorkItem: Record {
         day.map { calendar.isDate($0, inSameDayAs: date) } ?? false
     }
     public func isOverdue(asOf date: Date = Date(), calendar: Calendar = .current) -> Bool {
-        guard !isDone, let deadline else { return false }
-        return deadline < calendar.startOfDay(for: date)
+        guard !isDone else { return false }
+        let start = calendar.startOfDay(for: date)
+        return (deadline ?? .distantFuture) < start || (day ?? .distantFuture) < start
     }
 
     public static func plannedOrder(_ lhs: WorkItem, _ rhs: WorkItem) -> Bool {

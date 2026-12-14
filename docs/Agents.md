@@ -55,3 +55,11 @@ Prompts, outputs, task and note references, connection metadata and available us
 Each CLI process starts in a temporary directory with the prompt on standard input. Daymark requests restrictive tool settings and omits shell credentials. Only use trusted installations and configurations. Provider and administrator settings may also apply. Daymark rejects HTTP redirects. A timeout or app restart can interrupt a run. Review the result and provider history before retrying a potentially billable request.
 
 See the [integration research](research/agents.md) for protocol details and source links.
+
+## Follow-up conversations
+
+Open a completed answer and choose **Follow up**. You can change the role or connection. The context area identifies the number of earlier exchanges. Remove that row to start independently. **Preview request** shows the exact text before sending.
+
+An explicit follow-up carries up to four earlier prompt and answer pairs in chronological order. Each prompt is capped at 1,500 characters and each answer at 4,500. The service follows one branch, so a parallel run on the same task stays separate. Deleting an ancestor shortens the available history. The original attached task and notes are independent controls. To find connected evidence, use **Related** and select each additional note. Daymark sends no unselected neighbor automatically.
+
+Each reply gets a new run ID, live state, model and usage record. You can compare two answers by starting another follow-up from their shared parent.

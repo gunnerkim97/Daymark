@@ -51,7 +51,7 @@ public struct TaskCapture: Sendable {
         var remaining: [String] = []
         for word in text.split(whereSeparator: { $0.isWhitespace }).map(String.init) {
             let token = word.lowercased()
-            if token == "today" || token == "tomorrow" || token == "tom" {
+            if token == "today" || token == "tomorrow" {
                 task.day = calendar.date(byAdding: .day, value: token == "today" ? 0 : 1, to: calendar.startOfDay(for: now))
             } else if word.hasPrefix("#"), word.count > 1 {
                 task.tags.append(String(word.dropFirst()))
@@ -90,5 +90,25 @@ public struct TaskCapture: Sendable {
               let day = calendar.date(from: DateComponents(year: y, month: m, day: d)),
               calendar.component(.month, from: day) == m, calendar.component(.day, from: day) == d else { return nil }
         return day
+    }
+}
+
+public struct Reminder: Equatable, Sendable {
+    public let id: UUID
+    public let title: String
+    public let start: Date
+    public let fireAt: Date
+
+    public static func queue(_ tasks: [WorkItem], after now: Date = Date(), limit: Int = 60) -> [Reminder] {
+        let future: [Reminder] = tasks.compactMap { task in
+            guard !task.isDone, let offset = task.reminder, let start = task.start else { return nil }
+            let time = start.addingTimeInterval(-Double(offset) * 60)
+            guard time > now else { return nil }
+            return Reminder(id: task.id, title: task.title, start: start, fireAt: time)
+        }
+        return Array(future.sorted {
+            if $0.fireAt == $1.fireAt { return $0.id.uuidString < $1.id.uuidString }
+            return $0.fireAt < $1.fireAt
+        }.prefix(max(0, limit)))
     }
 }

@@ -168,13 +168,15 @@ public struct AgentRequest: Codable, Equatable, Sendable {
     public var role: AgentRole
     public var taskID: UUID?
     public var noteIDs: [UUID]
+    public var parentRunID: UUID?
     public init(prompt: String, profileID: UUID? = nil, role: AgentRole = .assistant,
-                taskID: UUID? = nil, noteIDs: [UUID] = []) {
+                taskID: UUID? = nil, noteIDs: [UUID] = [], parentRunID: UUID? = nil) {
         self.prompt = prompt
         self.profileID = profileID
         self.role = role
         self.taskID = taskID
         self.noteIDs = noteIDs
+        self.parentRunID = parentRunID
     }
 }
 
@@ -185,6 +187,7 @@ public struct AgentRun: Record {
     public var role: AgentRole
     public var taskID: UUID?
     public var noteIDs: [UUID]
+    public var parentRunID: UUID?
     public var profileID: UUID?
     public var agent: String
     public var provider: AgentProvider
@@ -212,6 +215,7 @@ public struct AgentRun: Record {
         self.role = request.role
         self.taskID = request.taskID
         self.noteIDs = request.noteIDs
+        self.parentRunID = request.parentRunID
         self.prompt = request.prompt
         self.profileID = request.profileID
         self.status = .queued
@@ -219,7 +223,7 @@ public struct AgentRun: Record {
     }
 
     public var request: AgentRequest {
-        AgentRequest(prompt: prompt, profileID: profileID, role: role, taskID: taskID, noteIDs: noteIDs)
+        AgentRequest(prompt: prompt, profileID: profileID, role: role, taskID: taskID, noteIDs: noteIDs, parentRunID: parentRunID)
     }
 
     public var suggestedSteps: [String] {

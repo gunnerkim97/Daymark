@@ -6,17 +6,19 @@ import CryptoKit
 public final class RoutineService: Sendable {
     public let database: Database
     private let agentsEnabled: Bool
+    private let deferModelJobs: Bool
     private let fetch: @Sendable (URLRequest) async throws -> Data
     private let agents: AgentService
 
-    public convenience init(database: Database, agentsEnabled: Bool = true) {
-        self.init(database: database, agentsEnabled: agentsEnabled, agents: AgentService(database: database),
+    public convenience init(database: Database, agentsEnabled: Bool = true, deferModelJobs: Bool = false) {
+        self.init(database: database, agentsEnabled: agentsEnabled, deferModelJobs: deferModelJobs, agents: AgentService(database: database),
                   fetch: { try await RoutineFeeds.fetch($0) })
     }
 
-    init(database: Database, agentsEnabled: Bool = true, agents: AgentService? = nil,
+    init(database: Database, agentsEnabled: Bool = true, deferModelJobs: Bool = false, agents: AgentService? = nil,
          fetch: @escaping @Sendable (URLRequest) async throws -> Data) {
         self.database = database
+        self.deferModelJobs = deferModelJobs
         self.agentsEnabled = agentsEnabled
         self.fetch = fetch
         self.agents = agents ?? AgentService(database: database)
@@ -110,6 +112,7 @@ public final class RoutineService: Sendable {
         guard let all = try? database.all(Routine.self) else { return }
         var due = [UUID]()
         for routine in all {
+            if deferModelJobs && routine.action == .agent { continue }
             if routine.status == .running {
                 try? recover(routine, now: now)
             } else if routine.enabled, let next = routine.nextRun, next <= now {
@@ -141,6 +144,7 @@ public final class RoutineService: Sendable {
         try database.transaction {
             var routine = try get(id)
             guard routine.status != .running else { return nil }
+            guard !deferModelJobs || routine.action != .agent else { return nil }
             let due = routine.enabled && (routine.nextRun ?? .distantFuture) <= now
             guard !scheduled || due else { return nil }
             let run = RoutineRun(routineID: id, startedAt: now, scheduled: scheduled)

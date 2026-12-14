@@ -1,0 +1,26 @@
+name: Mac app
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect Swift
+        run: swift --version
+      - name: Test core
+        run: swift test
+      - name: Test agent interface
+        run: scripts/check-cli.sh
+      - name: Build universal disk image
+        run: scripts/package.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Daymark-macOS
+          path: |
+            dist/*.dmg
+            dist/*.sha256

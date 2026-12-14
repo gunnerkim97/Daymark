@@ -66,7 +66,7 @@ enum RoutineDigest {
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) ?? today
         let open = items.filter { !$0.isDone }.sorted(by: WorkItem.plannedOrder)
         let planned = open.filter { $0.belongs(to: today, calendar: calendar) }
-        let due = open.filter { ($0.deadline ?? .distantFuture) < tomorrow && !$0.belongs(to: today, calendar: calendar) }
+        let due = open.filter { (($0.deadline ?? .distantFuture) < tomorrow || $0.isOverdue(asOf: today, calendar: calendar)) && !$0.belongs(to: today, calendar: calendar) }
         let upcoming = open.filter { $0.belongs(to: tomorrow, calendar: calendar) }
         let completed = items.filter { item in
             item.completedAt.map { calendar.isDate($0, inSameDayAs: today) } ?? false

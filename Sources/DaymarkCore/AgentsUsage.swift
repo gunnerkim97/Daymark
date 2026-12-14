@@ -85,6 +85,7 @@ public struct AgentUsageTotals: Codable, Equatable, Sendable {
 public struct AgentUsageReport: Codable, Equatable, Sendable {
     public let totals: AgentUsageTotals
     public let byProvider: [String: AgentUsageTotals]
+    public let byConnection: [String: AgentUsageTotals]
     public let byModel: [String: AgentUsageTotals]
     public let byTask: [String: AgentUsageTotals]
     public let byDay: [String: AgentUsageTotals]
@@ -92,9 +93,8 @@ public struct AgentUsageReport: Codable, Equatable, Sendable {
     public init(runs: [AgentRun], calendar: Calendar = .current) {
         totals = AgentUsageTotals(runs)
         byProvider = Dictionary(grouping: runs, by: { $0.provider.rawValue }).mapValues(AgentUsageTotals.init)
-        byModel = Dictionary(grouping: runs, by: {
-            $0.agent + ($0.model.isEmpty ? "" : " · " + $0.model)
-        }).mapValues(AgentUsageTotals.init)
+        byModel = Dictionary(grouping: runs) { $0.model.isEmpty ? "Unspecified" : $0.model }.mapValues(AgentUsageTotals.init)
+        byConnection = Dictionary(grouping: runs) { $0.agent }.mapValues(AgentUsageTotals.init)
         byTask = Dictionary(grouping: runs, by: {
             $0.taskID?.uuidString ?? "unassigned"
         }).mapValues(AgentUsageTotals.init)

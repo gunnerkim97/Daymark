@@ -1,0 +1,119 @@
+# Working with Daymark from an agent
+
+The bundled `daymarkctl` executable uses the same Swift services and local SQLite database as the Mac app. The app can be closed. With the app open, edits appear on its next refresh. The MCP server uses standard input and output and opens no listening socket.
+
+## First read
+
+For an installed app, use the executable in its bundle. From a checkout, use `swift build --product daymarkctl` and replace the first line below with `DM="$(swift build --show-bin-path)/daymarkctl"`.
+
+```sh
+DM="/Applications/Daymark.app/Contents/MacOS/daymarkctl"
+"$DM" --help
+"$DM" workspace today
+"$DM" task list --status open --limit 10
+"$DM" graph context --query "studio" --characters 1800
+```
+
+The CLI prints one JSON object on success. On failure, it exits nonzero and writes a JSON error to stderr. Help is plain text. Run `"$DM" task add --help` for exact fields and choices. Set `DAYMARK_DATABASE` to an absolute SQLite file path to use a separate workspace. The parent directory and file are created if needed.
+
+### Use a scratch workspace
+
+The following example exercises the capture and scheduling workflow in a temporary database. The environment override lasts for the subshell.
+
+```sh
+(
+  export DAYMARK_DATABASE="$(mktemp -d)/demo.sqlite"
+  "$DM" task add --title "Proof the catalogue" --day tomorrow --duration 45 --priority 2
+  "$DM" task add --title "Meet the printer" --day tomorrow --time 10:00 --duration 30
+  "$DM" plan preview --day tomorrow --start 09:00 --end 12:00 --gap 10
+  "$DM" plan day --day tomorrow
+)
+```
+
+A preview leaves the records untouched. After reviewing it, rerun the same arguments with `plan apply` and `--digest` set to the returned digest, in the same database. A changed proposal requires a fresh review. Both tools use local task records. Calendar availability obtained by the desktop app remains private to that app.
+
+## MCP configuration
+
+In **Settings → Data & tools**, copy the MCP configuration for the current installation. For clients using an `mcpServers` object, a typical configuration is shown below.
+
+```json
+{
+  "mcpServers": {
+    "daymark": {
+      "command": "/Applications/Daymark.app/Contents/MacOS/daymarkctl",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+Choose the narrowest access that covers the client’s job. Restart the server after changing the arguments.
+
+| Server arguments | Access |
+| --- | --- |
+| `mcp` | Read task and project data, notes, graph context, schedules, agent history, usage, routine outcomes and focus records. Can preview plans and prompts. |
+| `mcp --write` | Also create and edit tasks, projects and notes, apply reviewed schedules, control focus, report external agent activity and cancel runs. |
+| `mcp --write --allow-models` | Also launch a saved model connection. Prompts and selected context can go to a remote provider and incur costs. |
+
+Only connect clients you trust. Even read access can expose private notes, task details and stored agent answers to the client or its model. Hiding a module changes what the app shows. It does not revoke access to records. Keys stay in Keychain. Configuring a provider and creating, enabling or running routines are CLI or app actions. The MCP catalog excludes them in every access mode.
+
+The CLI is a direct local interface. It accepts explicit edit commands without the MCP server’s `--write` option. Model execution and the creation, resumption or manual execution of a model routine still require `--allow-models`.
+
+## Command reference
+
+Every MCP tool is named after a CLI command. For example, `task list` becomes `daymark_task_list`. MCP arguments use the CLI field names without leading dashes and with native JSON types. List commands accept `limit` and `offset` when shown in help. A paginated response includes `items`, `total` and an optional `nextOffset`. Page sizes default to 50 and reach 200.
+
+| Commands | Common use |
+| --- | --- |
+| `workspace today`, `review days` | Check today’s load and active agents, or summarize a period ending on `--day` with `--days`. |
+| `task list`, `task show` | Filter by assigned day, status, project, tag or text. Use `--id` for notes, steps and schedule warnings. |
+| `task add`, `task update`, `task step` | Set a literal title, notes, project, checklist, tags, priority, duration, repeat rule, day, start, deadline or reminder. Use `task step --id TASK --title TEXT` to append or include `--step STEP --done true` to check one step. |
+| `task complete`, `task reopen` | Advance recurring tasks through the same service as the app. |
+| `project list`, `project add`, `project update` | Group tasks, set colors and archive projects. |
+| `plan day`, `plan preview`, `plan apply` | Read blocks and conflicts, then propose and commit a schedule. See [Planner](Planner.md). |
+| `note list`, `note show`, `note add`, `note update`, `note promote` | Search and edit notes or turn one into a task. Use `--task`, `--source` and `--links` to preserve context. |
+| `graph related`, `graph context` | Inspect relationships or retrieve excerpts around a task, note or query. See [Library](Library.md). |
+| `focus status`, `focus history`, `focus start`, `focus pause`, `focus resume`, `focus finish` | Manage the shared focus timer. For example, `focus start --task TASK --minutes 25`. |
+| `agent profiles`, `agent preview`, `agent run`, `agent list`, `agent show`, `agent cancel` | Inspect saved destinations, review the exact prompt, invoke a connection and check individual results. |
+| `agent begin`, `agent report`, `usage report` | Track external workers and aggregate measured usage. |
+| `routine list`, `routine history` | Inspect scheduling status and results, including note and run UUIDs. |
+| CLI only — `agent connect`, `routine add`, `routine run`, `routine enable`, `routine disable` | Configure loopback or coding CLI connections and operate [Routines](Routines.md). Automatic checks require the Mac app to be running. |
+
+Use record UUIDs from responses. For concurrent editing, pass a returned `version` back as `--ifVersion` when updating a supported record. If the edit is rejected, reload and reconcile the change. Dates accept local `YYYY-MM-DD`, `today`, `tomorrow` and `yesterday`. Clock times use `HH:mm`. ISO timestamps in the output use UTC. For tasks, use `localDay`, `localDeadline` and `time` for display. Clear a date, time, project, note source or task link with `none` where offered. Clear list fields with an empty array.
+
+Use comma-separated lists for simple flags. For multiline text, commas inside a field, or private prompts, use `--json -` with a single JSON object on stdin. This keeps content out of shell arguments. Do not put API keys in prompts or arguments. Configure cloud access in **Agents → Connections**.
+
+```sh
+printf '%s\n' '{"title":"Proof copy","steps":["Compare paper, ink and trim","Check page count"]}' \
+  | "$DM" task add --json -
+```
+
+## Agents and progress hooks
+
+For a new worker, call `agent begin` once and use its returned `id` as `RUN_ID`. Set `TASK_ID` to the related task’s UUID. A higher sequence number replaces the current summary. Replays, older sequences and updates after a terminal state are ignored. Report cumulative usage and leave missing measurements unspecified.
+
+```sh
+"$DM" agent begin --title "Check print proofs" --agent "Production" --task "$TASK_ID"
+"$DM" agent report --id "$RUN_ID" --sequence 1 --status running --summary "Comparing page counts."
+"$DM" agent report --id "$RUN_ID" --sequence 2 --status completed --summary "All pages match." \
+  --inputTokens 1360 --outputTokens 148 --cachedInputTokens 940
+"$DM" agent list --task "$TASK_ID"
+"$DM" usage report --task "$TASK_ID" --days 7
+```
+
+To call a saved model, choose a profile UUID from `agent profiles`. Preview the prompt and context first. A task contributes its own details. Notes are included only when selected by `--noteIDs`. A follow-up with `--parent` includes excerpts from up to four previous prompts and answers, even if the new connection is different. Review the destination before sending.
+
+```sh
+"$DM" agent preview --role reviewer --prompt "What is missing?" --task "$TASK_ID"
+"$DM" agent run --allow-models --profile "$PROFILE_ID" --role reviewer \
+  --prompt "What is missing?" --task "$TASK_ID"
+"$DM" agent preview --parent "$RUN_ID" --prompt "Which change should I make first?"
+```
+
+For an already-running local server, `agent connect --provider llama.cpp --model MODEL_ID --endpoint http://127.0.0.1:8080/v1` saves a profile. Substitute the actual model ID and address. For a signed-in coding tool, use a provider such as `codex` or `claude`. See [Agents](Agents.md) for provider setup and usage limits.
+
+## Protocol and verification
+
+The server supports newline-delimited JSON-RPC over [MCP stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio) with a 2 MiB incoming frame limit. It implements [modern per-request metadata and discovery](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning) for 2026-07-28 and the [legacy initialization handshake](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle) for 2025-11-25. Use `tools/list` for the live catalog. Successful calls return both structured JSON and equivalent text. Tool execution errors set `isError`. Send `notifications/cancelled` with the original request ID to cancel a long-running model call.
+
+Run `scripts/check-cli.sh` to build and exercise the executable. Set `DAYMARKCTL` to a packaged executable path to test that exact build. Tests use a temporary database and a local HTTP fixture with no model credentials.

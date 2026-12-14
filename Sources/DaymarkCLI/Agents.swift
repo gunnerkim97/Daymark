@@ -1,0 +1,119 @@
+import DaymarkCore
+import Foundation
+
+extension Command {
+    static var agents: [Command] {
+        let request: [Field] = [
+            Field("prompt", "Request for the chosen connection.", required: true), .task,
+            Field("parent", "Follow up on a run UUID and include up to four earlier prompts and answers."),
+            Field("noteIDs", "Up to six distinct note UUIDs. Only supply explicitly approved context.", .array),
+            Field("role", "How the agent should approach the task.", options: AgentRole.allCases.map(\.rawValue))
+        ]
+        let scope = [Field.task, Field("provider", "Provider identifier.", options: AgentProvider.allCases.map(\.rawValue)),
+                     Field("model", "Exact model ID.")]
+        let counts = ["inputTokens", "outputTokens", "cachedInputTokens", "cacheWriteTokens"].map {
+            Field($0, "Cumulative count for the whole run.", .integer, bounds: 0...1_000_000_000_000)
+        }
+        return [
+            Command("agent profiles", "List saved connection IDs, providers, models and destination hosts."),
+            Command("agent connect", "Add a local model server or installed coding CLI connection.", .cliOnly, [
+                Field("provider", "Use the app for API keys and cloud connections.", required: true,
+                      options: AgentProvider.allCases.filter { $0.isLocal || $0.isCLI }.map(\.rawValue)),
+                Field("name", "Connection name."), Field("model", "Exact model ID. Optional for a coding CLI."),
+                Field("endpoint", "Local loopback API base URL, including its API path.")
+            ]),
+            Command("agent list", "Monitor agent summaries, statuses and usage, optionally by task.", .read,
+                    scope + [Field("status", "Run state.", options: AgentStatus.allCases.map(\.rawValue))] + Field.paging),
+            Command("agent show", "Read one run, including its prompt, answer and metering.", .read, [.id]),
+            Command("agent begin", "Start tracking an external agent. Does not call a model.", .write,
+                    [.title, Field("agent", "Agent name.", required: true), .task, Field("model", "External model ID.")]),
+            Command("agent report", "Update an external run with a short summary and optional cumulative usage.", .write, [
+                .id, Field("sequence", "Monotonically increasing number.", .integer, required: true, bounds: 1...9_007_199_254_740_991),
+                Field("status", "Current state.", required: true, options: AgentStatus.allCases.filter { $0 != .queued }.map(\.rawValue)),
+                Field("summary", "One plain sentence about the latest action.", required: true),
+                Field("output", "Full result, separate from the summary."),
+                Field("estimatedCostUSD", "Cumulative cost estimate in US dollars.", .number)
+            ] + counts),
+            Command("agent cancel", "Request cancellation. For external agents this stops tracking only.", .write, [.id]),
+            Command("agent preview", "Show the exact message assembled from the prompt and selected task or notes.", .read, request),
+            Command("agent run", "Call an approved model connection. Prompt and supplied context leave Daymark. May incur charges.",
+                    .model, request + [Field("profile", "Saved agent profile UUID.", required: true)]),
+            Command("usage report", "Aggregate measured tokens and estimated costs by provider, model, day and task.", .read,
+                    scope + [Field("days", "Limit to this many calendar days through today.", .integer, bounds: 1...3660)])
+        ]
+    }
+}
+
+extension DaymarkAPI {
+    func agentData(_ run: AgentRun, full: Bool = false) throws -> Object {
+        var result = try Wire.object(run)
+        result["fingerprint"] = nil
+        result["ownerProcessID"] = nil
+        if !full { result["prompt"] = nil; result["output"] = nil }
+        return result
+    }
+
+    private func profileData(_ profile: AgentProfile) -> Object {
+        ["id": profile.id.uuidString, "name": profile.name, "provider": profile.provider.rawValue,
+         "model": profile.model, "destination": profile.destination, "local": profile.provider.isLocal,
+         "codingCLI": profile.provider.isCLI]
+    }
+
+    func agent(_ name: String, _ p: Parameters) async throws -> Object {
+        let service = AgentService(database: db)
+        switch name {
+        case "agent profiles":
+            return ["items": try db.all(AgentProfile.self).map(profileData)]
+        case "agent connect":
+            guard let provider = AgentProvider(rawValue: p.string("provider")), provider.isCLI || provider.isLocal else {
+                throw DaymarkError("Use Daymark’s Connections to set up remote endpoints or API keys.")
+            }
+            if provider.isCLI && p.has("endpoint") { throw DaymarkError("Coding CLIs do not use an endpoint.") }
+            let profile = AgentProfile(name: p.values["name"] as? String, provider: provider, model: p.string("model"),
+                                       endpoint: p.values["endpoint"] as? String)
+            return try profileData(service.saveProfile(profile))
+        case "agent list", "usage report":
+            let task = try p.optionalID("task")
+            let first = p.has("days") ? Planner().addingDays(1 - p.integer("days"), to: Date()) : .distantPast
+            let runs = try db.all(AgentRun.self).filter { run in
+                run.createdAt >= first && (task == nil || task == run.taskID) &&
+                (!p.has("model") || run.model == p.string("model")) &&
+                (!p.has("provider") || run.provider.rawValue == p.string("provider")) &&
+                (!p.has("status") || run.status.rawValue == p.string("status"))
+            }
+            if name == "usage report" { return try Wire.object(AgentUsageReport(runs: runs)) }
+            return try p.page(runs) { try agentData($0) }
+        case "agent show": return try agentData(fetch(AgentRun.self, p.id()), full: true)
+        case "agent cancel": return try agentData(service.cancel(p.id()))
+        case "agent begin":
+            return try agentData(service.beginExternal(title: p.string("title"), agent: p.string("agent"),
+                                                       taskID: p.optionalID("task"), model: p.string("model")))
+        case "agent report":
+            guard let status = AgentStatus(rawValue: p.string("status")) else { throw DaymarkError("Unknown agent status.") }
+            return try db.transaction {
+                let id = try p.id()
+                var usage = try fetch(AgentRun.self, id).usage
+                if p.has("inputTokens") { usage.inputTokens = p.integer("inputTokens") }
+                if p.has("outputTokens") { usage.outputTokens = p.integer("outputTokens") }
+                if p.has("cachedInputTokens") { usage.cachedInputTokens = p.integer("cachedInputTokens") }
+                if p.has("cacheWriteTokens") { usage.cacheWriteTokens = p.integer("cacheWriteTokens") }
+                if p.has("estimatedCostUSD") { usage.estimatedCostUSD = p.values["estimatedCostUSD"] as? Double }
+                let run = try service.report(id: id, status: status, summary: p.string("summary"), sequence: p.integer("sequence"),
+                                             output: p.values["output"] as? String, usage: usage)
+                return try agentData(run)
+            }
+        case "agent preview", "agent run":
+            let request = try AgentRequest(prompt: p.string("prompt"), profileID: p.optionalID("profile"),
+                                           role: AgentRole(rawValue: p.string("role")) ?? .assistant,
+                                           taskID: p.optionalID("task"), noteIDs: p.ids("noteIDs"),
+                                           parentRunID: p.optionalID("parent"))
+            if name == "agent preview" { return ["message": try service.message(for: request)] }
+            let run = try await service.run(request)
+            guard run.status == .completed else {
+                throw DaymarkError("Run \(run.id.uuidString) \(run.status.rawValue). \(run.summary)")
+            }
+            return try agentData(run, full: true)
+        default: throw DaymarkError("Unknown agent action.")
+        }
+    }
+}

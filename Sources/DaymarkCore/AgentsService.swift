@@ -85,6 +85,26 @@ public final class AgentService: Sendable {
         return try await AgentTransport.discover(profile: profile, key: key)
     }
 
+    /// Follow only an explicitly selected lineage. A second agent working on the
+    /// same task has a different branch and never contributes implicitly.
+    public func conversation(endingAt id: UUID) throws -> [AgentRun] {
+        var current: UUID? = id
+        var seen = Set<UUID>()
+        var thread = [AgentRun]()
+        while let next = current, thread.count < 4, seen.insert(next).inserted {
+            guard let previous = try database.get(AgentRun.self, id: next) else {
+                if thread.isEmpty { throw DaymarkError("The previous answer is unavailable. Remove it to start a new conversation.") }
+                break
+            }
+            guard previous.status == .completed && !previous.output.isEmpty else {
+                throw DaymarkError("Choose a completed run with an answer to follow up.")
+            }
+            thread.append(previous)
+            current = previous.parentRunID
+        }
+        return thread.reversed()
+    }
+
     public func message(for request: AgentRequest) throws -> String {
         guard !request.prompt.agentTrimmed.isEmpty, request.prompt.count <= Self.promptLimit else {
             throw DaymarkError("Enter a request of up to \(Self.promptLimit.formatted()) characters.")
@@ -93,6 +113,14 @@ public final class AgentService: Sendable {
             throw DaymarkError("Choose up to \(Self.noteLimit) different notes.")
         }
         var blocks = [String]()
+        if let parent = request.parentRunID {
+            for run in try conversation(endingAt: parent) {
+                let question = String(run.prompt.prefix(1500))
+                let answer = String(run.output.prefix(4500))
+                let clipped = run.prompt.count > 1500 || run.output.count > 4500
+                blocks.append("Prior request: " + question + "\nPrior answer: " + answer + (clipped ? "\n[Excerpt]" : ""))
+            }
+        }
         if let id = request.taskID {
             guard let item = try database.get(WorkItem.self, id: id) else {
                 throw DaymarkError("The selected task was removed. Select a different task or clear it.")
