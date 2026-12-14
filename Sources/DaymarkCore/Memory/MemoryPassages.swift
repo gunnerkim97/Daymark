@@ -9,7 +9,16 @@ enum MemoryScreen {
         !text.utf8.contains(0) && sensitive.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) == nil
     }
     static func allowed(_ tags: [String]) -> Bool {
-        Set(tags.map(MemoryKey.normalize)).isDisjoint(with: ["private", "#private", "no-memory", "#no-memory", "비공개"])
+        tags.allSatisfy { !isPrivateTag(MemoryKey.normalize($0)) }
+    }
+
+    // Imported arrays keep their original spelling. Fold width before
+    // treating a leading hash as the editor's optional tag prefix.
+    static func isPrivateTag(_ normalized: String) -> Bool {
+        switch normalized.drop(while: { $0 == "#" || $0.isWhitespace }) {
+        case "private", "no-memory", "비공개": true
+        default: false
+        }
     }
 }
 

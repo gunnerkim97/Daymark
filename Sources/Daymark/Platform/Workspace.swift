@@ -166,7 +166,10 @@ final class Workspace: ObservableObject {
                 validated.remove(Preferences.kind)
                 if prefs.disabled != oldValue.disabled { refreshMemory() }
                 if !enabled(page) { go(.dashboard) }
-                if prefs.alerts != oldValue.alerts { reconcileReminders(); scheduleFocusAlert() }
+                if prefs.alerts != oldValue.alerts || prefs.disabled != oldValue.disabled {
+                    reconcileReminders()
+                    scheduleFocusAlert()
+                }
             } catch { report(error) }
         }
     }
@@ -183,7 +186,8 @@ final class Workspace: ObservableObject {
     private var sourceTimeZone = TimeZone.current
     private var lastReminderState: [Reminder]?
     private var notificationTask: Task<Void, Never>?
-    private var lastFocusEnd: Date?
+    private var lastFocusAlert: FocusAlert?
+    private var focusAlertTask: Task<Void, Never>?
     private var dismissNotice: Task<Void, Never>?
     private var lastMinute = -1
     var page: ModuleID { location.page }
@@ -291,13 +295,10 @@ final class Workspace: ObservableObject {
         revision &+= 1
         reading = false
         refreshMemory()
-        if prefs.alerts {
-            reconcileReminders()
-            if currentSession?.predictedEnd != lastFocusEnd {
-                lastFocusEnd = currentSession?.predictedEnd
-                scheduleFocusAlert()
-            }
-        }
+        // A reload can restore different grants or a timer started by
+        // another client. Reconcile empty plans too, to cancel old alerts.
+        reconcileReminders()
+        scheduleFocusAlert()
     }
     /// The first lookup may reach records that have never been displayed.
     /// Keep SQLite decoding out of the key-event path. A concurrent read,
@@ -480,9 +481,59 @@ final class Workspace: ObservableObject {
             } catch { report(error) }
         }
     }
+    var pendingTaskReminders: [Reminder] {
+        prefs.alerts && enabled(.tasks) ? Reminder.queue(tasks) : []
+    }
+
+    /// Notification Center can retain a delivered alert after permissions
+    /// or the destination have changed. Check again before showing or routing.
+    enum AlertDestination {
+        case task(WorkItem), focus
+    }
+
+    func alertDestination(taskID: String?) -> AlertDestination? {
+        guard prefs.alerts else { return nil }
+        guard let taskID else { return enabled(.focus) ? .focus : nil }
+        guard enabled(.tasks), let id = UUID(uuidString: taskID),
+              let task = item(WorkItem.self, id: id) else { return nil }
+        return .task(task)
+    }
+
+    func openAlert(taskID: String?, prepare: () -> Bool = { true }) {
+        guard let target = alertDestination(taskID: taskID), prepare() else { return }
+        switch target {
+        case .task(let task): editTask(task)
+        case .focus: go(.focus)
+        }
+    }
+
+    func scheduleFocusAlert() {
+        guard !isPreview, Bundle.main.bundleIdentifier != nil else { return }
+        let pending = pendingFocusAlert
+        guard pending != lastFocusAlert || focusAlertTask == nil else { return }
+        lastFocusAlert = pending
+        let previous = focusAlertTask
+        previous?.cancel()
+        focusAlertTask = Task {
+            await previous?.value
+            guard !Task.isCancelled else { return }
+            let center = UNUserNotificationCenter.current()
+            let identifier = "daymark.focus"
+            center.removePendingNotificationRequests(withIdentifiers: [identifier])
+            guard let pending, pending.end > Date() else { return }
+            let content = UNMutableNotificationContent()
+            content.title = pending.title
+            content.body = pending.body
+            content.sound = .default
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, pending.end.timeIntervalSinceNow), repeats: false)
+            do { try await center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)) }
+            catch { if !Task.isCancelled { report(error) } }
+        }
+    }
+
     func reconcileReminders() {
         guard Bundle.main.bundleIdentifier != nil, !isPreview else { return }
-        let pending = prefs.alerts ? Reminder.queue(tasks) : []
+        let pending = pendingTaskReminders
         guard pending != lastReminderState else { return }
         lastReminderState = pending
         let center = UNUserNotificationCenter.current()

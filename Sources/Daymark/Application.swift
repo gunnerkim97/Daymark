@@ -343,14 +343,19 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
-        completionHandler([.banner, .sound])
+        let raw = notification.request.content.userInfo["taskID"] as? String
+        Task { @MainActor in
+            guard let model else { completionHandler([]); return }
+            model.tick()
+            completionHandler(model.alertDestination(taskID: raw) != nil ? [.banner, .sound] : [])
+        }
     }
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
         let raw = response.notification.request.content.userInfo["taskID"] as? String
         Task { @MainActor in
-            if ready {
-                if let raw, let id = UUID(uuidString: raw), let task = model.item(WorkItem.self, id: id) { model.editTask(task) }
-                else { model.go(.focus) }
+            if let model {
+                model.tick()
+                model.openAlert(taskID: raw) { self.ready }
             }
             completionHandler()
         }

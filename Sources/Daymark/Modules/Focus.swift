@@ -1,6 +1,5 @@
 import SwiftUI
 import DaymarkCore
-import UserNotifications
 
 extension Workspace {
     var currentSession: FocusSession? { items(FocusSession.self).first(where: \.active) }
@@ -44,22 +43,20 @@ extension Workspace {
             }
         }
     }
-    func scheduleFocusAlert() {
-        guard !isPreview, Bundle.main.bundleIdentifier != nil else { return }
-        let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(withIdentifiers: ["daymark.focus"])
-        guard prefs.alerts, let end = currentSession?.predictedEnd, end > Date() else { return }
-        let content = UNMutableNotificationContent()
-        if currentSession?.isBreak == true {
-            content.title = "Break complete"
-            content.body = "Start another session when you’re ready."
-        } else {
-            content.title = "Time for a break"
-            content.body = currentSession?.title ?? "Focus session complete"
+    struct FocusAlert: Equatable {
+        let end: Date
+        let title: String
+        let body: String
+    }
+
+    var pendingFocusAlert: FocusAlert? {
+        guard prefs.alerts, enabled(.focus), let session = currentSession,
+              let end = session.predictedEnd, end > Date() else { return nil }
+        if session.isBreak {
+            return FocusAlert(end: end, title: "Break complete", body: "Start another session when you’re ready.")
         }
-        content.sound = .default
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, end.timeIntervalSinceNow), repeats: false)
-        center.add(UNNotificationRequest(identifier: "daymark.focus", content: content, trigger: trigger)) { _ in }
+        let body = session.taskID != nil && !enabled(.tasks) ? "Focus session complete" : session.title
+        return FocusAlert(end: end, title: "Time for a break", body: body)
     }
 }
 

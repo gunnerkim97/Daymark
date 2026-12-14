@@ -18,10 +18,12 @@ extension InteractionChecks {
         defer { for panel in panels { panel.orderOut(nil) } }
 
         func record(_ panel: SnapshotWindow, _ name: String) throws {
+            // Hidden windows may skip a layout pass when no image is requested.
+            // The same click geometry must be ready in the combined suite.
+            panel.contentView?.layoutSubtreeIfNeeded()
             guard ProcessInfo.processInfo.environment["DAYMARK_BEFORE_CHECKS"] == "1",
                   let path = ProcessInfo.processInfo.environment["DAYMARK_PREVIEW"],
                   let surface = panel.contentView, panel.alphaValue == 0, panel.frame.maxX < 0 else { return }
-            surface.layoutSubtreeIfNeeded()
             guard let image = surface.bitmapImageRepForCachingDisplay(in: surface.bounds) else {
                 throw DaymarkError("Could not render an offscreen check.")
             }
@@ -277,7 +279,15 @@ extension InteractionChecks {
         let remaining = try service.board(for: sample.jacket.id, moment: .focus)
         try expect(remaining.pending.first?.pending.map(\.rule.id) == [sample.local],
                    "A second connection withdraws the Memory cue and keeps the personal check")
+        // The cue height changes after this second-connection refresh.
+        for _ in 0..<3 {
+            focus.contentView?.layoutSubtreeIfNeeded()
+            try await Task.sleep(for: .milliseconds(140))
+        }
         try await click(focus, x: 183, y: 64)
+        for _ in 0..<15 where local.currentSession == nil {
+            try await Task.sleep(for: .milliseconds(80))
+        }
         try expect(local.currentSession?.taskID == sample.jacket.id,
                    "The narrow clock can still start in one click with a pending check")
         close(focus)

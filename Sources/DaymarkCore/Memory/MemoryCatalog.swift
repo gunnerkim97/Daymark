@@ -11,6 +11,7 @@ struct MemoryCatalog: Sendable {
     // This version describes term analysis only. The on-disk frame and
     // the vector space are unchanged. Repacking rows updates old postings.
     static let lexicalVersion = 2
+    static let tagScreenVersion = 1
     struct State: Codable {
         let scan: MemoryScan
         let generation: UInt64
@@ -20,6 +21,9 @@ struct MemoryCatalog: Sendable {
         let indexed: Int
         var terms: Int? = MemoryCatalog.lexicalVersion
         var totals: Int? = MemoryCatalog.totalsVersion
+        // Absent keys decode to nil. Only a checked, saved generation
+        // receives the current screen version.
+        var tagScreen: Int? = MemoryCatalog.tagScreenVersion
     }
 
     static func directory(_ workspace: Database) -> URL {

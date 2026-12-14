@@ -98,6 +98,21 @@ def check():
                     assert not raw["result"]["isError"], raw
                     return raw["result"]["structuredContent"]
 
+                # Changing a task tag should withdraw its linked note in
+                # this same process. Ordinary Library access is independent.
+                task = command("task", "add", "--title", "Check the glaze")
+                linked = command("note", "add", "--task", task["id"], "--title", "Recipe",
+                                 "--body", "Celadon uses Malachite.")
+                visible = invoke("retrieve", query="Celadon", budget=500, limit=1)
+                assert "Malachite" in visible["context"]
+                command("task", "update", "--id", task["id"], "--tags", "＃비공개")
+                withdrawn = invoke("changes", receipt=visible["receipt"])
+                assert withdrawn["changes"] == [{"position": 1, "status": "unavailable"}], withdrawn
+                assert "Malachite" not in str(withdrawn) and "Celadon" not in str(withdrawn)
+                assert invoke("explain", receipt=visible["receipt"])["context"] == ""
+                assert not invoke("search", query="Celadon")["items"]
+                assert "Malachite" in command("note", "show", "--id", linked["id"])["body"]
+
                 brief = invoke("session_start", query="Mayfair", budget=500)
                 assert brief["count"] > 0 and 0 < brief["estimatedTokens"] <= 500
                 session = brief["receipt"]

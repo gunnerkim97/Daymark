@@ -49,6 +49,7 @@ public struct MemoryService: Sendable {
                 let read: () throws -> T = {
                     guard let state = try catalog.state(), state.scan == scan,
                           state.terms == MemoryCatalog.lexicalVersion, state.totals == MemoryCatalog.totalsVersion,
+                          state.tagScreen == MemoryCatalog.tagScreenVersion,
                           state.nextChange.map({ $0 > Date() }) ?? true,
                           try catalog.index.stats().generation == state.generation else { throw MemoryRetry.changed }
                     let result = try body(catalog, scope, scan)
@@ -90,6 +91,7 @@ public struct MemoryService: Sendable {
                     let reset = needsFiltering || rebuild || scan.requiresRebuild(from: saved?.scan)
                         || saved?.generation != earlier?.generation || earlier == nil
                     let updateTerms = !reset && saved?.terms != MemoryCatalog.lexicalVersion
+                    let updateTags = !reset && saved?.tagScreen != MemoryCatalog.tagScreenVersion
                     if reset {
                         try catalog.wipe()
                         truncate = true
@@ -97,6 +99,9 @@ public struct MemoryService: Sendable {
                     let previous = reset ? nil : saved?.scan
                     var sources = try scan.delta(from: previous, workspace: database, cache: catalog.db)
                     if !reset {
+                        if updateTags {
+                            try MemoryScreen.addChangedTags(in: database, scope: scope, to: &sources)
+                        }
                         // A previously unowned note can acquire its owner
                         // without a change to the note's own bytes.
                         if scope.sourceKinds.contains(Note.kind) {
@@ -212,7 +217,7 @@ public struct MemoryService: Sendable {
                     let stats = try catalog.index.stats()
                     let next = try catalog.values("SELECT min(changeAt) FROM facts").first
                         .flatMap { Double($0) }.map { Date(timeIntervalSince1970: $0) }
-                    if reset || updateTerms || upgradeTotals || previous != scan || !touched.isEmpty {
+                    if reset || updateTerms || updateTags || upgradeTotals || previous != scan || !touched.isEmpty {
                         try catalog.save(.init(scan: scan, generation: stats.generation, nextChange: next,
                                                synced: now, affected: sources.count, indexed: touched.count))
                     }
