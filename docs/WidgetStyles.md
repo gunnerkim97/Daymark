@@ -34,6 +34,8 @@ To keep both views, choose **Tall** or **Large**. To place them separately, sele
 | Projects | Projects | **Milestones** opens the chosen project at an upcoming or overdue checkpoint. |
 | Memory | Recent claims and review counts | **[Briefing history](Memory.md)** compares selected tokens with all indexed excerpts and opens the exact evidence behind a retrieval. |
 | Watchlist | Changes to review | **[Follow-up tasks](Watchlist.md)** opens the task or the exact change that led to it. Requires Tasks. |
+| Workshop | Recipes ready to review | **[Workshop results](Workshop.md)** opens an approved batch or a task created by it. Requires Library and Tasks. |
+| File claims | Overlapping requests | **[File owners](FileClaims.md)** opens the worker responsible for a set of paths. |
 | Research | Research | **Highlights** shows recent passages and opens the source or its question if the source is gone. |
 
 Decisions and Reading list show up to three matches. The widget title always opens the full page. Reading list requires Library. Estimates requires Tasks and Focus. If a related module is turned off, the card falls back to its first style until the module is enabled again.

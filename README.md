@@ -44,7 +44,7 @@ Save a [desk](docs/Desks.md) for a project. Pair a note, task or other starting 
 
 A new dashboard has eight widgets. Open the layout menu to try **Everyday**, **At a glance**, **Weekly check-in** or **All widgets**. New modules appear in the chooser and leave saved arrangements intact.
 
-Use the sliders on **Dashboard** to drag, [resize](docs/WidgetSizes.md) and hide widgets. **Choose widgets** also offers up and down controls. Fourteen modules have [two views](docs/WidgetStyles.md) you can stack or place separately. [Pin a task, saved view, project, note or research question](docs/Pins.md) to follow a live record. The layout menu saves arrangements by name. Switching layouts leaves module switches alone.
+Use the sliders on **Dashboard** to drag, [resize](docs/WidgetSizes.md) and hide widgets. **Choose widgets** also offers up and down controls. Sixteen modules have [two views](docs/WidgetStyles.md) you can stack or place separately. [Pin a task, saved view, project, note or research question](docs/Pins.md) to follow a live record. The layout menu saves arrangements by name. Switching layouts leaves module switches alone.
 
 Click the Daymark symbol or press **⇧⌘U** to [browse modules](docs/Mac.md#find-a-module). Search by purpose, star your favorites and put them in the order you use them.
 
