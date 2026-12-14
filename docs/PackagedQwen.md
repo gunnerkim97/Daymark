@@ -23,6 +23,8 @@ If you already have a matching native build of DaymarkCore, append `--core .buil
 3. Start the packaged `daymarkctl` MCP server with two read-only tools. Ask the same four questions. Verify the selected embedding model and resolve each first claim against the original note ID, quote and claim revision.
 4. Move only the temporary weight copy while the client is still open. Require an explicit text fallback on the next query.
 
-The packaged client from `95bb83c` used Qwen3 for all four queries. Each top result had the expected note ID and a matching passage. Moving the temporary copy caused the same client to report text fallback on its next query.
+Both the checkpoint at `95bb83c` and the local 1.0.0 image with app sources at `dcf338f` used Qwen3 for all four queries. Each top result had the expected note ID and a matching passage. Moving the temporary copy caused the same client to report text fallback on its next query.
+
+The 1.0.0 image had SHA-256 `75a1fc13ee3a5351b4e72efe662f9389d882ed342bc42ac545020b64708a8cd9`. The smallest cosine gap was again 0.1447. Reversing the order gave the same vectors to six decimal places by cosine. The weight file was supplied separately. The test checks the existing parent of its temporary database before creation so the two macOS spellings of `/private/var` and `/var` resolve consistently.
 
 This mode exercises MCP 2025-11-25 over standard input and output. It starts no local HTTP service. The runner removes its temporary model copy, index and test environment on exit. Allow several minutes when builds are running or memory is tight. The older checkpoint took almost six minutes for the complete run including image mounting and cleanup under concurrent build load.

@@ -21,12 +21,22 @@ import Foundation
         let db = root.appendingPathComponent("test.sqlite")
         guard root.lastPathComponent.hasPrefix("daymark-qwen-"),
               let binary = Bundle.main.executableURL,
-              binary.resolvingSymlinksInPath().path == root.appendingPathComponent("Study.app/Contents/MacOS/fixture").path,
-              Database.defaultURL.resolvingSymlinksInPath().path == db.path,
-              !FileManager.default.fileExists(atPath: db.path),
-              LocalQwen.modelFolder.resolvingSymlinksInPath().path == managed.path,
-              LocalQwen.status == .installed else {
-            throw DaymarkError("Expected a disposable home, model folder and new database.")
+              binary.resolvingSymlinksInPath().path == root.appendingPathComponent("Study.app/Contents/MacOS/fixture").path else {
+            throw DaymarkError("Expected the fixture executable in its private temporary directory.")
+        }
+        // Foundation can shorten /private/var to /var only for an existing
+        // path. Compare the existing parents before checking the new name.
+        let candidate = Database.defaultURL
+        guard candidate.deletingLastPathComponent().resolvingSymlinksInPath().path == root.path,
+              candidate.lastPathComponent == db.lastPathComponent,
+              !(try FileManager.default.contentsOfDirectory(atPath: root.path)).contains(db.lastPathComponent) else {
+            throw DaymarkError("Expected a new database in the temporary directory.")
+        }
+        guard LocalQwen.modelFolder.resolvingSymlinksInPath().path == managed.path else {
+            throw DaymarkError("The temporary application support folder did not resolve inside the fixture home.")
+        }
+        guard LocalQwen.status == .installed else {
+            throw DaymarkError("Cannot use the isolated model. \(LocalQwen.status.message)")
         }
         let database = try Database(url: db)
         let service = MemoryService(database: database)
