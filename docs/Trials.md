@@ -66,11 +66,17 @@ Treat each optional case-level `expectation` as a grading reference. Keep it out
 
 Only UTF-8 JSON packets of at most 1 MiB are accepted. Use a regular file or pasted JSON. No links, duplicate keys, unknown fields, null placeholders, run links, supplied grades or permissions are accepted. A trial holds 1–48 distinct inputs, each up to 16,000 UTF-8 bytes. The same limit applies to each optional reference. Each candidate's instructions and each reply have a 64,000-byte limit. Titles and names are one line up to 100 characters, checks up to 240. The encoded plan and the formatted export each have a 1 MiB limit. Divide very large batches. Import always creates a fresh draft.
 
+## Keep the queue and results on the dashboard
+
+The review queue shows cases from a trial you’re grading or a draft. **Trial results** shows the most recently revealed trial. Select **Losses** to inspect the cases the challenger lost.
+
+Use [Glance, Standard or Wide](WidgetSizes.md) for either view on its own. In Glance, the results card opens **Challenger losses**. To stack both views, choose **Tall** or **Large**. Control-click the stacked widget title and choose **Split into two widgets** to move and resize each view independently.
+
 ## Sharing, backup and removal
 
 Private trials do not participate in workspace search, Memory or general tool results. An original run or playbook remains subject to its own existing permissions. After revealing a result, choose **Share counts** to review a single result and its trial ID. An authorized client that knows that ID can use `daymark_trial_summary` or `daymarkctl trial summary --id "$TRIAL_ID"`. The response consists solely of the reviewed case count and outcome counts. The tool is absent from the Planner, Research, Monitor and Memory presets. There is no listing tool. Changed totals, unavailable sources, disabled Blind trials or revoked permission block access. Turning the module back on restores a still-valid approval. **Manage access → Revoke access** removes the grant. This cannot retract a copy already read by a client.
 
-A [full backup](Backups.md) includes trials, pasted text, grades and approvals. Portable workspace exports and selective recovery omit them. The dashboard editor offers a review queue and a separate results card in all five sizes. Hiding a widget leaves its page intact. Disabling the module keeps saved trials. **Delete trial** removes its local record. Immediate Undo restores the trial without sharing permission. Original runs, playbooks, previous backups and exported files remain independent.
+A [full backup](Backups.md) includes trials, pasted text, grades and approvals. Portable workspace exports and selective recovery omit them. Hiding a widget leaves its page intact. Disabling the module keeps saved trials. **Delete trial** removes its local record. Immediate Undo restores the trial without sharing permission. Original runs, playbooks, previous backups and exported files remain independent.
 
 ## Implementation and verification
 

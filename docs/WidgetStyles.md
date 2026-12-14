@@ -34,6 +34,7 @@ To keep both views, choose **Tall** or **Large**. To place them separately, sele
 | Check the brief | Missing requirements | **[Ready to check](BriefReview.md)** opens passages linked to requirements that still need personal review. |
 | Paper return | Printed checklists | **[Paper receipts](PaperReturn.md)** opens the exact group of tasks confirmed from a paper sheet. |
 | Agents | Live runs | **[Model usage](Usage.md)** compares the three largest shares of reported tokens in the last seven local days. Choose a model to expand its runs. The heading opens the full model breakdown. The total opens Activity. |
+| Blind trials | Review queue | **[Trial results](Trials.md#keep-the-queue-and-results-on-the-dashboard)** shows the latest revealed trial. Select **Wins**, **Losses** or **Ties** to inspect the matching cases. Glance shows **Challenger losses**. |
 | Library | Recent notes | **[Decisions](Decisions.md)** shows the latest version per topic. Choose Review due for current decisions due today or earlier. Open a choice to see its evidence and history. |
 | Routines | Schedules | **[Reading list](ReadingQueue.md)** shows unread entries from local digests. Feeds and Stars filter the unread entries by source. Select a title to read the saved excerpt. The separate checkmark marks that occurrence read and offers Undo. |
 | Review | Last 7 days | **[Estimates](TimeEstimates.md)** compares estimates with logged time on completed tasks with a recording. The badge shows coverage. Select either bar to inspect the time log. |
