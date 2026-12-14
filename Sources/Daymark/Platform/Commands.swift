@@ -83,6 +83,15 @@ struct CommandPalette: View {
                 })
             }
         }
+        if model.enabled(.proposals), scope == nil, !request.text.isEmpty {
+            let queue = ChangeProposal.sorted(model.items(ChangeProposal.self))
+            for item in queue.filter({ $0.missingModule(in: model) == nil && matches($0.title) }).prefix(5) {
+                results.append(Entry(id: "proposal-" + item.id.uuidString, label: item.title, detail: item.statusText,
+                                     symbol: ModuleID.proposals.symbol, tag: "Proposal", hue: .iris) {
+                    model.go(.proposals, id: item.id)
+                })
+            }
+        }
         if model.enabled(.habits), scope == nil, !request.text.isEmpty {
             for item in model.items(Habit.self).lazy.filter({ matches($0.title) }).prefix(5) {
                 results.append(Entry(id: "habit-" + item.id.uuidString, label: item.title, detail: "Habit",

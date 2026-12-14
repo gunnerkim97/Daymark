@@ -61,6 +61,7 @@ struct InteractionChecks {
         try await meetingPrepChecks()
         try await timeEstimateChecks()
         try await answerComparisonChecks()
+        try await proposalChecks()
         print("All native interaction checks passed.")
     }
 
@@ -208,6 +209,7 @@ struct InteractionChecks {
             ("Workspace map sidebar",65,linkY(.workspaceMap),{ model.page == .workspaceMap }),
             ("Canvas sidebar",65,linkY(.canvas),{ model.page == .canvas }),
             ("People sidebar",65,linkY(.people),{ model.page == .people }),
+            ("Proposals sidebar",65,linkY(.proposals),{ model.page == .proposals }),
             ("Project sidebar",65,projectY,{ model.page == .tasks && model.selection == pack.projectIDs.first })
         ]
         for (name, x, y, valid) in tests {

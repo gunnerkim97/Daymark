@@ -46,7 +46,7 @@ enum Wire {
 
 /// The same declarations validate CLI flags and JSON and describe the MCP tools.
 struct Field {
-    enum Kind: String { case string, boolean, integer, number, array }
+    enum Kind: String { case string, boolean, integer, number, array, proposalChanges }
     let name: String
     let kind: Kind
     let help: String
@@ -65,6 +65,7 @@ struct Field {
     }
 
     var schema: Object {
+        if kind == .proposalChanges { return ProposalPacket.changeSchema }
         var object: Object = ["type": kind.rawValue, "description": help]
         if !options.isEmpty { object["enum"] = options }
         if let bounds { object["minimum"] = bounds.lowerBound; object["maximum"] = bounds.upperBound }
@@ -78,6 +79,9 @@ struct Field {
 
     func parse(_ string: String) throws -> Any {
         switch kind {
+        case .proposalChanges:
+            guard let data = string.data(using: .utf8), data.count <= ProposalPacket.byteLimit else { break }
+            return try JSONSerialization.jsonObject(with: data)
         case .string: return string
         case .array:
             return string.split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -90,6 +94,9 @@ struct Field {
 
     func validate(_ value: Any) throws -> Any {
         switch kind {
+        case .proposalChanges:
+            guard let rows = value as? [Object], (1...ChangeProposal.limit).contains(rows.count) else { break }
+            return rows
         case .string:
             guard let text = value as? String, text.count <= 240_000,
                   !required || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { break }
@@ -128,7 +135,7 @@ struct Field {
 }
 
 struct Command {
-    enum Access { case read, write, model, cliOnly }
+    enum Access { case read, write, model, cliOnly, proposal }
     let command: String
     let summary: String
     let access: Access
@@ -151,7 +158,7 @@ struct Command {
             "additionalProperties": false
         ]
         let annotations = ["readOnlyHint": access == .read, "openWorldHint": access == .model,
-                           "destructiveHint": access != .read && !command.hasSuffix(" add"),
+                           "destructiveHint": access != .read && access != .proposal && !command.hasSuffix(" add"),
                            "idempotentHint": access == .read]
         return ["name": toolName, "description": summary, "inputSchema": schema, "annotations": annotations]
     }
@@ -169,7 +176,7 @@ struct Command {
         return Parameters(values: result)
     }
 
-    static var all: [Command] { workspace + tasks + taskViews + batch + library + meetings + planner + agents + routines + research + recall + division + projectPlans + briefing + workerReports + paths + rescheduling + decisions + workspaceMap + readingQueue + playbooks + answerComparisons + connectionHistory + habits + handoff + people + goals + canvases }
+    static var all: [Command] { workspace + tasks + taskViews + batch + library + meetings + planner + agents + routines + research + recall + division + projectPlans + briefing + workerReports + paths + rescheduling + decisions + workspaceMap + readingQueue + playbooks + answerComparisons + connectionHistory + habits + handoff + people + goals + canvases + proposals }
 }
 
 struct Parameters {
@@ -253,6 +260,7 @@ struct DaymarkAPI {
         case "compare": return try await comparison(command, input)
         case "playbook": return try playbook(command, input)
         case "people": return try people(command, input)
+        case "proposal": return try proposal(command, input)
         case "handoff": return try handoff(command, input)
         case "canvas": return try canvas(command, input)
         case "habit": return try habit(command, input)

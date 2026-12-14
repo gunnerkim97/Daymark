@@ -25,11 +25,12 @@ actor MCPServer {
     }
     private var active: [String: ActiveCall] = [:]
 
-    init(api: DaymarkAPI, write: Bool) {
+    init(api: DaymarkAPI, write: Bool, propose: Bool = false) {
         self.api = api
         self.tools = Command.all.filter { command in
             switch command.access {
             case .read: return true
+            case .proposal: return propose || write
             case .write: return write
             case .model: return write && api.allowModels
             case .cliOnly: return false

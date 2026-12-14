@@ -204,6 +204,13 @@ struct ModulePreview: View {
                             bar(0.26, y - 0.04, y < 0.7 ? 0.42 : 0.32, 0.08, 0.66)
                             bar(0.75, y - 0.06, 0.13, 0.12, 0.31)
                         }
+                    case .proposals:
+                        for i in 0..<3 {
+                            let y = 0.16 + CGFloat(i) * 0.245
+                            dot(0.16, y + 0.067, 2.7, i == 1 ? 0.25 : 0.95)
+                            bar(0.25, y, 0.26, 0.135, 0.26)
+                            bar(0.57, y, i == 2 ? 0.22 : 0.315, 0.135, i == 1 ? 0.4 : 0.88)
+                        }
                     case .habits:
                         for x in 0..<7 {
                             for y in 0..<4 {

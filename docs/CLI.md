@@ -52,7 +52,8 @@ Choose the narrowest access that covers the client’s job. Restart the server a
 | Server arguments | Access |
 | --- | --- |
 | `mcp` | Read task and project data, notes, graph context, schedules, agent history, usage, routine outcomes and focus records. Can preview plans and prompts. |
-| `mcp --write` | Also create and edit tasks, projects and notes, apply reviewed schedules, control focus, report external agent activity and cancel runs. |
+| `mcp --propose` | Also submit [Proposals](Proposals.md) for desktop review. This option excludes `--write` and `--allow-models`. |
+| `mcp --write` | Also submit proposals, create and edit tasks, projects and notes, apply reviewed schedules, control focus, report external agent activity and cancel runs. |
 | `mcp --write --allow-models` | Also launch a saved model connection. Prompts and selected context can go to a remote provider and incur costs. |
 
 Only connect clients you trust. Even read access can expose private notes, task details and stored agent answers to the client or its model. Hiding a module changes what the app shows. It does not revoke access to records. Keys stay in Keychain. Configuring a provider and creating, enabling or running routines are CLI or app actions. The MCP catalog excludes them in every access mode.
@@ -90,6 +91,7 @@ Every MCP tool is named after a CLI command. For example, `task list` becomes `d
 | `split preview`, `split apply` | [Divide one task](TaskDivision.md) into sessions, optionally placing each one into a free time slot. |
 | Goals | [Outcomes and check-ins](Goals.md) with goal list, show, add, measure, checkin and update. |
 | People | [Check-ins and commitments](People.md). Use `people list` for names, dates and counts. Use `people show` to read one profile or `people actions` to review a linked meeting. |
+| Agent proposals | [Proposals](Proposals.md) with `proposal list`, `proposal show`, `proposal preview` and `proposal submit`. Only the desktop can approve a group. |
 | Daily goals | [Habits](Habits.md) with `habit list` and `habit history`. Use add, log and update to manage daily counts and targets. |
 | Task bookmarks | [Pick up work](Handoff.md) with handoff list, show, save and clear. Writes require the reviewed version. |
 | `plan options`, `plan place` | [Compare openings for one task](TimeOptions.md) and book a reviewed suggestion by digest. Excludes Apple Calendar. |

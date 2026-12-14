@@ -2,13 +2,13 @@ import SwiftUI
 import DaymarkCore
 
 enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
-    case dashboard, tasks, planner, focus, review, library, research, agents, routines, projects, briefing, workspaceMap, forecast, habits, goals, canvas, people, settings
+    case dashboard, tasks, planner, focus, review, library, research, agents, routines, projects, briefing, workspaceMap, forecast, habits, goals, canvas, people, proposals, settings
     var id: String { rawValue }
     static var features: [ModuleID] { allCases.filter(\.optional) }
     var optional: Bool { self != .dashboard && self != .settings }
     var workspaceSection: Bool {
         switch self {
-        case .library, .research, .agents, .routines, .projects, .workspaceMap, .canvas, .people: return true
+        case .library, .research, .agents, .routines, .projects, .workspaceMap, .canvas, .people, .proposals: return true
         default: return false
         }
     }
@@ -31,6 +31,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .forecast: return ("Forecast", "chart.line.uptrend.xyaxis", .tide, "See open time after upcoming work and test whether a new task fits before its deadline.")
         case .workspaceMap: return ("Map", "point.3.connected.trianglepath.dotted", .tide, "Trace a task back to its sources, decisions, projects and agent runs. Explore one connection at a time.")
         case .canvas: return ("Canvas", "square.on.square", .tide, "Arrange tasks, projects, notes and questions on a freeform board. Draw arrows to explain how they fit together.")
+        case .proposals: return ("Proposals", "doc.text.magnifyingglass", .iris, "Review changes from agents, choose which to keep and undo approved groups together.")
         case .settings: return ("Settings", "gearshape", .mutedInk, "Make Daymark your own.")
         }
     }
@@ -67,6 +68,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .goals: GoalsPage()
         case .people: PeoplePage()
         case .workspaceMap: WorkspaceMapPage()
+        case .proposals: ProposalsPage()
         case .settings: SettingsPage()
         }
     }
@@ -87,6 +89,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .goals: GoalsWidget()
         case .people: PeopleWidget()
         case .workspaceMap: WorkspaceMapWidget()
+        case .proposals: ProposalsWidget()
         case .projects: ProjectsWidget()
         default: EmptyView()
         }

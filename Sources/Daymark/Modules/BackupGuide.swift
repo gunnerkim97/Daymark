@@ -49,6 +49,7 @@ extension BackupCategory {
         if let portable { return portable.rawValue }
         switch self {
         case .connections: return "Profiles and team"
+        case .proposals: return "Agent proposals"
         case .runs: return "Agent history"
         case .routines: return "Routines and reading"
         case .usage: return "Usage settings and imports"

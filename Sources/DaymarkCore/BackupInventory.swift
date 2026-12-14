@@ -6,7 +6,7 @@ import SQLite3
 /// fixed vocabulary. Neither a custom record kind nor a filename can leak into it.
 public enum BackupCategory: String, CaseIterable, Codable, Sendable {
     case tasks, projects, notes, research, reflections, focus, briefings, bookmarks, habits, people, goals, canvases, hours
-    case views, templates, playbooks, connections, runs, routines, usage, preferences, layouts, other
+    case views, templates, playbooks, connections, runs, proposals, routines, usage, preferences, layouts, other
 
     public var portable: ArchiveSection? {
         switch self {
@@ -26,7 +26,7 @@ public enum BackupCategory: String, CaseIterable, Codable, Sendable {
         case .views: return .views
         case .templates: return .templates
         case .playbooks: return .playbooks
-        case .connections, .runs, .routines, .usage, .preferences, .layouts, .other: return nil
+        case .connections, .runs, .proposals, .routines, .usage, .preferences, .layouts, .other: return nil
         }
     }
 
@@ -40,6 +40,7 @@ public enum BackupCategory: String, CaseIterable, Codable, Sendable {
         case FocusSession.kind: self = .focus
         case BriefPlan.kind: self = .briefings
         case TaskHandoff.kind: self = .bookmarks
+        case ChangeProposal.kind: self = .proposals
         case Habit.kind: self = .habits
         case CanvasBoard.kind: self = .canvases
         case OutcomeGoal.kind: self = .goals

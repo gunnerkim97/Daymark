@@ -229,3 +229,34 @@ extension Database {
                               zone: zone, decodedCount: decoded, identity: UUID())
     }
 }
+
+extension Database {
+    /// Unlike equality of the value, the row sequence detects an edit and
+    /// revert between the desktop review and a grouped write.
+    func proposalSequence<T: Record>(_ type: T.Type, id: UUID) throws -> Int64? {
+        lock.lock()
+        defer { lock.unlock() }
+        var sequence: Int64?
+        try query("SELECT seq FROM records WHERE kind = ? AND id = ?", [T.kind, id.uuidString]) {
+            sequence = sqlite3_column_int64($0, 0)
+        }
+        return sequence
+    }
+
+    /// A new reference from a later module, layout or worker must survive
+    /// Undo. Only rows written since this group are relevant. A local draft
+    /// is not a live link and would independently fail its version checks.
+    func checkProposalLinks(to created: Set<UUID>, after sequence: Int64) throws {
+        guard !created.isEmpty else { return }
+        lock.lock()
+        defer { lock.unlock() }
+        let identifiers = created.map { $0.uuidString }
+        try query("SELECT json FROM records WHERE seq > ? AND kind != ?", [String(sequence), ChangeProposal.kind]) {
+            guard let raw = sqlite3_column_text($0, 0) else { throw self.error }
+            let text = String(cString: raw).uppercased()
+            guard !identifiers.contains(where: { text.contains($0) }) else {
+                throw DaymarkError("New work refers to a project or task from this proposal. Undo would break that link.")
+            }
+        }
+    }
+}

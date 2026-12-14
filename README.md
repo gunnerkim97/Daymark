@@ -22,6 +22,8 @@ The first launch creates an empty workspace. Press **⇧⌘/** to open the [Daym
 
 Preview [repeating tasks](docs/Recurrence.md) before committing dates. Start a [Briefing](docs/Briefing.md) to pick three priorities, see which agents need your input and prepare a short update for the day.
 
+Review [Proposals](docs/Proposals.md) from an agent before changing tasks, projects or notes. Choose individual edits, inspect their dependencies and undo approved groups in History.
+
 Combine multiple measures in [Goals](docs/Goals.md). Check a reading against the underlying work, record a change in outlook or draft the next task from a shortfall. Track [Habits](docs/Habits.md) with one-click check-ins, tagged task completions or Focus minutes. Select a date in the 13-week calendar to see what counted.
 
 [People](docs/People.md) keeps personal check-ins, dated conversations and open promises together. Pick topics for a meeting agenda and bring selected actions back from Library.
@@ -77,7 +79,7 @@ DM="/Applications/Daymark.app/Contents/MacOS/daymarkctl"
 "$DM" graph context --query "studio" --characters 1800
 ```
 
-The [MCP server](docs/CLI.md) uses standard input and output. Default access is read-only. Add `--write` to permit record changes, then `--allow-models` to explicitly allow model calls. A read-only client can still read private content. Connect clients you trust. Daymark opens no listening port for MCP.
+The [MCP server](docs/CLI.md) uses standard input and output. Default access is read-only. Add `--propose` to permit draft submissions. Add `--write` to permit record changes, then `--allow-models` to explicitly allow model calls. A read-only client can still read private content. Connect clients you trust. Daymark opens no listening port for MCP.
 
 ## Keep a copy
 

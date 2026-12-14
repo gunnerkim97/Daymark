@@ -9,11 +9,12 @@ enum CLI {
           daymarkctl <group> <action> [--field value …]
           daymarkctl <group> <action> --json -
           daymarkctl <group> <action> --help
-          daymarkctl mcp [--write] [--allow-models]
+          daymarkctl mcp [--propose | --write [--allow-models]]
 
         Results are JSON. Use comma-separated lists for flags, or pass a JSON object on stdin.
         Dates and times follow this Mac. Set DAYMARK_DATABASE to select another SQLite file.
-        MCP reads by default. --write adds editing. --allow-models also permits model calls.
+        MCP reads by default. --propose adds draft submission only.
+        --write permits drafts and edits. --write --allow-models also permits model calls.
 
         """)
         for entry in commands {
@@ -21,6 +22,7 @@ enum CLI {
             switch entry.access {
             case .read: marker = ""
             case .write: marker = " [write]"
+            case .proposal: marker = " [draft]"
             case .model: marker = " [model]"
             case .cliOnly: marker = " [CLI only]"
             }
@@ -60,21 +62,24 @@ enum CLI {
         if group == "mcp" {
             if args.contains("--help") {
                 print("""
-                daymarkctl mcp [--write] [--allow-models]
+                daymarkctl mcp [--propose | --write [--allow-models]]
                 Serve MCP on stdio using 2026-07-28 or 2025-11-25.
                 By default clients can read workspace records. Only connect trusted clients.
-                --write permits edits and external progress reports.
+                --propose permits draft submission. Only the Mac app can approve a proposal.
+                --write permits drafts, edits and external progress reports.
                 --write --allow-models permits calls to saved connections, which may incur costs.
                 """)
                 return
             }
-            guard args.dropFirst().allSatisfy({ ["--write", "--allow-models"].contains($0) }) else {
-                throw DaymarkError("Use daymarkctl mcp [--write] [--allow-models].")
+            guard args.dropFirst().allSatisfy({ ["--write", "--allow-models", "--propose"].contains($0) }) else {
+                throw DaymarkError("Use daymarkctl mcp [--propose | --write [--allow-models]].")
             }
             let write = args.contains("--write"), models = args.contains("--allow-models")
+            let propose = args.contains("--propose")
+            guard !(propose && write) else { throw DaymarkError("Choose either --propose or --write.") }
             guard !models || write else { throw DaymarkError("Model calls create run records. Include --write with --allow-models.") }
             let api = try DaymarkAPI(db: Database(), allowModels: models)
-            await Stdio.serve(MCPServer(api: api, write: write))
+            await Stdio.serve(MCPServer(api: api, write: write, propose: propose))
             return
         }
         let section = commands.filter { $0.command.hasPrefix(group + " ") }
