@@ -201,6 +201,27 @@ struct InteractionChecks {
         try await Task.sleep(for: .milliseconds(290))
     }
 
+    /// Read the in-process native accessibility tree. Never request permission
+    /// to inspect other apps or use a system-wide accessibility bridge.
+    func renderedLabels(_ window: NSWindow) -> [String] {
+        var seen = Set<ObjectIdentifier>()
+        var labels = [String]()
+        func walk(_ object: Any, depth: Int) {
+            guard depth < 24, seen.insert(ObjectIdentifier(object as AnyObject)).inserted else { return }
+            let element = object as? NSAccessibilityProtocol
+            if let element {
+                labels += [element.accessibilityTitle(), element.accessibilityLabel(), element.accessibilityHelp(),
+                           element.accessibilityValue() as? String, (element.accessibilityValue() as? NSAttributedString)?.string].compactMap { $0 }
+                for child in element.accessibilityChildren() ?? [] { walk(child, depth: depth + 1) }
+            }
+            if let view = object as? NSView {
+                for child in view.subviews { walk(child, depth: depth + 1) }
+            }
+        }
+        if let content = window.contentView { walk(content, depth: 0) }
+        return labels
+    }
+
     private func dashboard(_ pack: ExamplePack) async throws {
         let question = model.items(ResearchQuestion.self).first?.id
         let blocked = model.items(AgentRun.self).first { $0.status == .blocked }?.id

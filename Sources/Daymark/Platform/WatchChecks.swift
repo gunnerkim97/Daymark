@@ -87,11 +87,32 @@ extension InteractionChecks {
 
         local.openWatch(first.entry)
         let page = try await host(WatchlistPage().frame(width: 850, height: 660))
+        // WatchReader opens its saved copies asynchronously. Dispatch each
+        // shortcut once, only when its expected change is actually displayed.
+        let expected = try work.open(first.entry, version: version.id)
+        func waitForChange(_ index: Int) async throws {
+            guard expected.changes.indices.contains(index),
+                  let text = expected.text(expected.changes[index], earlier: false), !text.isEmpty else {
+                throw DaymarkError("Missing replacement line in the Watchlist fixture.")
+            }
+            let clock = ContinuousClock()
+            let deadline = clock.now.advanced(by: .seconds(10))
+            while !renderedLabels(page).contains(text) {
+                guard clock.now < deadline else {
+                    throw DaymarkError("Watchlist did not present change \(index + 1) of \(version.count).")
+                }
+                try await Task.sleep(for: .milliseconds(40))
+            }
+        }
+        try await waitForChange(0)
         try await key(page, "\u{f703}", code: 124, flags: [.command, .option])
         try expect(local.location.section == .watchChange(version.id, 1), "Next change keyboard command")
+        try await waitForChange(1)
         try await key(page, "\u{f702}", code: 123, flags: [.command, .option])
         try expect(local.location.section == .watchChange(version.id, 0), "Previous change keyboard command")
+        try await waitForChange(0)
         try await key(page, "\r", code: 36, flags: .command)
+        try await waitForChange(2)
         let updated = try work.database.get(WatchEntry.self, id: first.id)
         try expect(updated?.pending == first.entry.pending - 1 && local.location.section == .watchChange(version.id, 2),
                    "Review skips previously reviewed work")

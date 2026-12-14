@@ -65,7 +65,7 @@ extension InteractionChecks {
         let next = current.plan.cases[1].id
         let grade = try await host(TrialGradingSheet(current, caseID: next))
         let pair = try local.trialService.pair(current, caseID: next)
-        let tree = trialLabels(grade)
+        let tree = renderedLabels(grade)
         guard let delegate = NSApp.delegate as? DaymarkDelegate else {
             throw DaymarkError("Missing menu fixture.")
         }
@@ -135,19 +135,19 @@ extension InteractionChecks {
             throw DaymarkError("Missing saved grade.")
         }
         try expect(scored.grade(for: plan.cases[0].id)?.verdict(plan.checks) == .tie, "Four check clicks and Return save a tie")
-        let linked = trialLabels(marks)
+        let linked = renderedLabels(marks)
         try expect(linked.contains(source.output) && !linked.contains(source.agent) && !linked.contains(source.title),
                    "A linked answer appears without its source name")
         local.prefs.disabled.insert(.agents)
         try await Task.sleep(for: .milliseconds(290))
-        try expect(!trialLabels(marks).contains(source.output), "Turning off Agents hides the linked answer")
+        try expect(!renderedLabels(marks).contains(source.output), "Turning off Agents hides the linked answer")
         local.prefs.disabled.remove(.agents)
         try await Task.sleep(for: .milliseconds(290))
-        try expect(trialLabels(marks).contains(source.output), "Unchanged linked answers return when enabled")
+        try expect(renderedLabels(marks).contains(source.output), "Unchanged linked answers return when enabled")
         try second.delete(AgentRun.self, id: source.id)
         local.reload()
         try await Task.sleep(for: .milliseconds(290))
-        try expect(!trialLabels(marks).contains(source.output), "A removed run disappears from the active review")
+        try expect(!renderedLabels(marks).contains(source.output), "A removed run disappears from the active review")
         marks.orderOut(nil)
         _ = try service.remove(scored)
         local.reload()
@@ -170,27 +170,6 @@ extension InteractionChecks {
         content.cacheDisplay(in: content.bounds, to: bitmap)
         try bitmap.representation(using: .png, properties: [:])?.write(
             to: URL(fileURLWithPath: path).appendingPathComponent(name + ".png"))
-    }
-
-    /// Read the in-process native accessibility tree. Never request permission
-    /// to inspect other apps or use a system-wide accessibility bridge.
-    private func trialLabels(_ window: NSWindow) -> [String] {
-        var seen = Set<ObjectIdentifier>()
-        var labels = [String]()
-        func walk(_ object: Any, depth: Int) {
-            guard depth < 24, seen.insert(ObjectIdentifier(object as AnyObject)).inserted else { return }
-            let element = object as? NSAccessibilityProtocol
-            if let element {
-                labels += [element.accessibilityTitle(), element.accessibilityLabel(), element.accessibilityHelp(),
-                           element.accessibilityValue() as? String, (element.accessibilityValue() as? NSAttributedString)?.string].compactMap { $0 }
-                for child in element.accessibilityChildren() ?? [] { walk(child, depth: depth + 1) }
-            }
-            if let view = object as? NSView {
-                for child in view.subviews { walk(child, depth: depth + 1) }
-            }
-        }
-        if let content = window.contentView { walk(content, depth: 0) }
-        return labels
     }
 }
 #endif
