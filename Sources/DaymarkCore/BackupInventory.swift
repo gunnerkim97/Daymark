@@ -12,7 +12,7 @@ public enum BackupCategory: String, CaseIterable, Codable, Sendable {
     case listening, listeningFiles, packs, memory, watchlist, dispatch, updates, days, planB
     case workshop
     case paperReturn
-    case before, trials
+    case before, trials, waits
     case figures
     case briefReview
     case returnWindows
@@ -22,7 +22,7 @@ public enum BackupCategory: String, CaseIterable, Codable, Sendable {
         case .figures: return nil
         case .returnWindows: return nil
         case .briefReview: return nil
-        case .paperReturn, .trials: return nil
+        case .paperReturn, .trials, .waits: return nil
         case .tasks: return .tasks
         case .projects: return .projects
         case .notes: return .notes
@@ -71,6 +71,7 @@ public enum BackupCategory: String, CaseIterable, Codable, Sendable {
         case PackReceipt.kind: self = .packs
         case DecisionAudience.kind: self = .updates
         case BeforeRule.kind: self = .before
+        case WaitBoard.kind: self = .waits
         case BlindTrial.kind: self = .trials
         case TogetherPlan.kind: self = .days
         case PlanB.kind: self = .planB

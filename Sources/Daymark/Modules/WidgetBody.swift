@@ -89,6 +89,7 @@ extension DashboardStyle {
         case .memoryHistory: return "rectangle.stack"
         case .updateReplies: return "bubble.left"
         case .beforeWeek: return "calendar"
+        case .waitReports: return "tray.and.arrow.down"
         case .trialResults: return "chart.bar"
         case .daysPins: return "pin"
         case .planBList: return "calendar.badge.clock"

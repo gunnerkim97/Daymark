@@ -343,6 +343,13 @@ struct ModulePreview: View {
                             bar(0.26, y, 0.40 - CGFloat(i) * 0.07, 0.08, 0.57)
                             bar(0.77, y, 0.10, 0.08, 0.36)
                         }
+                    case .waits:
+                        for i in 0..<3 {
+                            let y = 0.17 + CGFloat(i) * 0.28
+                            dot(0.16, y + 0.05, min(w, h) * 0.058)
+                            bar(0.27, y, 0.34 - CGFloat(i) * 0.05, 0.10, 0.76)
+                            bar(0.72, y, 0.16, 0.10, i == 1 ? 0.48 : 0.95)
+                        }
                     case .trials:
                         for x: CGFloat in [0.10, 0.54] {
                             bar(x, 0.12, 0.36, 0.38, 0.16)

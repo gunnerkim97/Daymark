@@ -395,6 +395,12 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 print("Memory practice checks passed.")
                 exit(0)
             }
+            if env["DAYMARK_WAIT_CHECKS"] == "1" {
+                try await InteractionChecks(window: window, model: model).waitChecks()
+                try FileManager.default.removeItem(at: model.db.url.deletingLastPathComponent())
+                print("Wait checks passed.")
+                exit(0)
+            }
             if env["DAYMARK_INTERVAL_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).memoryIntervalChecks(in: out)
                 try FileManager.default.removeItem(at: model.db.url.deletingLastPathComponent())
@@ -671,6 +677,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                pageNames.contains(where: { $0.hasPrefix("before") }) {
                 _ = try BeforeFixture.install(model, long: env["DAYMARK_LONG"] == "1")
             }
+            if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("wait") }) {
+                try WaitFixture.install(model, long: env["DAYMARK_LONG"] == "1")
+            }
             if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("trial") }) {
                 try TrialFixture.install(model, long: env["DAYMARK_LONG"] == "1")
             }
@@ -713,6 +722,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 let key: String = switch name {
                 case "updatesGrid": "updates"
                 case "beforeTask", "beforeRule", "beforeRules", "beforeReviewed", "beforeWeek", "beforeFocus": "before"
+                case "waitDelivery", "waitReports", "waitAlternative": "waits"
                 case "trialQueue", "trialResults", "trialLosses", "trialDraft": "trials"
                 case "returnNew", "returnExample", "returnDetail": "returnWindows"
                 case "daysImpact", "daysCompare", "daysPlans": "days"
@@ -779,6 +789,10 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 } else if m == .before {
                     #if DEBUG
                     BeforeFixture.route(name, model)
+                    #endif
+                } else if m == .waits {
+                    #if DEBUG
+                    WaitFixture.route(name, model: model)
                     #endif
                 } else if m == .trials {
                     #if DEBUG

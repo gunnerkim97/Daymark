@@ -27,6 +27,7 @@ To keep both views, choose **Tall** or **Large**. To place them separately, sele
 | Return windows | Next return | **[Saved windows](ReturnWindows.md)** opens the next three pairs by their return tasks, with a separate count for all windows. |
 | Days together | Shared break | **[Pinned breaks](DaysTogether.md)** compares leave days per person and displaced work for two dates. Select a date to review its tasks and deadlines. |
 | Plan B | Shared starts | **[Saved comparisons](PlanB.md)** opens an individual decision or the full list. Choose a first action to inspect all its completion schedules. |
+| Waiting on whom? | Team handoffs | **[Delivery reports](Waiting.md)** opens pending reports, stale receipts or tickets awaiting a response. |
 | Dispatch | Next stop | **[Trips](Dispatch.md)** opens a saved itinerary by its departure date. The total opens the searchable trip list. |
 | Decision updates | To tell | **[Waiting for replies](DecisionUpdates.md)** opens the decisions whose latest version has been shared without acknowledgment. |
 | Bilingual figures | Saved comparisons with separate counts for differences and missing matches | **[Figure queue](BilingualFigures.md)** opens an exact pair or unpaired figure in the current revision. |

@@ -11,7 +11,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
     case standard, progress, month, usage, decisions, reading, estimates
     case memoryHistory, watchTasks
     case workshopResults, claimOwners, dispatchTrips, updateReplies, planBList
-    case beforeWeek, daysPins, trialResults
+    case beforeWeek, daysPins, trialResults, waitReports
     case sessionNotes, habitHistory, measures, openings, milestones, highlights
 
     var id: String { rawValue }
@@ -39,6 +39,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
         case .memoryHistory: return "Briefing history"
         case .updateReplies: return "Waiting for replies"
         case .beforeWeek: return "Upcoming checks"
+        case .waitReports: return "Delivery reports"
         case .trialResults: return "Trial results"
         case .returnQueue: return "Saved windows"
         case .daysPins: return "Pinned breaks"
@@ -98,6 +99,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
         case .milestones: return "Open a project on the date of an unfinished milestone."
         case .updateReplies: return "See which decision updates have been shared and still need acknowledgment."
         case .beforeWeek: return "Choose a day to review open checks for tasks planned or due that day."
+        case .waitReports: return "Review new delivery reports and identify receipts that need a fresh check."
         case .trialResults: return "Open the exact wins, losses and ties in the latest revealed trial."
         case .daysPins: return "Compare leave days per person and displaced work for two pinned breaks."
         case .planBList: return "Open a saved decision or revisit the tasks you reserved."
@@ -124,6 +126,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
         case .memoryHistory: MemoryActivityWidget()
         case .updateReplies: DecisionUpdatesWidget(replies: true)
         case .beforeWeek: BeforeWidget(week: true)
+        case .waitReports: WaitWidget(reports: true)
         case .trialResults: TrialsWidget(results: true)
         case .daysPins: DaysTogetherWidget(pins: true)
         case .planBList: PlanBWidget(list: true)
@@ -148,6 +151,8 @@ enum DashboardStyle: String, Sendable, Identifiable {
         case .updateReplies: model.go(.updates, section: .updatesWaiting)
         case .beforeWeek: model.go(.before, section: .beforeWeek)
         case .standard where module == .days: model.openNextDays()
+        case .standard where module == .waits: model.openWaitBoard(reports: false)
+        case .waitReports: model.openWaitBoard(reports: true)
         case .standard where module == .trials: model.openTrial(results: false)
         case .trialResults: model.openTrial(results: true)
         case .daysPins: model.go(.days, section: .daysCompare)
@@ -196,6 +201,7 @@ extension BoardItem {
         case .memory: return [.standard, .memoryHistory]
         case .updates: return [.standard, .updateReplies]
         case .before: return [.standard, .beforeWeek]
+        case .waits: return [.standard, .waitReports]
         case .trials: return [.standard, .trialResults]
         case .days: return [.standard, .daysPins]
         case .planB: return [.standard, .planBList]

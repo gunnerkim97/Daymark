@@ -119,6 +119,8 @@ Create [Reading packs](docs/ReadingPacks.md) of reviewed excerpts for a dedicate
 
 Use [Private drafts](docs/PrivateDrafts.md) to mask selected details before a rewrite. Check the exact request, compare each change and restore the details locally. Try the offline example without a connection.
 
+[Waiting on whom?](docs/Waiting.md) finds a group stuck waiting on each other. Test an alternative, invite a one-use update and trace which receipts depend on a changed delivery.
+
 Use [Blind trials](docs/Trials.md) to check a prompt or model change across repeated cases. Grade pasted replies or completed runs, then reveal which checks improved or regressed.
 
 Compare recorded run times, incomplete usage and failures in [Connection history](docs/ConnectionHistory.md).

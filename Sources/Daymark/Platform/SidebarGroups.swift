@@ -38,7 +38,7 @@ extension ModuleID {
         switch self {
         case .library, .research, .rehearsal, .writing, .diary, .memory, .watchlist: return .knowledge
         case .projects, .people, .canvas, .workspaceMap, .desks, .dispatch, .updates, .before, .days, .planB, .returnWindows: return .teamwork
-        case .agents, .routines, .proposals, .questions, .claims, .drafts, .packs, .trials: return .automation
+        case .agents, .routines, .proposals, .questions, .claims, .drafts, .packs, .trials, .waits: return .automation
         default: return .studio
         }
     }

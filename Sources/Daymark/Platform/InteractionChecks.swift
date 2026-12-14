@@ -49,6 +49,7 @@ struct InteractionChecks {
         try await briefReviewChecks()
         try await paperReturnChecks()
         try await decisionUpdateChecks()
+        try await waitChecks()
         try await trialChecks()
         try await returnWindowChecks()
         try await daysTogetherChecks()

@@ -112,6 +112,7 @@ enum PageSection: Equatable {
     case diaryFind, diarySuggestions
     case updatesNeeded, updatesWaiting, updatesMember(UUID)
     case beforeWeek, beforeReviewed, beforeRules, beforeNew
+    case waitNew, waitState(WaitState), waitReports, waitFilter(WaitReportScope), waitDelivery(UUID)
     case trialNew, trialImport, trialCases(TrialFilter), trialCase(UUID)
     case returnNew, returnExample, returnEdit
     case daysNew, daysTrial, daysPlans, daysCompare, daysImpact
