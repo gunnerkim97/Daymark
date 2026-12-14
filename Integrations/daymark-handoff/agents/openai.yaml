@@ -1,0 +1,4 @@
+interface:
+  display_name: "Daymark Handoff"
+  short_description: "Resume work from verified project evidence in Daymark"
+  default_prompt: "Use $daymark-handoff to recover the last confirmed decision for this Daymark project and check what is still open."

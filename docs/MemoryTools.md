@@ -2,6 +2,8 @@
 
 Open **Memory → Memory settings → Agents & tools**. Enable **Allow clients to read memory tools** and select a project, or explicitly allow all indexed sources. The setting applies to CLI and MCP memory commands. It cannot grant private record access on its own. A specific Diary entry or agent run needs an additional approval under **Sources**. Revoke access there or turn off the entire Memory module.
 
+The optional [Daymark handoff skill](AgentSkills.md) walks a new agent through these checks and includes a Python helper for local use.
+
 ## Connect a read-only client
 
 Use **Settings → Data & tools** to copy the **Memory** preset. For a client using MCP over standard input and output, the following configuration assumes the app is installed in Applications.

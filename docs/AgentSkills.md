@@ -1,0 +1,40 @@
+# Portable Daymark skills
+
+A skill gives a coding agent a short workflow to follow. It grants no permissions. You can inspect the files in [Integrations](../Integrations/) before deciding whether to add one to a client. The app needs no installed skills.
+
+## Resume a project
+
+Use [daymark-handoff](../Integrations/daymark-handoff/SKILL.md) when you want to ask a new agent what the last one learned. For example, ask *Which stock did we approve for the cover? Check the sources and draft a next step without saving it.*
+
+1. Review the [Memory settings and project scope](MemoryTools.md). Start with the read-only Memory preset. The project needs relevant indexed evidence. A fresh installation has no personal history.
+2. Give the agent the project UUID and the question. A compact briefing can contain up to six numbered lines. The helper sets a 500-token estimate and a 1,450-byte ceiling on the assembled context. The surrounding result and further evidence lookups cost extra.
+3. Look for the actual title and location beside a claim. If two passages disagree, the agent should say what each one says. A sentence extracted from a note may still be an inference. A plan does not establish that the work happened.
+4. To continue later, ask the agent to check the receipt for changes. With the original context missing or a changed source, ask for a fresh briefing. Access can expire. Never depend on an old quote after withdrawal.
+
+To try a direct request on your own Mac, run from the repository root. Set `PROJECT_ID` to an authorized UUID first. A new session leaves a receipt in Daymark. The commands below use the current workspace and the copy in Applications.
+
+```sh
+helper=Integrations/daymark-handoff/scripts/brief.py
+python3 "$helper" --project "$PROJECT_ID" <<'QUESTION'
+Which paper stock did we agree to use for the catalogue?
+QUESTION
+```
+
+Use the returned `receipt` as `RECEIPT`. For a line with `id` equal to `"1"`, inspect its first passage. If `more` is true, append `--source 2` for the next. The final command checks which positions have changed without printing the new or old passages.
+
+```sh
+python3 "$helper" --project "$PROJECT_ID" --receipt "$RECEIPT" --position 1
+python3 "$helper" --project "$PROJECT_ID" --receipt "$RECEIPT"
+```
+
+The helper uses Python 3 and a trusted `daymarkctl`. Pass `--cli /path/to/daymarkctl` for another copy. It passes questions via standard input. It makes no direct network requests, reads no raw database, writes no local cache and never submits proposals. An agent running in a cloud client may send returned data to that provider. Restrict access before sharing.
+
+For a durable handoff, a client with explicit proposal permission can submit [session outcomes](MemoryOutcomes.md) on request. The app keeps them for human review. Use this route only if you want to save the proposed text. There is no need to grant the agent write or model access.
+
+## Verify without your own records
+
+After a development build, run the following from the repository root. The [integration test](../Tests/CLI/skill.py) uses a temporary workspace. It checks separate projects, two passages on a single claim, editing a source, withdrawn permissions and malformed requests.
+
+```sh
+python3 -B Tests/CLI/skill.py .build/debug/daymarkctl
+```
