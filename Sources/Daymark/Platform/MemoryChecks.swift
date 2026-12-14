@@ -197,6 +197,19 @@ extension InteractionChecks {
         try await click(offRow, x: 311, y: 44)
         try expect(!inspected && !requested, "Storage management cannot open evidence while Memory is off")
         offRow.orderOut(nil)
+        let changes = try await MemoryFixture.changedReceipt(local, long: false)
+        try expect(changes.unchanged == 2 && changes.updated == 2 && changes.unavailable == 1,
+                   "The receipt separates reusable claims, changes and unavailable evidence")
+        let rows = changes.items.filter { $0.status != .current }
+        var inspectedFact: String?
+        let review = try await host(MemoryReceiptChanges(check: changes, inspect: { inspectedFact = $0.id })
+            .frame(width: 496, height: 620, alignment: .top))
+        for (index, item) in rows.enumerated() {
+            inspectedFact = nil
+            try await click(review, x: 160, y: 467 - CGFloat(index) * 53)
+            try expect(inspectedFact == item.fact?.id, "Changed position \(item.id) only opens its own authorized evidence")
+        }
+        review.orderOut(nil)
         local.prefs.disabled.insert(.memory)
         try expect(shelf.overview == nil && !shelf.updating && !local.enabled(.memory), "Disabling Memory clears cards and stops the worker")
         try await Task.sleep(for: .milliseconds(260))

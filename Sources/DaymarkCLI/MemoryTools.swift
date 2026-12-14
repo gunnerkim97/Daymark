@@ -44,6 +44,8 @@ extension Command {
                      Field("details", "Evidence or rationale in your own words."), Field("negated", "Deny this relationship.", .boolean)]),
             Command("memory explain", "Inspect a retrieval receipt and see why its evidence ranked. Withdrawn text stays hidden.", .read,
                     [Field("receipt", "Receipt UUID.", required: true), project]),
+            Command("memory changes", "Check earlier briefing positions. Read current corrections and conflicts, and discard unavailable positions.", .read,
+                    [Field("receipt", "Receipt UUID.", required: true), project, budget]),
             Command("memory stats", "Read counts, index coverage, measured retrieval latency and token estimates.", .read, [project]),
             Command("memory similar", "Find vector neighbors for a relationship. Similarity alone does not prove a connection.", .read,
                     [requiredFact, project, page[0]])
@@ -88,6 +90,28 @@ private enum MemoryWire {
                 return row
             }
         } else { result["context"] = value.context }
+        return result
+    }
+
+    static func changes(_ check: MemoryReceiptCheck) -> Object {
+        let log = check.remaining.receipt
+        var result: Object = [
+            "receipt": log.id.uuidString, "count": check.items.count,
+            "unchanged": check.unchanged, "updated": check.updated, "unavailable": check.unavailable,
+            "budget": check.budget.rawValue, "estimatedTokens": check.estimatedTokens,
+            "originalTokens": log.estimatedTokens, "omitted": check.omitted, "context": check.context
+        ]
+        if let id = log.project { result["project"] = id.uuidString }
+        result["changes"] = check.items.filter { $0.status != .current }.map { item -> Object in
+            var row: Object = ["position": item.id, "status": item.status.rawValue]
+            if let fact = item.fact {
+                row["id"] = fact.id
+                row["revision"] = fact.revision
+                row["conflict"] = item.conflicting
+                row["included"] = check.included.contains(fact.id)
+            }
+            return row
+        }
         return result
     }
 
@@ -154,6 +178,11 @@ extension DaymarkAPI {
             return MemoryWire.page(values, limit: limit, offset: offset) { value in
                 ["id": value.id, "reason": value.reason, "first": MemoryWire.triple(value.first), "second": MemoryWire.triple(value.second)]
             }
+        case "memory changes":
+            guard let budget = MemoryBudget(rawValue: p.integer("budget", 500)) else {
+                throw DaymarkError("Select a budget of 500, 2000 or 8000.")
+            }
+            return try MemoryWire.changes(memory.checkReceipt(p.id("receipt"), project: project, budget: budget))
         case "memory explain":
             let value = try memory.explain(p.id("receipt"), project: project)
             var result = MemoryWire.brief(value, ranked: false)

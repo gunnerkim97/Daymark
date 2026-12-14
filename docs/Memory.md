@@ -67,6 +67,24 @@ History retains up to 1,000 retrieval receipts. Each stores selection IDs, versi
 
 A separate **Briefing history** widget opens each retrieval and compares the selected context with all indexed excerpts. The display keeps claim text and the original query off this card. Add it separately from the claim widget or use a Tall or Large paired view.
 
+## Check an earlier briefing
+
+![A corrected paper choice, a disputed owner and one unavailable line](images/briefing-changes.png)
+
+Open a retrieval in **Agent history** or select a row in the **Briefing history** widget. If a cited claim has changed, **Changes** opens first. Use **Briefing** to see the original evidence that can still be reproduced. Press ⌘R to check again.
+
+| Change | What to do |
+| --- | --- |
+| Replaced | Open the new claim and check the source for the correction. |
+| New conflict | Check the competing claim before acting on either value. |
+| Conflict cleared | Review the surviving claim. This alone does not certify it. |
+| Revised | Check the current wording, evidence and trust level. An older receipt may lack enough information to verify its exact text. |
+| Unavailable | Stop using that line. Its former text stays hidden. |
+
+Line numbers refer to the original order. Several positions can lead to the same current decision. **Show update for an agent** includes each new claim at most once. It skips claims already present in the unchanged lines and limits the update to 500 estimated tokens. Click a changed claim for its evidence. The original and update estimates count only assembled context. This check sends nothing and saves no additional history.
+
+Checking a receipt can find a new conflict or follow an explicit correction. It cannot discover an unrelated new fact or infer a replacement from similar wording. Run a new search when you need a fresh view of the project.
+
 ## Give a worker limited access
 
 **Agents & tools** controls automatic briefings, handoff suggestions and the separate CLI/MCP permission. Use a saved project restriction for workers with a single assignment. A UI filter alone is not a permission. Approve the intended destination before use. Keep sensitive personal writing outside the shared scope.

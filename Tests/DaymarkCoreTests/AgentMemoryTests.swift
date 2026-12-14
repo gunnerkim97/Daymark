@@ -657,7 +657,11 @@ final class AgentMemoryTests: XCTestCase {
         try f.memory.review(former, as: .replace, replacement: current)
         let later = try f.memory.explain(reply.receipt.id)
         XCTAssertTrue(later.changed)
-        XCTAssertTrue(later.facts.contains { $0.id == current.id })
+        // The surviving preference is no longer in conflict. The old
+        // context must not claim it still has a competing value.
+        XCTAssertFalse(later.facts.contains { $0.id == current.id })
+        let changes = try f.memory.checkReceipt(reply.receipt.id)
+        XCTAssertTrue(changes.items.contains { $0.fact?.id == current.id && $0.status == .clearedConflict })
         for removed in [former, rejected] {
             XCTAssertFalse(later.context.contains(removed.object.name))
             var old = try XCTUnwrap(reply.receipt.selections.first { $0.id == removed.id })

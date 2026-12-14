@@ -24,7 +24,7 @@ struct MemoryBriefingView: View {
                 MemoryMeasurement("Estimated tokens", "\(receipt.estimatedTokens.formatted()) of \(receipt.budget.formatted())")
                 MemoryMeasurement("Retrieval time", receipt.milliseconds.formatted(.number.precision(.fractionLength(1))) + " ms")
                 if result.changed {
-                    MemoryNotice("Some sources changed or were removed. Only unchanged claims appear below.")
+                    MemoryNotice("Only unchanged claims appear here. Check Changes before reusing this briefing.")
                 }
                 if !result.context.isEmpty {
                     DisclosureGroup(result.changed ? "Remaining context" : "Exact context") {

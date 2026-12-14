@@ -182,12 +182,16 @@ enum MemoryContext {
     }
 
     static func line(_ fact: MemoryFact, _ selected: MemorySelection) throws -> String {
+        try line(fact, excerptLimit: selected.excerptLimit, conflicting: selected.conflicting)
+    }
+
+    static func line(_ fact: MemoryFact, excerptLimit: Int, conflicting: Bool) throws -> String {
         guard let evidence = fact.evidence.first else { throw DaymarkError("This relationship has no supporting evidence.") }
-        let quote = String(evidence.quote.prefix(selected.excerptLimit))
+        let quote = String(evidence.quote.prefix(excerptLimit))
         let record = Line(id: fact.id, kind: fact.category.rawValue, trust: fact.trust.rawValue,
                           claim: fact.statement, source: evidence.source.key, location: evidence.location,
                           quote: quote.isEmpty || quote == fact.object.name ? nil : quote,
-                          conflict: selected.conflicting ? true : nil)
+                          conflict: conflicting ? true : nil)
         return String(decoding: try Database.encoder().encode(record), as: UTF8.self)
     }
 

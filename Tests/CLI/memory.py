@@ -59,7 +59,7 @@ def check():
                                              "clientInfo": {"name": "memory", "version": "1"}}, modern=False)
                     pipe.send("notifications/initialized", modern=False, rpc_id=None)
                 tools = pipe.ask("tools/list", modern=modern)["result"]["tools"]
-                assert len(tools) == (15 if grant else 13)
+                assert len(tools) == (16 if grant else 14)
                 assert all(row["name"].startswith("daymark_memory_") for row in tools)
 
                 def call(name, **fields):
@@ -76,6 +76,19 @@ def check():
                 why = invoke("explain", receipt=session)
                 assert why["context"] == brief["context"] and why["signals"]
                 assert "PRIVATE DIARY" not in str(why)
+                fresh = invoke("changes", receipt=session)
+                assert fresh["changes"] == [] and fresh["unchanged"] == brief["count"]
+                assert fresh["context"] == "" and fresh["estimatedTokens"] == 0
+                assert call("changes", receipt=session, budget=100)["result"]["isError"]
+                assert call("changes", receipt=session, project=new())["result"]["isError"]
+                marker = command("note", "add", "--title", "Studio", "--body", "Alhambra uses Marigold.")
+                local = invoke("retrieve", query="Alhambra", budget=500, limit=1)
+                assert local["count"] == 1 and "Marigold" in local["context"]
+                command("note", "update", "--id", marker["id"], "--body", "Hide this private replacement.")
+                changed = invoke("changes", receipt=local["receipt"])
+                assert changed["changes"] == [{"position": 1, "status": "unavailable"}], changed
+                assert changed["unavailable"] == 1 and changed["context"] == ""
+                assert "Marigold" not in str(changed) and "private replacement" not in str(changed)
                 assert len(invoke("path", start=a, end=b)["items"]) == 2
                 if grant:
                     fields = dict(session=session, subject="Editor", negative="Network timeout", prospective="Try offline")
@@ -94,10 +107,26 @@ def check():
                 put("memoryPolicy", settings)
                 assert call("stats")["result"]["isError"]
                 assert call("explain", receipt=session)["result"]["isError"]
+                assert call("changes", receipt=session)["result"]["isError"]
                 settings.update(allowTools=True, revision=new())
                 put("memoryPolicy", settings)
+    unique = command("memory", "retrieve", "--query", "Mayfair", "--limit", "1")
+    unchanged = command("memory", "changes", "--receipt", unique["receipt"])
+    assert unchanged["count"] == 1 and unchanged["unchanged"] == 1 and not unchanged["changes"]
+    command("memory", "changes", "--receipt", unique["receipt"], "--budget", "250", fails=True)
+    dispute = command("note", "add", "--title", "Dispute", "--body", "Mayfair does not depend on Turquoise.")
+    issue = command("memory", "changes", "--receipt", unique["receipt"])
+    assert issue["changes"][0]["status"] == "newConflict" and issue["updated"] == 1, issue
+    assert issue["changes"][0]["conflict"] and issue["changes"][0]["included"]
+    assert 0 < issue["estimatedTokens"] <= 500
+    assert json.loads(issue["context"].splitlines()[1])["conflict"]
     command("note", "update", "--id", first["id"], "--body", "Tailor uses Copper.")
     command("memory", "evidence", "--fact", hit["id"], fails=True)
+    removed = command("memory", "changes", "--receipt", unique["receipt"])
+    assert removed["changes"] == [{"position": 1, "status": "unavailable"}], removed
+    assert "Tailor" not in str(removed) and "Turquoise" not in str(removed)
+    assert hit["id"] not in str(removed)
+    command("note", "update", "--id", dispute["id"], "--body", "Resolved.")
     assert not command("memory", "expand", "--entity", a)["items"]
     put("preferences", {"id": new(), "disabled": ["memory"]})
     command("memory", "stats", fails=True)

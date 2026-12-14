@@ -93,24 +93,52 @@ struct MemoryReceiptView: View {
     @EnvironmentObject private var desk: MemoryDesk
     @EnvironmentObject private var shelf: MemoryShelf
     let id: UUID
-    @State private var display: MemoryBriefing?
+    @State private var display: MemoryReceiptCheck?
     @State private var failure: String?
     @State private var selected: MemoryFact?
+    @State private var showChanges: Bool?
+    @State private var refresh = 0
+    @State private var loaded: String?
+
+    private var key: String {
+        "\(id)-\(desk.project?.uuidString ?? "")-\(shelf.revision)-\(model.revision)-\(refresh)"
+    }
 
     var body: some View {
         MemorySheetFrame("Retrieval details", error: failure) {
-            if let display {
-                MemoryBriefingView(result: display) { selected = $0 }
+            if loaded == key, let display {
+                let changes = Binding(get: { showChanges ?? display.remaining.changed }, set: { showChanges = $0 })
+                HStack(spacing: 12) {
+                    Picker("View", selection: changes) {
+                        Text("Briefing").tag(false)
+                        Text("Changes (\(display.updated + display.unavailable))").tag(true)
+                    }.pickerStyle(.segmented).labelsHidden().accessibilityLabel("Retrieval details")
+                    Spacer(minLength: 0)
+                    Button("Check again", systemImage: "arrow.clockwise") { refresh &+= 1 }
+                        .help("Check current sources again")
+                        .keyboardShortcut("r", modifiers: .command)
+                }
+                if changes.wrappedValue {
+                    MemoryReceiptChanges(check: display) { selected = $0 }
+                } else {
+                    MemoryBriefingView(result: display.remaining) { selected = $0 }
+                }
             } else if failure == nil {
                 ProgressView().frame(maxWidth: .infinity, minHeight: 170)
+            } else {
+                Button("Try again") { refresh &+= 1 }
             }
         }
-        .task(id: shelf.revision) {
+        .task(id: key) {
             display = nil
             failure = nil
-            let project = desk.project, key = id
-            do { display = try await model.memoryJob { try $0.explain(key, project: project) } }
-            catch { if !Task.isCancelled { failure = error.localizedDescription } }
+            let project = desk.project, receipt = id, request = key
+            do {
+                let check = try await model.memoryJob { try $0.checkReceipt(receipt, project: project) }
+                guard !Task.isCancelled, request == key else { return }
+                display = check
+                loaded = request
+            } catch { if !Task.isCancelled, request == key { failure = error.localizedDescription } }
         }
         .sheet(item: $selected) { fact in MemorySheet(panel: .fact(fact.id)) }
     }

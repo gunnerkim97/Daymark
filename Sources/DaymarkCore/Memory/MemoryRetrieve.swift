@@ -272,22 +272,6 @@ extension MemoryService {
     /// Receipts retain ranking signals and versions, never query prose or
     /// source text. Old evidence is not recreated from a newer source.
     public func explain(_ id: UUID, project: UUID? = nil) throws -> MemoryBriefing {
-        try withIndex { store, scope, _ in
-            let project = try scope.selected(project)
-            guard let receipt = try store.read(MemoryReceipt.self, "SELECT body FROM receipts WHERE id=?", [id.uuidString]).first,
-                  project == nil || receipt.project == project else {
-                throw DaymarkError("This receipt is unavailable.")
-            }
-            var facts = [MemoryFact]()
-            var lines = [String]()
-            for choice in receipt.selections {
-                guard let fact = try store.fact(choice.id, project: receipt.project),
-                      let line = try MemoryContext.checkedLine(fact, choice) else { continue }
-                facts.append(fact)
-                lines.append(line)
-            }
-            let text = lines.isEmpty ? "" : ([MemoryContext.preamble] + lines).joined(separator: "\n")
-            return MemoryBriefing(receipt: receipt, facts: facts, context: text)
-        }
+        try checkReceipt(id, project: project).remaining
     }
 }

@@ -18,6 +18,8 @@ A missing, unassigned, private or excluded task cannot grant workspace-wide acce
 
 On a finished run, **View briefing** shows the available evidence and the input token count if the provider reported it. The estimate covers the additional evidence. Reported input covers the entire model request and may include provider overhead.
 
+For a briefing with changed evidence, **Review changes** opens the matching [receipt in Memory](Memory.md#check-an-earlier-briefing). It shows current corrections, flags conflicts and withholds unavailable lines.
+
 A preview creates no run or receipt. During dispatch Daymark rechecks the saved destination, grant, project, source versions, trust, conflicting evidence and exact message after credential lookup. A changed selection stops the request. A receipt records preparation for dispatch. A failed or cancelled request can have a receipt even if delivery was never confirmed.
 
 The saved prompt stays as written. Follow-ups use the selected branch and can request a fresh briefing. An agent can quote evidence in its answer, and that answer can enter normal conversation history. Review history before forwarding it to a different destination.
@@ -54,6 +56,7 @@ Review the returned message and destination. A client with model access can subm
 daymarkctl agent run --allow-models --profile "$profile" --task "$task" \
   --prompt "$prompt" --memory true --digest "$digest"
 daymarkctl memory explain --receipt "$memoryReceiptID"
+daymarkctl memory changes --receipt "$memoryReceiptID" --budget 500
 ```
 
 An MCP server must expose `daymark_memory_session_start` alongside the requested agent tool. A read-only server can preview but cannot send. Sending requires `--write --allow-models` and `daymark_agent_run`. The digest protects reviewed content from changing. It cannot prove that a human read a client’s preview. Give model access only to clients you trust.

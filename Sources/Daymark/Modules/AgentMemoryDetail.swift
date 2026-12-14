@@ -49,6 +49,7 @@ struct AgentReceiptSheet: View {
     @Environment(\.dismiss) private var dismiss
     let run: AgentRun
     @State private var evidence: MemoryBriefing?
+    @State private var checkedRevision: Int?
     @State private var error: String?
 
     var body: some View {
@@ -70,7 +71,18 @@ struct AgentReceiptSheet: View {
                 Text("The briefing was prepared. Delivery could not be confirmed.")
                     .font(.callout).foregroundStyle(.amber)
             }
-            if let evidence {
+            if let evidence, checkedRevision == model.revision {
+                if evidence.changed, model.enabled(.memory) {
+                    HStack {
+                        Label("Evidence changed", systemImage: "clock.arrow.circlepath")
+                            .font(.callout).foregroundStyle(.mutedInk)
+                        Spacer()
+                        Button("Review changes") {
+                            dismiss()
+                            model.go(.memory, section: .memoryReceipt(evidence.receipt.id))
+                        }.help("Check which lines can still be used and open their current sources")
+                    }
+                }
                 AgentMemoryEvidenceView(briefing: evidence, message: nil, usage: run.usage)
             } else if let error {
                 EmptyPanel("Briefing unavailable", symbol: "doc.text.magnifyingglass", message: error)
@@ -86,6 +98,7 @@ struct AgentReceiptSheet: View {
                     }.value
                     try Task.checkCancellation()
                     evidence = result
+                    checkedRevision = model.revision
                     self.error = nil
                 } catch {
                     guard !Task.isCancelled else { return }

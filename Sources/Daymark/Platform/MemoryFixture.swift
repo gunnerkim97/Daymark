@@ -34,12 +34,38 @@ import SwiftUI
         for query in ["Harbor portraits", "Mina", "Print review"] {
             _ = try await service.retrieve(.init(query, project: project.id, budget: .compact, session: query == "Mina"))
         }
+        if ProcessInfo.processInfo.environment["DAYMARK_PAGES"]?.split(separator: ",").contains("memoryChanges") == true {
+            _ = try await changedReceipt(model, long: long)
+        }
         model.reload()
         for _ in 0..<100 {
             if model.memoryShelf.overview != nil { return }
             try await Task.sleep(for: .milliseconds(40))
         }
         throw DaymarkError(model.memoryShelf.message ?? "The Memory fixture did not finish.")
+    }
+
+    static func changedReceipt(_ model: Workspace, long: Bool) async throws -> MemoryReceiptCheck {
+        guard model.isPreview else { throw DaymarkError("Use an isolated preview.") }
+        let project = Project(name: "Fourth edition")
+        try model.db.save(project)
+        let service = MemoryService(database: model.db)
+        let subject = long ? String(repeating: "바닷가 인물 사진전 도록 인쇄 ", count: 7) : "Exhibition catalogue"
+        for (predicate, object) in [("uses", "linen"), ("has owner", "June"), ("starts with", "a foldout"),
+                                    ("requires", "a foil stamp"), ("depends on", "a dry proof")] {
+            try service.add(MemoryEntry(subject: subject, predicate: predicate, object: object, category: .decision,
+                                        projectID: project.id))
+        }
+        let original = try await service.retrieve(.init(subject, project: project.id, budget: .extended, category: .decision, session: true))
+        guard let material = original.facts.first(where: { $0.object.name == "linen" }),
+              let finish = original.facts.first(where: { $0.object.name == "a foil stamp" }) else {
+            throw DaymarkError("Expected the print decisions to appear in the test briefing.")
+        }
+        try service.correct(material, object: "cotton", details: "The printer confirmed stock for the new cover.")
+        try service.review(finish, as: .reject)
+        try service.add(MemoryEntry(subject: subject, predicate: "has owner", object: "Yuna",
+                                    category: .decision, projectID: project.id))
+        return try service.checkReceipt(original.receipt.id)
     }
 
     static func pane(_ name: String, model: Workspace, width: CGFloat, height: CGFloat) -> (AnyView, NSSize)? {
@@ -67,7 +93,7 @@ import SwiftUI
         case "memoryInspect":
             guard let fact = model.memoryShelf.overview?.recent.first else { return nil }
             panel = .fact(fact.id)
-        case "memoryReceipt":
+        case "memoryReceipt", "memoryChanges":
             guard let receipt = model.memoryShelf.overview?.receipts.first else { return nil }
             panel = .receipt(receipt.id)
         case "memorySource":
