@@ -32,6 +32,7 @@ struct Shell: View {
             case .habits, .goals: 1170
             case .people: 1200
             case .canvas, .proofs, .tables: 1540
+            case .rehearsal: 1080
             case .briefing: 1160
             default: .infinity
             }

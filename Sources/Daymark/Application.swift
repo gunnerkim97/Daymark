@@ -416,6 +416,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("table") }) {
                 try TableFixture.install(model, long: env["DAYMARK_LONG"] == "1")
             }
+            if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("rehearsal") }) {
+                try RehearsalFixture.install(model, long: env["DAYMARK_LONG"] == "1")
+            }
             if env["DAYMARK_STYLES"] == "1" { try RenderFixtures.widgetStyles(model) }
             #endif
             for name in pageNames {
@@ -433,6 +436,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 case "arrange": "dashboard"
                 case "forecastTrial", "forecastReview", "forecastWeek": "forecast"
                 case "peopleDetail", "peopleDue": "people"
+                case "rehearsalStudy", "rehearsalDetail", "rehearsalHistory", "rehearsalLog": "rehearsal"
                 case "estimates": "review"
                 case "reading": "routines"
                 default: name
@@ -456,6 +460,13 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                     #if DEBUG
                     if name == "peopleDetail" { model.go(.people, id: PeopleFixture.person(model)?.id) }
                     else { model.go(.people, section: .peopleDue) }
+                    #endif
+                } else if name == "rehearsalLog" {
+                    model.go(.rehearsal, date: Planner().addingDays(-3, to: model.now), section: .rehearsalLog(nil))
+                } else if name == "rehearsalStudy" || name == "rehearsalDetail" || name == "rehearsalHistory" {
+                    #if DEBUG
+                    let rows = RehearsalFixture.index(model).cards(name == "rehearsalHistory" ? .upcoming : .due)
+                    model.go(.rehearsal, id: rows.first?.id, section: name == "rehearsalStudy" ? .rehearsalStart : .main)
                     #endif
                 } else if name == "estimates" {
                     #if DEBUG

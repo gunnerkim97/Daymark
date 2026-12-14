@@ -13,6 +13,7 @@ struct LibraryReader: View {
     let searchTag: (String) -> Void
     let export: () -> Void
     @State private var expanded = false
+    @State private var rehearsal: RehearsalDraft?
     @State private var reviewingLinks = false
 
     var body: some View {
@@ -70,6 +71,7 @@ struct LibraryReader: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).panel(padding: 0)
         .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
         .id(map)
+        .sheet(item: $rehearsal) { RehearsalEditor($0) }
         .sheet(isPresented: $reviewingLinks) { ReferenceDesk(source: note.id, open: select) }
     }
 
@@ -99,6 +101,11 @@ struct LibraryReader: View {
                     }
                     Button("New linked note…", systemImage: "link.badge.plus") { draft = LibraryDraft(linking: note.id) }
                     Button("Review written links…", systemImage: "link") { reviewingLinks = true }
+                    if model.enabled(.rehearsal), !note.body.isEmpty {
+                        Button("Make study card…", systemImage: ModuleID.rehearsal.symbol) {
+                            rehearsal = RehearsalDraft(initialNote: note)
+                        }
+                    }
                     Button("Find passages in this note…", systemImage: "text.quote") {
                         model.modal = .recall("", note: note.id)
                     }

@@ -23,6 +23,7 @@ struct CommandPalette: View {
     @FocusState private var focused: Bool
     @State private var scope: WorkspaceSearch.Kind?
     @State private var results = [WorkspaceSearch.Hit]()
+    @State private var rehearsalHits = [RehearsalIndex.Row]()
     @State private var answered: Query?
     @State private var pendingReturn: Submission?
     @State private var loading: Load?
@@ -83,6 +84,37 @@ struct CommandPalette: View {
                                      symbol: "square.on.square", tag: "Canvas", hue: .tide) {
                     model.go(.canvas, id: board.id)
                 })
+            }
+        }
+        if model.enabled(.rehearsal), scope == nil, !request.text.isEmpty {
+            if matches("Study due cards practice flashcards") {
+                results.append(Entry(id: "startRehearsal", label: "Study due cards", detail: "Rehearsal", symbol: "play.circle") {
+                    model.go(.rehearsal, section: .rehearsalStart)
+                })
+            }
+            if matches("Study log self ratings card practice history") {
+                results.append(Entry(id: "rehearsalLog", label: "Study log", detail: "Rehearsal", symbol: "clock.arrow.circlepath") {
+                    model.go(.rehearsal, section: .rehearsalLog(nil))
+                })
+            }
+            if matches("Check sources changed missing cards") {
+                results.append(Entry(id: "checkRehearsal", label: "Check sources", detail: "Rehearsal", symbol: "link") {
+                    model.go(.rehearsal, section: .rehearsalScope(.checkSource))
+                })
+            }
+            if matches("New study card flashcard deck") {
+                results.append(Entry(id: "newRehearsal", label: "New study card", detail: "Rehearsal", symbol: ModuleID.rehearsal.symbol) {
+                    model.go(.rehearsal, section: .rehearsalNew)
+                })
+            }
+            if !waiting {
+                for row in rehearsalHits {
+                    results.append(Entry(id: "rehearsal-" + row.id.uuidString, label: row.card.prompt.front,
+                                         detail: row.scope.label, symbol: ModuleID.rehearsal.symbol,
+                                         tag: "Rehearsal", hue: row.scope.tint) {
+                        model.go(.rehearsal, id: row.id)
+                    })
+                }
             }
         }
         if model.enabled(.people), scope == nil, !request.text.isEmpty {
@@ -316,6 +348,14 @@ struct CommandPalette: View {
             guard !Task.isCancelled, query == request else { return }
             model.tick()
             guard query == request else { return }
+            if query.source.scope == nil, model.enabled(.rehearsal) {
+                let index = try await model.rehearsalCache.read(in: model, revision: query.source.revision)
+                let matchingCards = await Task.detached {
+                    Array(index.cards(.all, query: query.text).prefix(5))
+                }.value
+                guard !Task.isCancelled, query == request else { return }
+                rehearsalHits = matchingCards
+            } else { rehearsalHits = [] }
             results = matches
             answered = query
             let fresh = entries

@@ -46,7 +46,7 @@ enum ArchiveBackup {
         let rows = try statement("""
         SELECT kind,id,json FROM records NOT INDEXED
         WHERE kind IN ('project','task','note','reflection','focus','researchQuestion',
-                       'taskView','taskTemplate','playbook','workHours','briefPlan','taskHandoff','habit','person','outcomeGoal','canvasBoard') ORDER BY seq DESC
+                       'taskView','taskTemplate','playbook','workHours','briefPlan','taskHandoff','habit','person','outcomeGoal','canvasBoard','rehearsalCard') ORDER BY seq DESC
         """)
         defer { sqlite3_finalize(rows) }
         let decoder = ArchiveIO.archiveDecoder()
@@ -84,6 +84,7 @@ enum ArchiveBackup {
             case WorkHours.kind: result.workingHours.append(try read(WorkHours.self))
             case BriefPlan.kind: result.briefings.append(ArchiveBrief(try read(BriefPlan.self)))
             case OutcomeGoal.kind: result.goals.append(try read(OutcomeGoal.self))
+            case RehearsalCard.kind: result.rehearsal.append(try read(RehearsalCard.self))
             case PersonRecord.kind: result.people.append(try read(PersonRecord.self))
             case Habit.kind: result.habits.append(try read(Habit.self))
             case CanvasBoard.kind: result.canvases.append(try read(CanvasBoard.self))

@@ -29,6 +29,8 @@ struct Preferences: Record {
     var canvasBoardID: UUID?
     var showMenuBar: Bool?
     var showAgentMenuBar: Bool?
+    var rehearsalLimit: Int?
+    var rehearsalDeckLimits: [String: Int]?
     var favoriteModules: [ModuleID]?
     var widgets: [ModuleID] {
         let sorted = order + ModuleID.features.filter { !order.contains($0) }
@@ -91,6 +93,7 @@ enum PageSection: Equatable {
     case mapItem(WorkReference)
     case forecastTrial, forecastConcerns
     case peopleDue, peoplePromised, peopleWaiting
+    case rehearsalScope(RehearsalIndex.Scope), rehearsalStart, rehearsalNew, rehearsalLog(Date?)
     case progressBoard, readingQueue, decisionLog, taskMap, reviewTime, reviewFocus, workerStatus, agentTeam, agentUsage
     case main, inbox, activeAgents, waitingAgents, connections, latestFailures, enabledSchedules, pausedSchedules, thisMac, modules, dataTools, appearance, calendars
 }
@@ -149,6 +152,7 @@ final class Workspace: ObservableObject {
     private var sortedProjects: (version: UUID, values: [Project])?
     var menuAgentCache: (runs: UUID, summaries: UUID, value: AgentMenuReport)?
     let mapCache = WorkspaceMapCache()
+    let rehearsalCache = RehearsalCache()
     let taskList = TaskListCache()
     private var dependencyCache: (version: UUID, graph: TaskDependencies)?
     private var openCounts: (version: UUID, values: [UUID?: Int])?

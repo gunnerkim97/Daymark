@@ -10,6 +10,8 @@ Press **⇧⌘R** or choose **Recall** in [Library](Library.md). In a narrow win
 4. Choose **Copy citation** to copy the excerpt, title, location and source links. Choose **Open note** to read the full note. **⌘[** returns to the previous view. **⌘F** focuses the search field and ↑ and ↓ move between results.
 5. Check up to six cards, including cards from different searches. Open **Review selection** to remove an excerpt, copy all citations or choose **Ask an agent**. The draft uses only the chosen quotations, titles and available page and line numbers. It contains no attached notes, tasks, source URLs or Daymark IDs. Review the draft and provider before sending. Closing Recall discards the selection.
 
+Use **More citation actions → Make study card** to [practice a verified passage](Rehearsal.md).
+
 ## Choose the evidence
 
 | Search | What qualifies |

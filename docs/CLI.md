@@ -178,6 +178,8 @@ Run `scripts/check-cli.sh` to build and exercise the executable. Set `DAYMARKCTL
 
 The CLI-only `routine tick` action runs due local plans and network feeds once. It honors the desktop Routines switch and skips agent jobs even with `--allow-models`. A macOS launch agent can call this command with explicit opt-in in Settings. It does not appear in MCP tool lists.
 
+See [Rehearsal](Rehearsal.md#agent-access) to list due cards, check a source or propose a question for desktop approval using a Recall anchor.
+
 ## Research questions and citations
 
 Start with a note UUID from `note list` or `note add`. Research works against Library records. It does not fetch a URL or invoke a model. The Research page also supports importing articles, Crossref results and selected PDF pages.

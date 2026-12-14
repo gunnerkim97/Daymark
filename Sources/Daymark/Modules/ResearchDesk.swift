@@ -13,6 +13,7 @@ struct ResearchDesk: View {
     @State private var removeSource: UUID?
     @State private var reading: Note?
     @State private var expanded = false
+    @State private var rehearsal: RehearsalDraft?
     private var answer: Note? { question.synthesisID.flatMap { notes[$0] } }
     private var available: [Note] { question.sourceIDs.compactMap { notes[$0] } }
     private var related: [AgentRun] {
@@ -33,6 +34,7 @@ struct ResearchDesk: View {
                 if !related.isEmpty { results }
             }.frame(maxWidth: 790, alignment: .leading).frame(maxWidth: .infinity).padding(20)
         }.frame(maxWidth: .infinity, maxHeight: .infinity).panel(padding: 0)
+            .sheet(item: $rehearsal) { RehearsalEditor($0) }
             .sheet(isPresented: $collecting) { ResearchImport(question: question) }
             .sheet(item: $draft) { ResearchAnswer(draft: $0) }
             .sheet(item: $reading) { note in
@@ -195,6 +197,11 @@ struct ResearchDesk: View {
                         }.font(.system(size: 12)).padding(.top, 3)
                     }
                     Spacer(minLength: 0)
+                    if let note = notes[mark.sourceID], model.enabled(.rehearsal) {
+                        IconButton("Make study card from highlight", ModuleID.rehearsal.symbol) {
+                            rehearsal = RehearsalDraft(highlight: mark, note: note)
+                        }
+                    }
                     IconButton("Remove highlight", "xmark") {
                         if model.write({ try ResearchService(database: $0).removeHighlight(mark.id, from: question) }) {
                             model.toast("Highlight removed") { [weak model] in

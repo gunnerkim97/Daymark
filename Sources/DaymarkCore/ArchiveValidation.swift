@@ -65,6 +65,7 @@ extension ArchiveContent {
                 throw issue("goal", index)
             }
         }
+        for row in rehearsal { try row.validate() }
         for row in people { try row.validate() }
         for (index, row) in habits.enumerated() {
             try row.validate()

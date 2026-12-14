@@ -67,6 +67,7 @@ struct ArchiveReferences: Sendable {
                 reference(.goals, .habits, measure.habitID)
             }
         }
+        for card in draft.rehearsal { reference(.rehearsal, .notes, card.prompt.passage?.noteID) }
         for person in draft.people {
             for id in person.relatedTasks { reference(.people, .tasks, id) }
             for id in person.noteIDs { reference(.people, .notes, id) }
@@ -145,6 +146,7 @@ public struct ArchiveExport: Sendable, Identifiable {
             case .bookmarks: selected.bookmarks = []
             case .habits: selected.habits = []
             case .canvases: selected.canvases = []
+            case .rehearsal: selected.rehearsal = []
             case .people: selected.people = []
             case .goals: selected.goals = []
             }

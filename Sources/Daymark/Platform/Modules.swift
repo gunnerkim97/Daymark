@@ -2,13 +2,13 @@ import SwiftUI
 import DaymarkCore
 
 enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
-    case dashboard, tasks, planner, focus, review, library, research, agents, routines, projects, briefing, workspaceMap, forecast, habits, goals, canvas, people, proposals, proofs, tables, settings
+    case dashboard, tasks, planner, focus, review, library, research, agents, routines, projects, briefing, workspaceMap, forecast, habits, goals, canvas, people, proposals, proofs, tables, rehearsal, settings
     var id: String { rawValue }
     static var features: [ModuleID] { allCases.filter(\.optional) }
     var optional: Bool { self != .dashboard && self != .settings }
     var workspaceSection: Bool {
         switch self {
-        case .library, .research, .agents, .routines, .projects, .workspaceMap, .canvas, .people, .proposals, .proofs, .tables: return true
+        case .library, .research, .agents, .routines, .projects, .workspaceMap, .canvas, .people, .proposals, .proofs, .tables, .rehearsal: return true
         default: return false
         }
     }
@@ -26,6 +26,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .projects: return ("Projects", "chart.bar.doc.horizontal", .tide, "See work across projects, set milestones and spot tasks at risk of missing them.")
         case .briefing: return ("Briefing", "sunrise", .amber, "Choose three priorities and review deadlines, blocked tasks and requests from agents.")
         case .goals: return ("Goals", "target", .iris, "Measure an outcome with live work and personal check-ins. Compare progress with the pace needed by a target date.")
+        case .rehearsal: return ("Rehearsal", "rectangle.on.rectangle.angled", .rehearsal, "Turn passages into flashcards, practice from memory and check sources as they change.")
         case .people: return ("People", "person.2", .coral, "Keep conversation notes, track promises and see who needs a check-in.")
         case .habits: return ("Habits", "leaf", .good, "Check in on recurring goals by hand or use finished tasks and Focus time. Review progress across 13 weeks.")
         case .forecast: return ("Forecast", "chart.line.uptrend.xyaxis", .tide, "See open time after upcoming work and test whether a new task fits before its deadline.")
@@ -69,6 +70,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .canvas: CanvasPage()
         case .goals: GoalsPage()
         case .people: PeoplePage()
+        case .rehearsal: RehearsalPage()
         case .workspaceMap: WorkspaceMapPage()
         case .proposals: ProposalsPage()
         case .proofs: ProofsPage()
@@ -94,6 +96,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .people: PeopleWidget()
         case .proofs: ProofsWidget()
         case .tables: TablesWidget()
+        case .rehearsal: RehearsalWidget()
         case .workspaceMap: WorkspaceMapWidget()
         case .proposals: ProposalsWidget()
         case .projects: ProjectsWidget()

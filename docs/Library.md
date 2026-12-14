@@ -1,5 +1,7 @@
 # Library
 
+Use **Make study card** in a note’s actions menu to [practice a passage](Rehearsal.md) or hide a phrase.
+
 Press **⇧⌘R** for [Recall](Recall.md). Review matching passages before copying quotations or preparing an agent request.
 
 Press **⇧⌘M** to [take meeting notes](Meetings.md). Keep decisions with the notes, then review which follow-ups should appear in Tasks.

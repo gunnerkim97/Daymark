@@ -59,6 +59,7 @@ struct InteractionChecks {
         try await agentMenuChecks()
         try await paperChecks()
         try await peopleChecks()
+        try await rehearsalChecks()
         try await handoffChecks()
         try await citationChecks()
         try await meetingPrepChecks()
@@ -211,6 +212,7 @@ struct InteractionChecks {
             ("Goals sidebar",65,420,{ model.page == .goals }),
             ("Workspace map sidebar",65,linkY(.workspaceMap),{ model.page == .workspaceMap }),
             ("Canvas sidebar",65,linkY(.canvas),{ model.page == .canvas }),
+            ("Rehearsal sidebar",65,linkY(.rehearsal),{ model.page == .rehearsal }),
             ("Table Lab sidebar",65,linkY(.tables),{ model.page == .tables }),
             ("Proofs sidebar",65,linkY(.proofs),{ model.page == .proofs }),
             ("People sidebar",65,linkY(.people),{ model.page == .people }),

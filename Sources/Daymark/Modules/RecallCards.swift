@@ -105,6 +105,7 @@ struct RecallReader: View {
     @State private var verified: RecallInspection?
     @State private var issue: String?
     @State private var checkedVersion: UUID?
+    @State private var rehearsal: RehearsalDraft?
 
     var body: some View {
         let version = model.stamp(Note.self)
@@ -117,6 +118,13 @@ struct RecallReader: View {
                     Button("Copy citation", systemImage: "doc.on.doc") { copy(false) }
                         .help("Copy the passage, title, position and source links")
                     Menu {
+                        if model.enabled(.rehearsal) {
+                            Button("Make study card…", systemImage: ModuleID.rehearsal.symbol) {
+                                guard let note = model.item(Note.self, id: verified.citation.noteID) else { return }
+                                do { rehearsal = RehearsalDraft(passage: try RehearsalPassage(verified.citation, in: note)) }
+                                catch { self.verified = nil; issue = error.localizedDescription }
+                            }
+                        }
                         Button("Copy verification anchor") { copy(true) }
                     } label: { Image(systemName: "ellipsis.circle") }
                         .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
@@ -130,7 +138,8 @@ struct RecallReader: View {
             } else {
                 ProgressView("Checking the passage…").frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-        }.task(id: version) {
+        }.sheet(item: $rehearsal) { RehearsalEditor($0) }
+        .task(id: version) {
             let db = model.db
             let anchor = hit.id
             let result = await Task.detached(priority: .userInitiated) {

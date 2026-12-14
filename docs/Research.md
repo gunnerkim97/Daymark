@@ -24,6 +24,8 @@ Only **Load preview** and **Search Crossref** fetch remote content within this i
 
 Follow [Check the references in an answer](Citations.md) to revise citations, compare edited sources and review number changes before saving.
 
+Choose **Study card** in a source, or the card button beside a highlight, to [practice from the original passage](Rehearsal.md).
+
 ## Retention
 
 Detaching a source removes its highlights from that question. Deleting a question removes the question and its highlights while leaving all notes and tasks in place. A saved answer retains the passages included in it. Turning the module off hides its page and widget and preserves the records.

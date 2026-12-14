@@ -12,6 +12,7 @@ struct ResearchReader: View {
     @State private var issue: String?
     @State private var message: String?
     @State private var discard = false
+    @State private var rehearsal: RehearsalDraft?
 
     private var question: ResearchQuestion? { model.item(ResearchQuestion.self, id: questionID) }
     private var highlights: [ResearchHighlight] { question?.highlights.filter { $0.sourceID == source.id } ?? [] }
@@ -53,6 +54,12 @@ struct ResearchReader: View {
                 }.font(.system(size: 12))
                 HStack(spacing: 10) {
                     TextField("Why does this matter? (optional)", text: $comment).textFieldStyle(.roundedBorder)
+                    if model.enabled(.rehearsal) {
+                        Button("Study card…", systemImage: ModuleID.rehearsal.symbol) {
+                            do { rehearsal = RehearsalDraft(passage: try RehearsalPassage(source, range: selected)) }
+                            catch { issue = error.localizedDescription }
+                        }.disabled(quote.isEmpty || quote.count > 1200)
+                    }
                     Button("Highlight", systemImage: "highlighter", action: save)
                         .disabled(quote.isEmpty || quote.count > 1200 || question == nil)
                         .keyboardShortcut("h", modifiers: [.command,.shift])
@@ -67,6 +74,7 @@ struct ResearchReader: View {
                 }.keyboardShortcut(.cancelAction)
             }
         }.padding(24).frame(width: 552)
+            .sheet(item: $rehearsal) { RehearsalEditor($0) }
             .onChange(of: selected) { message = nil }
             .confirmationDialog("Discard your unsaved comment?", isPresented: $discard) {
                 Button("Discard", role: .destructive) { dismiss() }
@@ -88,10 +96,11 @@ struct ResearchReader: View {
 
 /// macOS 14's SwiftUI Text has no selection binding. Use a read-only native text
 /// view so the quoted range is exact, including composed characters and emoji.
-private struct ResearchText: NSViewRepresentable {
+struct ResearchText: NSViewRepresentable {
     let text: String
     let highlights: [ResearchHighlight]
     @Binding var selected: NSRange
+    var focus: NSRange? = nil
     @Environment(\.colorScheme) private var scheme
 
     final class Coordinator: NSObject, NSTextViewDelegate {
@@ -129,9 +138,17 @@ private struct ResearchText: NSViewRepresentable {
         guard let view = scroll.documentView as? NSTextView else { return }
         let coordinator = context.coordinator
         let ids = highlights.map(\.id)
-        guard coordinator.previous != ids || coordinator.scheme != scheme else { return }
+        let redraw = coordinator.previous != ids || coordinator.scheme != scheme
+        guard redraw || view.selectedRange() != selected else { return }
         coordinator.drawing = true
         defer { coordinator.drawing = false }
+        if !redraw {
+            if selected.location != NSNotFound, Range(selected, in: text) != nil {
+                view.setSelectedRange(selected)
+                view.scrollRangeToVisible(selected)
+            }
+            return
+        }
         coordinator.previous = ids
         coordinator.scheme = scheme
         let paragraph = NSMutableParagraphStyle()
@@ -146,9 +163,15 @@ private struct ResearchText: NSViewRepresentable {
             guard range.location != NSNotFound, range.location - start < 80 else { continue }
             body.addAttribute(.backgroundColor, value: NSColor.systemYellow.withAlphaComponent(scheme == .dark ? 0.26 : 0.36), range: range)
         }
+        if let focus, Range(focus, in: text) != nil {
+            body.addAttribute(.backgroundColor, value: NSColor.systemYellow.withAlphaComponent(scheme == .dark ? 0.26 : 0.36), range: focus)
+        }
         let visible = scroll.contentView.bounds.origin
         view.textStorage?.setAttributedString(body)
         if selected.location != NSNotFound && NSMaxRange(selected) <= body.length { view.setSelectedRange(selected) }
-        scroll.contentView.scroll(to: visible)
+        let target = focus ?? selected
+        if target.length > 0, Range(target, in: text) != nil {
+            DispatchQueue.main.async { [weak view] in view?.scrollRangeToVisible(target) }
+        } else { scroll.contentView.scroll(to: visible) }
     }
 }
