@@ -12,6 +12,11 @@ final class DiaryNotebook: ObservableObject {
     @Published var selected: [DiaryMoment] = []
     private var pending: Task<Void, Never>?
     private var cache: (DiaryStamp, DiaryTimeline)?
+    private let readTime: @MainActor (Workspace) -> Date
+
+    init(readTime: @escaping @MainActor (Workspace) -> Date = { $0.isPreview ? $0.now : Date() }) {
+        self.readTime = readTime
+    }
 
     var key: String { draft.entry.dayKey }
     var editing: Bool { needsCheckpoint || draft.revision != nil }
@@ -42,7 +47,9 @@ final class DiaryNotebook: ObservableObject {
                                reflections: review ? model.stamp(DailyRecord.self) : nil,
                                projects: projects ? model.stamp(Project.self) : nil)
         if let cache, cache.0 == stamp { return cache.1 }
-        let value = DiaryTimeline(day: day, now: model.now, tasks: tasks ? model.tasks : [],
+        // The minute tick keeps the cache stable. A changed record can have
+        // finished since that tick, so use the actual read time on a miss.
+        let value = DiaryTimeline(day: day, now: readTime(model), tasks: tasks ? model.tasks : [],
                                   focus: focus ? model.items(FocusSession.self) : [],
                                   briefings: briefs ? model.items(BriefPlan.self) : [],
                                   reflections: review ? model.items(DailyRecord.self) : [],

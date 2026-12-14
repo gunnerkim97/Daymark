@@ -4,10 +4,41 @@ import DaymarkCore
 import SwiftUI
 
 extension InteractionChecks {
+    static func checkDiaryRefresh(in folder: URL) throws {
+        let db = try Database(url: folder.appendingPathComponent("clock.sqlite"))
+        let day = Calendar.current.startOfDay(for: Date())
+        let tick = day.addingTimeInterval(12 * 3600)
+        var task = WorkItem(title: "초판 부수 확인")
+        task.day = day
+        try db.save(task)
+        let local = Workspace(database: db)
+        local.now = tick
+        let book = DiaryNotebook { _ in tick.addingTimeInterval(30) }
+        book.open(day, in: local)
+        guard book.timeline(in: local).planned.map(\.link.sourceID) == [task.id] else {
+            throw DaymarkError("Expected the open task in Planned.")
+        }
+
+        _ = try Triage(database: db).toggle(task, now: tick.addingTimeInterval(20))
+        var focus = FocusSession(task: task, minutes: 1, now: tick.addingTimeInterval(-40))
+        focus.finish(at: tick.addingTimeInterval(20))
+        try db.save(focus)
+        var later = WorkItem(title: "Send proof")
+        later.completedAt = tick.addingTimeInterval(31)
+        try db.save(later)
+        local.reload()
+        let refreshed = book.timeline(in: local)
+        guard refreshed.planned.isEmpty,
+              Set(refreshed.happened.map(\.link.sourceID)) == [task.id, focus.id] else {
+            throw DaymarkError("Diary should show recent work before the next minute tick and exclude future events.")
+        }
+    }
+
     func diaryChecks() async throws {
         guard model.isPreview, window is SnapshotWindow else { throw DaymarkError("Expected an invisible diary fixture.") }
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }
+        try Self.checkDiaryRefresh(in: folder)
         let db = try Database(url: folder.appendingPathComponent("diary.sqlite"))
         let local = Workspace(database: db)
         let book = local.diaryNotebook
