@@ -65,6 +65,7 @@ extension BackupCategory {
         case .before: return "Personal checks, Memory references, responses and sharing choices"
         case .trials: return "Blind trials, private answers, grades and sharing choices"
         case .days: return "Shared breaks, personal schedules and pins"
+        case .planB: return "Plan B comparisons, alternate times and reservation links"
         case .dispatch: return "Trips, stops and reservation links"
         case .figures: return "Paired passages, count units, figure decisions and editor notes"
         case .briefReview: return "Brief requirements, local drafts, checks, saved versions and count access"

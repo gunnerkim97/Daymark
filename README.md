@@ -26,6 +26,8 @@ Set [Before I start](docs/Before.md) to show a personal check or confirmed lesso
 
 Use [Days together](docs/DaysTogether.md) to find dates that fit several leave budgets, compare two possible breaks and review the work that would have to move.
 
+Use [Plan B](docs/PlanB.md) to compare possible event times and reserve work you can safely start before the time is confirmed.
+
 Use [Dispatch](docs/Dispatch.md) to fit a pickup and delivery around opening hours, estimate the effect of a delay and review the full outing in Planner.
 
 Use [Decision updates](docs/DecisionUpdates.md) to check who heard an earlier decision, compare the wording and record replies.

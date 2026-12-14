@@ -9,7 +9,7 @@ public enum BackupCategory: String, CaseIterable, Codable, Sendable {
     case diary, diaryDrafts
     case desks, tables, proofs, views, templates, playbooks, connections, runs, proposals, routines, usage, preferences, layouts, other
     case shows, liveShow, workerQuestions, manuscripts, writingHistory
-    case listening, listeningFiles, packs, memory, watchlist, dispatch, updates, days
+    case listening, listeningFiles, packs, memory, watchlist, dispatch, updates, days, planB
     case workshop
     case paperReturn
     case before, trials
@@ -33,7 +33,7 @@ public enum BackupCategory: String, CaseIterable, Codable, Sendable {
         case .bookmarks: return .bookmarks
         case .habits: return .habits
         case .listening: return .listening
-        case .listeningFiles, .packs, .memory, .watchlist, .dispatch, .updates, .before, .days: return nil
+        case .listeningFiles, .packs, .memory, .watchlist, .dispatch, .updates, .before, .days, .planB: return nil
         case .workshop: return nil
         case .canvases: return .canvases
         case .goals: return .goals
@@ -71,6 +71,7 @@ public enum BackupCategory: String, CaseIterable, Codable, Sendable {
         case BeforeRule.kind: self = .before
         case BlindTrial.kind: self = .trials
         case TogetherPlan.kind: self = .days
+        case PlanB.kind: self = .planB
         case DispatchPlan.kind: self = .dispatch
         case FigureReview.kind: self = .figures
         case BriefReview.kind, BriefVersion.kind, BriefAccess.kind: self = .briefReview

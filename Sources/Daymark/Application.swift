@@ -513,6 +513,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_DAYS_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).daysTogetherChecks()
             }
+            if env["DAYMARK_PLAN_B_CHECKS"] == "1" {
+                try await InteractionChecks(window: window, model: model).planBChecks(in: out)
+            }
             if env["DAYMARK_DISPATCH_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).dispatchPlanChecks()
             }
@@ -662,6 +665,10 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("days") }) {
                 try DaysFixture.install(model, long: env["DAYMARK_LONG"] == "1")
             }
+            if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("planB") }) {
+                let bookings = pageNames.contains { ["planBReserved", "planBConfirmed", "planBList"].contains($0) }
+                try PlanBFixture.install(model, long: env["DAYMARK_LONG"] == "1", bookings: bookings)
+            }
             if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("dispatch") }) {
                 try ErrandFixture.install(model, long: env["DAYMARK_LONG"] == "1")
             }
@@ -693,6 +700,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 case "beforeTask", "beforeRule", "beforeRules", "beforeReviewed", "beforeWeek", "beforeFocus": "before"
                 case "trialQueue", "trialResults", "trialLosses", "trialDraft": "trials"
                 case "daysImpact", "daysCompare", "daysPlans": "days"
+                case "planBRestricted", "planBList", "planBReserved", "planBConfirmed", "planBThree": "planB"
                 case "dispatchVisit", "dispatchMiss", "dispatchReserved", "dispatchList": "dispatch"
                 case "watchReview", "watchBaseline", "watchFile", "watchTasks", "watchPending", "watchAdded", "watchCitation": "watchlist"
                 case "workshopNotes", "workshopActions", "workshopRoutes", "workshopReview", "workshopHistory",
@@ -763,6 +771,10 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 } else if m == .days {
                     #if DEBUG
                     DaysFixture.route(name, model: model)
+                    #endif
+                } else if m == .planB {
+                    #if DEBUG
+                    PlanBFixture.route(name, model: model)
                     #endif
                 } else if m == .dispatch {
                     #if DEBUG

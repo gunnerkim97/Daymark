@@ -36,7 +36,7 @@ struct Shell: View {
             case .questions, .claims, .rehearsal: 1080
             case .drafts, .packs: 1120
             case .writing: 1380
-            case .diary, .watchlist, .dispatch, .updates, .days, .trials: 1200
+            case .diary, .watchlist, .dispatch, .updates, .days, .trials, .planB: 1200
             case .figures: 1110
             case .briefReview: 1160
             case .paperReturn: 1060

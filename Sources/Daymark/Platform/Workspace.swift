@@ -114,6 +114,7 @@ enum PageSection: Equatable {
     case beforeWeek, beforeReviewed, beforeRules, beforeNew
     case trialNew, trialImport, trialCases(TrialFilter), trialCase(UUID)
     case daysNew, daysTrial, daysPlans, daysCompare, daysImpact
+    case planBList, planBNew, planBOption(PlanBOption.Key)
     case dispatchNew, dispatchTrips, dispatchVisit(UUID)
     case watchNew, watchPending, watchTasks, watchAllTasks, watchChange(UUID, Int)
     case researchHighlight(UUID)

@@ -25,6 +25,7 @@ To keep both views, choose **Tall** or **Large**. To place them separately, sele
 | Planner | Schedule | **[Month](Planner.md)** underlines days with time blocks, flexible tasks or open deadlines. The warning symbol marks an overlap. Use the arrows to browse and select any date, including an empty one, to open it in Planner. At wide widths, Days to review puts overlaps first, followed by deadlines. |
 | Before I start | Today’s tasks with checks | **[Upcoming checks](Before.md)** opens any date in the next seven days to show matching tasks, including tasks due that day. |
 | Days together | Shared break | **[Pinned breaks](DaysTogether.md)** compares leave days per person and displaced work for two dates. Select a date to review its tasks and deadlines. |
+| Plan B | Shared starts | **[Saved comparisons](PlanB.md)** opens an individual decision or the full list. Choose a first action to inspect all its completion schedules. |
 | Dispatch | Next stop | **[Trips](Dispatch.md)** opens a saved itinerary by its departure date. The total opens the searchable trip list. |
 | Decision updates | To tell | **[Waiting for replies](DecisionUpdates.md)** opens the decisions whose latest version has been shared without acknowledgment. |
 | Bilingual figures | Saved comparisons with separate counts for differences and missing matches | **[Figure queue](BilingualFigures.md)** opens an exact pair or unpaired figure in the current revision. |

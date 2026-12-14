@@ -91,6 +91,7 @@ extension DashboardStyle {
         case .beforeWeek: return "calendar"
         case .trialResults: return "chart.bar"
         case .daysPins: return "pin"
+        case .planBList: return "calendar.badge.clock"
         case .dispatchTrips: return "list.bullet.rectangle"
         case .figureQueue: return "text.magnifyingglass"
         case .briefChecks: return "checkmark.seal"

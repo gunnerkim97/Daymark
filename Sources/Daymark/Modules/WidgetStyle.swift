@@ -9,7 +9,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
     case paperReceipts
     case standard, progress, month, usage, decisions, reading, estimates
     case memoryHistory, watchTasks
-    case workshopResults, claimOwners, dispatchTrips, updateReplies
+    case workshopResults, claimOwners, dispatchTrips, updateReplies, planBList
     case beforeWeek, daysPins, trialResults
     case sessionNotes, habitHistory, measures, openings, milestones, highlights
 
@@ -40,6 +40,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
         case .beforeWeek: return "Upcoming checks"
         case .trialResults: return "Trial results"
         case .daysPins: return "Pinned breaks"
+        case .planBList: return "Saved comparisons"
         case .dispatchTrips: return "Trips"
         case .watchTasks: return "Follow-up tasks"
         }
@@ -61,6 +62,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
         case .watchlist: return "Changes"
         case .claims: return "Overlaps"
         case .paperReturn: return "Checklists"
+        case .planB: return "Shared starts"
         case .dispatch: return "Next stop"
         default: return title(for: module)
         }
@@ -95,6 +97,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
         case .beforeWeek: return "Choose a day to review open checks for tasks planned or due that day."
         case .trialResults: return "Open the exact wins, losses and ties in the latest revealed trial."
         case .daysPins: return "Compare leave days per person and displaced work for two pinned breaks."
+        case .planBList: return "Open a saved decision or revisit the tasks you reserved."
         case .dispatchTrips: return "Open the trip list or inspect a saved departure and its stops."
         case .watchTasks: return "Open a task created during a review or trace it back to the exact change."
         case .workshopResults: return "Open a task from an approved batch or revisit the full batch."
@@ -119,6 +122,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
         case .beforeWeek: BeforeWidget(week: true)
         case .trialResults: TrialsWidget(results: true)
         case .daysPins: DaysTogetherWidget(pins: true)
+        case .planBList: PlanBWidget(list: true)
         case .dispatchTrips: DispatchPlanWidget(list: true)
         case .watchTasks: WatchlistWidget(followUps: true)
         case .progress: TaskProgressWidget()
@@ -142,6 +146,7 @@ enum DashboardStyle: String, Sendable, Identifiable {
         case .standard where module == .trials: model.openTrial(results: false)
         case .trialResults: model.openTrial(results: true)
         case .daysPins: model.go(.days, section: .daysCompare)
+        case .planBList: model.go(.planB, section: .planBList)
         case .dispatchTrips: model.go(.dispatch, section: .dispatchTrips)
         case .figureQueue: model.go(.figures, section: .figureRows(.pending))
         case .briefChecks: model.go(.briefReview, section: .briefRows(.awaiting, nil))
@@ -186,6 +191,7 @@ extension BoardItem {
         case .before: return [.standard, .beforeWeek]
         case .trials: return [.standard, .trialResults]
         case .days: return [.standard, .daysPins]
+        case .planB: return [.standard, .planBList]
         case .dispatch: return [.standard, .dispatchTrips]
         case .watchlist: return [.standard, .watchTasks]
         default: return [.standard]

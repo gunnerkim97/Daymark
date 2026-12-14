@@ -146,6 +146,10 @@ public struct Triage: Sendable {
                 if case .task(let task) = rule.condition, linked(task) { return true }
                 return rule.marks.contains { linked($0.taskID) }
             }
+            || database.all(PlanB.self).contains { plan in
+                plan.jobs.contains { linked($0.taskID) } ||
+                    (plan.reserved + plan.finalBookings).contains { linked($0.taskID) }
+            }
             || database.all(DispatchPlan.self).contains { trip in
                 trip.stops.contains { linked($0.taskID) } || trip.booking?.blocks.contains { linked($0.id) } == true
             }

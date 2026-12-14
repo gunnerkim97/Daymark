@@ -4,6 +4,8 @@ The Schedule widget and Planner use the same task records and the Mac’s curren
 
 Use the sun button to open [Days together](DaysTogether.md) from the selected date and compare breaks against your work.
 
+When an event could happen at two or three different times, [Plan B](PlanB.md) finds tasks you can start before you know the outcome.
+
 ## Plan by hand
 
 To check room for a new commitment after upcoming deadlines, try [Forecast](Forecast.md). To spread a long task over several days, [split it into parts](TaskDivision.md). To choose one task that fits a free opening, press **⇧⌘F** for [What fits?](WhatFits.md).
