@@ -2,6 +2,18 @@
 
 A skill gives a coding agent a short workflow to follow. It grants no permissions. You can inspect the files in [Integrations](../Integrations/) before deciding whether to add one to a client. The app needs no installed skills.
 
+## Choose an ID privately
+
+The example in **Try Memory** uses a separate temporary workspace. On your own Mac, the following commands list real records and can show sensitive text. Run them locally only when you need the UUID for your own project or task. Keep the full output private. Choose the right `items[].id` after the first command and set `PROJECT_ID` before the second. To continue through a long list, add `--offset 10`, then `--offset 20`.
+
+```sh
+DM="/Applications/Daymark.app/Contents/MacOS/daymarkctl"
+"$DM" project list --limit 10
+"$DM" task list --project "$PROJECT_ID" --status all --limit 10
+```
+
+A valid-looking UUID from the wrong installation can produce an empty count. Double-check it before concluding that no work happened. If the agent sees only `daymark_find` and `daymark_read`, use [compact discovery](MCP.md#ask-for-schemas-as-needed) within the same approved scope.
+
 ## Resume a project
 
 Use [daymark-handoff](../Integrations/daymark-handoff/SKILL.md) when you want to ask a new agent what the last one learned. For example, ask *Which stock did we approve for the cover? Check the sources and draft a next step without saving it.*
