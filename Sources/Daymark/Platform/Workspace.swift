@@ -110,6 +110,7 @@ enum PageSection: Equatable {
     case diaryFind, diarySuggestions
     case updatesNeeded, updatesWaiting, updatesMember(UUID)
     case beforeWeek, beforeReviewed, beforeRules, beforeNew
+    case daysNew, daysTrial, daysPlans, daysCompare, daysImpact
     case dispatchNew, dispatchTrips, dispatchVisit(UUID)
     case watchNew, watchPending, watchTasks, watchAllTasks, watchChange(UUID, Int)
     case researchHighlight(UUID)

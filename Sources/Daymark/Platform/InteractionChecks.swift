@@ -48,6 +48,7 @@ struct InteractionChecks {
         try await dispatchPlanChecks()
         try await paperReturnChecks()
         try await decisionUpdateChecks()
+        try await daysTogetherChecks()
         try await memoryAtlasChecks()
         try await agentMemoryChecks()
         try await taskBoardChecks()

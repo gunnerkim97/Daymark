@@ -129,6 +129,7 @@ enum RenderFixtures {
     static func pane(_ name: String, model: Workspace, width: CGFloat, height: CGFloat) -> (AnyView, NSSize)? {
         if name.hasPrefix("updates"), let pane = UpdateFixture.pane(name, model: model) { return pane }
         if name.hasPrefix("before"), let pane = BeforeFixture.pane(name, model: model) { return pane }
+        if name.hasPrefix("days"), let pane = DaysFixture.pane(name, model: model) { return pane }
         if name.hasPrefix("dispatch"), let pane = ErrandFixture.pane(name, model: model) { return pane }
         if name.hasPrefix("paperReturn"), let pane = PaperReturnFixture.pane(name, model: model) { return pane }
         if name.hasPrefix("watch"), let pane = WatchFixture.pane(name, model: model) { return pane }

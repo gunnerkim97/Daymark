@@ -89,7 +89,7 @@ struct PlannerPage: View {
             let canDock = width >= (scope == .day ? 686 : 744)
             let trayWidth = min(290, max(222, width * 0.29))
             VStack(spacing: 12) {
-                toolbar(canDock: canDock, compact: width < 840)
+                toolbar(canDock: canDock, compact: width < (model.enabled(.days) ? 882 : 840))
                 if !model.calendarConnection.ready(for: date) && !model.calendarConnection.loading {
                     Button("Check Calendar access before scheduling", systemImage: "exclamationmark.triangle") {
                         dialog = .calendars
@@ -195,6 +195,7 @@ struct PlannerPage: View {
                 ModuleToolbar {
                     dateControls
                     Spacer(minLength: 0)
+                    daysButton
                     hoursButton
                     calendarsButton
                     addButton
@@ -212,6 +213,7 @@ struct PlannerPage: View {
                 dateControls
                 Spacer(minLength: 0)
                 scopePicker
+                daysButton
                 hoursButton
                 calendarsButton
                 trayButton(canDock: canDock)
@@ -247,6 +249,14 @@ struct PlannerPage: View {
                 date = planner.calendar.startOfDay(for: model.now)
                 scroll = PlannerScrollTarget(minute: planner.minute(of: model.now))
             }.padding(.leading, 4)
+        }
+    }
+
+    @ViewBuilder private var daysButton: some View {
+        if model.enabled(.days) {
+            IconButton("Plan days together from this date", ModuleID.days.symbol) {
+                model.go(.days, date: date, section: .daysNew)
+            }
         }
     }
 

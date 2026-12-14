@@ -2,6 +2,8 @@
 
 The Schedule widget and Planner use the same task records and the Mac’s current calendar. The widget shows today’s booked time, a line at the current minute and up to three unfinished blocks still ahead or in progress. After the last block it shows the last three. Open the rail to see the day. Open a row to edit that task. An amber symbol marks an overlap or a missed deadline.
 
+Use the sun button to open [Days together](DaysTogether.md) from the selected date and compare breaks against your work.
+
 ## Plan by hand
 
 To check room for a new commitment after upcoming deadlines, try [Forecast](Forecast.md). To spread a long task over several days, [split it into parts](TaskDivision.md). To choose one task that fits a free opening, press **⇧⌘F** for [What fits?](WhatFits.md).

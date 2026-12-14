@@ -24,6 +24,7 @@ struct WidgetGlance: View {
         case .memory: MemoryWidget(glance: true)
         case .updates: DecisionUpdatesWidget(glance: true)
         case .before: BeforeWidget(glance: true)
+        case .days: DaysTogetherWidget(glance: true)
         case .dispatch: DispatchPlanWidget(glance: true)
         case .watchlist: WatchlistWidget(glance: true)
         case .paperReturn: PaperReturnWidget(glance: true)

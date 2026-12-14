@@ -283,6 +283,17 @@ struct ModulePreview: View {
                             bar(0.26, y, 0.40 - CGFloat(i) * 0.07, 0.08, 0.57)
                             bar(0.77, y, 0.10, 0.08, 0.36)
                         }
+                    case .days:
+                        bar(0.10, 0.12, 0.36, 0.10, 0.86)
+                        bar(0.65, 0.11, 0.24, 0.12, 0.40)
+                        for row in 0..<2 {
+                            let y = 0.37 + CGFloat(row) * 0.29
+                            dot(0.15, y + 0.08, min(w, h) * 0.060)
+                            for i in 0..<6 {
+                                let selected = (2...5).contains(i)
+                                bar(0.26 + CGFloat(i) * 0.108, y, 0.09, 0.17, selected ? 0.76 : 0.17)
+                            }
+                        }
                     case .dispatch:
                         bar(0.10, 0.10, 0.48, 0.11, 0.80)
                         bar(0.62, 0.10, 0.29, 0.11, 0.26)

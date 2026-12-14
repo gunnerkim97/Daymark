@@ -446,6 +446,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_BEFORE_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).beforeChecks()
             }
+            if env["DAYMARK_DAYS_CHECKS"] == "1" {
+                try await InteractionChecks(window: window, model: model).daysTogetherChecks()
+            }
             if env["DAYMARK_DISPATCH_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).dispatchPlanChecks()
             }
@@ -577,6 +580,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                pageNames.contains(where: { $0.hasPrefix("before") }) {
                 _ = try BeforeFixture.install(model, long: env["DAYMARK_LONG"] == "1")
             }
+            if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("days") }) {
+                try DaysFixture.install(model, long: env["DAYMARK_LONG"] == "1")
+            }
             if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("dispatch") }) {
                 try ErrandFixture.install(model, long: env["DAYMARK_LONG"] == "1")
             }
@@ -606,6 +612,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 let key: String = switch name {
                 case "updatesGrid": "updates"
                 case "beforeTask", "beforeRule", "beforeRules", "beforeReviewed", "beforeWeek", "beforeFocus": "before"
+                case "daysImpact", "daysCompare", "daysPlans": "days"
                 case "dispatchVisit", "dispatchMiss", "dispatchReserved", "dispatchList": "dispatch"
                 case "watchReview", "watchBaseline", "watchFile", "watchTasks", "watchPending", "watchAdded", "watchCitation": "watchlist"
                 case "workshopNotes", "workshopActions", "workshopRoutes", "workshopReview", "workshopHistory",
@@ -664,6 +671,10 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 } else if m == .before {
                     #if DEBUG
                     BeforeFixture.route(name, model)
+                    #endif
+                } else if m == .days {
+                    #if DEBUG
+                    DaysFixture.route(name, model: model)
                     #endif
                 } else if m == .dispatch {
                     #if DEBUG
