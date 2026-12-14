@@ -203,6 +203,8 @@ Replace the quoted text with a passage that appears exactly once. The answer bec
 
 See [Canvas commands](Canvas.md#cli-and-mcp) to read live boards, place cards, draw arrows and save versions.
 
+[Listening commands](Listening.md#cli-and-mcp) list clip times, request caption excerpts and mark intervals on a checked recording version.
+
 [Proofs](Proofs.md#command-line) supports reviewing an issue list and flagging a pixel region on an exact revision.
 
 [Desks](Desks.md#tools-and-storage) exposes names and counts through `desk list` and `desk show` for desks you have chosen to share.

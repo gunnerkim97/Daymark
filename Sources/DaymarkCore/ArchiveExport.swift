@@ -82,6 +82,12 @@ struct ArchiveReferences: Sendable {
                 }
             }
         }
+        for recording in draft.listening {
+            for clip in recording.clips {
+                reference(.listening, .tasks, clip.taskID)
+                reference(.listening, .notes, clip.sourceID)
+            }
+        }
         for board in draft.canvases {
             for link in board.references {
                 switch link.kind {
@@ -145,6 +151,7 @@ public struct ArchiveExport: Sendable, Identifiable {
             case .briefings: selected.briefings = []
             case .bookmarks: selected.bookmarks = []
             case .habits: selected.habits = []
+            case .listening: selected.listening = []
             case .canvases: selected.canvases = []
             case .rehearsal: selected.rehearsal = []
             case .shows: selected.shows = []

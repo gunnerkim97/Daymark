@@ -39,6 +39,7 @@ struct LibraryReader: View {
                             }.padding(12).background(.canvas, in: RoundedRectangle(cornerRadius: 10))
                         }.buttonStyle(.plain)
                     } else if !note.tags.isEmpty { tags }
+                    ListeningSourceLink(note: note)
                     if let meeting = note.displayMeeting {
                         MeetingReader(note: note, meeting: meeting, index: index, select: select)
                     } else if let digest = note.displayDigest {

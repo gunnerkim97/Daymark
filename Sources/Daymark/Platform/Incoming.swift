@@ -21,6 +21,10 @@ extension Workspace {
         case .planner(let date):
             try require(.planner)
             go(.planner, date: date)
+        case .clip(let recording, let id):
+            let source = try find(ListeningRecording.self, recording, page: .listening)
+            guard source.clips.contains(where: { $0.id == id }) else { throw DaymarkError("This clip no longer exists.") }
+            go(.listening, id: recording, section: .listeningClip(id))
         case .record(let kind, let id):
             switch kind {
             case .task: editTask(try find(WorkItem.self, id, page: .tasks))

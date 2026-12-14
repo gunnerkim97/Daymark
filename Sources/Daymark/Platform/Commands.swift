@@ -95,6 +95,24 @@ struct CommandPalette: View {
                 })
             }
         }
+        if model.enabled(.listening), scope == nil, !request.text.isEmpty {
+            for audio in model.items(ListeningRecording.self) {
+                if matches(audio.title) {
+                    results.append(Entry(id: "audio-" + audio.id.uuidString, label: audio.title, detail: "Listening room",
+                                         symbol: "waveform", tag: "Audio", hue: .tide) {
+                        model.go(.listening, id: audio.id)
+                    })
+                }
+                for clip in audio.clips where matches(clip.title) {
+                    results.append(Entry(id: DaymarkLink.clip(audio.id, clip.id).address, label: clip.title,
+                                         detail: audio.title, symbol: "waveform", tag: clip.span.label, hue: .tide) {
+                        model.go(.listening, id: audio.id, section: .listeningClip(clip.id))
+                    })
+                    if results.count >= 7 { break }
+                }
+                if results.count >= 7 { break }
+            }
+        }
         if model.enabled(.proofs), scope == nil, !request.text.isEmpty {
             for proof in model.items(VisualProof.self).lazy.filter({ matches($0.title) || $0.issues.contains { matches($0.title) } }).prefix(6) {
                 let issue = proof.issues.first { matches($0.title) }

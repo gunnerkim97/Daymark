@@ -53,6 +53,7 @@ extension ArchiveContent {
             DaymarkError("Check \(type) \(index + 1) for invalid text, dates, links or values outside the supported range.")
         }
         try validatePlanning()
+        for recording in listening { try recording.validate() }
         for (index, row) in canvases.enumerated() {
             try row.validate()
             guard validDate(row.updatedAt), row.versions.allSatisfy({ validDate($0.savedAt) }) else {

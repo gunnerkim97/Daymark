@@ -398,6 +398,15 @@ struct TaskEditor: View {
         }
     }
     @ViewBuilder var links: some View {
+        if model.enabled(.listening), !isNew {
+            ForEach(model.items(ListeningRecording.self)) { audio in
+                ForEach(audio.clips.filter { $0.taskID == item.id }) { clip in
+                    Button("Save and open “" + clip.title + "”", systemImage: "waveform") {
+                        save(then: .listening, destination: audio.id, section: .listeningClip(clip.id))
+                    }.buttonStyle(.link).lineLimit(2).help(audio.title + "  " + clip.span.label)
+                }
+            }
+        }
         if model.enabled(.library) {
             ForEach(model.items(Note.self).filter { $0.relatedTaskIDs.contains(item.id) }) { note in
                 Button(note.title, systemImage: "doc.text") { save(then: .library, destination: note.id) }.buttonStyle(.link)
@@ -425,7 +434,7 @@ struct TaskEditor: View {
         let title = nextStep.trimmingCharacters(in: .whitespacesAndNewlines)
         if !title.isEmpty { item.steps.append(Step(title: title)); nextStep = "" }
     }
-    func save(force: Bool = false, toggle: Bool = false, then page: ModuleID? = nil, destination: UUID? = nil, open link: WorkItem? = nil, divide: Bool = false) {
+    func save(force: Bool = false, toggle: Bool = false, then page: ModuleID? = nil, destination: UUID? = nil, open link: WorkItem? = nil, divide: Bool = false, section: PageSection = .main) {
         addStep()
         item.title = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
         item.tags = TagInput.includingDraft(item.tags, pendingTag)
@@ -483,7 +492,7 @@ struct TaskEditor: View {
                     model?.write { try Triage(database: $0).undo(completion) }
                 }
             }
-            if let page { model.go(page, id: destination ?? item.id) }
+            if let page { model.go(page, id: destination ?? item.id, section: section) }
         } catch { localError = error.localizedDescription }
     }
 }

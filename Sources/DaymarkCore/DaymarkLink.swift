@@ -7,6 +7,7 @@ public enum DaymarkLink: Equatable, Sendable {
         case task, note, project, question, run, routine, view
     }
     case record(Kind, UUID)
+    case clip(UUID, UUID)
     case today
     case planner(Date)
     case capture(String)
@@ -30,7 +31,13 @@ public enum DaymarkLink: Equatable, Sendable {
         if host == "today", path.isEmpty || path == "/" { self = .today; return }
         guard path.hasPrefix("/"), !path.contains("%") else { throw issue }
         let argument = String(path.dropFirst())
-        if let kind = Kind(rawValue: host), let id = UUID(uuidString: argument),
+        if host == "clip" {
+            let ids = argument.split(separator: "/", omittingEmptySubsequences: false)
+            guard ids.count == 2, let recording = UUID(uuidString: String(ids[0])), let clip = UUID(uuidString: String(ids[1])),
+                  recording.uuidString.lowercased() == ids[0].lowercased(), clip.uuidString.lowercased() == ids[1].lowercased()
+            else { throw issue }
+            self = .clip(recording, clip)
+        } else if let kind = Kind(rawValue: host), let id = UUID(uuidString: argument),
            id.uuidString.lowercased() == argument.lowercased() {
             self = .record(kind, id)
         } else if host == "planner", let date = TaskCapture.date(argument, calendar: Calendar(identifier: .gregorian)) {
@@ -41,6 +48,7 @@ public enum DaymarkLink: Equatable, Sendable {
     public var address: String {
         switch self {
         case .record(let kind, let id): return "daymark://\(kind.rawValue)/\(id.uuidString.lowercased())"
+        case .clip(let recording, let id): return "daymark://clip/\(recording.uuidString.lowercased())/\(id.uuidString.lowercased())"
         case .today: return "daymark://today"
         case .planner(let date):
             return "daymark://planner/" + AgentUsageReport.dayKey(date, calendar: Calendar(identifier: .gregorian))

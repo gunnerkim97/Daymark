@@ -4,7 +4,7 @@ Open **Settings → Data & tools**. For a move between Macs, follow the [backup 
 
 | Format | What travels |
 | --- | --- |
-| Workspace JSON | Projects, tasks, notes, reflections, finished focus sessions, research, saved views, task templates, agent playbooks, working hours, daily briefings, task bookmarks, [habits](Habits.md), [goals](Goals.md) and [people](People.md). Choose which categories to include. |
+| Workspace JSON | Projects, tasks, notes, reflections, finished focus sessions, research, saved views, task templates, agent playbooks, working hours, daily briefings, task bookmarks, [habits](Habits.md), [goals](Goals.md), [listening clips](Listening.md) and [people](People.md). Choose which categories to include. |
 | Project folder | A Markdown index and one file per selected project. Choose whether to include completed work, task notes and linked Library notes. |
 | Tasks CSV | All tasks, their notes, checklists, tags, project names and IDs. When Projects is off, the names stay hidden and the IDs travel with the tasks. Missing projects can be recreated with default settings. Use JSON to retain project details, colors and archive status. |
 | SQLite backup | **Save backup…** copies the entire database, including preferences, local links to agent runs, agent history and routines. **Recover…** can read the same categories as Workspace JSON. Use a complete backup you trust. |
@@ -23,6 +23,8 @@ Workspace JSON preserves checklist steps, dependency links, custom repeats, mile
 The export picker leaves [Rehearsal](Rehearsal.md) unchecked. Including it copies questions, answers, saved passages, proposals and ratings. Include Notes to keep the live sources.
 
 [Run of show](RunOfShow.md) includes running orders, drafts and previous performances with their speakers and cue notes. The active clock stays out of portable exports and selective recovery.
+
+The [Listening](Listening.md#local-files-backup-and-removal) export starts unchecked. It includes recording titles, durations, file match codes, clips, notes and saved quotes. Keep audio and caption files separately. Full SQLite backups include local paths, waveform data, transcripts and active caption permissions.
 
 The export picker leaves People unchecked by default. Including People copies private context, conversation notes, check-in dates, commitments and link identifiers. Select Tasks and Notes too if you want live links on the destination Mac.
 

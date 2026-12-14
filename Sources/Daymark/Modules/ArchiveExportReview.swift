@@ -15,6 +15,7 @@ extension ArchiveSection {
         case .briefings: return .briefing
         case .bookmarks: return .tasks
         case .habits: return .habits
+        case .listening: return .listening
         case .canvases: return .canvas
         case .rehearsal: return .rehearsal
         case .shows: return .show
@@ -86,7 +87,7 @@ struct ArchiveExportReview: View {
         self.export = export
         self.disabled = disabled
         self.save = save
-        let defaults = ArchiveSection.allCases.filter { $0 != .people && $0 != .rehearsal && !disabled.contains($0.module) && export.counts[$0, default: 0] > 0 }
+        let defaults = ArchiveSection.allCases.filter { $0 != .people && $0 != .rehearsal && $0 != .listening && !disabled.contains($0.module) && export.counts[$0, default: 0] > 0 }
         _selected = State(initialValue: Set(defaults))
     }
 
@@ -161,6 +162,9 @@ struct ArchiveExportReview: View {
                     }
                     if section == .shows {
                         Text(hidden ? "Off, cues, notes and past runs" : "Cues, notes and past runs").font(.caption).foregroundStyle(.mutedInk)
+                    }
+                    if section == .listening {
+                        Text(hidden ? "Off, clips and quotes" : "Titles, clips and saved quotes").font(.caption).foregroundStyle(.mutedInk)
                     } else if section == .people {
                         Text(hidden ? "Off, includes conversations" : "Includes conversations").font(.caption).foregroundStyle(.mutedInk)
                     } else if hidden { Text("Module off").font(.caption).foregroundStyle(.mutedInk) }

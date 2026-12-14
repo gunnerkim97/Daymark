@@ -55,6 +55,8 @@ Build source-backed study cards in [Rehearsal](docs/Rehearsal.md). Practice with
 
 In [Table Lab](docs/TableLab.md), plot a CSV, select the rows behind a bar, compare revisions and pin a finding to the dashboard. Share individual summaries with tools when useful.
 
+Use [Listening](docs/Listening.md) to revisit a recording by time or caption. Loop a passage, attach a task or save a quote in Research with a link back to its exact interval.
+
 Use [Proofs](docs/Proofs.md) to pin an issue to a screenshot, create a task, compare revised crops and verify a fix. Preview a text-only request for an agent with the exact coordinates.
 
 [Run of show](docs/RunOfShow.md) times live events and rehearsals. Protect fixed starts, review cuts and carry measured cue lengths into the next performance.

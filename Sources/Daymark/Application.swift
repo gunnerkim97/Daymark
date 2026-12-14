@@ -372,6 +372,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_SHOW_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).showChecks()
             }
+            if env["DAYMARK_LISTENING_CHECKS"] == "1" {
+                try await InteractionChecks(window: window, model: model).listeningChecks()
+            }
             if env["DAYMARK_INTERACTIONS"] == "1" {
                 try await InteractionChecks(window: window, model: model).run()
             }
@@ -453,6 +456,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("show") }) {
                 try ShowFixture.install(model, long: env["DAYMARK_LONG"] == "1")
             }
+            if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("listening") }) {
+                try ListeningFixture.install(model, long: env["DAYMARK_LONG"] == "1")
+            }
             if env["DAYMARK_STYLES"] == "1" { try RenderFixtures.widgetStyles(model) }
             #endif
             for name in pageNames {
@@ -467,6 +473,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 }
                 #endif
                 let key: String = switch name {
+                case "listeningClip": "listening"
                 case "taskBoard", "taskMap", "saved": "tasks"
                 case "decisions": "library"
                 case "answer", "workerStatus": "agents"
@@ -548,6 +555,8 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                     let id = try RenderFixtures.taskNetwork(model)
                     model.go(.tasks, id: id, section: .taskMap)
                     #endif
+                } else if name == "listeningClip", let audio = model.items(ListeningRecording.self).first, let next = audio.open.first {
+                    model.go(.listening, id: audio.id, section: .listeningClip(next.id))
                 } else { model.go(m, id: destination, section: name == "workerStatus" ? .workerStatus : .main) }
                 model.editingDashboard = name == "arrange"
                 try await Task.sleep(for: .milliseconds(440))

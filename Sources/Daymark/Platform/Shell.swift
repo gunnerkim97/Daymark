@@ -31,7 +31,7 @@ struct Shell: View {
             case .workspaceMap, .forecast: 1370
             case .habits, .goals: 1170
             case .show, .people, .desks: 1200
-            case .canvas, .proofs, .tables: 1540
+            case .canvas, .proofs, .tables, .listening: 1540
             case .questions, .rehearsal: 1080
             case .drafts: 1120
             case .briefing: 1160

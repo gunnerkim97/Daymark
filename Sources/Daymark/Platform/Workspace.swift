@@ -88,6 +88,7 @@ enum PageSection: Equatable {
     case citation(UUID)
     case tableFinding(UUID, String?)
     case proofIssue(UUID)
+    case listeningClip(UUID, visit: UUID? = nil), listeningOpen(UUID)
     case canvasCard(UUID), canvasItems, canvasArrows
     case agentUsageModel(String?)
     case readingEntry(UUID)
@@ -323,7 +324,13 @@ final class Workspace: ObservableObject {
         guard enabled(module) else { toast("Enable \(module.title) in Settings first."); return }
         modal = nil
         let next = Location(page: module, id: id, date: date, section: section)
-        if next != location {
+        // Following the same clip after scrubbing should seek again
+        // without adding another copy of the page to Back history.
+        if module == .listening, location.page == module, location.id == id,
+           case .listeningClip(let clip, _) = section,
+           case .listeningClip(let current, _) = location.section, current == clip {
+            location.section = .listeningClip(clip, visit: UUID())
+        } else if next != location {
             history = Array((history + [location]).suffix(32))
             location = next
         }

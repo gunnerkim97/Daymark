@@ -42,6 +42,7 @@ struct ResearchReader: View {
                 }
             }
             Text(source.title).font(.system(size: 19, weight: .semibold)).lineLimit(2)
+            ListeningSourceLink(note: source) { dismiss() }
             ResearchText(text: source.body, highlights: highlights, selected: $selected)
                 .frame(height: isSource ? 248 : 331).padding(9)
                 .background(.paper, in: RoundedRectangle(cornerRadius: 10))
