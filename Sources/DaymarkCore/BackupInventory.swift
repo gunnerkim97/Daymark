@@ -12,13 +12,13 @@ public enum BackupCategory: String, CaseIterable, Codable, Sendable {
     case listening, listeningFiles, packs, memory, watchlist, dispatch, updates, days
     case workshop
     case paperReturn
-    case before
+    case before, trials
     case briefReview
 
     public var portable: ArchiveSection? {
         switch self {
         case .briefReview: return nil
-        case .paperReturn: return nil
+        case .paperReturn, .trials: return nil
         case .tasks: return .tasks
         case .projects: return .projects
         case .notes: return .notes
@@ -67,6 +67,7 @@ public enum BackupCategory: String, CaseIterable, Codable, Sendable {
         case PackReceipt.kind: self = .packs
         case DecisionAudience.kind: self = .updates
         case BeforeRule.kind: self = .before
+        case BlindTrial.kind: self = .trials
         case TogetherPlan.kind: self = .days
         case DispatchPlan.kind: self = .dispatch
         case BriefReview.kind, BriefVersion.kind, BriefAccess.kind: self = .briefReview

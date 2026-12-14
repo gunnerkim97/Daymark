@@ -1,0 +1,116 @@
+{
+  "format": "daymark.trial.v1",
+  "title": "Migration safeguards",
+  "baseline": {
+    "name": "Checklist v1",
+    "instructions": "Propose one upgrade test."
+  },
+  "challenger": {
+    "name": "Checklist v2",
+    "instructions": "Propose an upgrade test for a pre-existing record. Check repeat imports."
+  },
+  "checks": [
+    {
+      "question": "Tests an existing record?",
+      "required": true
+    },
+    {
+      "question": "Checks a second import?",
+      "required": false
+    }
+  ],
+  "cases": [
+    {
+      "input": "Rename the contact field while preserving old addresses.",
+      "baseline": {
+        "input": "Rename the contact field while preserving old addresses.",
+        "text": "Rename the field and check a newly created contact.",
+        "usage": {
+          "inputTokens": 45,
+          "outputTokens": 40,
+          "estimatedCostUSD": 0.12
+        }
+      },
+      "challenger": {
+        "input": "Rename the contact field while preserving old addresses.",
+        "text": "Migrate a contact fixture twice. Verify the address survives unchanged."
+      }
+    },
+    {
+      "input": "Upgrade a project with an empty deadline.",
+      "baseline": {
+        "input": "Upgrade a project with an empty deadline.",
+        "text": "Write a default date. Check a fresh project.",
+        "usage": {
+          "inputTokens": 68,
+          "outputTokens": 58,
+          "estimatedCostUSD": 0.12
+        }
+      },
+      "challenger": {
+        "input": "Upgrade a project with an empty deadline.",
+        "text": "Open an older project with no date. Confirm it stays empty after a second upgrade."
+      }
+    },
+    {
+      "input": "기존 일정을 보존하면서 시간대 변경하기",
+      "baseline": {
+        "input": "기존 일정을 보존하면서 시간대 변경하기",
+        "text": "Open an older calendar in two time zones. Confirm that the original dates stay put, then test a second import.",
+        "usage": {
+          "inputTokens": 91,
+          "outputTokens": 76,
+          "estimatedCostUSD": 0.12
+        }
+      },
+      "challenger": {
+        "input": "기존 일정을 보존하면서 시간대 변경하기",
+        "text": "새 일정에 시간대를 지정하고 날짜를 확인합니다."
+      }
+    },
+    {
+      "input": "Restore an archive created before tags existed.",
+      "baseline": {
+        "input": "Restore an archive created before tags existed.",
+        "text": "Import an old fixture twice and verify no duplicate tags.",
+        "usage": {
+          "inputTokens": 114,
+          "outputTokens": 94,
+          "estimatedCostUSD": 0.12
+        }
+      },
+      "challenger": {
+        "input": "Restore an archive created before tags existed.",
+        "text": "Run migration twice against an untagged backup. Compare the results."
+      }
+    },
+    {
+      "input": "Import overlapping project histories.",
+      "baseline": {
+        "input": "Import overlapping project histories.",
+        "text": "Review any conflicting project IDs.",
+        "usage": {
+          "inputTokens": 137,
+          "outputTokens": 112,
+          "estimatedCostUSD": 0.12
+        }
+      },
+      "challenger": {
+        "input": "Import overlapping project histories.",
+        "text": "Keep both histories until someone resolves the overlap."
+      }
+    },
+    {
+      "input": "Read a project with a future schema version.",
+      "baseline": {
+        "input": "Read a project with a future schema version.",
+        "text": "Keep the original. Report the newer format.",
+        "usage": {
+          "inputTokens": 160,
+          "outputTokens": 130,
+          "estimatedCostUSD": 0.12
+        }
+      }
+    }
+  ]
+}

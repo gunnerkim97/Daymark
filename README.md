@@ -113,6 +113,8 @@ Create [Reading packs](docs/ReadingPacks.md) of reviewed excerpts for a dedicate
 
 Use [Private drafts](docs/PrivateDrafts.md) to mask selected details before a rewrite. Check the exact request, compare each change and restore the details locally. Try the offline example without a connection.
 
+Use [Blind trials](docs/Trials.md) to check a prompt or model change across repeated cases. Grade pasted replies or completed runs, then reveal which checks improved or regressed.
+
 Compare recorded run times, incomplete usage and failures in [Connection history](docs/ConnectionHistory.md).
 
 Read [connection setup and external reporting](docs/Agents.md) before using a real account. Models can incur charges. The local workspace stores prompts and results. API keys are stored separately in Keychain. Signed-in coding tools use their own account configuration.

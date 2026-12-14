@@ -10,6 +10,7 @@ extension WidgetGlance {
         case .memoryHistory: MemoryActivityWidget(glance: true)
         case .updateReplies: DecisionUpdatesWidget(glance: true, replies: true)
         case .beforeWeek: BeforeWidget(glance: true, week: true)
+        case .trialResults: TrialsWidget(glance: true, results: true)
         case .daysPins: DaysTogetherWidget(glance: true, pins: true)
         case .dispatchTrips: DispatchPlanWidget(glance: true, list: true)
         case .briefChecks: BriefReviewWidget(glance: true, awaiting: true)

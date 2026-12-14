@@ -63,6 +63,7 @@ extension BackupCategory {
         case .memory: return "Memory sources, rules and permissions"
         case .updates: return "Decision participants and recorded conversations"
         case .before: return "Personal checks, Memory references, responses and sharing choices"
+        case .trials: return "Blind trials, private answers, grades and sharing choices"
         case .days: return "Shared breaks, personal schedules and pins"
         case .dispatch: return "Trips, stops and reservation links"
         case .briefReview: return "Brief requirements, local drafts, checks, saved versions and count access"

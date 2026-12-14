@@ -193,7 +193,8 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         }
     }
 
-    private func buildMenu() {
+    @discardableResult
+    func buildMenu(install: Bool = true) -> NSMenu {
         let bar = NSMenu()
         func menu(_ title: String) -> NSMenu {
             let parent = NSMenuItem()
@@ -254,11 +255,12 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         _ = add(win, "Zoom", "", #selector(NSWindow.performZoom(_:)), responder: true)
         _ = add(win, "Daymark", "0", #selector(show))
         _ = add(win, "Mini Focus", "0", #selector(showMiniFocus), [.command, .shift])
-        NSApp.windowsMenu = win
+        if install { NSApp.windowsMenu = win }
         let help = menu("Help")
         _ = add(help, "Daymark Guide", "/", #selector(guide), [.shift, .command])
         _ = add(help, "Keyboard Shortcuts", "/", #selector(shortcuts))
-        NSApp.mainMenu = bar
+        if install { NSApp.mainMenu = bar }
+        return bar
     }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
@@ -481,6 +483,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             if env["DAYMARK_BEFORE_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).beforeChecks()
             }
+            if env["DAYMARK_TRIAL_CHECKS"] == "1" {
+                try await InteractionChecks(window: window, model: model).trialChecks()
+            }
             if env["DAYMARK_DAYS_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).daysTogetherChecks()
             }
@@ -624,6 +629,9 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                pageNames.contains(where: { $0.hasPrefix("before") }) {
                 _ = try BeforeFixture.install(model, long: env["DAYMARK_LONG"] == "1")
             }
+            if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("trial") }) {
+                try TrialFixture.install(model, long: env["DAYMARK_LONG"] == "1")
+            }
             if env["DAYMARK_EMPTY"] != "1", pageNames.contains(where: { $0.hasPrefix("days") }) {
                 try DaysFixture.install(model, long: env["DAYMARK_LONG"] == "1")
             }
@@ -656,6 +664,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 let key: String = switch name {
                 case "updatesGrid": "updates"
                 case "beforeTask", "beforeRule", "beforeRules", "beforeReviewed", "beforeWeek", "beforeFocus": "before"
+                case "trialQueue", "trialResults", "trialLosses", "trialDraft": "trials"
                 case "daysImpact", "daysCompare", "daysPlans": "days"
                 case "dispatchVisit", "dispatchMiss", "dispatchReserved", "dispatchList": "dispatch"
                 case "watchReview", "watchBaseline", "watchFile", "watchTasks", "watchPending", "watchAdded", "watchCitation": "watchlist"
@@ -717,6 +726,10 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 } else if m == .before {
                     #if DEBUG
                     BeforeFixture.route(name, model)
+                    #endif
+                } else if m == .trials {
+                    #if DEBUG
+                    TrialFixture.route(name, model: model)
                     #endif
                 } else if m == .days {
                     #if DEBUG

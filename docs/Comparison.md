@@ -6,6 +6,8 @@ Open **Agents → Status** and choose **Compare**. If several tasks qualify, cho
 
 *The example uses synthetic answers in a temporary workspace.*
 
+To judge a change across several inputs before seeing the model names, use [Blind trials](Trials.md). It can reuse saved replies without sending another request.
+
 ## Read the evidence locally
 
 - Choose two to four completed answers from one task or team assignment. If you have more than two, **Choose answers…** lets you adjust the list. Select answers in the order you want their letters assigned. A worker may have received different instructions or notes from its teammates. Use the arrow on its card to inspect the original run.

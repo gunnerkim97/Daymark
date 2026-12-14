@@ -239,7 +239,7 @@ public enum AnswerComparison {
         DaymarkError("An answer, selection or connection changed. Reopen the comparison and review the request again.")
     }
 
-    private static func signature(_ run: AgentRun) throws -> String {
+    static func signature(_ run: AgentRun) throws -> String {
         hash(try Database.encoder().encode(run))
     }
 

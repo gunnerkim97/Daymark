@@ -74,6 +74,8 @@ struct DashboardLayout: Record {
         Self(name: "Team", widgets: [.agents, .questions, .claims, .proposals, .routines, .projects], wide: [.agents]),
         Self(name: "Before work", widgets: [.before, .focus, .tasks, .agents], wide: [.tasks],
              sizes: [.before: .tall, .focus: .glance, .agents: .glance]),
+        Self(name: "Compare answers", widgets: [.trials, .agents, .before], wide: [.agents],
+             sizes: [.trials: .large, .before: .glance]),
         Self(name: "Time away", widgets: [.days, .planner, .tasks, .forecast], wide: [.planner],
              sizes: [.days: .large, .tasks: .glance]),
         Self(name: "On the go", widgets: [.dispatch, .planner, .tasks, .briefing], wide: [.planner],

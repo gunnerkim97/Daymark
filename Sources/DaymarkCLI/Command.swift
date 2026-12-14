@@ -176,7 +176,7 @@ struct Command {
         return Parameters(values: result)
     }
 
-    static var all: [Command] { workspace + tasks + taskViews + batch + library + meetings + planner + agents + routines + research + recall + division + projectPlans + briefing + workerReports + paths + rescheduling + decisions + workspaceMap + readingQueue + playbooks + answerComparisons + connectionHistory + habits + handoff + people + goals + canvases + proposals + proofs + tableTools + rehearsal + deskTools + shows + questionTools + fileClaims + listening + transformTools + writingTools + memoryTools + workshopTools + beforeTools + dispatchTools + updateTools + paperReturnTools + briefReviewTools + [Command("days status", "Count plans, pinned breaks and first choices explicitly shared with tools. No names, dates or schedules.", .read), Command("watchlist status", "Count accessible Watchlist sources, saved versions and pending changes. No text or links.", .read)] }
+    static var all: [Command] { workspace + tasks + taskViews + batch + library + meetings + planner + agents + routines + research + recall + division + projectPlans + briefing + workerReports + paths + rescheduling + decisions + workspaceMap + readingQueue + playbooks + answerComparisons + connectionHistory + habits + handoff + people + goals + canvases + proposals + proofs + tableTools + rehearsal + deskTools + shows + questionTools + fileClaims + listening + transformTools + writingTools + memoryTools + workshopTools + beforeTools + dispatchTools + updateTools + paperReturnTools + briefReviewTools + [Command("trial summary", "Outcome counts for one explicitly approved, revealed trial. Requires its exact ID. No labels, text, usage or run links.", .read, [.id]), Command("days status", "Count plans, pinned breaks and first choices explicitly shared with tools. No names, dates or schedules.", .read), Command("watchlist status", "Count accessible Watchlist sources, saved versions and pending changes. No text or links.", .read)] }
 }
 
 struct Parameters {
@@ -256,6 +256,7 @@ struct DaymarkAPI {
         switch command.split(separator: " ").first {
         case "updates": return try Wire.object(DecisionUpdateService(database: db).sharedCounts())
         case "before": return try Wire.object(BeforeService(database: db).sharedCounts())
+        case "trial": return try Wire.object(TrialService(db).sharedSummary(id: input.id()))
         case "days": return try Wire.object(TogetherService(db).sharedCounts())
         case "dispatch": return try Wire.object(ErrandService(database: db).counts())
         case "requirements": return try Wire.object(BriefReviewService(database: db).sharedCounts())
