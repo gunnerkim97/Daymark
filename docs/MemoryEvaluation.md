@@ -1,0 +1,76 @@
+# Evaluating Memory
+
+These are local measurements on an Apple M1 Pro Mac with 16 GB of memory, macOS 26.6.2 and Swift 6.3.2 in the package’s Swift 5 language mode. The study used optimized Swift and Rust builds. It ran on 15 December 2026 in Seoul while other builds were running. Timings and memory usage describe this machine and workload. They are not guarantees.
+
+## Can it find the right source?
+
+[BriefingStudy.swift](../scripts/memory/BriefingStudy.swift) creates two temporary workspaces. Each has 24 short notes in one language. Each [held-out case](../scripts/embeddings/holdout.json) has English and Korean versions of a passage and a paraphrased question. Each question has one designated relevant source. There are 24 underlying subjects and 96 language combinations. Repeated translations of a subject are correlated. The corpus is too small to predict performance on a personal archive.
+
+All engines receive the same source notes. The earlier [Library Recall](Recall.md) implementation receives the full question verbatim. Memory projects structured and passage claims, optionally embeds their different representations, retrieves candidates, reranks and assembles up to three results within 500 estimated tokens. The study also reopens the receipt and compares the returned context byte for byte.
+
+| Question → notes | Earlier Recall | Memory without vectors | Apple | Multilingual E5 | Qwen3 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| English → English | 0 / 0 | 0 / 0 | 6 / 16 | 21 / 24 | 24 / 24 |
+| English → Korean | 0 / 0 | 0 / 0 | — | 8 / 16 | 20 / 22 |
+| Korean → English | 0 / 0 | 0 / 0 | — | 16 / 20 | 23 / 24 |
+| Korean → Korean | 0 / 0 | 1 / 2 | 10 / 13 | 11 / 14 | 16 / 24 |
+
+Each cell gives the number of questions with the intended note **first / anywhere in the first three**, out of 24. Apple uses separate English and Korean spaces. No cross-language Apple score is reported.
+
+| Method | Queries | Precision at 1 | Recall at 3 | Median / p95 | Quoted spans present in source |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Earlier Recall | 96 | 0% | 0% | Unmeasured | No retrieved target |
+| Memory without vectors | 96 | 1.0% | 2.1% | 3.77 / 7.26 ms | 53 of 53 |
+| Apple, same language only | 48 | 33.3% | 60.4% | 28.63 / 35.89 ms | 144 of 144 |
+| Multilingual E5 | 96 | 58.3% | 77.1% | 17.90 / 22.84 ms | 288 of 288 |
+| Qwen3 | 96 | 86.5% | 97.9% | 30.57 / 38.25 ms | 288 of 288 |
+
+Precision at one counts a missing answer as a miss. Recall at three credits a target once, even if it occurs more than once. Latency uses the receipt measurement, from request validation to assembled context, before writing the receipt. It includes query embedding where used. The citation check verifies literal membership in the indicated source. It does not test entailment, the validity of model interpretations or whether the answer to the question is correct.
+
+Recall's strict matching requires words close together. It is useful when the wording is known. In the separate [development set](../scripts/embeddings/relevance.json), Recall and text-only Memory each placed the intended source first on all 16 same-language literal questions. The paraphrase workload deliberately stresses a different task. The Atlas and session studies use separate datasets. Do not pool their scores.
+
+## What did the models consume?
+
+| Method | Passage inputs, English / Korean | Estimated selected / baseline tokens | Measured encoder input tokens | Peak resident memory |
+| --- | ---: | ---: | ---: | ---: |
+| Memory without vectors | 0 / 0 | 6,810 / 87,984 | 0 | Swift 16.4 MiB |
+| Apple | 81 / 48 | 17,453 / 43,992 | Unavailable | Swift 97.7 MiB |
+| E5 small, ONNX Runtime | 81 / 72 | 34,534 / 87,984 | 5,192 | Server 1,370.7 MiB, Swift 25.2 MiB |
+| Qwen3 0.6B Q8_0, llama.cpp b13265 | 81 / 72 | 35,419 / 87,984 | 6,185 | Largest child 1,205.6 MiB |
+
+Qwen3 used Metal with 29 of 29 layers offloaded. Server readiness took 0.87 s. Building the English representations took 1.73 s and the Korean ones 1.53 s. The equivalent E5 times were 1.33 s and 1.16 s. One note can produce many passages, claims and vectors. Here the English and Korean workspaces contained 27 and 24 claims respectively.
+
+E5 counts tokenizer inputs including prefixes and special tokens. Qwen3 reports llama.cpp prompt tokens for the temporary encoder server. No generative model received the assembled briefings. The selected context and baseline estimates use UTF-8 bytes divided by three and rounded up. The baseline includes each indexed source title and one excerpt per distinct indexed location in the retrieval scope. Qwen3 reduced this estimate by 59.7%. These estimates differ from exact generation tokens or an invoice. Fewer tokens from an empty result do not imply better efficiency. The memory measurements also have different process boundaries.
+
+## Whole-workspace indexing
+
+[WorkspaceScale.swift](../scripts/memory/WorkspaceScale.swift) creates a mix of project, task and note records. The indexing timer starts after the source commit. Embeddings are off to isolate projection, extraction, indexing and retrieval costs. Warm measurements use 21 repeats per query. The first read opens fresh connections in the same process. Operating system file caches may still be warm.
+
+| Sources | Active links | Initial build | First read | One-source edit | Dashboard statistics | Catalog / Rust | Peak RSS |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10,000 | 21,200 | 17.143 s | 56 ms | 437 ms | 45 ms | 83.81 / 8.43 MB | 133.2 MiB |
+| 100,000 | 212,000 | 317.466 s | 83 ms | 1.823 s | 176 ms | 838.95 / 84.74 MB | 445.4 MiB |
+
+| Query | 10,000 median / p95 | 100,000 median / p95 |
+| --- | ---: | ---: |
+| KestrelPilot | 38.8 / 96.7 ms | 52.4 / 57.2 ms |
+| planning notes | 39.4 / 55.3 ms | 58.5 / 64.2 ms |
+| 표지판 | 42.1 / 120.5 ms | 57.2 / 60.3 ms |
+
+Each edit updated one source and three relationships without a complete rebuild. The old 100,000-record layout took 73.364 s to collect statistics and used 1,563.72 MB for the catalog. Covering indexes and more compact projected tables reduced that query cost considerably. Under shared machine load, the smaller workload saw higher tail latency on two queries. Initial indexing and large updates still warrant attention. The [million-edge study](MemoryEngine.md#measurements-on-this-mac) tested the Rust layer separately. A million fully ingested Mac records with multiple vectors per fact have not been demonstrated.
+
+## Reproduce
+
+Use the Swift and Rust prerequisites described in the repository. Start in its root. Model downloads are separate from measurement. The built-in study never connects to an existing model endpoint. For optional model setup and exact versions, see [embedding setup](Embeddings.md).
+
+```sh
+scripts/memory/study.sh text
+scripts/memory/study.sh text --development
+scripts/memory/study.sh apple
+scripts/memory/study.sh e5
+scripts/memory/study.sh qwen "$LLAMA_SERVER" "$QWEN_GGUF"
+scripts/memory/study.sh scale 10000
+scripts/memory/study.sh scale 100000
+```
+
+The optional server studies use a fresh loopback port and stop their own server on completion. The launcher checks the Qwen3 weights digest. The E5 runner uses its verified local model and tokenizer. Check the printed number of vector queries and any fallback reports before recording results. The release study reran all four retrieval paths, the text development set and a 1,000-record smoke test. The larger scale runs used the same Swift study linked directly to the release library before the command wrapper was added.

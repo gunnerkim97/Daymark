@@ -48,6 +48,7 @@ def main():
     parser.add_argument("executable", type=Path, help="Path to a trusted llama-server executable")
     parser.add_argument("model", type=Path, help="Path to the pinned official Qwen3 0.6B Q8_0 GGUF")
     parser.add_argument("--holdout", action="store_true")
+    parser.add_argument("--briefings", action="store_true", help="Run the full retrieval study in scripts/memory")
     args = parser.parse_args()
     exe = args.executable.resolve(strict=True)
     model = args.model.resolve(strict=True)
@@ -79,7 +80,8 @@ def main():
                     if "offloaded" in line or "using device" in line:
                         print(line, flush=True)
                 fixture = "holdout.json" if args.holdout else "relevance.json"
-                subprocess.run([str(ROOT / ".build/e5/benchmark"), port,
+                runner = Path(os.environ["TMPDIR"]) / "MacOS/briefings" if args.briefings else ROOT / ".build/e5/benchmark"
+                subprocess.run([str(runner), port,
                                 str(ROOT / "scripts/embeddings" / fixture), "llama"], check=True)
                 if process.poll() is None:
                     report_tokens(port)

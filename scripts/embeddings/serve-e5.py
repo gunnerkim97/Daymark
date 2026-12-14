@@ -143,12 +143,13 @@ class LocalServer(HTTPServer):
         pass
 
 
-def evaluate(server, mode, holdout):
+def evaluate(server, mode, holdout, briefings):
     fixture = "holdout.json" if holdout else "relevance.json"
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
-        subprocess.run([str(DATA / "benchmark"), str(server.server_port),
+        runner = Path(os.environ["TMPDIR"]) / "MacOS/briefings" if briefings else DATA / "benchmark"
+        subprocess.run([str(runner), str(server.server_port),
                         str(ROOT / "scripts/embeddings" / fixture), mode], check=True)
     finally:
         server.shutdown()
@@ -166,7 +167,10 @@ def main():
     parser.add_argument("--coreml", action="store_true", help="Compare the experimental Core ML provider in evaluation")
     parser.add_argument("--throughput", action="store_true", help="Measure 10,000 synthetic passages in evaluation")
     parser.add_argument("--holdout", action="store_true", help="Evaluate separately authored paraphrases")
+    parser.add_argument("--briefings", action="store_true", help="Run the full retrieval study in scripts/memory")
     args = parser.parse_args()
+    if args.briefings and (not args.evaluate or args.throughput):
+        parser.error("The briefing study requires evaluation without --throughput.")
     if not 1 <= args.port <= 65535 or ((args.coreml or args.throughput or args.holdout) and not args.evaluate):
         parser.error("Check port range. Benchmark options require --evaluate.")
     if args.throughput and (args.coreml or args.holdout):
@@ -180,7 +184,7 @@ def main():
         print(f"E5 verified and loaded in {elapsed:.2f} s using {server.encoder.session.get_providers()}", flush=True)
         if args.evaluate:
             mode = "throughput" if args.throughput else "coreml" if args.coreml else "quality"
-            evaluate(server, mode, args.holdout)
+            evaluate(server, mode, args.holdout, args.briefings)
         else:
             print(f"Listening at http://127.0.0.1:{server.server_port}/v1. Press Control-C to stop.", flush=True)
             try:
