@@ -370,6 +370,12 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         do {
             try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
             #if DEBUG
+            if env["DAYMARK_EXTRACTION_CHECKS"] == "1" {
+                try await InteractionChecks(window: window, model: model).memoryExtractionChecks(in: out)
+                try FileManager.default.removeItem(at: model.db.url.deletingLastPathComponent())
+                print("Memory extraction interaction checks passed.")
+                exit(0)
+            }
             if env["DAYMARK_BENCH_NAV"] == "1" {
                 try await NavigationBench(model: model, window: window).run()
                 exit(0)

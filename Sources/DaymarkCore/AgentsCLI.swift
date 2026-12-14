@@ -46,7 +46,7 @@ enum AgentCLI {
     static func standardInput(_ message: String, provider: AgentProvider) throws -> Data {
         switch provider {
         case .antigravity:
-            var data = try JSONSerialization.data(withJSONObject: ["event": "user", "message": ["content": message]])
+            var data = try JSONSerialization.data(withJSONObject: ["event": "user", "message": ["content": message]], options: [.sortedKeys])
             data.append(10)
             return data
         case .geminiCLI:

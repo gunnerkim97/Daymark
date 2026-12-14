@@ -104,7 +104,7 @@ struct AgentTransport: AgentTransporting {
         }
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try JSONSerialization.data(withJSONObject: payload)
+        request.httpBody = try JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys])
         return request
     }
 

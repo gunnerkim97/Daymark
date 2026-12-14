@@ -1,0 +1,96 @@
+import SwiftUI
+import DaymarkCore
+
+struct MemoryExtractionPreview: View {
+    let request: MemoryExtraction.Request
+    private enum Detail { case message, passages, raw }
+    @State private var detail = Detail.message
+    private var cli: Bool { request.profile.provider.isCLI }
+
+    var body: some View {
+        PageScroll {
+            VStack(alignment: .leading, spacing: 13) {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Text(verbatim: request.profile.name)
+                            .font(.headline).fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 6)
+                        InfoTag(request.profile.provider.label, color: .tide)
+                    }
+                    Divider()
+                    Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 7) {
+                        detail("Model", request.profile.modelLabel)
+                        detail(cli ? "Client" : "Address", request.destination)
+                        detail("Access", request.credential)
+                    }.font(.callout)
+                }.panel(padding: 14)
+                Label {
+                    Text(warning).fixedSize(horizontal: false, vertical: true).lineSpacing(1)
+                } icon: {
+                    Image(systemName: "hand.raised").foregroundStyle(.amber)
+                }.font(.callout).foregroundStyle(.mutedInk)
+                HStack {
+                    Picker("Request view", selection: $detail) {
+                        Text("Message").tag(Detail.message)
+                        Text("Passages").tag(Detail.passages)
+                        Text(cli ? "Client input" : "API body").tag(Detail.raw)
+                    }.labelsHidden().pickerStyle(.segmented)
+                    Spacer(minLength: 6)
+                    Text(request.passages.count == 1 ? "1 passage" : "\(request.passages.count) passages")
+                        .font(.callout).monospacedDigit().foregroundStyle(.mutedInk)
+                }
+                switch detail {
+                case .message: block(request.message)
+                case .passages:
+                    Text("Source labels and locations stay on this Mac. Only the numbered text is included in the message.")
+                        .font(.callout).foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
+                    ForEach(request.passages.indices, id: \.self) { index in
+                        let proof = request.passages[index].evidence
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(spacing: 9) {
+                                InfoTag("Passage \(index + 1)", color: .tide, dense: true)
+                                Text(verbatim: proof.title).font(.headline).lineLimit(2).help(proof.title)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                Text(verbatim: proof.location).font(.caption).foregroundStyle(.mutedInk)
+                                    .monospacedDigit().multilineTextAlignment(.trailing)
+                                    .frame(maxWidth: 140, alignment: .trailing)
+                            }
+                            Text(verbatim: proof.quote).textSelection(.enabled)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }.panel(padding: 12)
+                    }
+                case .raw:
+                    if let arguments = request.arguments {
+                        Text("Command arguments").font(.headline)
+                        block(arguments)
+                        Text("Standard input").font(.headline)
+                    }
+                    block(request.payload)
+                }
+            }.frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 18).padding(.vertical, 14)
+        }
+    }
+
+    private func detail(_ label: String, _ value: String) -> some View {
+        GridRow(alignment: .firstTextBaseline) {
+            Text(label).foregroundStyle(.mutedInk)
+            Text(verbatim: value).textSelection(.enabled).multilineTextAlignment(.trailing)
+                .frame(maxWidth: .infinity, alignment: .trailing).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func block(_ value: String) -> some View {
+        Text(verbatim: value)
+            .font(.system(.callout, design: .monospaced)).textSelection(.enabled)
+            .fixedSize(horizontal: false, vertical: true).lineSpacing(2)
+            .frame(maxWidth: .infinity, alignment: .leading).panel(padding: 12)
+    }
+
+    private var warning: String {
+        if cli {
+            return "The signed-in client may add its own context, keep these passages or bill its account. Verify the account in the client before sending."
+        }
+        return "The server may forward or retain these passages and charge for the request. Daymark records status and usage without storing the message or reply in Agents."
+    }
+}

@@ -29,6 +29,7 @@ struct MemoryInspector: View {
     @State private var reason = ""
     @State private var alias: MemoryEntity?
     @State private var related: MemoryPanel?
+    @State private var extraction: MemoryFact?
     @State private var offset = 0
     private let length = 6
 
@@ -75,6 +76,11 @@ struct MemoryInspector: View {
             }
         } message: { decision in Text(decision.explanation) }
         .task(id: "\(id)-\(model.revision)-\(shelf.revision)-\(offset)") { await load() }
+        .sheet(item: $extraction) { source in
+            MemoryExtractionSheet(fact: source) {
+                model.toast("Saved suggestions for review")
+            }.environmentObject(model)
+        }
         .sheet(item: $related) { panel in MemorySheet(panel: panel) }
         .sheet(item: $alias) { entity in
             if let fact { MemoryEntityForm(fact: fact, entity: entity).frame(width: 514, height: 456) }
@@ -127,6 +133,12 @@ struct MemoryInspector: View {
 
     private func citations(_ fact: MemoryFact) -> some View {
         VStack(alignment: .leading, spacing: 12) {
+            if fact.active(at: Date()), model.enabled(.agents),
+               model.memoryPolicy?.providers.contains(.statements) == true {
+                Button("Suggest relationships…", systemImage: "point.3.connected.trianglepath.dotted") {
+                    extraction = fact
+                }.help("Choose passages and review exactly what a model would receive")
+            }
             HStack {
                 Text("Supporting passages").font(.headline)
                 InfoTag(fact.evidenceCount == 1 ? "1 source" : "\(fact.evidenceCount) sources", color: .tide, dense: true)
