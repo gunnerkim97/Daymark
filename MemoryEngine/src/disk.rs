@@ -13,6 +13,8 @@ use bytemuck::{Pod, Zeroable, bytes_of, cast_slice};
 use std::collections::HashMap;
 use std::io::Write;
 
+mod merge;
+
 const MAGIC: [u8; 8] = *b"DMFRAME1";
 const COMMIT: [u8; 8] = *b"DMDONE01";
 const COLUMNS: usize = 14;
@@ -120,6 +122,7 @@ const _: () = assert!(size_of::<Triple>() == 44);
 const _: () = assert!(size_of::<Slot>() == 16);
 const _: () = assert!(size_of::<Header>() == 264);
 
+#[derive(Clone, Copy)]
 pub(crate) enum Embeddings<'a> {
     Input(&'a [Vec<f32>]),
     Mapped(&'a [f32]),
@@ -413,15 +416,28 @@ fn dictionary<'a>(
 }
 
 impl Build {
+    fn new(width: u32, count: usize) -> Self {
+        // Every prior nonempty v1 arena starts with a nonempty node ID.
+        // A zero-prefixed version thus cannot occur there. Existing readers
+        // follow string offsets and safely ignore these unreferenced bytes.
+        let blob = if count > 0 {
+            lexical::TAG.to_vec()
+        } else {
+            Vec::new()
+        };
+        Self {
+            width,
+            blob,
+            edges: Vec::with_capacity(count),
+            ..Self::default()
+        }
+    }
+
     pub fn from_rows(width: u32, rows: &[Row<'_>], removed: &[&str]) -> Result<Self> {
         if rows.len() > u32::MAX as usize / 2 || rows.windows(2).any(|w| w[0].id >= w[1].id) {
             return Err(LARGE);
         }
-        let mut data = Self {
-            width,
-            edges: Vec::with_capacity(rows.len()),
-            ..Self::default()
-        };
+        let mut data = Self::new(width, rows.len());
         let node_ids = dictionary(rows.iter().flat_map(|r| [r.subject, r.object]), |name| {
             data.nodes.push(Slot {
                 name: intern(&mut data.blob, name)?,
@@ -454,54 +470,15 @@ impl Build {
                     frequency,
                 });
             }
-            let project = projects[row.project];
-            let partition = &mut data.projects[project as usize];
-            partition.edges += 1;
-            partition.tokens += u64::from(length);
-            let begin = narrow(data.owners.len())?;
-            let count = match row.vectors {
-                Embeddings::Input(vectors) => {
-                    for values in vectors {
-                        if values.len() != width as usize {
-                            return Err(crate::DIMENSION);
-                        }
-                        data.vectors.extend_from_slice(values);
-                    }
-                    narrow(vectors.len())?
-                }
-                Embeddings::Mapped(values) => {
-                    data.vectors.extend_from_slice(values);
-                    if values.is_empty() {
-                        0
-                    } else {
-                        narrow(
-                            values
-                                .len()
-                                .checked_div(width as usize)
-                                .ok_or(crate::DIMENSION)?,
-                        )?
-                    }
-                }
-            };
-            project_vectors[project as usize].extend(begin..begin.checked_add(count).ok_or(LARGE)?);
-            data.owners
-                .extend(std::iter::repeat_n(ordinal as u32, count as usize));
-            let subject = node_ids[row.subject];
-            let object = node_ids[row.object];
-            data.nodes[subject as usize].items.count += 1;
-            if subject != object {
-                data.nodes[object as usize].items.count += 1;
-            }
-            data.edges.push(Triple {
-                id: intern(&mut data.blob, row.id)?,
-                subject,
-                object,
+            let triple = Triple {
+                subject: node_ids[row.subject],
+                object: node_ids[row.object],
                 predicate: predicates[row.predicate],
-                project,
-                text: intern(&mut data.blob, row.text)?,
+                project: projects[row.project],
                 length_and_flags: length | if row.object_is_value { VALUE_OBJECT } else { 0 },
-                vectors: Cell { begin, count },
-            });
+                ..Triple::default()
+            };
+            data.push_edge(triple, row.id, row.text, row.vectors, &mut project_vectors)?;
         }
         drop((node_ids, projects, predicates));
         for id in removed {
@@ -509,14 +486,68 @@ impl Build {
         }
         data.connect()?;
         data.invert(terms)?;
-        for (project, ids) in data.projects.iter_mut().zip(project_vectors) {
-            let mat = Matrix {
-                values: &data.vectors,
-                width: width as usize,
-            };
-            project.cells = data.ann.add(mat, &ids);
-        }
+        data.partition(project_vectors);
         Ok(data)
+    }
+
+    // Both a freshly analyzed row and a verified posting-list merge use
+    // these exact same routines to derive counts, vector IDs and cells.
+    fn push_edge(
+        &mut self,
+        mut triple: Triple,
+        id: &str,
+        text: &str,
+        fields: Embeddings<'_>,
+        project_vectors: &mut [Vec<u32>],
+    ) -> Result<()> {
+        let project = triple.project as usize;
+        self.projects[project].edges += 1;
+        self.projects[project].tokens += u64::from(triple.terms());
+        let begin = narrow(self.owners.len())?;
+        let width = self.width as usize;
+        let count = match fields {
+            Embeddings::Input(vectors) => {
+                for values in vectors {
+                    if values.len() != width {
+                        return Err(crate::DIMENSION);
+                    }
+                    self.vectors.extend_from_slice(values);
+                }
+                narrow(vectors.len())?
+            }
+            Embeddings::Mapped(values) => {
+                self.vectors.extend_from_slice(values);
+                if values.is_empty() {
+                    0
+                } else {
+                    narrow(values.len().checked_div(width).ok_or(crate::DIMENSION)?)?
+                }
+            }
+        };
+        project_vectors[project].extend(begin..begin.checked_add(count).ok_or(LARGE)?);
+        self.owners.extend(std::iter::repeat_n(
+            narrow(self.edges.len())?,
+            count as usize,
+        ));
+        self.nodes[triple.subject as usize].items.count += 1;
+        if triple.subject != triple.object {
+            self.nodes[triple.object as usize].items.count += 1;
+        }
+        triple.id = intern(&mut self.blob, id)?;
+        triple.text = intern(&mut self.blob, text)?;
+        triple.vectors = Cell { begin, count };
+        self.edges.push(triple);
+        Ok(())
+    }
+
+    fn partition(&mut self, project_vectors: Vec<Vec<u32>>) {
+        let mat = Matrix {
+            values: &self.vectors,
+            width: self.width as usize,
+        };
+        for (project, ids) in self.projects.iter_mut().zip(project_vectors) {
+            project.cells = self.ann.add(mat, &ids);
+        }
     }
 
     // Compressed sparse rows. A self-loop occurs only once. Grouping each

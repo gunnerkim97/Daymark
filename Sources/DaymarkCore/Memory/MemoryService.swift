@@ -204,8 +204,8 @@ public struct MemoryService: Sendable {
                         try catalog.db.memoryQuery("DELETE FROM embeddings WHERE NOT EXISTS (SELECT 1 FROM representations r WHERE r.key=embeddings.key)")
                     }
                     if bulk { try catalog.restoreLookupIndexes() }
-                    // Compaction re-analyzes live text without re-embedding it
-                    // or removing the receipts from a compatible catalog.
+                    // Reuse current postings or re-analyze older frames.
+                    // Preserve embeddings and compatible receipts.
                     if updateTerms || truncate || touched.count >= 2_000 {
                         try catalog.index.compact()
                     }

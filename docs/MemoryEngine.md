@@ -119,7 +119,7 @@ A commit footer repeats the size and generation and checks the header and payloa
 
 The [visibility overlay](../MemoryEngine/src/view.rs) tracks replaced or removed ordinals and derives live document counts, vector counts and incident node changes from the new frames. It consults the base via binary search. Queries borrow slices from mapped columns. They do not decode the workspace or build an object graph from every note.
 
-When the next change encounters 64 segments, a short final journal record or a journal at least as large as the greater of 8 MiB and half the snapshot size, the writer merges data. With a valid snapshot and a small journal it can fold only the changes and their required tombstones into a new journal tied to the exact base generation. Larger merges and explicit `compact` rebuild the snapshot, including lexical postings and vector cells. Full compaction needs scratch memory and space for both generations. A successful `reset` removes the old reachable index data. Detached mappings in other processes and filesystem backups may outlive those names. The operation makes no claim of forensic erasure.
+When the next change encounters 64 segments, a short final journal record or a journal at least as large as the greater of 8 MiB and half the snapshot size, the writer merges data. With a valid snapshot and a small journal it can fold only the changes and their required tombstones into a new journal tied to the exact base generation. Larger merges and explicit `compact` build a fresh snapshot. They [merge current posting lists](MemoryCompaction.md) and recompute adjacency and vector cells. An older analyzer triggers full lexical analysis. Full compaction needs scratch memory and space for both generations. A successful `reset` removes the old reachable index data. Detached mappings in other processes and filesystem backups may outlive those names. The operation makes no claim of forensic erasure.
 
 ### Responding to failures
 
@@ -158,6 +158,7 @@ MemoryEngine/scripts/benchmark.sh scale 10000
 MemoryEngine/scripts/benchmark.sh scale 100000
 MemoryEngine/scripts/benchmark.sh scale 1000000
 MemoryEngine/scripts/benchmark.sh contention
+MemoryEngine/scripts/benchmark.sh edits 100000
 MemoryEngine/scripts/benchmark.sh quality
 MemoryEngine/scripts/benchmark.sh associations
 MemoryEngine/scripts/benchmark.sh unshared
@@ -263,7 +264,7 @@ The [initial implementation](../MemoryEngine/benchmarks/fields-first.json) could
 
 Term version 2 adds a whole posting for an ASCII label of up to 320 bytes that contains letters and digits with internal hyphens or underscores. The analyzer folds case and width, so a full-width label and a Korean particle attached to the end still match. It also keeps component words for ordinary prose. A standalone code looks up the complete posting. Swift verifies the spelling against the current readable fact after retrieval, including vector and neighborhood candidates. See [the crowded-label study](MemoryValidation.md).
 
-An older compatible checkpoint has no term version. The first synchronization repacks its live facts through the Rust analyzer and records the new generation and term version. It retains the original source records, embeddings and receipt history. A changed access policy or an inconsistent generation still requires the normal rebuild. An interrupted repack is subject to the same generation check.
+The [analyzer tag](../MemoryEngine/src/lexical.rs) in a nonempty frame identifies reusable postings independently of the Swift catalog. Change that tag together with `MemoryCatalog.lexicalVersion` when document analysis changes. When a compatible checkpoint lacks the current term version, the first synchronization repacks its live facts and records the new generation and term version. It retains the original source records, embeddings and receipt history. A changed access policy or an inconsistent generation still requires the normal rebuild. An interrupted repack is subject to the same generation check.
 
 ### Source totals and forgotten evidence
 

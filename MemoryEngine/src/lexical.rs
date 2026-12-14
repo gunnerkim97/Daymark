@@ -4,6 +4,10 @@
 use std::collections::HashMap;
 use unicode_normalization::UnicodeNormalization;
 
+/// Change this together with MemoryCatalog.lexicalVersion whenever
+/// document analysis changes. It lives in the CRC-protected text arena.
+pub(crate) const TAG: &[u8; 8] = b"\0DMterm2";
+
 const MAX_WORD: usize = 320;
 pub(crate) const QUERY_TERMS: usize = 128;
 

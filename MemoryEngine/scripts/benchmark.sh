@@ -11,7 +11,7 @@ export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-14.0}"
 out="$CARGO_TARGET_DIR/measurements"
 mkdir -p "$out"
 usage() {
-  echo 'Use scale [10000|100000|1000000], contention, ann [1024..100000], fields, quality, development, associations or unshared.' >&2
+  echo 'Use scale [10000|100000|1000000], edits [10000|100000|200000], contention, ann [1024..100000], fields, quality, development, associations or unshared.' >&2
   exit 2
 }
 [[ "$#" -le 2 ]] || usage
@@ -20,6 +20,13 @@ case "${1:-}" in
     [[ "$#" == 1 ]] || usage
     cargo build --locked --release -j 2 --example contention
     "$CARGO_TARGET_DIR/release/examples/contention" | tee "$out/contention.json"
+    exit 0
+    ;;
+  edits)
+    size="${2:-10000}"
+    case "$size" in 10000|100000|200000) ;; *) usage ;; esac
+    cargo build --locked --release -j 2 --example edits
+    "$CARGO_TARGET_DIR/release/examples/edits" "$size" | tee "$out/edits-$size.json"
     exit 0
     ;;
   scale)

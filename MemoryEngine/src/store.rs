@@ -321,8 +321,7 @@ fn install(
     sync_directory(root)
 }
 
-fn snapshot(root: &Path, generation: u64, width: u32, rows: &[Row<'_>]) -> Result<()> {
-    let data = Build::from_rows(width, rows, &[])?;
+fn install_snapshot(root: &Path, generation: u64, data: &Build) -> Result<()> {
     install(root, SNAP, |writer| {
         data.write_to(writer, generation, Kind::Snapshot)
     })?;
@@ -380,13 +379,14 @@ fn apply(
         let fold = stats.journal_bytes < threshold
             && state.maps.base.is_some()
             && generation - view.frames[0].generation <= u64::from(u32::MAX);
-        let mut rows = view.rows_from(usize::from(fold));
-        rows.retain(|old| {
-            !deleted.contains(old.id) && additions.binary_search_by_key(&old.id, |r| r.id).is_err()
-        });
-        rows.append(&mut additions);
-        rows.sort_unstable_by(|a, b| a.id.cmp(b.id));
         if fold {
+            let mut rows = view.rows_from(1);
+            rows.retain(|old| {
+                !deleted.contains(old.id)
+                    && additions.binary_search_by_key(&old.id, |r| r.id).is_err()
+            });
+            rows.append(&mut additions);
+            rows.sort_unstable_by(|a, b| a.id.cmp(b.id));
             let base = &view.frames[0];
             for frame in &view.frames[1..] {
                 deleted.extend(frame.removed.iter().map(|span| frame.name(*span)));
@@ -400,7 +400,11 @@ fn apply(
             };
             install(root, LOG, |writer| data.write_to(writer, generation, kind))?;
         } else {
-            snapshot(root, generation, width, &rows)?;
+            // The new delta stays private until the whole snapshot is durable.
+            let pending =
+                Build::from_rows(width, &additions, &deleted.into_iter().collect::<Vec<_>>())?;
+            let merged = pending.compact_with(view.frames, generation)?;
+            install_snapshot(root, generation, &merged)?;
         }
     } else {
         let data = Build::from_rows(width, &additions, &deleted.into_iter().collect::<Vec<_>>())?;
@@ -458,7 +462,7 @@ pub(crate) fn run(path: &Path, op: Operation) -> Result<Output> {
                 .max(1) as u64,
             Err(e) => return Err(e),
         };
-        snapshot(&root, generation, 0, &[])?;
+        install_snapshot(&root, generation, &Build::default())?;
         return Ok(Output::Done {});
     }
     let state = load(&root)?;
@@ -467,9 +471,8 @@ pub(crate) fn run(path: &Path, op: Operation) -> Result<Output> {
         Operation::Apply { upsert, remove } => apply(&root, &state, generation, &upsert, &remove)?,
         Operation::Compact {} => {
             let view = state.view()?;
-            let mut rows = view.rows_from(0);
-            rows.sort_unstable_by(|a, b| a.id.cmp(b.id));
-            snapshot(&root, generation, state.live.stats.dimensions, &rows)?;
+            let data = Build::compact(&view)?;
+            install_snapshot(&root, generation, &data)?;
         }
         _ => return query::read(&state.view()?, op),
     }

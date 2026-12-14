@@ -908,3 +908,170 @@ fn standalone_labels_survive_crowds_replacement_and_snapshot() {
     assert!(ids(&check("CR-51")).is_empty());
     assert_eq!(ids(&check("CR-85")), ["original"]);
 }
+
+#[test]
+fn compacted_edits_match_a_fresh_index_and_retire_every_field() {
+    // Geometric fixtures test owner offsets and balanced partitioning.
+    // No external model or semantic benchmark is involved.
+    let revised = Scratch::new();
+    let fresh = Scratch::new();
+    let mut live = std::collections::BTreeMap::new();
+    for i in 0..2300 {
+        let id = format!("file-{i:04}");
+        let project = if i < 1750 { "room" } else { "historical" };
+        let mut item = edge(
+            &id,
+            "hub",
+            &format!("n{i}"),
+            project,
+            &format!("Report EV-{i} from the archive, 물품과 전시장 표지판"),
+        );
+        let mut vector = [0.0; 8];
+        vector[i % 8] = (i % 7 + 1) as f32;
+        vector[(i + 2) % 8] = (i % 11 + 1) as f32;
+        item["vectors"] = json!([vector, [1., 0., 0., 0., 0., 0., 0., 0.]]);
+        item["object_is_value"] = json!(i % 17 == 2);
+        live.insert(id, item);
+    }
+    let mut withdrawn = edge(
+        "gone-record",
+        "retired-person",
+        "retired-room",
+        "retired-project",
+        "WITHDRAWN_WORD_271",
+    );
+    withdrawn["predicate"] = json!("retired_predicate");
+    withdrawn["vectors"] = json!([[0., 0., 0., 3., -4., 0., 0., 0.]]);
+    live.insert("gone-record".into(), withdrawn);
+    let initial: Vec<_> = live.values().collect();
+    revised.send(json!({"op":"apply","upsert":initial}));
+    revised.send(json!({"op":"compact"}));
+    let snapshot = revised.0.join("daymark-v1.snapshot");
+    let old = fs::read(&snapshot).unwrap();
+    let coordinate: Vec<_> = [0.6f32, -0.8]
+        .into_iter()
+        .flat_map(f32::to_le_bytes)
+        .collect();
+    assert!(old.windows(coordinate.len()).any(|part| part == coordinate));
+    let deleted = ["gone-record", "file-0000", "file-1010", "file-2250"];
+    revised.send(json!({"op":"apply","remove":deleted}));
+    for id in deleted {
+        live.remove(id);
+    }
+    let mut relocated = edge(
+        "file-0001",
+        "hub",
+        "lead",
+        "historical",
+        "Meeting agenda transferred",
+    );
+    relocated["predicate"] = json!("assigned_to");
+    relocated["vectors"] = json!([[0., 0., 1., 0., 0., 0., 0., 0.]]);
+    let changed = [
+        relocated,
+        edge(
+            "file-2002",
+            "n5",
+            "meeting",
+            "room",
+            "Next meeting at the east gallery",
+        ),
+        edge(
+            "file-0007",
+            "meeting",
+            "Min",
+            "room",
+            "Meeting owner is Min",
+        ),
+        edge(
+            "fresh-denial",
+            "meeting",
+            "Jo",
+            "room",
+            "Meeting owner is Jo",
+        ),
+        edge(
+            "office-title",
+            "n2",
+            "blocked",
+            "room",
+            "The status should prevent traversal",
+        ),
+    ];
+    revised.send(json!({"op":"apply","upsert":changed}));
+    for item in changed {
+        live.insert(item["id"].as_str().unwrap().to_owned(), item);
+    }
+    // The same key is replaced twice across successive generations.
+    let latest = edge(
+        "file-0001",
+        "archive",
+        "legal",
+        "unfiled",
+        "Contract AP_2026",
+    );
+    revised.send(json!({"op":"apply","upsert":[latest]}));
+    live.insert("file-0001".into(), latest);
+    let canonical: Vec<_> = live.values().collect();
+    fresh.send(json!({"op":"apply","upsert":canonical}));
+    revised.send(json!({"op":"compact"}));
+    let after = fs::read(&snapshot).unwrap();
+    for key in [
+        "gone-record",
+        "retired-person",
+        "retired-room",
+        "retired-project",
+        "retired_predicate",
+        "WITHDRAWN_WORD_271",
+        "withdrawn_word_271",
+        "assigned_to",
+        "Meeting agenda transferred",
+        "file-1010",
+    ] {
+        assert!(
+            !after.windows(key.len()).any(|part| part == key.as_bytes()),
+            "retained {key}"
+        );
+    }
+    assert!(
+        !after
+            .windows(coordinate.len())
+            .any(|part| part == coordinate)
+    );
+    for file in ["daymark-v1.log", ".daymark-v1.partial"] {
+        assert!(!revised.0.join(file).exists());
+    }
+    for key in ["edges", "nodes", "dimensions", "vectors"] {
+        assert_eq!(revised.stats()[key], fresh.stats()[key]);
+    }
+    let vector = [3., 1., 0., 0., 2., 0., 0., 0.];
+    let queries = [
+        json!({"op":"search","query":"ＥＶ－５１","hops":0}),
+        json!({"op":"search","query":"EV-1010","hops":0}),
+        json!({"op":"search","query":"AP_2026","project":"unfiled"}),
+        json!({"op":"search","query":"표지판과 전시장","project":"room","hops":3}),
+        json!({"op":"search","query":"archive","project":"historical","limit":60}),
+        json!({"op":"search","query":"meeting owner","project":"room","hops":3}),
+        json!({"op":"search","seeds":["hub"],"project":"room","limit":35,"hops":4}),
+        json!({"op":"search","query":"archive","vector":vector,"project":"room","hops":4}),
+        json!({"op":"search","vector":vector,"hops":0}),
+        json!({"op":"neighbors","id":"file-0999","project":"room","limit":18}),
+        json!({"op":"neighbors","id":"file-2007","project":"historical","limit":18}),
+        json!({"op":"path","start":"hub","end":"Min","project":"room"}),
+        json!({"op":"path","start":"hub","end":"blocked","project":"room"}),
+        json!({"op":"path","start":"hub","end":"Min","project":"historical"}),
+    ];
+    for q in queries {
+        assert_eq!(revised.send(q.clone()), fresh.send(q.clone()), "{q}");
+    }
+    let hits =
+        revised.send(json!({"op":"search","query":"meeting owner","project":"room","hops":0}));
+    let ids = ids(&hits);
+    assert!(ids.contains(&"fresh-denial") && ids.contains(&"file-0007"));
+    let path = revised.send(json!({"op":"path","start":"hub","end":"Min","project":"room"}));
+    assert_eq!(path["path"], json!(["file-0005", "file-2002", "file-0007"]));
+    assert_eq!(
+        revised.send(json!({"op":"path","start":"hub","end":"blocked","project":"room"}))["path"],
+        json!([])
+    );
+}

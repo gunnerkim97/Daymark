@@ -161,6 +161,10 @@ pub(crate) struct View<'a> {
 }
 
 impl<'a> View<'a> {
+    pub fn visible(&self, pos: Pos) -> bool {
+        self.live.masks[pos.block].visible(pos.ordinal)
+    }
+
     pub fn position(&self, id: &str) -> Option<Pos> {
         self.frames
             .iter()
