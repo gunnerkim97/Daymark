@@ -32,7 +32,7 @@ Graph results require a current [Memory](Memory.md) index, enabled modules and a
 
 ![An English description of leaving luggage at a station finds a Korean source about storing a suitcase](images/meaning-search.svg)
 
-The query stays on this Mac, even if you configured a server for Memory. The panel never sends partial input to that server, starts an index rebuild or saves a search receipt. It tells you when a model or index is unavailable. For a configured server, use **Memory → Search** and review the request there. Similarity can suggest an unrelated passage, so check the source before relying on it.
+The query stays on this Mac, even if you configured a server for Memory. The panel never sends partial input to that server, starts an index rebuild or saves a search receipt. It tells you when a model or index is unavailable. For a configured server, use **Memory → Search** and review the request there. Similarity can suggest an unrelated passage, so check the source before relying on it. In the [Mac search study](audits/mac-meaning.md), every query with its target removed still returned suggestions.
 
 When letters came from the wrong keyboard layout, use the keyboard menu beside the search field to preview a Korean or English correction. The menu changes only the text you choose. **Undo keyboard change** restores the previous query until you edit it.
 
