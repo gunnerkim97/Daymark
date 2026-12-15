@@ -89,7 +89,7 @@ For a command named `memory search`, the MCP tool name is `daymark_memory_search
 | `similar` | Vector neighbors for a fact. Supply `avoid` for [Search by example](MemoryExamples.md) using two claims. An empty result is expected without indexed vectors. |
 | `path` | A route between entity IDs. [Filter by trust, follow arrows or require a second path using different records](MemoryRoutes.md). Check the direction of every returned triple. |
 | `triples` | Current claims by default. Supply a fact ID for a single relationship. |
-| `evidence` | Original supporting passages, origins, times and source version digests. |
+| `evidence` | Original passages, origins, times and source digests. Add a [local claim check](MemoryCitations.md#check-a-proposed-answer) with a question, proposed answer and quote. |
 | `timeline` | All visible history by default. The filters are `current`, `former`, `pending`, `upcoming` and `all`. |
 | `contradictions` | Currently overlapping claims that disagree on a single-valued relation or deny the same relation. |
 | `explain` | Replayable authorized context and per-item ranking signals. A changed receipt can have fewer visible facts. |

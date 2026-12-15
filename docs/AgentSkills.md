@@ -49,6 +49,30 @@ python3 "$helper" --project "$PROJECT_ID" --receipt "$RECEIPT" --position 1
 python3 "$helper" --project "$PROJECT_ID" --receipt "$RECEIPT"
 ```
 
+### Check one claim
+
+Use `--check` with the same project, receipt, position and optional `--source` number as the passage you just read. This makes a single local `memory evidence` request. It uses the existing grant and creates no briefing, model call or proposal. Only the selected source is checked.
+
+Provide a JSON object on standard input with the question (up to 1,200 characters), a single claim (up to 600 characters) and a continuous exact quote from the chosen passage (up to 16 KiB). Keep the complete UTF-8 input within 65,536 bytes. The following example uses fictional text. For private material, pipe the JSON directly from a trusted client to keep the wording out of shell history and process arguments.
+
+```sh
+python3 -B "$helper" --project "$PROJECT_ID" --receipt "$RECEIPT" --position 1 --check <<'CHECK'
+{"question":"몇 부를 인쇄하나요?","claim":"초판은 250부입니다.","quote":"초판은 250부입니다."}
+CHECK
+```
+
+The helper prints only `state`, `issues`, `cautions` and the zero-based `offset`. The first source has offset 0. For a second passage, use `--source 2` and expect offset 1.
+
+| State | How to respond |
+| --- | --- |
+| `blocked` | Discard the claim. Inspect the issue codes for a mismatch or a source trust problem. |
+| `disputed` | Compare the conflicting sources before reporting the disagreement. |
+| `needsReview` | Read the passage in context. A matching quotation can still be about a different person, date or decision. |
+
+Even with no cautions, check that the source supports the proposed meaning. Verify units, negation and every link in a deduction. State which part remains unknown. If the receipt is stale, access was revoked or the CLI lacks this check, the helper exits with an error and prints no result. Keep the claim unverified.
+
+### Compare a dispute
+
 If the first line has a conflict warning, compare it with one other current claim in the same project.
 
 ```sh

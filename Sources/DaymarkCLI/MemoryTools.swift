@@ -40,7 +40,10 @@ extension Command {
             Command("memory evidence", "Fetch original quotes, locations and source digests for one relationship.", .read,
                     [fact, Field("revision", "Require this version of the relationship."),
                      Field("receipt", "Instead of fact and revision, use a receipt UUID and a position."),
-                     Field("position", "One-based position in that original briefing.", .integer, bounds: 1...60), project] + page),
+                     Field("position", "One-based position in that original briefing.", .integer, bounds: 1...60), project,
+                     Field("question", "With claim and quote, locally check the first returned excerpt at this receipt position. No model call."),
+                     Field("claim", "Proposed answer. A passing local check still requires semantic review."),
+                     Field("quote", "Continuous original words from the first returned excerpt. Use offset to choose another.")] + page),
             Command("memory timeline", "Browse current and historical relationships by recording date.", .read,
                     [entity, project, category, filter] + page),
             Command("memory intervals", "Compare dates for one subject and predicate in its exact project. Current evidence only. Undated starts use the earliest shown record. Gaps do not prove absence. End is exclusive. UTC seconds.", .read,
@@ -254,6 +257,15 @@ extension DaymarkAPI {
                                            limit: limit + 1, offset: offset)
             return MemoryWire.page(rows, limit: limit, offset: offset, MemoryWire.triple)
         case "memory evidence":
+            let checking = p.has("question") || p.has("claim") || p.has("quote")
+            if checking {
+                guard p.has("receipt"), p.has("position"), p.has("question"), p.has("claim"), p.has("quote"),
+                      (1...MemoryAnswer.questionLimit).contains(p.string("question").count),
+                      (1...600).contains(p.string("claim").count),
+                      p.string("quote").contains(where: { $0.isLetter || $0.isNumber }) else {
+                    throw DaymarkError("Provide a current receipt, position, question, claim and exact quote together.")
+                }
+            }
             if p.has("receipt") || p.has("position") {
                 guard let receipt = try p.optionalID("receipt"), p.has("position"),
                       !p.has("fact"), !p.has("revision") else {
@@ -266,6 +278,18 @@ extension DaymarkAPI {
                 response["fact"] = MemoryWire.triple(citation.fact)
                 response["position"] = position
                 response["conflict"] = citation.conflicting
+                if checking {
+                    guard let source = citation.evidence.first else { throw DaymarkError("No evidence at this offset.") }
+                    let check = try EvidenceBridge.check(question: p.string("question"), claim: p.string("claim"),
+                                                         quotes: [p.string("quote")], passages: [source.quote])
+                    let trusted = [source.trust, citation.fact.trust].allSatisfy { $0.established || $0 == .inference }
+                    let blocked = check.isBlocked || !trusted
+                    response["check"] = [
+                        "state": blocked ? "blocked" : citation.conflicting ? "disputed" : "needsReview",
+                        "offset": offset, "issues": check.issues + (trusted ? [] : ["trust"]),
+                        "cautions": check.cautions, "literal": check.isDirect
+                    ] as Object
+                }
                 return response
             }
             guard p.has("fact") else { throw DaymarkError("Use a fact ID or a receipt with a position.") }

@@ -83,6 +83,15 @@ def check():
     reference = ("memory", "evidence", "--receipt", short["receipt"], "--position", "1")
     origin = command(*reference)
     assert origin["items"] == evidence["items"] and origin["fact"]["id"] == hit["id"]
+    exact = origin["items"][0]["quote"]
+    question = ("--question", "What does Mayfair depend on?", "--claim", exact)
+    result = command(*reference, *question, "--quote", exact)["check"]
+    assert result["state"] in ("blocked", "needsReview") and "quote" not in result["issues"], result
+    bad = command(*reference, *question, "--quote", "UNKNOWN_VALUE")["check"]
+    assert "quote" in bad["issues"] and bad["state"] == "blocked", bad
+    command(*reference, *question, fails=True)
+    command(*reference, *question, "--quote", exact, "--offset", "59", fails=True)
+    command("memory", "evidence", "--fact", hit["id"], *question, "--quote", exact, fails=True)
     command(*reference, "--fact", hit["id"], fails=True)
     command("memory", "evidence", "--receipt", short["receipt"], fails=True)
     command("memory", "evidence", "--position", "1", fails=True)
@@ -174,6 +183,12 @@ def check():
                 ref = invoke("evidence", receipt=short["receipt"], position=1)
                 assert ref["position"] == 1 and "Marigold" in ref["items"][0]["quote"]
                 assert ref["fact"]["id"] in local["context"] and ref["fact"]["id"] not in short["context"]
+                trial = dict(receipt=short["receipt"], position=1, question="Alhambra는 무엇을 사용하나요?",
+                             claim="Alhambra uses 87 Marigold.", quote=ref["items"][0]["quote"])
+                checked = invoke("evidence", **trial)
+                assert checked["check"]["state"] == "blocked" and "number" in checked["check"]["issues"], checked
+                assert trial["claim"] not in str(checked) and trial["question"] not in str(checked)
+                assert call("evidence", receipt=short["receipt"], position=1, claim="no")["result"]["isError"]
                 compact = invoke("retrieve", query="Alhambra", numbered=True, bytes=500, reuse=short["receipt"])
                 assert compact["reused"] == short["count"] and not compact["context"]
                 assert assemble(short, compact)["context"] == short["context"]
@@ -183,6 +198,7 @@ def check():
                 command("note", "update", "--id", marker["id"], "--body", "Hide this private replacement.")
                 cut = invoke("retrieve", query="Alhambra", budget=500, reuse=local["receipt"])
                 stale = call("evidence", receipt=short["receipt"], position=1)
+                assert call("evidence", **trial)["result"]["isError"]
                 assert stale["result"]["isError"] and "Marigold" not in str(stale) and "private replacement" not in str(stale)
                 assert cut["dropped"] == [1] and cut["context"] == ""
                 assert assemble(local, cut)["context"] == ""

@@ -16,6 +16,36 @@ The citation lookup returns the full triple, conflict state and paged evidence. 
 
 A classic receipt can also resolve by its original position. To fetch by relationship ID instead, supply `fact` and optionally `revision`. The two lookup modes cannot be combined.
 
+## Check a proposed answer
+
+To check a claim locally, call `daymark_memory_evidence` again with the same `project`, `receipt`, `position` and three extra strings. Pass the original `question`, one proposed `claim` and a continuous `quote` from the first evidence item on the page. Use `offset` to choose a different item at the same position. A date or identifier can look similar but refer to a different target.
+
+For example, suppose position 2 really contains the following sentence. The CLI accepts JSON on standard input. Substitute the project and receipt returned for this search.
+
+```sh
+"$DM" memory evidence --json - <<INPUT
+{
+  "project": "$PROJECT_ID",
+  "receipt": "$RECEIPT_ID",
+  "position": 2,
+  "limit": 1,
+  "question": "When does the workshop open?",
+  "claim": "The workshop opens at 15:00.",
+  "quote": "The workshop opens at 14:00."
+}
+INPUT
+```
+
+The extra `check` object contains the zero-based offset, a state, hard issues, cautions and a literal-match flag. The invented time should produce `blocked`. Run the check on each link of a multi-source answer and read the surrounding text.
+
+| State | Agent action |
+| --- | --- |
+| `blocked` | Drop that claim. Inspect the reason and recheck the original source. |
+| `disputed` | Describe the dispute. Compare the other account before resolving it. |
+| `needsReview` | Verify that the passage actually answers the question, including the subject, role, time and unit. Keep inferences tentative. |
+
+A literal match is a local text signal, even when the claim misses the question. There is no automatic approval or model request. These fields work only with a current receipt and position, within the saved tool scope. Stale sources and mismatched projects fail. This call does not save the proposed answer. Keep real personal text out of command-line arguments and shell history. The [handoff helper](AgentSkills.md) also accepts the proposed check over standard input.
+
 ## Place a hard limit on the context
 
 `budget` is the existing estimate of three UTF-8 bytes per token. The optional `bytes` argument accepts 1 through 24,000. It imposes an independent limit on the entire assembled evidence text including its header and line separators. Daymark shortens excerpts at existing boundaries and skips lines that do not fit. A limit smaller than any complete line plus the header yields an empty context. Wire framing, other response fields, prompts and provider wrappers are outside the limit.

@@ -1,8 +1,10 @@
 """Exercise the optional handoff skill using real CLI receipts in a new workspace."""
 from integration import BINARY,command
 from memory import put, new
-import json, os, tempfile, subprocess, sys
+from contextlib import closing, redirect_stderr, redirect_stdout
+import io, json, os, sqlite3, tempfile, subprocess, sys
 from pathlib import Path
+from unittest.mock import patch
 
 with tempfile.TemporaryDirectory(prefix="daymark-handoff-") as folder:
     os.environ["DAYMARK_DATABASE"] = str(Path(folder)/"test.sqlite")
@@ -26,13 +28,22 @@ with tempfile.TemporaryDirectory(prefix="daymark-handoff-") as folder:
     def helper(*args, query="", scope=project, fails=False):
         result = subprocess.run([sys.executable, "-B", str(script), "--cli", str(BINARY),
                                  "--project", scope, *args],
-                                input=query.encode(), capture_output=True, timeout=20)
+                                input=query if isinstance(query, bytes) else query.encode(), capture_output=True, timeout=20)
         if fails:
             assert result.returncode != 0 and result.stdout == b""
-            assert b"Cotton" not in result.stderr and b"Lavender" not in result.stderr
+            assert all(word not in result.stderr for word in (b"Cotton", b"Lavender", b"Traceback", b"Private"))
             return
-        assert result.returncode == 0, result.stderr
+        assert result.returncode == 0 and not result.stderr, result.stderr
         return json.loads(result.stdout)
+
+    def snapshot():
+        # Test fixtures only. Compare authored records, runs and retained
+        # receipts before and after both successful and rejected checks.
+        def rows(path, table):
+            with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+                return db.execute("SELECT * FROM " + table + " ORDER BY id").fetchall()
+        return (rows(Path(os.environ["DAYMARK_DATABASE"]), "records"),
+                rows(next(Path(folder).rglob("catalog.sqlite")), "receipts"))
 
     other = command("project", "add", "--name", "Second")["id"]
     hidden = command("task", "add", "--title", "Print proof", "--project", other)
@@ -57,6 +68,55 @@ with tempfile.TemporaryDirectory(prefix="daymark-handoff-") as folder:
     helper(*reference, "--source", "3", fails=True)
     helper(*receipt, "--source", "2", fails=True)
     assert evidence["untrustedEvidence"]["quote"] == "Brochure uses Cotton."
+
+    fields = dict(question="브로셔에 무엇을 사용하나요?", claim="Brochure uses Cotton.", quote="Brochure uses Cotton.")
+    check = json.dumps(fields, ensure_ascii=False)
+    before = snapshot()
+    checked = helper(*reference, "--check", query=check)
+    assert set(checked) == {"state", "issues", "cautions", "offset"}
+    assert checked["state"] == "needsReview" and checked["offset"] == 0 and checked["issues"] == []
+    assert "crossLanguage" in checked["cautions"]
+    assert helper(*reference, "--check", "--source", "2", query=check) == dict(checked, offset=1)
+    blocked = helper(*reference, "--check", query=json.dumps(dict(fields, quote="Brochure uses Lavender.")))
+    assert blocked["state"] == "blocked" and "quote" in blocked["issues"]
+    assert all(word not in str([checked, blocked]) for word in ("Cotton", "Lavender", "Brochure", "브로셔"))
+    for invalid in ("", b"\xff", "[]", check + "{}", '{"question":"Private",' + check[1:],
+                    json.dumps(dict(fields, project=other)), json.dumps(dict(fields, offset=10)),
+                    json.dumps(dict(fields, claim=1)), json.dumps(dict(fields, quote=" ")),
+                    json.dumps(dict(fields, question="A" * 1201)), json.dumps(dict(fields, claim="X" * 601)),
+                    json.dumps(dict(fields, quote="X" * 16385)), check.encode().ljust(65537)):
+        helper(*reference, "--check", query=invalid, fails=True)
+    for flags in ((), receipt, (*reference, "--paired"), (*reference, "--dispute"), (*reference, "--source", "3")):
+        helper(*flags, "--check", query=check, fails=True)
+    helper(*reference, "--check", scope=other, query=check, fails=True)
+
+    # An older CLI may ignore new fields and return ordinary evidence.
+    # Simulate malformed responses without replacing the trusted executable.
+    sys.path.insert(0, str(script.parent))
+    import brief
+    args = [str(script), "--cli", str(BINARY), "--project", project, *reference, "--source", "2", "--check"]
+    expected = dict(fields, project=project, receipt=result["receipt"], position=int(line["id"]), limit=1, offset=1)
+    legacy = command("memory", "evidence", "--json", "-", stdin={k: v for k, v in expected.items() if k not in fields})
+    for reply in (legacy, dict(legacy, check=dict(checked, offset=0, literal=False)),
+                  dict(legacy, check=dict(checked, offset=1, literal=False, state="verified")),
+                  dict(legacy, check=dict(checked, offset=1, literal=False, cautions=["Private"])),
+                  dict(legacy, check=dict(checked, offset=1, literal=False, issues=["trust"]))):
+        output, errors = io.StringIO(), io.StringIO()
+        response = subprocess.CompletedProcess([], 0, json.dumps(reply).encode(), b"Private")
+        with patch.object(subprocess, "run", return_value=response) as run, patch.object(sys, "argv", args), \
+                patch.object(sys, "stdin", io.TextIOWrapper(io.BytesIO(check.encode()))), \
+                redirect_stdout(output), redirect_stderr(errors):
+            try:
+                brief.main()
+            except SystemExit as exc:
+                assert exc.code == 1
+            else:
+                raise AssertionError("An unavailable or incompatible check must fail closed")
+        assert run.call_count == 1 and run.call_args.args[0] == [str(BINARY), "memory", "evidence", "--json", "-"]
+        assert json.loads(run.call_args.kwargs["input"]) == expected
+        assert output.getvalue() == "" and "Claim check unavailable" in errors.getvalue()
+        assert "Private" not in errors.getvalue() and "Cotton" not in errors.getvalue()
+    assert before == snapshot()
     ordinary = helper(*reference, "--dispute")
     assert not ordinary["conflict"] and ordinary["untrustedEvidence"] is None
     helper("--dispute", fails=True)
@@ -68,6 +128,7 @@ with tempfile.TemporaryDirectory(prefix="daymark-handoff-") as folder:
     helper(*receipt, "--position", "60", fails=True)
     command("note", "update", "--id", first["id"], "--body", "The print was recalled.")
     helper(*reference, fails=True)
+    helper(*reference, "--check", query=check, fails=True)
     changed = helper(*receipt)
     assert int(line["id"]) in {item["position"] for item in changed["changes"]}
     assert "Cotton" not in str(changed) and "recalled" not in str(changed)
@@ -114,6 +175,9 @@ with tempfile.TemporaryDirectory(prefix="daymark-handoff-") as folder:
         helper(*args, scope=other, fails=True)
         if row["trust"] == "confirmed":
             anchor = args
+            disputed = helper(*args[:-1], "--check", query=check)
+            assert disputed["state"] == "disputed" and not disputed["issues"]
+            helper(*args[:-1], "--check", query=check, scope=other, fails=True)
     duplicate = command("note", "add", "--title", "Second report", "--task", task["id"],
                         "--body", "Brochure does not use Cotton.")
     multiple = helper(*anchor)
@@ -121,6 +185,7 @@ with tempfile.TemporaryDirectory(prefix="daymark-handoff-") as folder:
     for note in [denial, duplicate]:
         command("note", "update", "--id", note["id"], "--tags", "private")
     helper(*anchor, fails=True)
+    helper(*anchor[:-1], "--check", query=check, fails=True)
 
     # Mutually exclusive values can disagree without either being negated.
     # Omit an overlong quote in full so qualifications stay intact.
@@ -153,8 +218,13 @@ with tempfile.TemporaryDirectory(prefix="daymark-handoff-") as folder:
     assert bounded["conflict"] and bounded["truncated"] and bounded["untrustedEvidence"] is None
     assert "Outside" not in str(bounded)
 
+    recent = helper(query="Brochure uses Cotton")
+    fresh = next(r for r in recent["untrustedEvidence"] if r["claim"] == "Brochure uses Cotton")
+    current_check = ("--receipt", recent["receipt"], "--position", fresh["id"], "--check")
+    assert helper(*current_check, query=check)["state"] == "needsReview"
     put("memoryPolicy", dict(settings, revision=new(), allowTools=False))
+    helper(*current_check, query=check, fails=True)
     helper(*current, fails=True)
     helper(*receipt, fails=True)
     helper(query="Brochure", fails=True)
-    print("Daymark handoff skill verified scope, citations, disputes, edits, input limits and revocation.")
+    print("Daymark handoff skill verified scope, citations, claim checks, disputes, edits, input limits and revocation.")

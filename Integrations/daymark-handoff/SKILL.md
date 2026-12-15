@@ -18,7 +18,18 @@ Prefer the connected Memory MCP tools. Use the direct helper only when the user 
 1. Request `daymark_memory_session_start` with `project`, `query`, `numbered: true`, `budget: 500`, `bytes: 1450` and `limit: 6`. Keep the returned `receipt`. Read the numbered JSON lines after the first line of `context`. Check that the project matches. Empty results mean insufficient evidence.
 2. If continuing from an earlier complete briefing, call `daymark_memory_changes` with its `project` and `receipt`. Discard any changed or unavailable lines. If anything changed, the receipt expired, or the original lines are missing, request a fresh briefing. Do not recover withdrawn text from previous answers.
 3. For each claim you intend to rely on, call `daymark_memory_evidence` with the same `project`, `receipt`, integer `position` from the line's `id` and `limit: 1`. Inspect the source wording, location, trust, conflict and applicable dates. Fetch further pages only when needed. A number is meaningful only within its receipt. If a conflict warning shows only one side, check `daymark_memory_contradictions` in the same project when authorized or report the dispute unresolved. The negation flag describes the predicate. A `records` relationship can quote a denial even if the flag is false. If a lookup fails, drop the claim and refresh once within the original scope.
-4. Answer the actual question. Name the useful source and location beside each supported point. Use **Confirmed**, **Source says**, **Open** or **Disputed** when that distinction matters. Keep an inference tentative even when its sentence matches. Verify the exact subject, predicate, polarity, date and requested detail. A related result can look identical for an answerable and an unanswered question. For a near match, try the exact name or reference code on its own once, preserving scope. A current source can describe an earlier state. Do not treat a planned action as completed or a related passage as an answer. If the evidence falls short, say what remains unknown.
+4. Check a proposed answer with `daymark_memory_evidence` when its schema includes `question`, `claim` and `quote`. Keep the same project, receipt, position, `limit: 1` and zero-based `offset`. Add the original question, one proposed claim and a continuous verbatim quote from that specific passage. Read `check` using the rules below. An unavailable tool or missing check leaves the claim unverified. Never change transport or expand access to bypass that limit.
+5. Answer the actual question. Name the useful source and location beside each supported point. Use **Confirmed**, **Source says**, **Open** or **Disputed** when that distinction matters. A related result can look identical for an answerable and an unanswered question. For a near match, try the exact name or reference code on its own once, preserving scope. If the evidence falls short, say what remains unknown.
+
+## Read a claim check
+
+| State | Next step |
+| --- | --- |
+| `blocked` | Drop this claim. Read the issue codes and the original passage. Check a corrected claim separately if the passage supports it. |
+| `disputed` | Inspect the conflicting accounts. Report both with their sources or leave the disagreement unresolved. |
+| `needsReview` | Verify the meaning yourself. Even an exact match can answer the wrong question. |
+
+Read all `cautions`. Verify the subject, relationship, negation, dates, quantities, units and requested detail in context. A current source can describe an old plan. Check that the work actually happened. Check every link of a deduction and label it as an inference. A local check never certifies an answer, even when `literal` is true or the warnings are empty.
 
 ## Use the local helper
 
@@ -31,6 +42,16 @@ QUESTION
 python3 scripts/brief.py --project "$PROJECT_ID" --receipt "$RECEIPT" --position 1
 python3 scripts/brief.py --project "$PROJECT_ID" --receipt "$RECEIPT"
 ```
+
+Use `--check` on the same receipt, position and optional `--source` number. Send exactly three strings as UTF-8 JSON on standard input, up to 65,536 bytes in total. Keep private prose out of shell arguments and history. The following illustration assumes the example quote appeared in the first passage.
+
+```sh
+python3 -B scripts/brief.py --project "$PROJECT_ID" --receipt "$RECEIPT" --position 1 --check <<'CHECK'
+{"question":"Which stock did we approve?","claim":"We approved linen.","quote":"We approved linen for the cover."}
+CHECK
+```
+
+The helper returns only `state`, `issues`, `cautions` and zero-based `offset`. For example, `--source 2` must give offset 1. Checking reads one authorized passage and creates no new briefing, model call or proposal. If the helper exits with an error, leave the claim unverified.
 
 Use `--paired` only when the user wants the same scope checked with two wordings. Supply a JSON array of two distinct questions on standard input, up to 4,096 UTF-8 bytes in total. The helper checks the local schema, reads records only through the authorized CLI and creates two receipts. It performs no translation. For English and Korean, preserve names, codes, dates, units and negation.
 
