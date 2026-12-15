@@ -65,7 +65,8 @@ public struct TaskDependencies: Sendable {
     }
 
     /// Linear, iterative validation for imported workspaces, including long chains.
-    public func checkForCycles() throws {
+    public func firstCycle() -> [WorkItem] {
+        guard !following.isEmpty else { return [] }
         var degrees = [UUID: Int]()
         var ready = [UUID]()
         for task in items.values {
@@ -82,7 +83,22 @@ public struct TaskDependencies: Sendable {
                 } else { degrees[next] = remaining - 1 }
             }
         }
-        if !degrees.isEmpty { throw DaymarkError("These tasks contain a dependency cycle. Remove a link and try again.") }
+        // The remainder can also contain tasks downstream of a cycle.
+        // Follow unresolved prerequisites until we reach a repeated member.
+        var index = [UUID: Int]()
+        var path = [WorkItem]()
+        var cursor = degrees.keys.min { $0.uuidString < $1.uuidString }
+        while let id = cursor, let task = items[id] {
+            if let start = index[id] { return Array(path[start...]) }
+            index[id] = path.count
+            path.append(task)
+            cursor = task.waitsFor.first { degrees[$0] != nil }
+        }
+        return []
+    }
+
+    public func checkForCycles() throws {
+        if !firstCycle().isEmpty { throw DaymarkError("These tasks contain a dependency cycle. Remove a link and try again.") }
     }
 
     /// Bring each eligible prerequisite immediately ahead of the first task

@@ -7,7 +7,9 @@ Open **Settings → Data & tools**. For a move between Macs, follow the [backup 
 | Workspace JSON | Projects, tasks, notes, reflections, finished focus sessions, research, saved views, task templates, agent playbooks, working hours, daily briefings, task bookmarks, [habits](Habits.md), [goals](Goals.md), [listening clips](Listening.md) and [people](People.md). Choose which categories to include. |
 | Project folder | A Markdown index and one file per selected project. Choose whether to include completed work, task notes and linked Library notes. |
 | Tasks CSV | All tasks, their notes, checklists, tags, project names and IDs. When Projects is off, the names stay hidden and the IDs travel with the tasks. Missing projects can be recreated with default settings. Use JSON to retain project details, colors and archive status. |
-| SQLite backup | **Save backup…** copies the entire database, including preferences, local links to agent runs, agent history and routines. **Recover…** can read the same categories as Workspace JSON. Use a complete backup you trust. |
+| SQLite backup | **Save backup…** copies current workspace records, including preferences, local links to agent runs, agent history and routines. Sync metadata and unresolved alternate versions stay on the original device. **Recover…** can read the same categories as Workspace JSON. Use a complete backup you trust. |
+
+If you use [Sync devices](DeviceSync.md), review conflicting versions before making a backup. A restored record in an enabled category can travel to other paired devices. Pause sync before importing if you want to review the result locally first.
 
 [Bilingual figures](BilingualFigures.md) keeps comparison text and review notes in the full SQLite backup only. Transfer that backup privately if you need to keep those passages.
 

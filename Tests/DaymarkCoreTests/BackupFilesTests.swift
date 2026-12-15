@@ -1,5 +1,6 @@
 import XCTest
 import CryptoKit
+import SQLite3
 @testable import DaymarkCore
 
 final class BackupFilesTests: XCTestCase {
@@ -17,6 +18,62 @@ final class BackupFilesTests: XCTestCase {
 
     private func file(_ name: String, _ db: Database) -> URL {
         db.url.deletingLastPathComponent().appendingPathComponent(name)
+    }
+
+    func testSyncedWorkspaceBackupsKeepRecordsAndStripPrivateReplicaData() throws {
+        let db = try store()
+        var handle: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(db.url.path, &handle), SQLITE_OK)
+        defer { sqlite3_close(handle) }
+        let secret = "private-alternate-\(UUID().uuidString)"
+        let metadata = """
+            CREATE TABLE sync_state(seq INTEGER PRIMARY KEY AUTOINCREMENT,heads BLOB);
+            CREATE INDEX sync_by_change ON sync_state(seq);
+            CREATE TABLE sync_tracked(kind TEXT PRIMARY KEY);
+            CREATE TABLE sync_session(token TEXT);
+            CREATE TABLE sync_dirty(id TEXT);
+            CREATE TABLE sync_sent(peer TEXT);
+            INSERT INTO sync_state(heads) VALUES('\(secret)' || zeroblob(65536));
+            CREATE TRIGGER sync_added AFTER INSERT ON records BEGIN INSERT INTO sync_dirty VALUES(NEW.id); END;
+            CREATE TRIGGER sync_removed AFTER DELETE ON records BEGIN INSERT INTO sync_dirty VALUES(OLD.id); END;
+            CREATE TRIGGER sync_moved AFTER UPDATE ON records BEGIN INSERT INTO sync_dirty VALUES(OLD.id); END;
+            CREATE TRIGGER sync_updated AFTER UPDATE ON records BEGIN INSERT INTO sync_dirty VALUES(NEW.id); END;
+            """
+        XCTAssertEqual(sqlite3_exec(handle, metadata, nil, nil, nil), SQLITE_OK)
+        let task = WorkItem(title: "Current visible task")
+        try db.storeTask(task)
+        let before = db.version
+        let snapshot = file("Paired.sqlite", db)
+        let saved = try BackupFiles.save(from: db, to: snapshot)
+        XCTAssertEqual(db.version, before)
+        XCTAssertTrue(saved.receiptSaved)
+        XCTAssertEqual(saved.report.recovery?.counts[.tasks], 1)
+        let target = try store()
+        let checked = try BackupFiles.verify(snapshot, workspace: target.url)
+        let preview = try BackupFiles.preview(snapshot, reviewed: checked, in: target)
+        try preview.merge()
+        XCTAssertEqual(try target.all(WorkItem.self).first?.id, task.id)
+        let bytes = try Data(contentsOf: snapshot)
+        XCTAssertNil(bytes.range(of: Data(secret.utf8)))
+        XCTAssertNil(bytes.range(of: Data("sync_".utf8)))
+
+        // Capturing another local edit must still operate on the original.
+        let second = WorkItem(title: "After backup")
+        try db.storeTask(second)
+        var check: OpaquePointer?
+        let sql = "SELECT COUNT(*) FROM sync_dirty WHERE id='\(second.id.uuidString)' AND EXISTS(SELECT 1 FROM sync_state)"
+        XCTAssertEqual(sqlite3_prepare_v2(handle, sql, -1, &check, nil), SQLITE_OK)
+        defer { sqlite3_finalize(check) }
+        XCTAssertEqual(sqlite3_step(check), SQLITE_ROW)
+        XCTAssertEqual(sqlite3_column_int(check, 0), 1)
+
+        // Only known replication objects are removed. An unrelated trigger
+        // in the snapshot must still fail the recovery reader's schema gate.
+        XCTAssertEqual(sqlite3_exec(handle, "CREATE TRIGGER unknown AFTER INSERT ON records BEGIN SELECT 1; END;",
+                                    nil, nil, nil), SQLITE_OK)
+        let custom = file("Unknown trigger.sqlite", db)
+        try db.backup(to: custom)
+        XCTAssertThrowsError(try ArchiveIO.preview(file: custom, format: .sqlite, in: target))
     }
 
     func testBackupTestsReadBackAndRecoversPlaybookWithoutPrivateKinds() throws {

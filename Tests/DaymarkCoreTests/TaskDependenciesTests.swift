@@ -41,6 +41,25 @@ final class TaskDependenciesTests: XCTestCase {
         XCTAssertEqual(stored?.waitsFor, [])
     }
 
+    func testCombinedOfflineLinksIdentifyOnlyTheCycleAndAllowRepair() throws {
+        let db = try database()
+        var a = task("Photo")
+        var b = task("Caption")
+        let c = task("Review", after: [b])
+        let dependent = task("Print", after: [c])
+        a.waitsFor = [c.id, UUID()]
+        b.waitsFor = [a.id]
+        for t in [a, b, c, dependent] { try db.save(t) }
+        let loop = TaskDependencies(try db.all(WorkItem.self)).firstCycle()
+        XCTAssertEqual(Set(loop.map(\.id)), Set([a.id, b.id, c.id]))
+        for (step, next) in zip(loop, loop.dropFirst() + loop.prefix(1)) {
+            XCTAssertTrue(step.waitsFor.contains(next.id))
+        }
+        b.waitsFor = []
+        try db.storeTask(b)
+        XCTAssertTrue(TaskDependencies(try db.all(WorkItem.self)).firstCycle().isEmpty)
+    }
+
     func testReadyAndMissingAreDistinct() throws {
         let db = try database()
         let first = task("Draft")

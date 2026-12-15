@@ -1,4 +1,16 @@
+import CryptoKit
 import Foundation
+
+/// A repeat has one successor, even if two offline devices complete it
+/// at different times. Dates, titles and other editable fields are excluded.
+private func repeatIdentity(after parent: UUID, step: UUID? = nil) -> UUID {
+    var key = "daymark.repeat.v1/" + parent.uuidString
+    if let step { key += "/step/" + step.uuidString }
+    var bytes = Array(SHA256.hash(data: Data(key.utf8)).prefix(16))
+    bytes[6] = (bytes[6] & 0x0f) | 0x80
+    bytes[8] = (bytes[8] & 0x3f) | 0x80
+    return bytes.withUnsafeBytes { UUID(uuid: $0.loadUnaligned(as: uuid_t.self)) }
+}
 
 extension Database {
     /// A series advances by one visible occurrence. Reopening and completing it
@@ -10,7 +22,12 @@ extension Database {
             guard done != item.isDone else { return item }
             if done, let forecast = try item.nextRepeat(ifCompletedAt: now, calendar: calendar) {
                 var next = item
-                next.id = UUID()
+                next.id = repeatIdentity(after: item.id)
+                // A successor can arrive in an earlier sync batch than its
+                // parent. Never replace it or let Undo treat it as a new row.
+                guard try get(WorkItem.self, id: next.id) == nil else {
+                    throw DaymarkError("The next occurrence already exists. Let syncing finish and review the repeating task.")
+                }
                 next.part = nil
                 next.progress = .todo
                 next.waitsFor = []   // Links belong only to this occurrence.
@@ -20,7 +37,11 @@ extension Database {
                 next.minute = forecast.minute
                 next.deadline = forecast.deadline
                 next.recurrence = forecast.continuation
-                next.steps = item.steps.map { Step(title: $0.title) }
+                next.steps = item.steps.map { step in
+                    var copy = Step(title: step.title)
+                    copy.id = repeatIdentity(after: item.id, step: step.id)
+                    return copy
+                }
                 item.nextID = next.id
                 try save(next)
             }

@@ -16,7 +16,7 @@ public struct BriefPlan: Record {
     public init(day: Date, calendar: Calendar = .current) {
         var civil = Calendar(identifier: .gregorian)
         civil.timeZone = calendar.timeZone
-        let key = AgentUsageReport.dayKey(day, calendar: civil)
+        let key = CivilDay.key(day, calendar: civil)
         dayKey = key
         // Isolated namespace, one stable identity per Gregorian civil date.
         let digits = key.filter(\.isNumber)

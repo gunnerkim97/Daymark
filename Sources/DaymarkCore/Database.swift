@@ -20,10 +20,12 @@ public final class Database: @unchecked Sendable {
     // Only memoryQuery opts in. Statements are removed while borrowed, so a
     // nested callback can run the identical SQL without resetting its caller.
     private var memoryStatements = [String: OpaquePointer]()
+#if !os(iOS)
     // Only row counts and the highest sequence are cached, by record kind.
     // Never hold record contents, approved scopes or retrieval results here.
     private var memoryStamps = [String: MemoryStamp]()
     private var stampVersion: (external: Int64, local: Int64)?
+#endif
     private let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
     public init(url: URL = Database.defaultURL, busyTimeoutMilliseconds: Int32 = 3000) throws {
@@ -182,9 +184,57 @@ public final class Database: @unchecked Sendable {
     public func backup(to destination: URL) throws {
         lock.lock()
         defer { lock.unlock() }
-        guard !FileManager.default.fileExists(atPath: destination.path) else { throw DaymarkError("Pick a new backup filename.") }
-        try query("VACUUM INTO ?", [destination.path])
-        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: destination.path)
+        let files = FileManager.default
+        guard !files.fileExists(atPath: destination.path) else { throw DaymarkError("Pick a new backup filename.") }
+        // Keep the unfiltered image on this device even if the destination
+        // is a shared drive or watched by a file sync provider.
+        let directory = files.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try files.createDirectory(at: directory, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+        defer { try? files.removeItem(at: directory) }
+        let snapshot = directory.appendingPathComponent("Workspace.sqlite")
+        try query("VACUUM INTO ?", [snapshot.path])
+        try files.setAttributes([.posixPermissions: 0o600], ofItemAtPath: snapshot.path)
+        try Self.removeSyncState(fromSnapshot: snapshot)
+        try files.moveItem(at: snapshot, to: destination)
+    }
+
+    /// A backup carries the current records, never the device's delivery
+    /// cursors, unresolved alternatives, tombstones or change-capture triggers.
+    /// Only the private VACUUM copy is opened for cleanup. The archive reader
+    /// still rejects unknown tables and triggers in selected files.
+    private static func removeSyncState(fromSnapshot snapshot: URL) throws {
+        let failure = DaymarkError("Couldn’t separate this device’s sync data from the backup. Check free space and try again.")
+        var handle: OpaquePointer?
+        let status = sqlite3_open_v2(snapshot.path, &handle, SQLITE_OPEN_READWRITE | SQLITE_OPEN_FULLMUTEX, nil)
+        defer { if let handle { sqlite3_close_v2(handle) } }
+        guard status == SQLITE_OK, let handle,
+              sqlite3_exec(handle, "PRAGMA trusted_schema=OFF", nil, nil, nil) == SQLITE_OK else { throw failure }
+        var query: OpaquePointer?
+        let check = "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='sync_state'"
+        guard sqlite3_prepare_v2(handle, check, -1, &query, nil) == SQLITE_OK, let query else { throw failure }
+        let result = sqlite3_step(query)
+        sqlite3_finalize(query)
+        if result == SQLITE_DONE { return }
+        guard result == SQLITE_ROW else { throw failure }
+        // Removing sync_state also drops its indexes. Compact the copy again
+        // so freed pages cannot expose private payloads in the exported file.
+        let remove = """
+            PRAGMA journal_mode=DELETE;
+            PRAGMA secure_delete=ON;
+            BEGIN IMMEDIATE;
+            DROP TRIGGER IF EXISTS sync_added;
+            DROP TRIGGER IF EXISTS sync_removed;
+            DROP TRIGGER IF EXISTS sync_updated;
+            DROP TRIGGER IF EXISTS sync_moved;
+            DROP TABLE IF EXISTS sync_tracked;
+            DROP TABLE IF EXISTS sync_session;
+            DROP TABLE IF EXISTS sync_dirty;
+            DROP TABLE IF EXISTS sync_sent;
+            DROP TABLE sync_state;
+            COMMIT;
+            VACUUM;
+            """
+        guard sqlite3_exec(handle, remove, nil, nil, nil) == SQLITE_OK else { throw failure }
     }
 }
 
@@ -259,6 +309,7 @@ extension Database {
     }
 }
 
+#if !os(iOS)
 extension Database {
     /// Unlike equality of the value, the row sequence detects an edit and
     /// revert between the desktop review and a grouped write.
@@ -358,3 +409,5 @@ extension Database {
         }
     }
 }
+
+#endif

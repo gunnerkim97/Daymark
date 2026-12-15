@@ -11,7 +11,7 @@ public enum DiaryDay {
     }
 
     public static func key(_ date: Date, calendar local: Calendar = .current) -> String {
-        AgentUsageReport.dayKey(date, calendar: calendar(local))
+        CivilDay.key(date, calendar: calendar(local))
     }
 
     public static func date(_ key: String, calendar local: Calendar = .current) -> Date? {
@@ -93,7 +93,7 @@ public struct DiaryEntry: Record {
         self = next
     }
 
-    func validate(published: Bool = true) throws {
+    public func validate(published: Bool = true) throws {
         guard id == DiaryDay.identity(dayKey), links.count <= Self.linkLimit,
               Set(links.map(\.id)).count == links.count,
               links.allSatisfy({ $0.valid(for: dayKey) }) else {

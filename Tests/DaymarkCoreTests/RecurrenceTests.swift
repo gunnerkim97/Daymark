@@ -149,6 +149,70 @@ final class RecurrenceTests: XCTestCase {
         XCTAssertEqual(try db.all(WorkItem.self).count, 4)
     }
 
+    func testOfflineCompletionsShareOneSuccessorAndStableChecklist() throws {
+        let first = try storage(), second = try storage()
+        var task = WorkItem(title: "매일 점검")
+        task.id = try XCTUnwrap(UUID(uuidString: "65008872-0464-4BFD-AEDF-CF86AD3A68CB"))
+        task.day = try day("2027-02-01")
+        task.steps = [Step(title: "확인"), Step(title: "확인")]
+        task.steps[0].id = try XCTUnwrap(UUID(uuidString: "FAA4D874-E2EB-4E0A-AF72-AAA4D37F2244"))
+        task.steps[0].isDone = true
+        try task.setRecurrence(.daily, options: Recurrence(basis: .completion))
+        try first.storeTask(task)
+        try second.storeTask(task)
+        // Different completion dates remain reviewable as edits to one task.
+        let a = try first.setCompleted(task.id, done: true, at: day("2027-02-01"))
+        let b = try second.setCompleted(task.id, done: true, at: day("2027-02-02"))
+        let childID = try XCTUnwrap(a.nextID)
+        XCTAssertEqual(childID, b.nextID)
+        XCTAssertEqual(childID.uuidString, "C888BBCA-B955-80AA-BE54-3F8AA4F6B45E")
+        let left = try XCTUnwrap(first.get(WorkItem.self, id: childID))
+        let right = try XCTUnwrap(second.get(WorkItem.self, id: childID))
+        XCTAssertEqual(left.day, try day("2027-02-02"))
+        XCTAssertEqual(right.day, try day("2027-02-03"))
+        XCTAssertEqual(left.steps, right.steps)
+        XCTAssertEqual(left.steps[0].id.uuidString, "5E554755-4894-804D-90AD-A3695D4C6531")
+        XCTAssertEqual(Set(left.steps.map(\.id)).count, 2)
+        XCTAssertTrue(left.steps.allSatisfy { !$0.isDone })
+        XCTAssertEqual(try first.all(WorkItem.self).count, 2)
+        XCTAssertEqual(try second.all(WorkItem.self).count, 2)
+    }
+
+    func testEarlySuccessorIsNeverOverwrittenOrClaimedByUndo() throws {
+        let first = try storage(), second = try storage()
+        var task = WorkItem(title: "Service filter")
+        try task.setRecurrence(.monthly)
+        try first.storeTask(task)
+        try second.storeTask(task)
+        let done = try first.setCompleted(task.id, done: true)
+        let id = try XCTUnwrap(done.nextID)
+        var early = try XCTUnwrap(first.get(WorkItem.self, id: id))
+        early.title = "Already edited on another device"
+        try second.storeTask(early)
+        XCTAssertThrowsError(try Triage(database: second).toggle(task))
+        XCTAssertEqual(try second.get(WorkItem.self, id: id), early)
+        XCTAssertNil(try second.get(WorkItem.self, id: task.id)?.completedAt)
+        XCTAssertNil(try second.get(WorkItem.self, id: task.id)?.nextID)
+        try second.storeTask(done)
+        try second.setCompleted(task.id, done: false)
+        XCTAssertEqual(try second.setCompleted(task.id, done: true).nextID, id)
+        XCTAssertEqual(try second.get(WorkItem.self, id: id), early)
+        XCTAssertEqual(try second.all(WorkItem.self).count, 2)
+    }
+
+    func testPreviousRandomSuccessorIDRemainsAuthoritativeEvenIfRemoved() throws {
+        let db = try storage()
+        var task = WorkItem(title: "Existing series")
+        try task.setRecurrence(.weekly)
+        let legacy = WorkItem(title: "Prior successor")
+        task.nextID = legacy.id
+        try db.storeTask(task)
+        try db.storeTask(legacy)
+        try db.delete(WorkItem.self, id: legacy.id)
+        XCTAssertEqual(try db.setCompleted(task.id, done: true).nextID, legacy.id)
+        XCTAssertEqual(try db.all(WorkItem.self).count, 1)
+    }
+
     func testUndoPreservesEditsAndRemovesOnlyTheFreshCopy() throws {
         let db = try storage(), triage = Triage(database: db)
         var t = WorkItem(title: "Do the thing")
@@ -161,6 +225,7 @@ final class RecurrenceTests: XCTestCase {
         XCTAssertEqual(try db.all(WorkItem.self).count, 1)
         XCTAssertEqual(try db.get(WorkItem.self, id: t.id)?.recurrence, t.recurrence)
         let again = try triage.toggle(t)
+        XCTAssertEqual(first.spawned?.id, again.spawned?.id)
         var updated = try XCTUnwrap(again.spawned)
         updated.title = "Keep this change"
         try db.storeTask(updated)

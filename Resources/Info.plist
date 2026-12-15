@@ -55,5 +55,9 @@
   <key>NSAppTransportSecurity</key>
   <dict><key>NSAllowsLocalNetworking</key><true/></dict>
   <key>NSHumanReadableCopyright</key><string>Daymark</string>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>Find paired devices on this network to exchange the Daymark records you choose.</string>
+  <key>NSBonjourServices</key>
+  <array><string>_daymark-sync._tcp</string></array>
 </dict>
 </plist>

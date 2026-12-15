@@ -69,7 +69,7 @@ public struct MeetingRecord: Codable, Equatable, Sendable {
     /// supplied to Library. Deliberately omit mutable completion states.
     public var markdown: String {
         func dayText(_ date: Date) -> String {
-            AgentUsageReport.dayKey(date, calendar: Calendar(identifier: .gregorian))
+            CivilDay.key(date, calendar: Calendar(identifier: .gregorian))
         }
         var sections = ["**Meeting**  \(dayText(day))"]
         for (title, text) in [("Agenda", agenda), ("Discussion", discussion), ("Decisions", decisions)] {

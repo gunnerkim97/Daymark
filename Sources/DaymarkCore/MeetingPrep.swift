@@ -74,6 +74,7 @@ public struct MeetingPrep: Equatable, Sendable {
 
 /// Local snapshots for review and optimistic checks. Never serialize the
 /// snapshots or use the records themselves as CLI output.
+#if !os(iOS)
 public struct MeetingPrepPlan: Equatable, Sendable {
     public struct Slot: Equatable, Encodable, Sendable, Identifiable {
         public enum Kind: String, Encodable, Sendable { case background, work, question, wrap }
@@ -185,3 +186,5 @@ public extension MeetingService {
         }
     }
 }
+
+#endif

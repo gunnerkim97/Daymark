@@ -18,6 +18,7 @@ public extension Note {
     }
 }
 
+#if !os(iOS)
 public struct MeetingDraft: Identifiable, Equatable, Sendable {
     public let id: UUID
     public let original: Note?
@@ -78,3 +79,5 @@ public struct MeetingDraft: Identifiable, Equatable, Sendable {
         return note
     }
 }
+
+#endif

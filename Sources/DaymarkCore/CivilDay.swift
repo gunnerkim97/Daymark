@@ -24,7 +24,7 @@ public struct CivilDay: Codable, Equatable, Sendable {
     public func encode(to encoder: Encoder) throws {
         var value = encoder.singleValueContainer()
         if let wrappedValue {
-            try value.encode(AgentUsageReport.dayKey(wrappedValue, calendar: Calendar(identifier: .gregorian)))
+            try value.encode(CivilDay.key(wrappedValue, calendar: Calendar(identifier: .gregorian)))
         } else {
             try value.encodeNil()
         }
@@ -55,5 +55,12 @@ public struct RequiredCivilDay: Codable, Equatable, Sendable {
     }
     public func encode(to encoder: Encoder) throws {
         try CivilDay(wrappedValue: wrappedValue).encode(to: encoder)
+    }
+}
+
+extension CivilDay {
+    public static func key(_ date: Date, calendar: Calendar = .current) -> String {
+        let c = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
     }
 }

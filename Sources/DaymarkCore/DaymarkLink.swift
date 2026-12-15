@@ -51,7 +51,7 @@ public enum DaymarkLink: Equatable, Sendable {
         case .clip(let recording, let id): return "daymark://clip/\(recording.uuidString.lowercased())/\(id.uuidString.lowercased())"
         case .today: return "daymark://today"
         case .planner(let date):
-            return "daymark://planner/" + AgentUsageReport.dayKey(date, calendar: Calendar(identifier: .gregorian))
+            return "daymark://planner/" + CivilDay.key(date, calendar: Calendar(identifier: .gregorian))
         case .capture(let text):
             var parts = URLComponents()
             parts.scheme = "daymark"

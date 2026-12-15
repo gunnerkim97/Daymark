@@ -2,7 +2,7 @@ import Foundation
 import CryptoKit
 
 public struct TaskDivision: Sendable {
-    public static let limit = 16
+    public static let limit = TaskPart.limit
     public let original: WorkItem
     public let request: TaskDivisionRequest
     public let parts: [WorkItem]

@@ -6,7 +6,7 @@ Open **Settings → Data & tools → Backup & transfer** or press **⌘K** and s
 
 Choose **Transfer checklist** to follow these steps in the app. **Copy steps** puts the instructions on the clipboard without workspace records. Checklist marks last while the settings panel stays open.
 
-1. Finish a running timer. Choose **Save backup…** and use a new filename on a private drive. This creates a full SQLite copy and checks it.
+1. Finish a running timer. Review unresolved edits in [Sync devices](DeviceSync.md#choose-between-edits) and keep any alternate text you need. Choose **Save backup…** and use a new filename on a private drive. This creates a SQLite copy of your current records and checks it.
 2. Choose **Export JSON…**. Select the categories you want, then resolve any missing links you can. Save the Workspace JSON and choose **Verify file** beside the export result. Copy the SHA-256 from the report.
 3. Move the JSON privately. On the new Mac, choose **Verify file…**, open the transferred file, and choose **Compare…**. Paste the checksum from the original Mac. If the values differ, check which file was moved and make a fresh copy.
 4. Choose **Review import…**. Check conflicts, related records and reminders. Only the final **Import** adds records. Existing records keep their local versions.
@@ -22,7 +22,7 @@ Open **What travels?** and select each format to see the differences.
 | --- | --- | --- |
 | **Workspace JSON** | Selected projects, tasks, notes, research, reflections, completed focus sessions, task views, templates, agent playbooks, working hours, authored briefings, [task bookmarks](Handoff.md), [habits](Habits.md), [goals](Goals.md), [canvases](Canvas.md) [Run of show](RunOfShow.md), [Rehearsal](Rehearsal.md), [Listening](Listening.md) and [people](People.md) | New records in the categories you select. Disabled modules, Listening, Rehearsal and People start unchecked for export. |
 | **Save backup…** | All database records, including disabled modules, dashboard settings, agent profiles, history, routines, reading activity, usage imports, agent proposals, audio references, captions, caption permissions, [worker questions](Questions.md), [Table Lab data](TableLab.md), [desk addresses and bookmarks](Desks.md) and [proof images](Proofs.md) | **Recover…** can add missing records in the portable categories above. Local connections, jobs and preferences stay in the file. The app does not replace the live database. |
-| **Outside both files** | Keychain secrets, CLI sign-ins, live calendar events, permissions, installed helpers, original audio and local model files | Configure the services and access you want on the new Mac. |
+| **Outside both files** | Keychain secrets, sync pairing and delivery history, unresolved alternate versions, CLI sign-ins, live calendar events, permissions, installed helpers, original audio and local model files | Configure services and pair trusted devices again on the new Mac. |
 
 [Plan B](PlanB.md) comparisons and reservation links stay in full backups. Workspace JSON and selective recovery omit them. Tasks booked from a comparison follow the ordinary Tasks export selection.
 
@@ -40,7 +40,7 @@ A full backup keeps [Return windows](ReturnWindows.md), their timing rules, read
 
 ## What verification covers
 
-- **Save backup…** creates a consistent database copy in a private staging folder. Daymark runs SQLite’s integrity check and compares the saved bytes with the staged file using SHA-256. Existing backup names are protected.
+- **Save backup…** creates a consistent database copy in a private staging folder. Daymark removes the device’s sync tables and triggers from the copy, runs SQLite’s integrity check and compares the saved bytes with the staged file using SHA-256. Existing backup names are protected.
 - **Verify file…** accepts a trusted Daymark SQLite backup or Workspace JSON. Daymark reads the selected bytes, validates portable records and tries to restore them in a new, temporary workspace. It reads the records back, checks category counts and removes the test workspace. Credentials, agent runs and routines never enter that workspace.
 - **Test restore** counts records recovered in the empty workspace. Your actual import may add fewer if it finds existing IDs or conflicts. The report flags unresolved references and skipped records. A file can be structurally readable and contain no portable records.
 - **Compare…** accepts a complete SHA-256 checksum, including upper-case letters or spaces between groups. The comparison stays on this Mac. While it is open, only a matching checksum enables import review. **Clear comparison** discards the pasted text. A match checks the bytes. It cannot identify who created the file.

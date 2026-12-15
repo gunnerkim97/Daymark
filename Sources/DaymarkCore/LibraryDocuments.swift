@@ -29,6 +29,7 @@ public enum LibraryDocuments {
         }
     }
 
+#if !os(iOS)
     /// Optimistic conflict detection protects unsaved human edits against background writers.
     /// Copying a draft to a new ID is always available to the editor.
     public static func save(_ note: Note, replacing original: Note?, in db: Database) throws {
@@ -220,4 +221,5 @@ public enum LibraryDocuments {
             return added
         }
     }
+#endif
 }

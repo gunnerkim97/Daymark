@@ -87,6 +87,19 @@ struct TasksPage: View {
                            action: changeLayout).help(board ? "Show task list" : "Group tasks on a board")
                 }
             }
+            if !model.prerequisiteLoop.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Label("These tasks wait on each other. Edit one to remove a prerequisite.", systemImage: "arrow.triangle.2.circlepath")
+                        .foregroundStyle(.orange)
+                    ScrollView(.horizontal, showsIndicators: true) {
+                        HStack {
+                            ForEach(model.prerequisiteLoop) { item in
+                                Button(item.title) { model.editTask(item) }.lineLimit(1)
+                            }
+                        }
+                    }
+                }.panel()
+            }
             if let activeView { TaskViewSummary(rule: activeView) }
             if let tag {
                 Button("#\(tag)", systemImage: "xmark.circle.fill") { self.tag = nil }.buttonStyle(.plain).foregroundStyle(.brand)

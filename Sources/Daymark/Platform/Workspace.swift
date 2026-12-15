@@ -252,6 +252,15 @@ final class Workspace: ObservableObject {
         return graph
     }
 
+    private var cycleCache: (version: UUID, loop: [WorkItem])?
+    var prerequisiteLoop: [WorkItem] {
+        guard let version = stamp(WorkItem.self) else { return [] }
+        if let saved = cycleCache, version == saved.version { return saved.loop }
+        let loop = dependencies.firstCycle()
+        cycleCache = (version, loop)
+        return loop
+    }
+
     func openTaskCount(in project: UUID? = nil) -> Int {
         let all = tasks
         guard let stamp = stamp(WorkItem.self) else { return 0 }
