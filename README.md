@@ -1,5 +1,9 @@
 # Daymark
 
+**[Download Daymark 1.0.0 for Mac](https://github.com/gunnerkim97/Daymark/releases/download/v1.0.0/Daymark-1.0.0.dmg)** (DMG, 118 MiB) · [Release notes](https://github.com/gunnerkim97/Daymark/releases/tag/v1.0.0) · [SHA-256 checksum](https://github.com/gunnerkim97/Daymark/releases/download/v1.0.0/Daymark-1.0.0.dmg.sha256)
+
+Requires macOS 14 or later on Apple silicon or Intel. Open the DMG and drag **Daymark** into **Applications**. Apple hasn’t notarized this build, so macOS may [block it on first launch](#open-the-mac-app).
+
 **An open-source, local-first planner for Mac, iPhone and iPad.** Find a task from a half-remembered detail. Follow the notes that explain a decision. Give two agents the same assignment and see exactly where they disagree.
 
 [Search and the knowledge graph](#search-and-the-knowledge-graph) · [What agents can do](#what-agents-can-do) · [Build your own module](#build-your-own-module) · [MIT License](LICENSE) · [한국어로 시작하기](docs/StartHere.ko.md)
@@ -104,7 +108,9 @@ In a [simulator test](docs/DeviceSync.md#did-the-change-appear-on-both-screens),
 
 ## Open the Mac app
 
-Daymark supports macOS 14 and later on Apple silicon and Intel. Open the disk image and drag **Daymark** to **Applications**. The default build uses an ad hoc signature for local use. It has no Developer ID signature or Apple notarization. macOS may block a downloaded copy. You can build from the reviewed source on your own Mac using the commands below.
+The [Mac release](https://github.com/gunnerkim97/Daymark/releases/tag/v1.0.0) includes the app and its command-line tools. You can use the planner offline without installing Xcode or creating an account.
+
+**First launch** — Daymark 1.0.0 uses an ad hoc signature. It lacks a Developer ID signature and Apple notarization. If macOS blocks the app, [read Apple’s guide to the alert](https://support.apple.com/en-us/102445). Only open a copy you trust. The release notes explain how to check the download against its SHA-256 checksum.
 
 The first launch creates an empty workspace. Press **⇧⌘/** to open the [Daymark Guide](docs/Guide.md) and practice without saving changes. Choose **Try examples** to explore a photo essay project. Remove its records in **Settings → Data & tools**. If you edit the examples, removing them also removes those edits.
 

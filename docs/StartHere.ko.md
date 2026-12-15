@@ -1,5 +1,9 @@
 # Daymark 처음 쓰기
 
+**[Mac용 Daymark 1.0.0 다운로드](https://github.com/gunnerkim97/Daymark/releases/download/v1.0.0/Daymark-1.0.0.dmg)** · [릴리스 노트와 SHA-256 확인 방법](https://github.com/gunnerkim97/Daymark/releases/tag/v1.0.0)
+
+다운로드한 DMG 파일을 열고 **Daymark**를 **응용 프로그램** 폴더로 드래그하세요. 이 버전은 Apple의 공증을 받지 않아 macOS에서 실행을 차단할 수 있습니다. 경고가 나오면 [Apple의 안내](https://support.apple.com/ko-kr/102445)를 확인하고 출처를 신뢰할 수 있을 때만 여세요.
+
 Daymark는 [MIT 라이선스](../LICENSE)로 공개된 오픈 소스 프로젝트입니다. [GitHub에서 소스 코드 보기](https://github.com/gunnerkim97/Daymark)
 
 처음 열면 작업 공간이 비어 있습니다. 할 일과 메모는 각 기기에 저장됩니다. 계정이나 인터넷 연결 없이도 오늘 할 일을 정하고 기록을 남길 수 있어요. 화면의 메뉴와 버튼은 영어로 표시됩니다.

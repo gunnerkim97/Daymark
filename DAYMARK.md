@@ -206,7 +206,9 @@ These are planning suggestions. The project has no established minimum RAM figur
 
 ## Get started
 
-If you have a trusted disk image, open the DMG and drag Daymark into Applications. The default local build is ad hoc signed and lacks Apple notarization. macOS may block a downloaded copy. You can [build from source](#build-from-source) on your Mac.
+[Download Daymark 1.0.0 for Mac](https://github.com/gunnerkim97/Daymark/releases/download/v1.0.0/Daymark-1.0.0.dmg), open the DMG and drag **Daymark** into **Applications**. The [release notes](https://github.com/gunnerkim97/Daymark/releases/tag/v1.0.0) include the SHA-256 checksum and verification instructions.
+
+This build uses an ad hoc signature and lacks Apple notarization. If macOS blocks the app, [check Apple’s guidance](https://support.apple.com/en-us/102445). Only open a copy you trust. You can also [build from source](#build-from-source) on your Mac.
 
 **With an empty workspace**, press **⇧⌘/** to open the [Daymark Guide](docs/Guide.md). Its examples let you practice without saving anything. **⇧⌘U** opens Browse Modules. **⌘K** searches your records and commands.
 
