@@ -9,7 +9,7 @@ Daymark runs without a work login. Changing a model account under the same macOS
 | Latest disk image and matching `.sha256` | Install the app |
 | `Daymark.bundle` | Recover the committed project and Git history |
 | `Daymark-source.zip` and `Daymark-ideas.zip` | Read source, research and the development queue without Git |
-| `Daymark-Tour.html` | [Browse every screen](OfflineGuide.md) in English and Korean |
+| `Daymark-Tour.html` | [Browse the Mac screens](OfflineGuide.md) in English and Korean |
 | `Daymark-Memory-Replay.html` | [Compare recorded search rankings](MemoryReplay.md) for 20 English and Korean examples without running a model |
 | `Daymark-Capacity.html` | [Compare worker schedules and finish times](Capacity.md) using six example jobs |
 | `Daymark-Changes.zip` | [Compare two exported sets of relationships](Changes.md) without opening Daymark |
@@ -17,7 +17,7 @@ Daymark runs without a work login. Changing a model account under the same macOS
 | `Daymark-Delivery.zip` and `Daymark manifest.json` | Check the eleven visible files in Delivery |
 | Personal backup and Workspace JSON, if you have records | Preserve private work separately |
 
-Check `git status -sb` for edits made after the snapshot. Save those separately.
+In the original checkout, compare `git rev-parse HEAD` with the commit in **Start Here.md**. Run `git status -sb` to check for uncommitted edits. Preserve any newer commits and local changes separately.
 
 ## Open a clean installation
 
@@ -25,15 +25,24 @@ On macOS 14 or newer, run `shasum -a 256 -c Daymark-*.dmg.sha256` in the folder 
 
 Open the disk image and drag **Daymark** to **Applications**. The local build has an ad hoc signature and lacks Apple notarization. If macOS blocks it, build from reviewed source. A new macOS user starts with an empty workspace. Try **Help → Daymark Guide** or **Memory → Try Memory**.
 
-The December 15 local image with SHA-256 `75a1fc13ee3a5351b4e72efe662f9389d882ed342bc42ac545020b64708a8cd9` uses the app sources at `dcf338f`. In **Routines → Reading**, click **Mark read** or **Mark unread**. The source checkout includes a subsequent [shortcut fix](Keyboard.md#get-around) in `0675a2b`. A build from that checkout uses ⌥⌘U to toggle read status and ⇧⌘U to browse modules. The app’s CLI, Rust library and model helper have the same source in both revisions.
+The December 15 local image with SHA-256 `0cd8b2229564460dc90311472ff6a9c9378b016d9c889657cb6eb8ced472b6ae` includes [dashboard arrangement](../DAYMARK.md), [search](Keyboard.md#get-around), [evidence review](MemoryAnswers.md) and [device sync](DeviceSync.md). It uses the release code at `ef85d04`. Press ⌘K to search. In Search, use ⌘G for connections when Memory is enabled or ⌘J for actions on a supported result. In **Routines → Reading**, ⌥⌘U toggles read status. ⇧⌘U opens the module browser.
+
+## Install on iPhone or iPad
+
+Open **Mobile/Daymark.xcodeproj** in Xcode on the Mac from the full source tree. It shares files with the Mac app. Follow the [mobile guide](../Mobile/README.md) to choose your signing team and bundle identifier for a physical device. The project supports iOS and iPadOS 17 or later. See the [illustrated tour](VisualTour.md) for both layouts.
+
+To [pair your devices](DeviceSync.md#pair-your-devices), create a private group in **Settings → This Mac → Sync devices…**. Join with that invitation on your phone and tablet. Keep both apps open on the same local network while they exchange changes. Store the invitation privately, outside the transfer archive.
 
 ## Move your work
 
-Skip the transfer for an empty workspace. The default database lives at `~/Library/Application Support/Daymark/Daymark.sqlite`.
+Skip this step for an empty workspace. The default database lives at `~/Library/Application Support/Daymark/Daymark.sqlite`.
+
+If you use sync, review **Sync devices → Choose between edits** on the original Mac. Save any alternate text you want to keep. Backups contain the current version and omit unresolved alternatives and sync history. Pause sync while reviewing a local import. Group credentials stay in Keychain on the original device.
 
 1. Finish timers and save drafts. Open **Settings → Data & tools → Backup & transfer → Transfer checklist**. Save a full backup and export Workspace JSON. Choose categories explicitly, including **Diary** if desired. Verify the JSON and keep its checksum.
 2. On the new Mac, choose **Verify file → Compare** and check the transferred JSON. Review the import and confirm a project, its tasks and linked notes. [Recovery](Backups.md) adds only [portable categories](Portability.md). Full backups also hold settings, agent history and Memory approvals. Keep these unencrypted files private.
-3. Keep original media separately. [Memory](Memory.md#keep-a-copy-or-recover) can rebuild its index from approved sources.
+3. On a new Mac, check the restored records before pairing again. Choose which categories to share. Deletions and changes can reach every device sharing those categories.
+4. Keep original media separately. [Memory](Memory.md#keep-a-copy-or-recover) can rebuild its index from approved sources.
 
 API keys stay in Keychain. Coding tools use their own sign-ins. Pause automated [routines](Routines.md) before switching accounts. Recheck [connections](Agents.md), [hooks](AgentHooks.md), [Memory access](AgentMemory.md) and macOS permissions before resuming. [Model weights](Embeddings.md) are separate downloads.
 

@@ -71,7 +71,7 @@ This local copy includes the Mac software, iPhone and iPad project and developme
 
 ## Start here
 
-1. Open `Delivery/Daymark-Tour.html` for an offline guide in English and Korean. Use the top menu to choose a walk. Search for a screen by name and press Return.
+1. Open `Delivery/Daymark-Tour.html` for an offline Mac guide in English and Korean. Use the top menu to choose a walk. Search for a screen by name and press Return.
 2. On macOS 14 or newer, open `Delivery/{image}` and drag Daymark to Applications. You can use it without an account. This personal build uses ad hoc signing and has no Apple notarization. If macOS blocks it, review and build the source.
 3. Press **⇧⌘/** in the app to practice. To try a question with evidence before adding records, open **Memory → Try Memory**. Sharing indexed information with agents requires separate approval.
 
@@ -117,7 +117,7 @@ Start with **README.md**, **docs/Development.md** and **AGENTS.md**. See **docs/
 
 소스 압축 파일의 **DAYMARK.md**에 권장 사양과 첫 프로젝트 예제가 있습니다. **Memory → Search → Ask Memory**에서는 선택한 자료로 답변을 작성한 뒤 근거를 검토할 수 있어요. 초안 작성과 검토는 별도로 승인합니다. 한국어와 영어 평가 결과는 **docs/MemoryAnswerEvaluation.md**에 있습니다.
 
-iPhone과 iPad에서는 전체 소스 폴더에서 **Mobile/Daymark.xcodeproj**를 열어 빌드하세요. **Mobile/README.md**에 서명과 설치 방법이 있습니다. 같은 로컬 네트워크에서 기기를 연결하는 방법은 **docs/DeviceSync.md**를 참고하세요. 초대 코드는 다른 사람과 공유하지 마세요.
+iPhone 및 iPad용 앱은 Mac에서 빌드하세요. 전체 소스 폴더의 **Mobile/Daymark.xcodeproj**를 Xcode로 여세요. **Mobile/README.md**에 서명과 설치 방법이 있습니다. 같은 로컬 네트워크에서 기기를 연결하는 방법은 **docs/DeviceSync.md**를 참고하세요. 초대 코드는 다른 사람과 공유하지 마세요.
 
 새 계정에서 개발을 이어 갈 때는 폴더 전체를 보관하세요. **Daymark.bundle**에는 Git 기록이, **Daymark-ideas.zip**에는 다음 개발 후보가 들어 있습니다. 개인 작업 공간과 모델 파일은 포함되지 않습니다.
 """

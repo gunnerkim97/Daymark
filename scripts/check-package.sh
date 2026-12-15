@@ -45,6 +45,16 @@ bin="$app/Contents/MacOS"
 library="$app/Contents/Frameworks/libdaymark_memory.dylib"
 helper="$app/Contents/Helpers/DaymarkVector"
 codesign --verify --strict --deep --verbose=2 "$app"
+python3 -B - "$app/Contents/Info.plist" "$root/Mobile/Info.plist" <<'PY'
+import plistlib
+import sys
+for name in sys.argv[1:]:
+    with open(name, "rb") as stream:
+        info = plistlib.load(stream)
+    if info.get("NSBonjourServices") != ["_daymark-sync._tcp"] or not info.get("NSLocalNetworkUsageDescription", "").strip():
+        raise SystemExit(f"Check sync discovery and local network permission in {name}")
+print("Mac package and mobile project declare the same sync service and local network permission.")
+PY
 [[ -f "$app/Contents/Resources/DaymarkMemoryNotices.txt" ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")" == "$version" ]]
 for sample in Earlier Later; do
