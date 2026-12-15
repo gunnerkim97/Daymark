@@ -146,6 +146,8 @@ struct PocketSearchList: View {
     @State private var text = ""
     @State private var kind: WorkReference.Kind?
     @State private var answer: Answer?
+    @State private var session: PocketMeaningSession?
+    @State private var comparison: Comparison?
 
     init(graph: PocketConnections?, showMap: ((WorkVertex) -> Void)? = nil, select: @escaping (WorkVertex) -> Void) {
         self.graph = graph
@@ -166,19 +168,40 @@ struct PocketSearchList: View {
     private struct Answer {
         let query: Query
         let results: PocketConnections.Results
+        let repair: KeyboardLayoutRecovery.Suggestion?
+    }
+    private struct Request: Equatable {
+        let sessionID: UUID
+        let query: Query
+    }
+    private struct Comparison {
+        let request: Request
+        let report: PocketMeaningIndex.Report
     }
 
     var body: some View {
         let query = Query(graph: graph?.id, text: text.trimmingCharacters(in: .whitespacesAndNewlines), kind: kind)
+        let request = session.map { Request(sessionID: $0.id, query: query) }
+        let report = comparison?.request == request ? comparison?.report : nil
         List {
-            Picker("Show", selection: $kind) {
-                Text("All").tag(WorkReference.Kind?.none)
-                Text("Tasks").tag(Optional(WorkReference.Kind.task))
-                Text("Notes").tag(Optional(WorkReference.Kind.note))
-                Text("Projects").tag(Optional(WorkReference.Kind.project))
-            }
-            .pickerStyle(.segmented).listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+            controls(query, report: report)
             if let answer, answer.query == query {
+                if let repair = answer.repair {
+                    Button {
+                        if let replacement = repair.applying(to: text.trimmingCharacters(in: .whitespacesAndNewlines)) {
+                            text = replacement
+                        }
+                    } label: {
+                        Label {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Search for \(repair.result)").fontWeight(.medium)
+                                Text(repair.direction == .english ? "English keyboard layout" : "Korean keyboard layout")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                        } icon: { Image(systemName: "keyboard") }
+                    }
+                    .accessibilityIdentifier("search.repair")
+                }
                 if !answer.results.direct.isEmpty {
                     Section(query.text.isEmpty ? "Recent" : "Matches") { rows(answer.results.direct) }
                 }
@@ -191,11 +214,20 @@ struct PocketSearchList: View {
                         Text("Each result links directly to a match through a saved relationship.")
                     }
                 }
-                if answer.results.direct.isEmpty && answer.results.linked.isEmpty {
+                if let report, !report.matches.isEmpty {
+                    Section {
+                        rows(report.matches)
+                    } header: {
+                        Label("Similar by meaning", systemImage: "text.magnifyingglass")
+                    } footer: {
+                        Text("These are suggestions based on short excerpts. Open a record to check it.")
+                    }
+                }
+                if answer.results.direct.isEmpty && answer.results.linked.isEmpty && answer.repair == nil {
                     if query.text.isEmpty {
                         ContentUnavailableView("Nothing here yet", systemImage: "magnifyingglass",
                                                description: Text("Search tasks, notes and projects saved on this device."))
-                    } else {
+                    } else if session == nil || report?.matches.isEmpty == true {
                         ContentUnavailableView.search(text: query.text)
                     }
                 }
@@ -209,11 +241,69 @@ struct PocketSearchList: View {
             guard let graph, answer?.query != query else { return }
             if !query.text.isEmpty { try? await Task.sleep(for: .milliseconds(70)) }
             guard !Task.isCancelled else { return }
-            let worker = Task.detached(priority: .userInitiated) { try graph.search(query.text, kind: query.kind) }
+            let worker = Task.detached(priority: .userInitiated) {
+                let results = try graph.search(query.text, kind: query.kind)
+                let repair = results.direct.isEmpty && results.linked.isEmpty && !query.text.isEmpty
+                    ? try graph.keyboardRepair(query.text, kind: query.kind) : nil
+                return Answer(query: query, results: results, repair: repair)
+            }
             let result = await withTaskCancellationHandler {
                 try? await worker.value
             } onCancel: { worker.cancel() }
-            if let result, !Task.isCancelled { answer = Answer(query: query, results: result) }
+            if let result, !Task.isCancelled { answer = result }
+        }
+        .task(id: answer?.query == query ? request : nil) {
+            guard let graph, let session, let request, !query.text.isEmpty,
+                  let answer, answer.query == query, comparison?.request != request else { return }
+            do {
+                try await Task.sleep(for: .milliseconds(280))
+                let value = try await session.search(query.text, in: graph, kind: query.kind, excluding: answer.results)
+                try Task.checkCancellation()
+                comparison = Comparison(request: request, report: value)
+            } catch {
+                // Cancelling a previous query must never replace the current results.
+                guard !Task.isCancelled else { return }
+                comparison = Comparison(request: request, report: .init(status: .failed))
+            }
+        }
+    }
+
+    private func controls(_ query: Query, report: PocketMeaningIndex.Report?) -> some View {
+        Section {
+            Picker("Show", selection: $kind) {
+                Text("All").tag(WorkReference.Kind?.none)
+                Text("Tasks").tag(Optional(WorkReference.Kind.task))
+                Text("Notes").tag(Optional(WorkReference.Kind.note))
+                Text("Projects").tag(Optional(WorkReference.Kind.project))
+            }
+            .pickerStyle(.segmented).listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+            if showMap != nil {
+                Toggle(isOn: Binding(get: { session != nil }, set: { enabled in
+                    comparison = nil
+                    session = enabled ? PocketMeaningSession() : nil
+                })) {
+                    Label("Meaning", systemImage: "text.magnifyingglass").font(.body.weight(.medium))
+                }
+                .accessibilityIdentifier("search.meaning")
+                .accessibilityHint("Compare recent excerpts with an installed English or Korean model on this device.")
+                .listRowBackground(Color.clear)
+            }
+        } footer: {
+            if session != nil {
+                VStack(alignment: .leading, spacing: 4) {
+                    if let report {
+                        Text(report.status.label).accessibilityIdentifier("search.meaning.status")
+                        if case .ready = report.status, report.matches.isEmpty {
+                            Text("No additional similar records found.")
+                        }
+                    } else if !query.text.isEmpty {
+                        HStack { ProgressView().controlSize(.small); Text("Comparing on this device…") }
+                    } else {
+                        Text("Type in English or Korean. Only installed models are used.")
+                    }
+                    Text("Up to \(PocketMeaningIndex.recordLimit) recent records in this filter. \(PocketMeaningIndex.searchLimit) searches per session.")
+                }.fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 

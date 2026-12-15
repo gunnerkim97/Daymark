@@ -3,6 +3,8 @@ import Foundation
 import Network
 
 #if os(iOS)
+import UIKit
+
 @MainActor
 enum PocketSyncTrial {
     private static var started = false
@@ -26,7 +28,13 @@ enum PocketSyncTrial {
         DispatchQueue.global(qos: .userInitiated).async {
             do {
                 let peer = try TrialPeer(database: db, token: token, directory: directory)
-                try peer.mobile(role: role, directory: directory)
+                if env["DAYMARK_PEER_SCREEN"] == "1" {
+                    try peer.mobile(role: role, directory: directory) { title in
+                        try capture(title: title, peer: peer, store: store)
+                    }
+                } else {
+                    try peer.mobile(role: role, directory: directory)
+                }
             } catch {
                 // Never place arbitrary errors, workspace contents or the invitation in a report.
                 let reason = (error as? TrialPeer.Failure)?.stage ?? "session or database"
@@ -35,12 +43,42 @@ enum PocketSyncTrial {
         }
         #endif
     }
+
+    #if targetEnvironment(simulator)
+    // No refresh calls here. Only the ordinary foreground tick can make
+    // the new title reach the observable store backing the visible list.
+    private nonisolated static func capture(title: String, peer: TrialPeer, store: PocketStore) throws -> Data {
+        try peer.wait("publish remote change to Tasks") {
+            DispatchQueue.main.sync {
+                store.tasks.contains { $0.id == peer.token && !$0.isDone && $0.title == title }
+            }
+        }
+        // Let SwiftUI finish its list transition. Capture only the active
+        // preview's own window, never the simulator display or other apps.
+        Thread.sleep(forTimeInterval: 0.4)
+        return try DispatchQueue.main.sync {
+            guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
+                    .first(where: { $0.activationState == .foregroundActive }),
+                  let window = scene.keyWindow, !window.isHidden, !window.bounds.isEmpty,
+                  store.tasks.contains(where: { $0.id == peer.token && !$0.isDone && $0.title == title }) else {
+                throw TrialPeer.Failure(stage: "active Tasks window")
+            }
+            var rendered = false
+            let png = UIGraphicsImageRenderer(bounds: window.bounds).pngData { _ in
+                rendered = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            }
+            guard rendered, !png.isEmpty else { throw TrialPeer.Failure(stage: "render Tasks window") }
+            return png
+        }
+    }
+    #endif
 }
 #endif
 
 #if targetEnvironment(simulator) || DAYMARK_SYNC_TRIAL_HOST
-/// The files carry only disposable pairing material, loopback endpoints and
-/// progress flags. All test records must pass through an authenticated SyncSession.
+/// Coordination files carry disposable pairing material, endpoints and
+/// progress flags. The optional screen trial outputs synthetic window PNGs.
+/// All test records must pass through an authenticated SyncSession.
 final class TrialPeer {
     struct Failure: Error { let stage: String }
     struct Offer: Codable {
@@ -156,7 +194,10 @@ final class TrialPeer {
     static let timingSamples = 30
     static func timingTitle(_ sample: Int) -> String { "Sync timing sample \(sample)" }
 
-    func mobile(role: String, directory: URL) throws {
+    static let screenSteps = [(name: "before", title: "Order paper samples"),
+                              (name: "after", title: "Book studio visit")]
+
+    func mobile(role: String, directory: URL, capture: ((String) throws -> Data)? = nil) throws {
         func read(_ name: String) throws -> Data {
             let url = directory.appendingPathComponent(name)
             try wait(name) { FileManager.default.fileExists(atPath: url.path) }
@@ -209,6 +250,14 @@ final class TrialPeer {
             }
             try verifyFinal()
             try signal("restored")
+        }
+        if let capture {
+            for step in Self.screenSteps {
+                let png = try capture(step.title)
+                try signal(step.name + ".png", png)
+            }
+            try verifyFinal()
+            try signal("screen-restored")
         }
         _ = try read("finish")
         session.stop()

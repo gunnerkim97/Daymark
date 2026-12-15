@@ -45,6 +45,12 @@ enum PocketChecks {
     }
 
     private static func exercise(_ store: PocketStore, root: URL, passed: (String) -> Void) throws {
+        try PocketAlertChecks.run(passed: passed)
+        try PocketQuickAddChecks.run(root: root)
+        passed("English and Korean quick add, ambiguity and stale project protection")
+        try PocketFindTimeChecks.run(root: root, passed: passed)
+        try PocketShortlistChecks.run(root: root, passed: passed)
+        try PocketMeaningChecks.run(passed: passed)
         let db = store.database
         let planner = Planner()
         let day = planner.addingDays(3, to: store.now)

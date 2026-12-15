@@ -36,7 +36,7 @@ flowchart LR
 
 | Category | Included | What to watch for |
 | --- | --- | --- |
-| Tasks and schedule | Task text, dates, steps, repetitions, prerequisites and reminder offsets | Set and receive reminders on Mac. Mobile preserves offsets without scheduling notifications. |
+| Tasks and schedule | Task text, dates, steps, repetitions, prerequisites and reminder offsets | Reminder times travel with the task. Enable [task alerts](../Mobile/Alerts.md) individually on each iPhone and iPad where you want them. |
 | Projects and milestones | Project details, milestones and task references | A task reference can arrive before its task. |
 | Library notes and links | Text, tags, sources, decisions, meetings and digests | A saved digest can already contain task titles or agent output. Structured notes are read-only on mobile. |
 | Habits and check-ins | Habit definitions, goal history, manual amounts and skips | Task totals depend on available tasks. Focus history stays local. |

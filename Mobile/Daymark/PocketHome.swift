@@ -59,6 +59,7 @@ struct PocketHome: View {
     let open: (PocketPage) -> Void
     let search: () -> Void
     let create: () -> Void
+    let quickAdd: () -> Void
     @EnvironmentObject private var store: PocketStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var textSize
@@ -96,14 +97,26 @@ struct PocketHome: View {
                             }.disabled(layout.positions[columns] == nil)
                         }.font(.subheadline)
                     } else {
-                        Button(action: search) {
-                            HStack {
-                                Image(systemName: "magnifyingglass")
-                                Text("Search tasks, notes and links")
-                                Spacer()
-                            }.foregroundStyle(.secondary).font(.subheadline)
-                                .padding(.horizontal, 13).frame(minHeight: 43)
-                                .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 14))
+                        HStack(spacing: 10) {
+                            Button(action: search) {
+                                HStack {
+                                    Image(systemName: "magnifyingglass")
+                                    Text("Search tasks, notes and links")
+                                        .lineLimit(1)
+                                    Spacer()
+                                }.foregroundStyle(.secondary).font(.subheadline)
+                                    .padding(.horizontal, 13).frame(minHeight: 44)
+                                    .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 14))
+                            }
+                            Button(action: quickAdd) {
+                                Image(systemName: "bolt.fill")
+                                    .frame(width: 44, height: 44)
+                                    .foregroundStyle(Color.accentColor)
+                                    .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
+                            }
+                            .accessibilityLabel("Quick add")
+                            .accessibilityHint("Describe a task and review its date, tags and timing.")
+                            .accessibilityIdentifier("today.quickAdd")
                         }.buttonStyle(.plain)
                     }
                     if layout.cards.isEmpty {

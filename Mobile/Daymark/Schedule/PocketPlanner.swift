@@ -4,6 +4,7 @@ struct PocketPlanner: View {
     @EnvironmentObject private var store: PocketStore
     @State private var selected: Date?
     @State private var pickingDay = false
+    @State private var findingTime = false
     @State private var draft: ScheduleDraft?
     private let planner = Planner()
 
@@ -21,6 +22,18 @@ struct PocketPlanner: View {
             Section {
                 weekStrip(week)
                 DayOccupancy(day: day)
+                Button { findingTime = true } label: {
+                    HStack {
+                        Label("Find time", systemImage: "clock.badge.checkmark")
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.caption.weight(.semibold))
+                            .foregroundStyle(.tertiary).accessibilityHidden(true)
+                    }
+                    .frame(minHeight: 44).contentShape(Rectangle())
+                }
+                .keyboardShortcut("f", modifiers: [.command, .shift])
+                .accessibilityHint("Find an opening for an untimed task or an Inbox item")
+                .accessibilityIdentifier("planner-find-time")
             }
             if !day.blocks.isEmpty {
                 Section("Time blocks") {
@@ -84,6 +97,12 @@ struct PocketPlanner: View {
             }
         }
         .sheet(item: $draft) { $0.editor }
+        .sheet(isPresented: $findingTime) {
+            PocketFindTime(day: day.date) { bookedDay in
+                selected = bookedDay
+                findingTime = false
+            }
+        }
         .sheet(isPresented: $pickingDay) {
             NavigationStack {
                 DatePicker("Choose day", selection: Binding(get: { date }, set: {

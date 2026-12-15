@@ -6,6 +6,8 @@ struct DaymarkMobile: App {
     @State private var error: String?
     @Environment(\.scenePhase) private var phase
 
+    init() { PocketTaskAlerts.install() }
+
     var body: some Scene {
         WindowGroup {
             Group {
@@ -119,6 +121,7 @@ private struct PocketRoot: View {
     @State private var find = false
     @State private var syncing = false
     @State private var create = false
+    @State private var quickAdd = false
     @State private var columns: NavigationSplitViewVisibility = .all
 
     var body: some View {
@@ -167,9 +170,14 @@ private struct PocketRoot: View {
             Group {
                 Button("Search Daymark") { find = true }.keyboardShortcut("k")
                 Button("Add task") { create = true }.keyboardShortcut("n")
+                if current != .tasks {
+                    Button("Quick add") { quickAdd = true }.keyboardShortcut("n", modifiers: [.command, .shift])
+                }
             }.hidden()
         }
+        .pocketTaskAlerts()
         .sheet(isPresented: $find) { PocketFind() }
+        .sheet(isPresented: $quickAdd) { PocketQuickAdd(today: current == .dashboard) }
         .sheet(isPresented: $syncing) { DeviceSyncSettings() }
         .sheet(isPresented: $create) { PocketTaskEditor(task: WorkItem(title: ""), isNew: true, scheduledFor: store.now) }
         .alert("Daymark", isPresented: Binding(get: { store.message != nil }, set: { if !$0 { store.message = nil } })) {
@@ -179,7 +187,12 @@ private struct PocketRoot: View {
             #if DEBUG
             let env = ProcessInfo.processInfo.environment
             if env["DAYMARK_MOBILE_PREVIEW"] == "1" {
-                if env["DAYMARK_MOBILE_PEER_TRIAL"] == "1" { PocketSyncTrial.run(store); return }
+                if env["DAYMARK_MOBILE_PEER_TRIAL"] == "1" {
+                    if env["DAYMARK_PEER_SCREEN"] == "1" { show(.tasks) }
+                    PocketSyncTrial.run(store)
+                    return
+                }
+                if env["DAYMARK_MOBILE_PAGE"] == "quickAdd" { quickAdd = true }
                 if env["DAYMARK_MOBILE_CHECKS"] == "1" { PocketChecks.run(store); return }
                 if env["DAYMARK_MOBILE_PAGE"] == "sync" { syncing = true }
                 if let destination = PocketPage(rawValue: env["DAYMARK_MOBILE_PAGE"] ?? "") { show(destination) }
@@ -207,7 +220,7 @@ private struct PocketRoot: View {
 
     @ViewBuilder private func page(_ page: PocketPage) -> some View {
         switch page {
-        case .dashboard: PocketHome(open: show, search: { find = true }, create: { create = true })
+        case .dashboard: PocketHome(open: show, search: { find = true }, create: { create = true }, quickAdd: { quickAdd = true })
         case .tasks: PocketTasks()
         case .planner: PocketPlanner()
         case .projects: PocketProjects()
@@ -219,6 +232,7 @@ private struct PocketRoot: View {
         case .settings:
             List {
                 Section { PocketSyncButton { syncing = true } }
+                PocketTaskAlertSettings()
                 Section("Dashboard") {
                     NavigationLink("Choose widgets") { PocketWidgets() }
                 }

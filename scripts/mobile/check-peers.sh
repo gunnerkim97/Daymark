@@ -1,17 +1,21 @@
 #!/bin/bash
 # Requires a Debug Daymark preview build installed on two booted simulators.
 # --host-only runs the protocol in three local processes without simulators.
+# --screen verifies a task rename on both foreground screens in a separate
+# trial from --timing. Saves only synthetic preview images to .audit/mobile.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 umask 077
 host_only=0
 role=mac
 if [[ "${1:-}" == "--timing" ]]; then role=timing; shift; fi
+if [[ "$role" == mac && "${1:-}" == "--screen" ]]; then role=screen; shift; fi
 udid='^[0-9A-Fa-f]{8}-([0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}$'
-if [[ $# == 1 && "$1" == "--host-only" ]]; then
+if [[ $# == 1 && "$1" == "--host-only" && "$role" != screen ]]; then
     host_only=1
 elif [[ $# != 2 || ! "$1" =~ $udid || ! "$2" =~ $udid || "$1" == "$2" ]]; then
     echo "Usage: scripts/mobile/check-peers.sh [--timing] (--host-only | PHONE_UDID PAD_UDID)" >&2
+    echo "       scripts/mobile/check-peers.sh --screen PHONE_UDID PAD_UDID" >&2
     exit 2
 fi
 
@@ -86,6 +90,10 @@ preview_dir() {
         echo "Install the current simulator Debug build for timing checks." >&2
         return 1
     fi
+    if [[ "$role" == screen ]] && ! LC_ALL=C grep -aFq 'Order paper samples' "$binary"; then
+        echo "Install the current simulator Debug build for the Tasks screen checks." >&2
+        return 1
+    fi
     if [[ -n "${DAYMARK_PEER_APP:-}" ]] && ! cmp -s "$binary" "$DAYMARK_PEER_APP/${binary##*/}"; then
         echo "The installed Debug code differs from DAYMARK_PEER_APP. Reinstall the same app on both devices." >&2
         return 1
@@ -126,11 +134,12 @@ echo "Compiling the isolated Mac peer"
 xcrun swiftc -swift-version 5 -parse-as-library -whole-module-optimization \
     -DDEBUG -DDAYMARK_SYNC_TRIAL_HOST -target "$(uname -m)-apple-macosx14.0" \
     -sdk "$(xcrun --sdk macosx --show-sdk-path)" "$scratch"/core/*.swift \
-    "${sources[@]}" Mobile/Daymark/PocketSyncTrial.swift scripts/mobile/PeerTrialHost.swift \
+    "${sources[@]}" Mobile/Daymark/PocketSyncTrial.swift scripts/mobile/{PeerTrialHost,PeerScreenCheck}.swift \
     -lsqlite3 -o "$scratch/peer"
 
 launch_preview() {
     SIMCTL_CHILD_DAYMARK_MOBILE_PREVIEW=1 \
+    SIMCTL_CHILD_DAYMARK_PEER_SCREEN="$screen" \
     SIMCTL_CHILD_DAYMARK_MOBILE_PEER_TRIAL=1 \
     SIMCTL_CHILD_DAYMARK_MOBILE_PEER_ID="$token" \
     SIMCTL_CHILD_DAYMARK_MOBILE_PEER_ROLE="$2" \
@@ -144,12 +153,31 @@ if [[ "$host_only" == 1 ]]; then
     "$scratch/peer" "$token" pad "$pad" &
     pad_pid=$!
 else
+    screen=0
+    if [[ "$role" == screen ]]; then screen=1; fi
     launch_preview "$1" phone "$phone"
     phone_pid="$1"
     launch_preview "$2" pad "$pad"
     pad_pid="$2"
 fi
-"$scratch/peer" "$token" "$role" "$host" "$phone" "$pad"
+result=0
+"$scratch/peer" "$token" "$role" "$host" "$phone" "$pad" || result=$?
+if [[ "$role" == screen ]]; then
+    mkdir -p .audit/mobile
+    captures="$(mktemp -d .audit/mobile/peer-screen.XXXXXXXX)"
+    for label in phone pad; do
+        for step in before after; do
+            source_png="${!label}/$step.png"
+            if [[ -f "$source_png" && ! -L "$source_png" ]]; then
+                cp "$source_png" "$captures/$label-$step.png"
+            else
+                result=1
+            fi
+        done
+    done
+    echo "Synthetic Tasks window captures in $captures"
+fi
+if (( result != 0 )); then exit "$result"; fi
 if [[ "$host_only" == 1 ]]; then
     wait "$phone_pid"
     phone_pid=""

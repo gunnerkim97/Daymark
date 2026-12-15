@@ -110,6 +110,7 @@ struct PocketTaskEditor: View {
                     }
                 }
             }
+            PocketTaskReminderPicker(item: $item)
             HStack {
                 TextField("Minutes", value: $item.duration, format: .number)
                     .keyboardType(.numberPad).monospacedDigit().frame(minWidth: 52, maxWidth: 90)

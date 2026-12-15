@@ -150,6 +150,35 @@ struct PocketConnections: Sendable {
         return a.id.id.uuidString < b.id.id.uuidString
     }
 
+    /// Use the same privacy-filtered graph as text search. No extra database
+    /// reads or following links to fetch another record's fields.
+    func meaningExcerpts(kind: WorkReference.Kind?, limit: Int) throws -> [(WorkVertex, String)] {
+        var excerpts = [(WorkVertex, String)]()
+        for vertex in ordered {
+            try Task.checkCancellation()
+            guard excerpts.count < limit else { break }
+            guard kind == nil || vertex.kind == kind, let field = fields[vertex.id] else { continue }
+            // Notes store [origin, body], tasks [notes, steps…], projects [details].
+            let body = vertex.kind == .note ? field.other.last : field.other.first
+            let title = String(field.title.unicodeScalars.prefix(120))
+            let excerpt = title + " " + String((body ?? "").unicodeScalars.prefix(239 - title.unicodeScalars.count))
+            excerpts.append((vertex, excerpt.trimmingCharacters(in: .whitespacesAndNewlines)))
+        }
+        return excerpts
+    }
+
+    /// Only offer a different keyboard layout if the proposed query would
+    /// return a visible result. Applying it is a separate, explicit action.
+    func keyboardRepair(_ text: String, kind: WorkReference.Kind?) throws -> KeyboardLayoutRecovery.Suggestion? {
+        guard text.utf8.count <= 192 else { return nil }
+        for suggestion in KeyboardLayoutRecovery.suggestions(for: text, limit: 2) {
+            try Task.checkCancellation()
+            let hits = try search(suggestion.result, kind: kind)
+            if !hits.direct.isEmpty || !hits.linked.isEmpty { return suggestion }
+        }
+        return nil
+    }
+
     /// Scope the destinations, leaving other visible kinds eligible to
     /// explain a connection. Never show a second row for a literal match.
     func search(_ raw: String, kind: WorkReference.Kind?) throws -> Results {

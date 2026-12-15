@@ -83,6 +83,7 @@ struct ScheduleTaskRow: View {
                 }
                 .frame(minHeight: 44).contentShape(Rectangle()).multilineTextAlignment(.leading)
             }
+            .accessibilityIdentifier("task.edit")
         }
         .buttonStyle(.plain)
         .listRowInsets(EdgeInsets(top: 8, leading: 6, bottom: 8, trailing: 14))
@@ -195,6 +196,8 @@ struct PocketTasks: View {
     @State private var search = ""
     @State private var projectID: UUID?
     @State private var draft: ScheduleDraft?
+    @State private var quickAdd = false
+    @State private var shortlist = false
 
     private enum Filter: String, CaseIterable {
         case open = "Open", today = "Today", inbox = "Inbox", done = "Done"
@@ -288,6 +291,11 @@ struct PocketTasks: View {
         }
         .navigationTitle("Tasks").searchable(text: $search, prompt: "Tasks, steps and tags")
         .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button("Shortlist", systemImage: "rectangle.split.2x1") { shortlist = true }
+                    .accessibilityIdentifier("shortlist.open")
+                    .accessibilityHint("Choose a few tasks by comparing two at a time.")
+            }
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if !store.projects.isEmpty {
                     Menu {
@@ -299,9 +307,22 @@ struct PocketTasks: View {
                         Label("Filter by project", systemImage: projectID == nil ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
                     }
                 }
+                Button("Quick add", systemImage: "bolt.fill") { quickAdd = true }
+                    .keyboardShortcut("n", modifiers: [.command, .shift])
+                    .accessibilityIdentifier("quickAdd.open")
+                    .accessibilityHint("Preview English and Korean shortcuts")
                 Button("New task", systemImage: "plus", action: addTask)
             }
         }
         .sheet(item: $draft) { $0.editor }
+        .sheet(isPresented: $shortlist) { PocketShortlist(tasks: visible) }
+        .sheet(isPresented: $quickAdd) {
+            PocketQuickAdd(today: filter == .today, projectID: projectID) { saved in
+                // Keep the saved task in view even if its shortcuts changed the destination.
+                if !filter.includes(saved, now: store.now) { filter = .open }
+                if projectID != saved.projectID { projectID = nil }
+                search = ""
+            }
+        }
     }
 }

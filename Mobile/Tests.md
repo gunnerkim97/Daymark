@@ -6,9 +6,10 @@ Run these commands from the repository root. Use disposable simulators. Installa
 | --- | --- | --- |
 | [Sync tests](#run-without-simulators) | macOS XCTest and iOS SDK typechecking | Replication, encryption, conflicts, permissions and real record validation |
 | [Host trial](#run-without-simulators) | Three local Mac processes | Direct peer communication and catch-up |
-| [UI tests](#exercise-the-interface) | XCUITest on iPhone and iPad simulators | Widgets, task editing, navigation and search |
-| [Store checks](#check-the-mobile-store) | Debug app on each simulator | Persistence, linked records, privacy, backups and an in-memory replica exchange |
+| [UI tests](#exercise-the-interface) | XCUITest on iPhone and iPad simulators | Widgets, Quick add, Shortlist, Find time, reminders, navigation and search |
+| [Store checks](#check-the-mobile-store) | Debug app on each simulator | Persistence, stale edits, reminder scheduling, search privacy, backups and an in-memory replica exchange |
 | [Peer trial](#run-the-three-device-trial) | Mac command-line host and two simulator apps | Authenticated TCP between all three processes, including edits while the Mac is disconnected |
+| [Visible remote edit](#verify-a-remote-edit-on-screen) | Mac host, two simulator apps and local text recognition | A remote rename reaches both open task lists without refreshing manually |
 
 ## Prepare the toolchain
 
@@ -36,6 +37,10 @@ The first command typechecks the original shared sources against the iOS 17 depl
 To check civil dates across a daylight-saving transition, repeat the first command with `TZ=America/Los_Angeles` and `TZ=Asia/Seoul` as separate command prefixes.
 
 The second command compiles a temporary host and starts three copies with separate databases. It exercises the [same exchange](#run-the-three-device-trial) as the simulator run. Expect `PASS three local host processes`.
+
+### Evaluate recent records by meaning
+
+Run `scripts/mobile/check-meaning.sh` on a Mac with the Swift compiler and installed Apple Natural Language assets. It uses synthetic records and denies network access. The test reports each language separately and exits with status 77 when an asset is unavailable. [Results and limits](../docs/audits/mobile-meaning.md) cover four suggestions per query. Simulator checks exercise the switch, asset messages, saved links and navigation.
 
 ## Prepare the simulators
 
@@ -65,9 +70,21 @@ xcrun simctl bootstatus "$PAD" -b
 )
 ```
 
-The [UI tests](DaymarkUITests/DaymarkUITests.swift) start fresh English-language previews. They exercise long-press, drag and Undo, widget resizing, hiding and restoration, and opening a task from a note search. Compact width adds task creation and completion through tabs. Regular width adds sidebar navigation and a linked project search. Check the executed and skipped counts for each device. The suite skips layout-specific checks when their controls are absent, including the resize check on a single-column dashboard. Leave the app alone during gesture playback.
+The [UI tests](DaymarkUITests/DaymarkUITests.swift) start fresh previews in English. Leave the app alone during gesture playback. Check the executed and skipped counts on each device. Compact width adds task creation and completion through tabs. Regular width adds sidebar navigation and linked project search. Each layout skips the other layout’s test. A single-column dashboard also skips resizing.
 
-To rerun just the drag test, insert `-only-testing:DaymarkUITests/DaymarkUITests/testLongPressDragAndUndoOnToday` before `test`. Open the reported `.xcresult` in Xcode to inspect failures. Finish UI automation before launching any other check on the same simulator.
+| Workflow on both layouts | What to check |
+| --- | --- |
+| Today | Long-press a widget, drag it and undo. Where space permits, resize and hide Tasks, then restore the default layout from Settings. |
+| [Quick add](README.md#quick-add) | Type the English line and fill the Korean example in separate launches. Each preview saves one 45-minute task at 15:00. The Korean example tests parsing without requiring a Korean keyboard. |
+| Wrong keyboard | Preview `dkssud`, choose `안녕`, undo the change and discard. Neither title should appear in the task list. |
+| [Shortlist](README.md#choose-between-two) | Choose the second card twice. Open the first confirmed result and verify *Walk the north bank* in the editor. Cancel and compare the list’s counts, order and labels with the originals. |
+| [Find time](README.md#find-time) | Create an Inbox task. Choose next week and review 09:00–09:30 before confirming. Check the block in Planner and the saved time in Tasks. |
+| [Reminders](Alerts.md) | Set **15 min before**, save and reopen the task. Check that **Enable task alerts** is disabled in the preview. |
+| [Search](README.md#search-and-follow-links) | Search for `lens` and open the connected task through its note. With Meaning initially off, switch it on and then off. Confirm that the direct and linked results stay available in both states. |
+
+For Meaning, record whether the installed Apple English model compared excerpts or the app reported it unavailable. Both outcomes can pass this test. A fallback verifies access to text and links only. It cannot establish the quality of similar results. The preview requests no language downloads or notification permissions.
+
+To rerun one test, insert `-only-testing:DaymarkUITests/DaymarkUITests/testFindTimeSchedulesInboxTaskAfterReview` before `test`. Substitute `testLongPressDragAndUndoOnToday` to rerun the gesture. Open the reported `.xcresult` in Xcode and check the preview screenshots attached to the workflow steps, including **Review time** and the Meaning status. Finish UI automation before launching any other check on the same simulator.
 
 ## Build and install the same Debug app on both
 
@@ -89,6 +106,16 @@ scripts/mobile/check-store.sh "$PAD" "$APP"
 ```
 
 Each run checks the Debug markers, launches a preview and waits up to 60 seconds for a report ending in `PASS` and that run's UUID. [PocketChecks](Daymark/PocketChecks.swift) reopens the temporary SQLite store, verifies overnight plans and recurrence, checks for stale writes and dependency cycles, recovers diary drafts and a focus timer, and reads back a backup. It checks Korean search and linked notes, keeps private diary text out of general search and exchanges task and project frames between two local replicas in memory.
+
+| Fixture | Conditions covered in the same run |
+| --- | --- |
+| [Quick add](Daymark/QuickAdd/PocketQuickAddChecks.swift) | Equivalent English and Korean schedules, literal text, keyboard correction and stale undo, project approval and changes between preview and save |
+| [Shortlist](Daymark/Shortlist/PocketShortlistChecks.swift) | Duplicate titles, opening the confirmed task by ID without writes, changed filters, reopened prerequisites and remote completion |
+| [Find time](Daymark/Schedule/PocketTimeChecks.swift) | Gaps, dependencies, overnight blocks, deadlines, repeat limits, elapsed starts, new conflicts and preservation of unrelated fields after reopening |
+| [Task alerts](Daymark/Alerts/PocketAlertChecks.swift) | A simulated queue across midnight, rescheduling, completion, device opt-out, capacity and refill |
+| [Meaning](Daymark/Search/PocketMeaningChecks.swift) | Synthetic vectors for English and Korean, language and record filters, privacy tags, keyboard repair, missing models, cancellation and session limits |
+
+The alert fixture never contacts the system notification center. To check actual delivery and notification taps, follow the [separate device procedure](Alerts.md#timing-and-verification) on a signed test device.
 
 ## Run the three-device trial
 
@@ -118,6 +145,20 @@ The first command measures two installed simulator apps. The second uses three M
 
 One monotonic clock measures elapsed time from just before the Mac save through confirmation from the slower peer. The interval includes the local write, transport, receiver commits, checks at 10 ms intervals and small progress files. The output gives each time, the median, nearest-rank 95th percentile and maximum. A missing edit fails the run. These timings describe an established connection and a small database. Screen refresh, discovery, physical Wi-Fi, and simultaneous edits are outside this measurement.
 
+### Verify a remote edit on screen
+
+Use the same freshly installed Debug build on both simulators. Keep the apps in the foreground and leave **Tasks** open throughout the trial. The script selects this page automatically.
+
+```bash
+DAYMARK_PEER_APP="$APP" scripts/mobile/check-peers.sh --screen "$PHONE" "$PAD"
+```
+
+After the three-device exchange, the Mac reopens the test task as **Order paper samples**. Both apps wait for their normal foreground refresh to show that task ID and title in the store backing the list. Each captures its own active preview window. The Mac then renames the same task **Book studio visit** and waits for both updated windows before restoring the completed record.
+
+The [local Vision check](../scripts/mobile/PeerScreenCheck.swift) looks for the Tasks controls and the expected title in each capture. A missing title or a visible stale title fails the trial. Look for two passing screen checks and `PASS Mac host and two simulator app processes`. The script prints a directory under `.audit/mobile/` containing the four synthetic window PNGs. Inspect these files if recognition fails. The script keeps the images separate from temporary invitations and coordination files.
+
+Run this separately from `--timing`. The screen check allows time for list animations and tests the visible result. It does not measure display latency. It needs the iPhone and iPad simulators and cannot run with `--host-only`.
+
 ### Scope of the trial
 
 The processes use the real `SyncSession` protocol on TCP sockets explicitly bound to `127.0.0.1`. Temporary files carry a fresh invitation, endpoint offers and progress signals. Records travel over authenticated encrypted connections. Never supply a personal invitation or publish the temporary files. The Debug simulator's loopback listener skips the additional local-link classification check because the simulator can reject another simulator on localhost. Normal LAN listeners retain that check.
@@ -141,11 +182,18 @@ SIMCTL_CHILD_DAYMARK_DATABASE=/dev/null/DaymarkPreview.sqlite \
 | Today, Arrange, Tasks, Planner and Notes | `dashboard`, `arrange`, `tasks`, `planner`, `library` |
 | Projects, Habits, Diary and Focus | `projects`, `habits`, `diary`, `focus` |
 | Connections and Settings | `map`, `settings` |
-| Search and Sync devices sheets | `search`, `sync` |
+| Quick add, Search and Sync devices sheets | `quickAdd`, `search`, `sync` |
 
-Substitute `"$PAD"` for the sidebar layout. Each preview starts with sample records, a fresh temporary SQLite file and reset preview preferences. The sync sheet can be inspected without attaching a real pairing. Wait for the selected content to appear before capturing an optional screenshot.
+Substitute `"$PAD"` for the sidebar layout. Each preview starts with sample records, a fresh temporary SQLite file and reset preview preferences. The sync sheet can be inspected without attaching a real pairing. To prefill a search, set `PAGE=search` and add `SIMCTL_CHILD_DAYMARK_MOBILE_QUERY=lens` to the launch environment. Use only disposable examples. Wait for the selected content to appear before capturing an optional screenshot.
 
 ```bash
 mkdir -p .audit/mobile
 xcrun simctl io "$PHONE" screenshot ".audit/mobile/phone-$PAGE.png"
 ```
+
+### Check a Korean search by hand
+
+1. Launch `PAGE=quickAdd`, enter `한글 교정 #인쇄` and choose **Add task**. Stay in the same preview so the task remains available.
+2. Open global search. Enter `gksrmf` using the English keyboard. The query should stay unchanged until you tap **Search for 한글**. Confirm that the Korean task appears.
+3. Switch **Meaning** on and search for `문서 수정`. Record the Korean model status and open any suggestions to check them. The exact suggestions depend on the installed model.
+4. Search for `#인쇄`. Check that the task still appears and the status explains that tags use text search.

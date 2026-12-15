@@ -18,8 +18,8 @@ enum PeerTrialHost {
             }
             let db = try Database(url: root.appendingPathComponent("Trial.sqlite"))
             let peer = try TrialPeer(database: db, token: token, directory: root)
-            if ["mac", "timing"].contains(role) && paths.count == 3 {
-                try run(peer, mobile: Array(paths.dropFirst()), timed: role == "timing")
+            if ["mac", "timing", "screen"].contains(role) && paths.count == 3 {
+                try run(peer, mobile: Array(paths.dropFirst()), mode: role)
             } else if ["phone", "pad"].contains(role) && paths.count == 1 {
                 // Script self-test on a host without simulator runtimes.
                 try peer.mobile(role: role, directory: root)
@@ -33,7 +33,7 @@ enum PeerTrialHost {
         }
     }
 
-    static func run(_ host: TrialPeer, mobile: [URL], timed: Bool) throws {
+    static func run(_ host: TrialPeer, mobile: [URL], mode: String) throws {
         defer { host.session.stop() }
 
         func signal(_ name: String, _ data: Data = Data("ok".utf8)) throws {
@@ -85,12 +85,12 @@ enum PeerTrialHost {
         try host.discover(reconnect)
         try host.wait("Mac catch-up") { try host.correctOfflineRecords() }
         guard var updated = try host.task() else { throw TrialPeer.Failure(stage: "load updated task") }
-        if timed { try signal("measure") }
+        if mode == "timing" { try signal("measure") }
         updated.title = host.finalTitle
         try host.db.storeTask(updated)
         try awaitBoth("verified")
         try host.verifyFinal()
-        if timed {
+        if mode == "timing" {
             var times = [Double]()
             for sample in 1...TrialPeer.timingSamples {
                 // Vary the save phase relative to the half-second sender tick.
@@ -112,9 +112,34 @@ enum PeerTrialHost {
             print("Save through confirmation from both peers, milliseconds:", times.map { Int($0.rounded()) })
             print(String(format: "%d edits, median %.1f ms, p95 %.1f ms, maximum %.1f ms",
                          times.count, median, p95, ordered[times.count - 1]))
+        } else if mode == "screen" {
+            // The completed test task normally disappears from Open. Reopen
+            // it at its existing early date, then rename that same row.
+            var visible = updated
+            visible.completedAt = nil
+            for step in TrialPeer.screenSteps {
+                visible.title = step.title
+                try host.db.storeTask(visible)
+                try awaitBoth(step.name + ".png")
+            }
+            try host.db.storeTask(updated)
+            try awaitBoth("screen-restored")
+            try host.verifyFinal()
         }
         try signal("finish")
         try awaitBoth("stopped")
         print("Passed Mac reconnection, catch-up and final task update on all devices")
+        if mode == "screen" {
+            for (device, folder) in zip(["iPhone", "iPad"], mobile) {
+                for step in TrialPeer.screenSteps {
+                    let file = folder.appendingPathComponent(step.name + ".png")
+                    let otherTitles = TrialPeer.screenSteps.filter { $0.name != step.name }.map(\.title)
+                    guard try PeerScreenCheck.matches(file, expected: step.title, excluded: otherTitles) else {
+                        throw TrialPeer.Failure(stage: "\(device) Tasks screen \(step.name) rename")
+                    }
+                }
+                print("Passed \(device) Tasks screen before and after the remote rename")
+            }
+        }
     }
 }

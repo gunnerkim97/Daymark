@@ -1,9 +1,10 @@
 #if DEBUG && targetEnvironment(simulator)
 import XCTest
+import UIKit
 
 @MainActor
 final class DaymarkUITests: XCTestCase {
-    private func launchPreview() -> XCUIApplication {
+    private func launchPreview(query: String? = nil) -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
@@ -11,11 +12,25 @@ final class DaymarkUITests: XCTestCase {
         // preferences. Fail closed if paired with a build lacking the preview.
         app.launchEnvironment["DAYMARK_MOBILE_PREVIEW"] = "1"
         app.launchEnvironment["DAYMARK_MOBILE_PAGE"] = "dashboard"
+        if let query { app.launchEnvironment["DAYMARK_MOBILE_QUERY"] = query }
         app.launchEnvironment["DAYMARK_DATABASE"] = "/dev/null/DaymarkUITests.sqlite"
         app.launch()
         XCTAssertTrue(app.navigationBars["Today"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.buttons["Complete Sketch the opening spread"].exists)
         return app
+    }
+
+    /// Store only the foreground fixture app, never a full desktop or other app.
+    private func capture(_ name: String, in app: XCUIApplication) {
+        guard app.launchEnvironment["DAYMARK_MOBILE_PREVIEW"] == "1", app.state == .runningForeground else {
+            XCTFail("Expected an active Daymark preview.")
+            return
+        }
+        let device = UIDevice.current.userInterfaceIdiom == .pad ? "pad" : "phone"
+        let shot = XCTAttachment(screenshot: app.screenshot(), quality: .original)
+        shot.name = device + "-" + name
+        shot.lifetime = .keepAlways
+        add(shot)
     }
 
     func testLongPressDragAndUndoOnToday() {
@@ -170,6 +185,247 @@ final class DaymarkUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Edit task"].waitForExistence(timeout: 5))
         let field = app.descendants(matching: .any).matching(identifier: "task.title").firstMatch
         XCTAssertEqual(field.value as? String, task)
+    }
+
+    func testMeaningTogglePreservesExactAndLinkedResults() {
+        let app = launchPreview(query: "lens")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Search tasks, notes and links'")).firstMatch.tap()
+        let meaning = app.switches.matching(identifier: "search.meaning").firstMatch
+        XCTAssertTrue(meaning.waitForExistence(timeout: 5))
+        XCTAssertEqual(meaning.value as? String, "0")
+        let status = app.staticTexts["search.meaning.status"]
+        XCTAssertFalse(status.exists)
+        let note = "North bank walk"
+        let task = "Walk the north bank"
+        let direct = app.buttons["Show connections for " + note]
+        let linked = app.buttons.matching(NSPredicate(
+            format: "label CONTAINS %@ AND label CONTAINS %@", task, note
+        )).firstMatch
+        XCTAssertTrue(direct.waitForExistence(timeout: 5))
+        XCTAssertTrue(linked.exists)
+
+        // SwiftUI may expose the switch thumb as a child of the labeled row.
+        func toggle() {
+            let thumb = meaning.switches.firstMatch
+            if thumb.exists { thumb.tap() } else { meaning.tap() }
+        }
+        toggle()
+        XCTAssertEqual(meaning.value as? String, "1")
+        XCTAssertTrue(status.waitForExistence(timeout: 30))
+        // The simulator may have no local embeddings. Never request a download.
+        let message = status.label
+        XCTAssertTrue(message.contains("Apple English compared") ||
+                      message.contains("Apple English model is unavailable"), message)
+        XCTAssertTrue(direct.exists && linked.exists)
+        capture("meaning", in: app)
+
+        toggle()
+        XCTAssertEqual(meaning.value as? String, "0")
+        XCTAssertFalse(status.exists)
+        XCTAssertTrue(direct.exists && linked.exists)
+        linked.tap()
+        XCTAssertTrue(app.navigationBars["Edit task"].waitForExistence(timeout: 5))
+        let field = app.descendants(matching: .any).matching(identifier: "task.title").firstMatch
+        XCTAssertEqual(field.value as? String, task)
+    }
+
+    // Exercise the same workflow from each layout, starting from a fresh
+    // disposable dashboard rather than opening the target screen directly.
+    private func openPage(_ title: String, in app: XCUIApplication) {
+        let tabs = app.tabBars.firstMatch
+        if tabs.exists && tabs.buttons[title].exists {
+            tabs.buttons[title].tap()
+        } else {
+            if tabs.exists { tabs.buttons["More"].tap() }
+            let link = app.descendants(matching: .any).matching(identifier: "page." + title.lowercased()).firstMatch
+            XCTAssertTrue(link.waitForExistence(timeout: 5))
+            link.tap()
+        }
+        XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5))
+    }
+
+    private func taskRow(_ title: String, in app: XCUIApplication) -> XCUIElement {
+        let row = app.buttons.matching(NSPredicate(
+            format: "identifier == 'task.edit' AND label CONTAINS %@", title
+        )).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        return row
+    }
+
+    func testQuickAddTypedEnglishTask() {
+        let app = launchPreview()
+        openPage("Tasks", in: app)
+        // The parsed date takes the task out of the selected Inbox filter.
+        app.buttons["Inbox, 0"].tap()
+        app.buttons["quickAdd.open"].tap()
+        let input = app.descendants(matching: .any).matching(identifier: "quickAdd.input").firstMatch
+        XCTAssertTrue(input.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["quickAdd.save"].isEnabled)
+        input.tap()
+        input.typeText("Review maps tomorrow at 3pm 45m #print")
+        checkQuickAdd("Review maps", capture: "quick-add-en", in: app)
+    }
+
+    func testQuickAddKoreanExample() {
+        let app = launchPreview()
+        openPage("Tasks", in: app)
+        app.buttons["quickAdd.open"].tap()
+        // The fill example exercises Korean parsing even with only the
+        // English simulator keyboard installed. Filling must leave a draft.
+        let example = app.buttons["quickAdd.example.ko"]
+        XCTAssertTrue(example.waitForExistence(timeout: 5))
+        example.tap()
+        checkQuickAdd("교정본 검토", capture: "quick-add-ko", in: app)
+    }
+
+    private func checkQuickAdd(_ title: String, capture name: String, in app: XCUIApplication) {
+        let preview = app.staticTexts["quickAdd.preview.title"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, title)
+        let save = app.buttons["quickAdd.save"]
+        XCTAssertTrue(save.isEnabled)
+        capture(name, in: app)
+        save.tap()
+        let row = taskRow(title, in: app)
+        XCTAssertTrue(row.label.contains("15:00"), row.label)
+        XCTAssertTrue(row.label.contains("45 min"), row.label)
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == %@", "Complete " + title)).count, 1)
+    }
+
+    func testWrongKeyboardRepairAndUndoLeaveQuickAddUnsaved() {
+        let app = launchPreview()
+        openPage("Tasks", in: app)
+        app.buttons["quickAdd.open"].tap()
+        let input = app.descendants(matching: .any).matching(identifier: "quickAdd.input").firstMatch
+        XCTAssertTrue(input.waitForExistence(timeout: 5))
+        input.tap()
+        input.typeText("dkssud")
+        let preview = app.staticTexts["quickAdd.preview.title"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertEqual(preview.label, "dkssud")
+
+        let disclosure = app.descendants(matching: .any).matching(identifier: "quickAdd.layout").firstMatch
+        XCTAssertTrue(disclosure.waitForExistence(timeout: 5))
+        disclosure.tap()
+        let repair = app.buttons["quickAdd.repair.0"]
+        XCTAssertTrue(repair.waitForExistence(timeout: 5))
+        XCTAssertEqual(repair.label, "Replace dkssud with 안녕")
+        XCTAssertEqual(input.value as? String, "dkssud")
+        capture("wrong-keyboard", in: app)
+        repair.tap()
+        XCTAssertEqual(preview.label, "안녕")
+        XCTAssertEqual(input.value as? String, "안녕")
+        capture("keyboard-repaired", in: app)
+        app.buttons["quickAdd.restore"].tap()
+        XCTAssertEqual(preview.label, "dkssud")
+        XCTAssertEqual(input.value as? String, "dkssud")
+
+        app.navigationBars["Quick add"].buttons["Cancel"].tap()
+        app.buttons["Discard"].tap()
+        XCTAssertTrue(app.buttons["Open, 3"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Complete dkssud"].exists)
+        XCTAssertFalse(app.buttons["Complete 안녕"].exists)
+    }
+
+    func testShortlistOpensChosenTaskWithoutChangingScheduleOrPriority() {
+        let app = launchPreview()
+        openPage("Tasks", in: app)
+        let rows = app.buttons.matching(identifier: "task.edit")
+        let before = rows.allElementsBoundByIndex.map(\.label)
+        XCTAssertEqual(before.count, 3)
+        app.buttons["shortlist.open"].tap()
+        let compare = app.buttons["shortlist.compare"]
+        XCTAssertTrue(compare.waitForExistence(timeout: 5))
+        compare.tap()
+
+        // Prefer the second card in both comparisons. The first task in the
+        // original pool is now outside the two available places.
+        let second = app.buttons["shortlist.choose.2"]
+        XCTAssertTrue(second.waitForExistence(timeout: 5))
+        let walk = "Walk the north bank"
+        let proof = "Send a proof to Mina"
+        XCTAssertEqual(second.label, "Choice 2, " + walk)
+        capture("shortlist", in: app)
+        second.tap()
+        XCTAssertEqual(second.label, "Choice 2, " + proof)
+        second.tap()
+        let firstResult = app.buttons["shortlist.result.0"]
+        XCTAssertTrue(firstResult.waitForExistence(timeout: 5))
+        XCTAssertEqual(firstResult.label, "Open " + walk)
+        XCTAssertEqual(app.buttons["shortlist.result.1"].label, "Open " + proof)
+        capture("shortlist-results", in: app)
+        firstResult.tap()
+        let editor = app.navigationBars["Edit task"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        let field = app.descendants(matching: .any).matching(identifier: "task.title").firstMatch
+        XCTAssertEqual(field.value as? String, walk)
+        editor.buttons["Cancel"].tap()
+        app.buttons["shortlist.close"].tap()
+        XCTAssertTrue(app.buttons["Open, 3"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Done, 1"].exists)
+        XCTAssertEqual(rows.allElementsBoundByIndex.map(\.label), before)
+    }
+
+    func testFindTimeSchedulesInboxTaskAfterReview() {
+        let app = launchPreview()
+        openPage("Tasks", in: app)
+        app.navigationBars["Tasks"].buttons["New task"].tap()
+        let field = app.descendants(matching: .any).matching(identifier: "task.title").firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        let title = "Compare the proofs"
+        field.tap()
+        field.typeText(title)
+        app.navigationBars["New task"].buttons["Save"].tap()
+        XCTAssertTrue(app.buttons["Inbox, 1"].waitForExistence(timeout: 5))
+
+        openPage("Planner", in: app)
+        // An empty future day has a stable first opening even after hours.
+        app.buttons["Next week"].tap()
+        app.buttons["planner-find-time"].tap()
+        let first = app.buttons["planner-opening-0"]
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        XCTAssertTrue(first.label.contains("09:00") && first.label.contains("09:30"), first.label)
+        let confirm = app.buttons["planner-confirm-time"]
+        XCTAssertFalse(confirm.exists)
+        capture("find-time", in: app)
+        first.tap()
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Review time"].exists)
+        capture("time-review", in: app)
+        confirm.tap()
+        let block = taskRow(title, in: app)
+        XCTAssertTrue(block.label.contains("09:00 to 09:30"), block.label)
+        openPage("Tasks", in: app)
+        XCTAssertTrue(app.buttons["Inbox, 0"].exists)
+        XCTAssertTrue(taskRow(title, in: app).label.contains("09:00"))
+    }
+
+    func testTaskReminderSurvivesReopeningWithoutEnablingNotifications() {
+        let app = launchPreview()
+        openPage("Tasks", in: app)
+        let title = "Sketch the opening spread"
+        taskRow(title, in: app).tap()
+        let picker = app.descendants(matching: .any).matching(identifier: "task.reminder").firstMatch
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        let offset = "15 min before"
+        picker.tap()
+        let choice = app.buttons[offset]
+        XCTAssertTrue(choice.waitForExistence(timeout: 5))
+        capture("reminder-picker", in: app)
+        choice.tap()
+        app.navigationBars["Edit task"].buttons["Save"].tap()
+        taskRow(title, in: app).tap()
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        XCTAssertEqual(picker.value as? String, offset)
+        capture("reminder-saved", in: app)
+        app.navigationBars["Edit task"].buttons["Cancel"].tap()
+
+        // The preview guard must prevent any system permission request.
+        // Never tap the opt-in control, even if it is unexpectedly enabled.
+        openPage("Settings", in: app)
+        let enable = app.buttons["alerts.enable"]
+        XCTAssertTrue(enable.waitForExistence(timeout: 5))
+        XCTAssertFalse(enable.isEnabled)
     }
 }
 #endif
