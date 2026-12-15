@@ -1,6 +1,7 @@
 //! Stateless checks for answers to memory questions. Exact anchors can
 //! disprove a claim. Matching words cannot establish entailment, so leave
 //! paraphrases, uncertain readings and source conflicts for the verifier.
+mod attribution;
 mod language;
 mod outcomes;
 mod relations;
@@ -466,6 +467,13 @@ pub(crate) fn check(
         result.cautions.push("detail")
     }
     specificity::inspect(&q, &c, &s, &mut result);
+    // A bare measurement such as "12 cm" looks English to the script
+    // detector. The subject comes from the question and citation.
+    if let [context] = contexts.as_slice()
+        && !q.different_language(&s)
+    {
+        attribution::inspect(&q, &c, &s, context, &claim_values, &mut result);
+    }
     outcomes::inspect(
         &q,
         &c,

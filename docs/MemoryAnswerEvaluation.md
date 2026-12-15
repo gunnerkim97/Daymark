@@ -1,5 +1,9 @@
 # When should Ask Memory answer?
 
+**Latest check.** In a [new 40-question trial](audits/answer-field-trial.md), Daymark answered 9 of 20 answerable questions fully. It withheld five, including two correct drafts. Among 12 questions without an answer in the sources, three received a safe abstention and one received an unsupported answer. Six responses missed the question and two reviews failed. [The latest Rust checks](audits/evidence-next.md) changed seven decisions across 116 familiar examples and none of the 40 new decisions.
+
+## Earlier 32-question test
+
 On a fresh 32-question test, the first checked version answered **8 of 16** answerable questions fully, equal to the earlier version. It gave unsupported answers on **6 of 12** questions with missing evidence, down from **11 of 12**. It also withheld three answers it could have supplied.
 
 We traced those refusals to punctuation changes. After correcting how Daymark recovers source text and adding checks for plans, estimates and conflicting accounts, the same questions yielded **11 of 16** fully supported answers and **3 of 12** unsupported answers when evidence was absent. **The retest measures fixes on known cases.** Use the first result when judging how the system did on unseen examples.

@@ -182,7 +182,16 @@ pub(super) fn requested_unit(words: &[String]) -> Option<&'static str> {
         } else {
             word.strip_prefix("몇")
         };
-        let Some((label, _)) = candidate.and_then(unit) else {
+        // Keep normal tokenization intact for names ending in 야 or 이.
+        // Strip a conversational ending only after a quantity question
+        // word, and only if it leaves a recognized unit ("몇 리터야?").
+        let Some((label, _)) = candidate.and_then(|word| {
+            unit(word).or_else(|| {
+                ["이야", "야", "인지", "였지", "이었지", "일까"]
+                    .iter()
+                    .find_map(|suffix| word.strip_suffix(suffix).and_then(unit))
+            })
+        }) else {
             continue;
         };
         if label.is_empty() {

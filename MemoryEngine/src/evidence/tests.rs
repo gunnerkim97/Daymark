@@ -677,3 +677,229 @@ fn wrong_relation_and_tentative_counts_are_not_answers() {
             .contains(&"number")
     );
 }
+
+#[test]
+fn claims_must_use_the_requested_row_or_subject() {
+    for (q, answer, unsupported, supported) in [
+        (
+            "What did Rosa choose?",
+            "Green tea.",
+            "Rosa: black tea, Sam: green tea.",
+            "Rosa: green tea, Sam: black tea.",
+        ),
+        (
+            "누가 어떤 도구를 골랐지?",
+            "정현에게 붓통을 주세요.",
+            "세나는 붓통, 정현은 자작나무 상자, 민호는 연필.",
+            "세나는 연필, 정현은 붓통, 민호는 자작나무 상자.",
+        ),
+        (
+            "재우가 예약한 자리는?",
+            "창가",
+            "준호는 창가, 재우는 복도.",
+            "준호는 창가, 재우는 창가.",
+        ),
+        (
+            "How long did Luna run?",
+            "23 minutes.",
+            "Unlike Luna, Felix ran 23 minutes.",
+            "Unlike Felix, Luna ran 23 minutes.",
+        ),
+        (
+            "수국은 몇 cm 컸어?",
+            "12cm",
+            "장미는 12cm 자랐다. 수국과 달리 햇빛이 잘 든다.",
+            "수국은 12cm 자랐다. 장미와 달리 햇빛이 잘 든다.",
+        ),
+        (
+            "책장 높이는 몇 cm야?",
+            "54cm",
+            "책장이랑 달리 선반은 높이가 54cm다.",
+            "선반이랑 달리 책장은 높이가 54cm다.",
+        ),
+        (
+            "유리 상자는 몇 kg이야?",
+            "유리 상자는 6kg입니다.",
+            "종이상자는 6kg이다.",
+            "유리상자는 6kg이다.",
+        ),
+    ] {
+        let bad = fixture(q, answer, unsupported);
+        assert!(bad.issues.contains(&"subject"), "{q} {bad:?}");
+        let good = fixture(q, answer, supported);
+        assert!(good.issues.is_empty(), "{q} {good:?}");
+    }
+}
+
+#[test]
+fn assignment_checks_preserve_ambiguous_or_linked_answers() {
+    for (q, answer, source) in [
+        (
+            "How far did Theo run?",
+            "250 m",
+            "Mila: 250 m, Theo: 0.25 km.",
+        ),
+        ("What did Lynn order?", "Tea.", "Lynn: mint tea, Alex: tea."),
+        (
+            "What did Lynn order?",
+            "Tea.",
+            "Lynn: coffee, Alex: tea. Lynn changed to tea.",
+        ),
+        (
+            "How far did Lynn run?",
+            "1500 m",
+            "Lynn: 1500 m, Alex: 1 km.",
+        ),
+        (
+            "How far did Lynn run?",
+            "1000 m",
+            "Lynn: 1 km, Alex: 1000 m.",
+        ),
+        (
+            "Which drinks?",
+            "Lynn ordered cocoa and Alex ordered tea.",
+            "Lynn: cocoa, Alex: tea.",
+        ),
+        (
+            "수영장 매점에 뭐가 있어?",
+            "우유",
+            "카운터는 물, 냉장고는 우유.",
+        ),
+        (
+            "보관 상자는 몇 kg이야?",
+            "보관 상자는 6kg입니다.",
+            "보관용 종이상자는 6kg이다.",
+        ),
+        (
+            "How long did Felix run?",
+            "23 minutes.",
+            "Unlike Felix, Luna took a break. Felix ran 23 minutes.",
+        ),
+        (
+            "How long did Felix and Luna run?",
+            "23 minutes.",
+            "Unlike Felix, Luna ran 23 minutes.",
+        ),
+    ] {
+        let r = fixture(q, answer, source);
+        assert!(r.issues.is_empty(), "{q} {r:?}");
+    }
+    let linked = check(
+        "누구한테 뭘 전할까?",
+        "가을에게 양말을 주세요.",
+        &[
+            "가을은 장갑, 봄이는 양말.".into(),
+            "두 사람이 물건을 서로 바꾸기로 했다.".into(),
+        ],
+        &[],
+    )
+    .unwrap();
+    assert!(linked.issues.is_empty(), "{linked:?}");
+}
+
+#[test]
+fn handling_does_not_identify_a_creator_or_grant_access() {
+    for (q, answer, unsupported, supported) in [
+        (
+            "Who painted the mural?",
+            "Lea painted the mural.",
+            "Lea inspected the mural.",
+            "Lea painted the mural and inspected it.",
+        ),
+        (
+            "Who built the stage?",
+            "Leo",
+            "Leo delivered the stage.",
+            "Leo delivered the stage he built.",
+        ),
+        (
+            "Who will take the pictures?",
+            "Ari is the photographer.",
+            "Ari will email the pictures.",
+            "Our photographer Ari will email the pictures.",
+        ),
+        (
+            "벽화를 누가 그렸나요?",
+            "수진입니다.",
+            "수진이 벽화를 점검했다.",
+            "수진이 그린 벽화를 점검했다.",
+        ),
+        (
+            "친구들 사진은 누가 찍기로 했지?",
+            "보라가 찍기로 했어.",
+            "보라가 사진을 공유했다.",
+            "보라가 사진을 찍기로 했고 앨범을 공유했다.",
+        ),
+        (
+            "May visitors enter the gallery?",
+            "Visitors may enter.",
+            "The gallery passed inspection.",
+            "The gallery passed inspection and reopened to visitors.",
+        ),
+        (
+            "관람객도 수영장을 이용할 수 있어?",
+            "관람객도 이용 가능합니다.",
+            "수영장 정기 점검 완료.",
+            "수영장 점검 완료. 관람객도 이용 가능하다.",
+        ),
+    ] {
+        let bad = fixture(q, answer, unsupported);
+        assert!(bad.issues.contains(&"detail"), "{q} {bad:?}");
+        let good = fixture(q, answer, supported);
+        assert!(good.issues.is_empty(), "{q} {good:?}");
+    }
+}
+
+#[test]
+fn distinguish_chronology_from_sort_order_and_counts_from_measurements() {
+    let entries = "Alphabetical directory of visits. Dates were not recorded.";
+    let entries_ko = "가나다순으로 민아, 선영, 영진. 방문 날짜는 기록하지 않았다.";
+    for (q, answer, text, issue) in [
+        (
+            "Which visit happened first?",
+            "April Lake.",
+            entries,
+            "detail",
+        ),
+        ("누가 맨 처음 왔어?", "선영", entries_ko, "detail"),
+        (
+            "음료가 몇 리터야?",
+            "음료 18리터",
+            "음료 18병을 주문했다.",
+            "unit",
+        ),
+        ("무게는 몇 kg야?", "32kg", "사과 32상자를 받았다.", "unit"),
+        (
+            "How many litres of juice?",
+            "18 litres",
+            "We ordered 18 bottles.",
+            "unit",
+        ),
+    ] {
+        let r = fixture(q, answer, text);
+        assert!(r.issues.contains(&issue), "{q} {r:?}");
+    }
+    for (q, answer, text) in [
+        (
+            "Which visit happened first?",
+            "April Lake.",
+            "The alphabetical list has no dates. The first visit was April Lake.",
+        ),
+        ("가나다순으로 첫 이름은?", "민아", entries_ko),
+        (
+            "음료가 몇 리터야?",
+            "음료 18리터",
+            "음료 18병을 주문했다. 모두 18리터다.",
+        ),
+        ("무게는 몇 kg야?", "32kg", "사과 2상자, 무게 32kg."),
+        (
+            "How many litres of juice?",
+            "18 litres",
+            "We ordered 18 bottles, one litre each.",
+        ),
+        ("음료가 몇 병이야?", "음료 18병", "음료 18병을 주문했다."),
+    ] {
+        let r = fixture(q, answer, text);
+        assert!(r.issues.is_empty(), "{q} {r:?}");
+    }
+}

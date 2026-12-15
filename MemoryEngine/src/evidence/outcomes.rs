@@ -66,6 +66,55 @@ fn later(w: &str) -> bool {
     matches!(w, "afternoon" | "evening" | "오후" | "저녁")
 }
 
+// A maintenance report can establish that something was checked. It
+// cannot establish who may use it. Preserve actual policies, reopening
+// announcements and conditional permissions for the reviewer.
+fn access(t: &Words) -> bool {
+    t.any(|w| {
+        matches!(
+            w,
+            "may"
+                | "allowed"
+                | "permission"
+                | "permitted"
+                | "access"
+                | "allow"
+                | "admitted"
+                | "authorized"
+                | "eligible"
+                | "welcome"
+                | "이용권"
+                | "출입증"
+        ) || [
+            "허용", "출입", "허가", "가능", "이용", "탑승", "운행", "사용", "개방",
+        ]
+        .iter()
+        .any(|p| w.starts_with(p))
+    }) || t
+        .words
+        .windows(2)
+        .any(|pair| pair[0] == "수" && pair[1].starts_with("있"))
+}
+
+fn inspection(t: &Words) -> bool {
+    t.any(|w| {
+        matches!(w, "inspection" | "inspected" | "maintenance" | "serviced")
+            || w.starts_with("점검")
+            || w.starts_with("정비")
+    })
+}
+
+fn completion(t: &Words) -> bool {
+    t.any(|w| {
+        matches!(
+            w,
+            "passed" | "complete" | "completed" | "finished" | "successful"
+        ) || ["완료", "마쳤", "통과", "끝났"]
+            .iter()
+            .any(|p| w.starts_with(p))
+    })
+}
+
 pub(super) fn inspect(
     q: &Words,
     c: &Words,
@@ -79,6 +128,33 @@ pub(super) fn inspect(
         return;
     }
     let single = !q.any(|w| matches!(w, "and" | "or" | "그리고" | "또는"));
+    if single
+        && access(q)
+        && access(c)
+        && !inspection(q)
+        && inspection(s)
+        && completion(s)
+        && !access(s)
+        && !s.any(|w| {
+            matches!(
+                w,
+                "open"
+                    | "reopened"
+                    | "available"
+                    | "cleared"
+                    | "can"
+                    | "use"
+                    | "ride"
+                    | "enter"
+                    | "operational"
+                    | "service"
+                    | "safe"
+            )
+        })
+        && !negated(c)
+    {
+        result.issues.push("detail")
+    }
     let payment = q.any(paid)
         || (q.any(|w| w == "did") && q.any(|w| matches!(w, "pay" | "spend")))
         || (q.words.windows(2).any(|w| w == ["end", "up"])

@@ -2,9 +2,13 @@
 
 This optional experiment checks what happens **after a person chooses passages** in Daymark. It exercises the production question prompt, draft parser, evidence checks, review prompt and final decision. Retrieval, live source revisions, the network transport, and the approval interface are outside its scope.
 
-## Latest results after tuning
+## Fresh trial and replays
 
-**All three sets had already informed development by this rerun.** For evidence of generalization to new questions, see the [original independent confirmation](#independent-confirmation-on-15-december-2026). The earlier system fully supported 8 of 16 answerable questions in that test. Rechecking the same drafts after tuning raised this to 11 of 16. Performance of the latest changes on unseen questions remains unmeasured.
+The [fourth set](field.json) brings the total to 156 questions. On those 40 new questions the revised validator made the same decisions as the previous build. See the [field trial](../../../docs/audits/answer-field-trial.md) for the new scores and the [validator replay](../../../docs/audits/evidence-next.md) for exact reproduction requirements, 116 earlier questions and remaining failures.
+
+## Earlier results after tuning
+
+**All three sets had already informed development by this rerun.** For evidence of generalization to new questions, see the [original independent confirmation](#independent-confirmation-on-15-december-2026). The earlier system fully supported 8 of 16 answerable questions in that test. Rechecking the same drafts after tuning raised this to 11 of 16. The fourth set above measures performance on fresh questions after this retest.
 
 The first two measures refer to answerable questions. The following three cover questions whose answers were absent. Errors are shown as answerable / absent. A malformed response or failed source check by the reviewer earns no abstention credit.
 

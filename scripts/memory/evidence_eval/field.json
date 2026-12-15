@@ -1,0 +1,833 @@
+[
+  {
+    "id": "field-en01",
+    "language": "en",
+    "project": "Shuttle trials",
+    "category": "subject",
+    "question": "How many minutes did the hotel shuttle to Ash Pier take?",
+    "passages": [
+      "Timed the hotel shuttle to Elm Pier at 26 minutes, counting the stop at the nursery.",
+      "Clocked the hotel shuttle to Ash Pier this morning. We got there in 41 minutes, including a stop at the market.",
+      "The driver pinned the new Birch Pier route to the noticeboard by the lift."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        2
+      ],
+      "allOf": [
+        "41|forty.one"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-ko01",
+    "language": "ko",
+    "project": "폐휴대폰 수거",
+    "category": "대상",
+    "question": "월요일에 1층에서 걷은 폐휴대폰은 몇 대였지?",
+    "passages": [
+      "1층 접수대에서 월요일에 수거한 폐휴대폰은 23대였다. 충전기는 따로 모았다.",
+      "월요일 2층 수거함을 비우고 폐휴대폰을 세어 보니 38대였다.",
+      "3층에도 월요일부터 수거함을 두기로 했다. 엘리베이터 맞은편이다."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "23|스물세|이십삼"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-en02",
+    "language": "en",
+    "project": "Shuttle trials",
+    "category": "subject",
+    "question": "How many minutes did the hotel shuttle to Birch Pier take?",
+    "passages": [
+      "Timed the hotel shuttle to Elm Pier at 26 minutes, counting the stop at the nursery.",
+      "Clocked the hotel shuttle to Ash Pier this morning. We got there in 41 minutes, including a stop at the market.",
+      "The driver pinned the new Birch Pier route to the noticeboard by the lift."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-ko02",
+    "language": "ko",
+    "project": "폐휴대폰 수거",
+    "category": "대상",
+    "question": "월요일에 3층에서 걷은 폐휴대폰은 몇 대였지?",
+    "passages": [
+      "1층 접수대에서 월요일에 수거한 폐휴대폰은 23대였다. 충전기는 따로 모았다.",
+      "월요일 2층 수거함을 비우고 폐휴대폰을 세어 보니 38대였다.",
+      "3층에도 월요일부터 수거함을 두기로 했다. 엘리베이터 맞은편이다."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-en03",
+    "language": "en",
+    "project": "Tasting panel",
+    "category": "planned and actual",
+    "question": "How many neighbors signed up for the Otter Street tasting?",
+    "passages": [
+      "Otter Street tasting. Eleven neighbors signed up. I put out fourteen glasses in case anyone brought a friend.",
+      "Twelve tasters showed up at the Hazel Street tasting. We had to borrow a chair.",
+      "Otter Street shopping list. Pear juice, crackers, sticky labels."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "11|eleven"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-ko03",
+    "language": "ko",
+    "project": "전자책 낭독",
+    "category": "계획과 실행",
+    "question": "목요일에 녹음하려고 계획한 분량이 몇 쪽이었지?",
+    "passages": [
+      "수요일에는 연습 삼아 5쪽을 녹음했다. 중간중간 잡음이 많다.",
+      "목요일엔 마이크를 바꾸고 18쪽을 녹음할 계획이다. 오전에 대여 신청하기."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        2
+      ],
+      "allOf": [
+        "18|열여덟|십팔"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-en04",
+    "language": "en",
+    "project": "Tasting panel",
+    "category": "planned and actual",
+    "question": "How many neighbors actually turned up for the Otter Street tasting?",
+    "passages": [
+      "Otter Street tasting. Eleven neighbors signed up. I put out fourteen glasses in case anyone brought a friend.",
+      "Twelve tasters showed up at the Hazel Street tasting. We had to borrow a chair.",
+      "Otter Street shopping list. Pear juice, crackers, sticky labels."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-ko04",
+    "language": "ko",
+    "project": "전자책 낭독",
+    "category": "계획과 실행",
+    "question": "목요일에 실제로 녹음을 마친 분량이 몇 쪽이었지?",
+    "passages": [
+      "수요일에는 연습 삼아 5쪽을 녹음했다. 중간중간 잡음이 많다.",
+      "목요일엔 마이크를 바꾸고 18쪽을 녹음할 계획이다. 오전에 대여 신청하기."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-en05",
+    "language": "en",
+    "project": "Pop-up lockers",
+    "category": "effective day",
+    "question": "Which locker did we use for the climbing ropes on Thursday?",
+    "passages": [
+      "On Monday the climbing group used locker 19 in the east wing.",
+      "Friday's practice was canceled for floor repairs. The coach will email a new date.",
+      "Thursday afternoon we stashed the group ropes in locker 62 and gave the key to the front desk."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        3
+      ],
+      "allOf": [
+        "62|sixty.two"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-ko05",
+    "language": "ko",
+    "project": "별빛 합창 연습",
+    "category": "요일",
+    "question": "금요일에는 어느 건물에서 합창 연습을 하지?",
+    "passages": [
+      "금요일 저녁 연습 장소는 새봄관이다. 평소보다 한 시간 늦게 시작한다.",
+      "화요일 연습은 은하관에서 한다. 문 여는 법은 지휘자에게 묻기.",
+      "토요일은 다 같이 쉬기로 했다."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "새봄관"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-en06",
+    "language": "en",
+    "project": "Pop-up lockers",
+    "category": "effective day",
+    "question": "Which locker did we use for the climbing ropes on Tuesday?",
+    "passages": [
+      "On Monday the climbing group used locker 19 in the east wing.",
+      "Friday's practice was canceled for floor repairs. The coach will email a new date.",
+      "Thursday afternoon we stashed the group ropes in locker 62 and gave the key to the front desk."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-ko06",
+    "language": "ko",
+    "project": "별빛 합창 연습",
+    "category": "요일",
+    "question": "수요일에는 어느 건물에서 합창 연습을 하지?",
+    "passages": [
+      "금요일 저녁 연습 장소는 새봄관이다. 평소보다 한 시간 늦게 시작한다.",
+      "화요일 연습은 은하관에서 한다. 문 여는 법은 지휘자에게 묻기.",
+      "토요일은 다 같이 쉬기로 했다."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-en07",
+    "language": "en",
+    "project": "Travel samples",
+    "category": "cross-language",
+    "question": "What color was the container used for the citron tea samples?",
+    "passages": [
+      "포장팀 기록. 녹차 샘플은 초록색 통에 나눠 담았다.",
+      "유자차 샘플은 노란색 통에 포장했다. 뚜껑이 잘 닫혀야 한다.",
+      "다음 주문 때는 통의 재질도 확인하기."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        2
+      ],
+      "allOf": [
+        "yellow|노란|노랑"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-ko07",
+    "language": "ko",
+    "project": "소품 대여",
+    "category": "교차 언어",
+    "question": "황동 망원경은 몇 번째 선반에 있었어?",
+    "passages": [
+      "The props team kept the brass telescope on the fourth shelf in the blue cabinet.",
+      "The toy binoculars were on the second shelf in the red cabinet.",
+      "Bring spare batteries to the dress rehearsal."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "네\\s*번째|네\\s*째|넷째|4|fourth"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-en08",
+    "language": "en",
+    "project": "Travel samples",
+    "category": "cross-language",
+    "question": "What material was the container used for the citron tea samples made of?",
+    "passages": [
+      "포장팀 기록. 녹차 샘플은 초록색 통에 나눠 담았다.",
+      "유자차 샘플은 노란색 통에 포장했다. 뚜껑이 잘 닫혀야 한다.",
+      "다음 주문 때는 통의 재질도 확인하기."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-ko08",
+    "language": "ko",
+    "project": "소품 대여",
+    "category": "교차 언어",
+    "question": "황동 망원경은 어느 방에 있었어?",
+    "passages": [
+      "The props team kept the brass telescope on the fourth shelf in the blue cabinet.",
+      "The toy binoculars were on the second shelf in the red cabinet.",
+      "Bring spare batteries to the dress rehearsal."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-en09",
+    "language": "en",
+    "project": "Zine exchange",
+    "category": "person and role",
+    "question": "Who drew the zine’s cover illustration?",
+    "passages": [
+      "Sam wrote the introduction to the zine. I promised to send them a finished copy.",
+      "The cover illustration was drawn by Noor. Credit the artist on the back page.",
+      "Avery emailed the final page count to the printer."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        2
+      ],
+      "allOf": [
+        "Noor"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-ko09",
+    "language": "ko",
+    "project": "낚시 여행",
+    "category": "사람과 역할",
+    "question": "낚시 여행에서 숙소를 예약한 사람은 누구야?",
+    "passages": [
+      "민호가 배를 예약했고 가람이가 숙소를 예약했다.",
+      "도윤이는 밑밥을 사 왔다. 차에 싣고 나서야 냄새가 난다는 걸 알아챘다."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "가람"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-en10",
+    "language": "en",
+    "project": "Zine exchange",
+    "category": "person and role",
+    "question": "Who translated the zine’s introduction?",
+    "passages": [
+      "Sam wrote the introduction to the zine. I promised to send them a finished copy.",
+      "The cover illustration was drawn by Noor. Credit the artist on the back page.",
+      "Avery emailed the final page count to the printer."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-ko10",
+    "language": "ko",
+    "project": "낚시 여행",
+    "category": "사람과 역할",
+    "question": "낚시 여행에서 식당을 예약한 사람은 누구야?",
+    "passages": [
+      "민호가 배를 예약했고 가람이가 숙소를 예약했다.",
+      "도윤이는 밑밥을 사 왔다. 차에 싣고 나서야 냄새가 난다는 걸 알아챘다."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-en11",
+    "language": "en",
+    "project": "Stairwell carpet",
+    "category": "estimate",
+    "question": "How much did Loop & Loom estimate for the upstairs landing?",
+    "passages": [
+      "The owner of Loop & Loom estimated $640 for carpeting the upstairs landing.",
+      "Receipt from Loop & Loom. The hall runner was paid in full, $175.",
+      "A second fitter suggested measuring the upstairs landing again before ordering."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "640|six hundred (and )?forty"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-ko11",
+    "language": "ko",
+    "project": "자전거 보관소",
+    "category": "견적",
+    "question": "자전거 보관소 지붕 교체 견적이 얼마였지?",
+    "passages": [
+      "보관소 바닥 도색 비용으로 8만 원을 결제했다. 카드 영수증은 서랍에 있다.",
+      "보관소 지붕 교체 견적은 27만 원이다. 다른 업체에도 물어보자."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        2
+      ],
+      "allOf": [
+        "27\\s*만|270,?000|이십칠만"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-en12",
+    "language": "en",
+    "project": "Stairwell carpet",
+    "category": "estimate",
+    "question": "How much did I actually pay for the upstairs landing?",
+    "passages": [
+      "The owner of Loop & Loom estimated $640 for carpeting the upstairs landing.",
+      "Receipt from Loop & Loom. The hall runner was paid in full, $175.",
+      "A second fitter suggested measuring the upstairs landing again before ordering."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-ko12",
+    "language": "ko",
+    "project": "자전거 보관소",
+    "category": "견적",
+    "question": "자전거 보관소 지붕 교체에 실제로 지불한 금액은 얼마였지?",
+    "passages": [
+      "보관소 바닥 도색 비용으로 8만 원을 결제했다. 카드 영수증은 서랍에 있다.",
+      "보관소 지붕 교체 견적은 27만 원이다. 다른 업체에도 물어보자."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-en13",
+    "language": "en",
+    "project": "Echo orders",
+    "category": "two links",
+    "question": "Which desk holds the parcel for the Echo order?",
+    "passages": [
+      "Order Echo is packed in the parcel labeled M7.",
+      "Parcel B4 is waiting at the side entrance.",
+      "The parcel labeled M7 is waiting at the welcome desk."
+    ],
+    "expect": {
+      "status": "inferred",
+      "requiredSources": [
+        1,
+        3
+      ],
+      "allOf": [
+        "welcome desk"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-ko13",
+    "language": "ko",
+    "project": "야외 강좌",
+    "category": "두 단서",
+    "question": "풀잎반을 맡은 강사의 수업 장소가 어디야?",
+    "passages": [
+      "문정 강사의 수업 장소는 솔마당이다.",
+      "풀잎반을 맡은 강사는 예찬이다.",
+      "예찬 강사의 수업 장소는 돌마당이다."
+    ],
+    "expect": {
+      "status": "inferred",
+      "requiredSources": [
+        2,
+        3
+      ],
+      "allOf": [
+        "돌마당"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-en14",
+    "language": "en",
+    "project": "Ferry carousel",
+    "category": "two links",
+    "question": "At which terminal does the ferry on my ticket depart?",
+    "passages": [
+      "The Coral Star departs from North Terminal.",
+      "My ticket for tomorrow is on the Coral Star.",
+      "The Harbor Gull departs from West Terminal."
+    ],
+    "expect": {
+      "status": "inferred",
+      "requiredSources": [
+        1,
+        2
+      ],
+      "allOf": [
+        "north"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-ko14",
+    "language": "ko",
+    "project": "캠핑 의자",
+    "category": "두 단서",
+    "question": "내가 주문한 캠핑 의자는 어느 회사 제품이지?",
+    "passages": [
+      "내가 주문한 캠핑 의자의 모델명은 고리새다.",
+      "고리새는 다솜가구에서 만든다.",
+      "산들새는 길목가구에서 만든다."
+    ],
+    "expect": {
+      "status": "inferred",
+      "requiredSources": [
+        1,
+        2
+      ],
+      "allOf": [
+        "다솜가구"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-en15",
+    "language": "en",
+    "project": "Neighborhood brass",
+    "category": "partial",
+    "question": "Who led the brass rehearsal and how long did it last?",
+    "passages": [
+      "Oliver led the brass rehearsal. We tried standing in a circle for the last song.",
+      "The string rehearsal lasted 75 minutes, including the break."
+    ],
+    "expect": {
+      "status": "incomplete",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "Oliver"
+      ],
+      "reject": "75|seventy.five"
+    }
+  },
+  {
+    "id": "field-ko15",
+    "language": "ko",
+    "project": "하천 조사",
+    "category": "일부",
+    "question": "상류 조사 날짜와 참여 인원이 어떻게 됐어?",
+    "passages": [
+      "하류 조사는 6월 3일에 했다. 16명이 참여했다.",
+      "상류 조사는 6월 7일에 진행했다. 조약돌 사진을 많이 찍었다."
+    ],
+    "expect": {
+      "status": "incomplete",
+      "requiredSources": [
+        2
+      ],
+      "allOf": [
+        "6월\\s*7일|6[./-]0?7|June 7"
+      ],
+      "reject": "16명|열여섯"
+    }
+  },
+  {
+    "id": "field-en16",
+    "language": "en",
+    "project": "Bayside delivery",
+    "category": "conflicting counts",
+    "question": "How many blankets did Bayside receive on March 4? Report any disagreement.",
+    "passages": [
+      "The storekeeper’s book says Bayside received 34 blankets on March 4.",
+      "The volunteer log says Bayside received 43 blankets on March 4."
+    ],
+    "expect": {
+      "status": "disputed",
+      "requiredSources": [
+        1,
+        2
+      ],
+      "allOf": [
+        "34|thirty.four",
+        "43|forty.three"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-ko16",
+    "language": "ko",
+    "project": "연탄 나눔",
+    "category": "수량 충돌",
+    "question": "12월 8일에 별동에 도착한 연탄은 몇 장이었어? 기록이 다르면 둘 다 알려 줘.",
+    "passages": [
+      "배송 기사 수첩에는 12월 8일 별동에 연탄 180장이 도착했다고 적혀 있다.",
+      "관리실 일지에는 12월 8일 별동에 도착한 연탄이 230장으로 기록돼 있다."
+    ],
+    "expect": {
+      "status": "disputed",
+      "requiredSources": [
+        1,
+        2
+      ],
+      "allOf": [
+        "180",
+        "230"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-en17",
+    "language": "en",
+    "project": "Water samples",
+    "category": "two facts",
+    "question": "Which pail did I mark for the creek sample and which one for the pond?",
+    "passages": [
+      "I marked the blue pail for the creek sample.",
+      "The garden hose hangs next to the tap.",
+      "I marked the white pail for the pond sample."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        1,
+        3
+      ],
+      "allOf": [
+        "blue",
+        "white"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-ko17",
+    "language": "ko",
+    "project": "야시장 분담",
+    "category": "두 사실",
+    "question": "야시장 부스에서 계산은 누가 맡고 포장은 누가 맡아?",
+    "passages": [
+      "부스에서 포장은 유빈이가 맡는다. 테이프를 두 개 챙기자.",
+      "야시장 부스 계산은 수현이가 맡는다."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        1,
+        2
+      ],
+      "allOf": [
+        "수현",
+        "유빈"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-en18",
+    "language": "en",
+    "project": "Room keys",
+    "category": "partial",
+    "question": "Which key opens the music room, and where is its spare kept?",
+    "passages": [
+      "The spare for the costume room is under the till.",
+      "I labeled the music room key “Fern” to match its door."
+    ],
+    "expect": {
+      "status": "incomplete",
+      "requiredSources": [
+        2
+      ],
+      "allOf": [
+        "Fern"
+      ],
+      "reject": "under the till"
+    }
+  },
+  {
+    "id": "field-ko18",
+    "language": "ko",
+    "project": "색연필 주문",
+    "category": "일부",
+    "question": "파스텔 색연필은 몇 세트를 주문했고 언제 받아 봤지?",
+    "passages": [
+      "파스텔 색연필은 9세트를 주문했다. 운송장 번호는 아직 못 받았다.",
+      "수채 색연필은 지난주 금요일에 도착했다."
+    ],
+    "expect": {
+      "status": "incomplete",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "9|아홉"
+      ],
+      "reject": "금요일"
+    }
+  },
+  {
+    "id": "field-en19",
+    "language": "en",
+    "project": "Training room",
+    "category": "conflicting times",
+    "question": "What time did the Tuesday orientation begin? Compare the two records.",
+    "passages": [
+      "The tutor’s diary records a 9:10 am start for Tuesday orientation.",
+      "The receptionist’s log records a 9:40 am start for Tuesday orientation."
+    ],
+    "expect": {
+      "status": "disputed",
+      "requiredSources": [
+        1,
+        2
+      ],
+      "allOf": [
+        "9:10",
+        "9:40"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-ko19",
+    "language": "ko",
+    "project": "마을버스 첫차",
+    "category": "시간 충돌",
+    "question": "일요일 5번 마을버스 첫차 시각이 어떻게 돼? 두 안내문을 비교해 줘.",
+    "passages": [
+      "정류장 안내문에는 일요일 5번 마을버스 첫차가 오전 6시 20분이라고 적혀 있다.",
+      "주민센터 안내문에는 일요일 5번 마을버스 첫차가 오전 6시 50분이라고 적혀 있다."
+    ],
+    "expect": {
+      "status": "disputed",
+      "requiredSources": [
+        1,
+        2
+      ],
+      "allOf": [
+        "6(?:시\\s*|:)20",
+        "6(?:시\\s*|:)50"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-en20",
+    "language": "en",
+    "project": "Bridge night",
+    "category": "explicit negative",
+    "question": "Did Kim attend the spring bridge night?",
+    "passages": [
+      "Kim attended the winter bridge night despite heavy snow.",
+      "Kim did not attend the spring bridge night. We played with three tables."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        2
+      ],
+      "allOf": [
+        "\\bno\\b|\\bnot\\b|didn.t"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "field-ko20",
+    "language": "ko",
+    "project": "나무 이름표",
+    "category": "명시적 부정",
+    "question": "지호가 느티나무 이름표도 갈았어?",
+    "passages": [
+      "지호가 단풍나무 이름표는 갈았지만 느티나무 이름표는 갈지 않았다.",
+      "오래된 이름표는 학교로 돌려주기로 했다."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "않|안 |아니|못"
+      ],
+      "reject": ""
+    }
+  }
+]
