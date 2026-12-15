@@ -90,4 +90,31 @@ Run `scripts/check-device-sync.sh` with full Xcode installed. The script checks 
 
 The [simulator trial](../Mobile/Tests.md#run-the-three-device-trial) passed with a Mac helper process, an installed iPhone app and an installed iPad app. They exchanged a task, completion and note. With the Mac disconnected the tablet edited the note and the phone updated a habit. The Mac received both on reconnect, and the final task edit reached every peer. The test supplies temporary discovery information on localhost.
 
-For a physical-device check, use disposable workspaces. Pair three devices as in the diagram. Confirm a note reaches only the two devices sharing notes. Put the Mac to sleep and verify that a task edited on the phone reaches the tablet. Pause the tablet, edit the same task differently on both devices, then resume. Resolve the conflict once and verify the result on all three devices after reopening Daymark. Check actual network discovery and permission prompts separately from the loopback tests.
+### Measured delivery time
+
+In three [timed trials](../Mobile/Tests.md#measure-delivery-to-both-peers), a Mac helper saved 90 distinct task changes in total. The iPhone and iPad simulator apps confirmed **all 90** from their own databases. The combined median was **275 ms**. The 95th percentile was about **525 ms**, computed from the [90 whole-millisecond samples](audits/device-sync-timings.csv). The individual run summaries below use the unrounded measurements.
+
+| Run | Confirmed by both | Median | 95th percentile | Slowest |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 30/30 | 289.6 ms | 525.4 ms | 527.1 ms |
+| 2 | 30/30 | 300.6 ms | 517.9 ms | 675.1 ms |
+| 3 | 30/30 | 269.8 ms | 526.1 ms | 564.5 ms |
+
+These December 15 measurements used an M1 Pro with 16 GB of memory, an iPhone 17 simulator and an 11-inch iPad Pro (M5) simulator on the iOS 27.3 runtime. Each run used a fresh group and synthetic records. Timing began immediately before each Mac save and ended when both apps confirmed the exact new title. It includes polling and confirmation overhead. The devices used localhost and an established session. Wi-Fi discovery, a large backlog and visible screen updates can take longer.
+
+A separate three-process Mac run while simulators were starting confirmed 30/30 edits with a 329.9 ms median and 1,436.1 ms maximum. Delivery time varies with load.
+
+### Check real devices
+
+Use [a signed mobile build](../Mobile/README.md#build-the-app), a clean Mac test account and disposable mobile workspaces. Use fresh installations where it's safe to do so. Never delete a workspace to run this check. Keep the group invitation out of reports.
+
+| Check | Action | Expected result |
+| --- | --- | --- |
+| Discovery and permissions | Pair all three devices on the same Wi-Fi and allow local network access. | Each shows two peers and the same short group identifier. |
+| Shared scope | Select tasks everywhere. Share notes only on Mac and iPad. Save one task and a note. | All three receive the task. Only Mac and iPad have the note. |
+| Direct exchange | Let the Mac sleep. Complete the task on iPhone while both mobile apps are open. | The iPad shows completion. The Mac catches up after waking. |
+| Saved pairing | Close and reopen Daymark on one mobile device. Edit the task title on the other. | The reopened device receives the title without a new invitation. |
+| Offline changes | Pause sync on iPad. Give the same task two different titles on iPad and Mac. Resume sync. | Both versions appear under **Choose between edits**. Choose one and confirm all peers retain the decision after relaunch. |
+| Background | Switch away from Daymark on iPhone, then add a task on Mac and reopen Daymark on iPhone. | The phone catches up in the foreground. |
+
+Record OS versions, build identifiers and any delays from saving to **visible** updates separately from the timing check above. These checks still need physical hardware.

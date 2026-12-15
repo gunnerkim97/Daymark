@@ -20,7 +20,7 @@ Try [Memory replay](docs/MemoryReplay.md) before adding your own records. Compar
 | iOS 17+ and iPadOS 17+ | [Universal Xcode project and illustrated guide](Mobile/README.md) | Plan tasks and projects, read and edit notes, track habits, keep a diary, focus and explore saved links. |
 | All three | [Pair devices](docs/DeviceSync.md) | Exchange selected saved changes directly on one local network. Each side works offline and catches up when the apps reconnect. |
 
-**Live sync is opt-in.** Start in **Settings → This Mac → Sync devices…**, **More → Sync devices** on iPhone or the **Sync devices** sidebar button on iPad. Keep the mobile app in the foreground. Tasks and projects start selected. Notes, habits and saved diary entries have separate switches. Timers, drafts, credentials, indexes and dashboard layouts stay local.
+**Live sync is opt-in.** Start in **Settings → This Mac → Sync devices…**, **More → Sync devices** on iPhone or the **Sync devices** sidebar button on iPad. Keep the mobile app in the foreground. Tasks and projects start selected. Notes, habits and saved diary entries have separate switches. Timers, drafts, credentials, indexes and dashboard layouts stay local. See [measured delivery times](docs/DeviceSync.md#measured-delivery-time) and the [physical-device checklist](docs/DeviceSync.md#check-real-devices).
 
 ![Today on iPhone with numbered controls for planning, completing a task and starting a timer](docs/images/mobile/phone-dashboard.svg)
 

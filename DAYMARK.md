@@ -23,6 +23,8 @@ On your Mac, schedule a walk and link the task to a note. Open **Today** on your
 
 Only pair devices you trust. Keep the invitation private. Tasks, schedule and projects start selected. Turn on notes, habits or saved diary entries on both sides to share them. Open Daymark on the same local network for live updates. Keep mobile apps in the foreground. Offline changes catch up on reconnect, including deletions. You can compare conflicting versions before choosing one.
 
+**How fast is sync?** In [three local trials](docs/DeviceSync.md#measured-delivery-time), the phone and tablet simulator apps confirmed all 90 saved task changes. The median time to confirmation from both databases was 275 ms. Physical Wi-Fi and the time to redraw each screen remain unmeasured.
+
 See the [illustrated iPhone and iPad guide](Mobile/README.md) for the supported tools, signing and simulator instructions. Focus sessions, draft text, private keys, model runs and widget layouts stay on the device that created them. Mobile search follows locally saved links. The full Rust Memory index, model integrations and agent tools run on Mac.
 
 ## Find related work
