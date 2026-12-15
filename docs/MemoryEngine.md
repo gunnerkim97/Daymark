@@ -59,6 +59,7 @@ The following two requests illustrate an authorized source and a later query. Re
 
 | Operation | Request fields beyond `root` and `op` | Response fields beyond `ok` |
 | --- | --- | --- |
+| `check_evidence` | No `root` required. Supply `question`, `claim`, one to eight `quotes` and optionally their corresponding `passages` in the same order. | `issues` lists hard mismatches, `cautions` lists weaker signals and `is_direct` reports a literal match with no flags. |
 | `apply` | Optional `remove` array of edge IDs and `upsert` array of complete relationships. Removals run first. A matching upsert wins. Duplicate upsert IDs are rejected. | None. Replaying an identical transaction leaves the generation unchanged. |
 | `stats` | None. Counts cover the authorized directory. | `edges`, `nodes`, `vectors`, `bytes`, `dimensions`, `generation`, `segments`, `journal_bytes`. Node counts cover distinct incident IDs. File bytes are current snapshot plus log lengths, including any incomplete tail. |
 | `search` | Optional `query`, `vector`, `seeds`, `project`, `hops` from 0 to 4, `limit` from 1 to 500. Defaults are one hop and 20 results. | `hits` sorted by descending score. Each contains `id`, `score`, `lexical`, `semantic`, `graph`, `hops`. Direct matches have zero hops. A missing scoring signal is zero. |
@@ -79,6 +80,20 @@ Each relationship requires string fields `id`, `subject`, `predicate`, `object` 
 | Search text per relationship | 128 KiB |
 | Query | 16 KiB, 128 distinct analyzed terms, 256 explicit entity IDs |
 | Storage v1 | Little-endian. 16 GiB per mapped file, a 32-bit string offset space and 32-bit local ordinals. Practical capacity also depends on RAM and scratch disk during compaction. |
+
+### Checking a proposed claim
+
+```json
+{
+  "op": "check_evidence",
+  "question": "몇 시에 시작하나요?",
+  "claim": "오후 4시에 시작합니다.",
+  "quotes": ["오후 3시에 시작합니다."],
+  "passages": ["강연은 오후 3시에 시작합니다."]
+}
+```
+
+This stateless operation runs before any index access. It accepts up to 8 KiB each for question and claim, and 16 KiB per quotation or passage. Text must be nonempty UTF-8 without embedded NUL. Supply full passages to catch a cropped denial or identifier. The caller remains responsible for checking authorization, revision, source trust and which passage the quotation came from. A hard issue blocks the point. A clear result still needs semantic review. See the [Rust checks](../MemoryEngine/src/evidence.rs), [Swift caller](../Sources/DaymarkCore/Memory/EvidenceBridge.swift) and [answer flow](MemoryAnswers.md).
 
 ## How a query runs
 

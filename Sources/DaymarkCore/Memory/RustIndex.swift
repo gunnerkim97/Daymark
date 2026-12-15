@@ -47,7 +47,7 @@ enum MemoryEngineFault: LocalizedError {
 /// Load the packaged binary relative to the executable. Only a debug build
 /// can use a test override. Keep it loaded for the process lifetime, including
 /// while another thread calls into Rust.
-private final class MemoryLibrary: @unchecked Sendable {
+final class MemoryLibrary: @unchecked Sendable {
     typealias Call = @convention(c) (UnsafePointer<CChar>) -> UnsafeMutablePointer<CChar>?
     typealias Release = @convention(c) (UnsafeMutablePointer<CChar>) -> Void
     typealias Version = @convention(c) () -> UInt32

@@ -1217,3 +1217,44 @@ fn example_search_respects_field_order_scope_and_replacements() {
     dir.send(json!({"op":"apply","remove":["a"]}));
     assert_eq!(dir.send(request)["candidates"], json!([]));
 }
+
+#[test]
+fn evidence_check_is_stateless_bounded_and_never_echoes_input() {
+    let root = Scratch::new();
+    let mut request = json!({
+        "op": "check_evidence",
+        "question": "When do we return unit TX-33?",
+        "claim": "Friday.",
+        "quotes": ["TX-33은 금요일에 반납한다."]
+    });
+    let call = |request: &Value| ffi(&serde_json::to_vec(request).unwrap());
+    let result = call(&request);
+    assert_eq!(result["ok"], true, "{result}");
+    assert_eq!(result["issues"], json!([]));
+    assert_eq!(result["is_direct"], false);
+    assert_eq!(result["cautions"], json!(["coverage", "crossLanguage"]));
+    assert_eq!(call(&json!({"op":"stats"}))["ok"], false);
+    request["root"] = json!(root.0);
+    request["passages"] = json!(["PRIVATE_CODE"]);
+    assert_eq!(call(&request)["issues"], json!(["quote"]));
+    for (key, last) in [
+        ("quotes", json!([])),
+        ("quotes", json!(vec!["x"; 9])),
+        ("passages", json!(["A", "B"])),
+        ("passages", json!(["x".repeat(16_385)])),
+        ("question", json!("x".repeat(8193))),
+        ("claim", json!("x".repeat(8193))),
+        ("claim", json!("\0")),
+        ("claim", json!("  ")),
+        ("other", json!(false)),
+    ] {
+        let mut invalid = request.clone();
+        invalid[key] = last;
+        let rejected = call(&invalid);
+        assert_eq!(rejected["ok"], false, "{key} {rejected}");
+        for secret in ["TX-33", "PRIVATE_CODE", "Friday"] {
+            assert!(!rejected.to_string().contains(secret));
+        }
+    }
+    assert!(fs::read_dir(&root.0).unwrap().next().is_none());
+}

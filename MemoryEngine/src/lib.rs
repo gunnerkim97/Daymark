@@ -5,6 +5,8 @@
 
 mod ann;
 mod disk;
+mod evidence;
+pub use evidence::EvidenceCheck;
 mod lexical;
 mod projection;
 pub use projection::{Field, Projection};
@@ -47,6 +49,13 @@ fn path_limit() -> usize {
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Operation {
+    CheckEvidence {
+        question: String,
+        claim: String,
+        quotes: Vec<String>,
+        #[serde(default)]
+        passages: Vec<String>,
+    },
     Apply {
         #[serde(default)]
         upsert: Vec<Edge>,
@@ -104,6 +113,7 @@ pub enum Operation {
 
 #[derive(Debug, Deserialize, Serialize)]
 struct Request {
+    #[serde(default)]
     root: PathBuf,
     #[serde(flatten)]
     op: Operation,
@@ -175,6 +185,7 @@ pub struct Example {
 #[derive(Debug, Serialize)]
 #[serde(untagged)]
 pub enum Output {
+    Evidence(EvidenceCheck),
     Stats(Stats),
     Hits {
         hits: Vec<Hit>,
@@ -338,6 +349,22 @@ impl Operation {
 }
 
 pub fn execute(root: &Path, mut op: Operation) -> Result<Output> {
+    // This operation only sees text the caller has already authorized.
+    // In particular it cannot read, create or repair an index.
+    if let Operation::CheckEvidence {
+        question,
+        claim,
+        quotes,
+        passages,
+    } = op
+    {
+        return Ok(Output::Evidence(evidence::check(
+            &question, &claim, &quotes, &passages,
+        )?));
+    }
+    if root.as_os_str().is_empty() {
+        return Err(Error("Expected a valid Daymark memory request."));
+    }
     op.validate()?;
     store::run(root, op)
 }
