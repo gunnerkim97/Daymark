@@ -1,6 +1,8 @@
 # Daymark
 
-Daymark is a native Mac workspace for planning a day, collecting evidence and following work delegated to people and models. Your tasks, schedule, notes and reviews live in one local SQLite database. You can use Daymark without an account, network connection or model.
+Daymark is a native workspace for Mac, iPhone and iPad. Plan a day on the Mac, check off a task on your phone and open its linked notes on an iPad. Each device has its own local database. You can use the app without an account, network connection or model.
+
+[Start here for system requirements, a first project and the technical overview](DAYMARK.md) · [Explore 46 annotated Mac screens](docs/VisualTour.md) · [Tour iPhone and iPad](Mobile/README.md)
 
 ![A sample Daymark dashboard with today’s tasks, scheduled time, a focus clock, notes and a weekly review](docs/images/dashboard.png)
 
@@ -10,7 +12,19 @@ The [local transfer](docs/AccountHandoff.md) includes **Daymark-Tour.html**, a [
 
 Try [Memory replay](docs/MemoryReplay.md) before adding your own records. Compare two languages and inspect the actual rankings behind 20 examples in **Daymark-Memory-Replay.html**. The recorded lessons run offline.
 
-## Open the app
+## Work across devices
+
+| Platform | Start here | What you can do |
+| --- | --- | --- |
+| macOS 14+ | [Mac app](docs/Mac.md) | Use the full workspace, agents, Memory, global search and command-line tools. |
+| iOS 17+ and iPadOS 17+ | [Universal Xcode project and illustrated guide](Mobile/README.md) | Plan tasks and projects, read and edit notes, track habits, keep a diary, focus and explore saved links. |
+| All three | [Pair devices](docs/DeviceSync.md) | Exchange selected saved changes directly on one local network. Each side works offline and catches up when the apps reconnect. |
+
+**Live sync is opt-in.** Start in **Settings → This Mac → Sync devices…**, **More → Sync devices** on iPhone or the **Sync devices** sidebar button on iPad. Keep the mobile app in the foreground. Tasks and projects start selected. Notes, habits and saved diary entries have separate switches. Timers, drafts, credentials, indexes and dashboard layouts stay local.
+
+![Today on iPhone with numbered controls for planning, completing a task and starting a timer](docs/images/mobile/phone-dashboard.svg)
+
+## Open the Mac app
 
 Daymark supports macOS 14 and later on Apple silicon and Intel. Open the disk image and drag **Daymark** to **Applications**. The default build uses an ad hoc signature for local use. It has no Developer ID signature or Apple notarization. macOS may block a downloaded copy. You can build from the reviewed source on your own Mac using the commands below.
 
@@ -24,7 +38,7 @@ Try [ten minutes with a bilingual exhibition catalogue](docs/FirstProject.md). C
 2. Press **⇧⌘L** to [review a pasted list](docs/Batch.md). You can also [copy from Apple Reminders](docs/Reminders.md) after checking each selection. In **Tasks**, [track progress on a board](docs/TaskBoard.md), open a task and add steps or [link prerequisites](docs/Dependencies.md). [Split a larger task](docs/TaskDivision.md) into sessions with their own times. The planned day reserves a place in your schedule. A separate deadline tells you when the work is due. Use **⇧⌘I** to [sort the inbox](docs/Triage.md) and **⇧⌘T** to turn a process into a reusable template.
 3. [Find a time](docs/TimeOptions.md) for one task in its editor. Test an additional commitment in [Forecast](docs/Forecast.md) or use [What fits?](docs/WhatFits.md) to pick work for a free opening. Open [Planner](docs/Planner.md) and choose **Plan**. Adjust [working hours, breaks and exceptions](docs/WorkHours.md). Review the proposed blocks and any tasks that did not fit. Apply the plan or drag tasks to a time yourself. [Replan](docs/Reschedule.md) can move missed or overlapping blocks after a disruption. [Apple Calendar availability and .ics export](docs/Calendar.md) are optional.
 4. Start [Focus](docs/Focus.md) from a task. Check off steps as you go, leave a note for the next session or start a break. The running clock appears in the menu bar. **⇧⌘0** keeps Mini Focus above other windows. At the end, open [Review](docs/Review.md) to compare the last seven days, check [estimated and recorded time](docs/TimeEstimates.md), record a reflection and choose unfinished work to carry forward.
-5. Press **⌘K** to [search the workspace](docs/SearchPerformance.md) for a task, note, research question, routine, project or agent run. Press **⌘J** for [actions on a result](docs/SearchActions.md). Use **⌘[** to go back. Other shortcuts are under **Help → Keyboard Shortcuts**.
+5. Press **⌘K** to [search the workspace](docs/SearchPerformance.md) for a task, note, research question, routine, project or agent run. Use **⌘G** to see only [connected results](docs/Mac.md#search-from-any-app). Press **⌘J** for [actions on a result](docs/SearchActions.md). Use **⌘[** to go back. Other shortcuts are under **Help → Keyboard Shortcuts**.
 
 Preview [repeating tasks](docs/Recurrence.md) before committing dates. Start a [Briefing](docs/Briefing.md) to pick three priorities, see which agents need your input and prepare a short update for the day.
 
@@ -64,7 +78,7 @@ Save a [desk](docs/Desks.md) for a project. Pair a note, task or other starting 
 
 A new dashboard has eight widgets. Open the layout menu to try **Everyday**, **At a glance**, **Weekly check-in** or **All widgets**. New modules appear in the chooser and leave saved arrangements intact.
 
-Use the sliders on **Dashboard** to drag, [resize](docs/WidgetSizes.md) and hide widgets. **Choose widgets** also offers up and down controls. Stack a module’s [two views](docs/WidgetStyles.md) or place them separately. [Pin a task, saved view, project, note or research question](docs/Pins.md) to follow a live record. The layout menu saves arrangements by name. Switching layouts leaves module switches alone.
+Choose **Edit widgets** or hold a widget title to enter jiggle mode. Drag a card into a gap or onto another card to swap places. You can also use the keyboard, [resize cards](docs/WidgetSizes.md) or hide widgets. **Choose widgets** also offers up and down controls. Stack a module’s [two views](docs/WidgetStyles.md) or place them separately. [Pin a task, saved view, project, note or research question](docs/Pins.md) to follow a live record. The layout menu saves arrangements by name. Switching layouts leaves module switches alone.
 
 Click the Daymark symbol or press **⇧⌘U** to [browse modules](docs/Mac.md#find-a-module). Search by purpose, star your favorites and put them in the order you use them.
 
@@ -113,7 +127,7 @@ Use [Watchlist](docs/Watchlist.md) to compare versions of a brief or Library not
 
 Read [Your first look at Memory](docs/MemoryFirstSteps.md) in English or Korean. [Compare two Memory exports](docs/Changes.md) to see the decisions and citations that changed.
 
-[Ask Memory](docs/MemoryAnswers.md) lets you question selected passages and inspect the citation for each point. Review the destination and exact message before sending.
+[Ask Memory](docs/MemoryAnswers.md) checks a draft against selected passages, then lets you approve a separate review. Compare direct support, inferences, missing details and disputes. See [English and Korean answer tests](docs/MemoryAnswerEvaluation.md) for wrong answers and false refusals.
 
 Use [Atlas](docs/MemoryAtlas.md) to separate sourced links from semantic neighbors. [Topics](docs/MemoryTopics.md) maps up to 160 indexed passages and lets you compare two sources against their original similarity score. [Search by example](docs/MemoryExamples.md) can favor one passage and reduce matches with another. [Find a path](docs/Memory.md#follow-a-connection) traces original claims between two names. [Agent briefings](docs/AgentMemory.md) let you choose the projects, destinations and evidence that can travel into future runs. Choose [an embedding model](docs/Embeddings.md) for meaning-based retrieval, or use text and graph search offline. A [Memory-only tool connection](docs/MemoryTools.md) can restrict workers to one project. Three [optional agent skills](docs/AgentSkills.md) cover project handoffs, daily reviews and worker progress. See [bilingual and scale measurements](docs/MemoryEvaluation.md) for the tested model choices and limitations.
 

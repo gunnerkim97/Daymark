@@ -67,7 +67,7 @@ def sources(folder, head, ideas):
 def readme(head, image):
     return f"""# Keep Daymark
 
-This local copy includes the Mac software and its development history through `{head}`. It contains example data. Your own workspace, passwords, sign-ins and optional model weights stay separate.
+This local copy includes the Mac software, iPhone and iPad project and development history through `{head}`. It contains example data. Your own workspace, passwords, sign-ins and optional model weights stay separate.
 
 ## Start here
 
@@ -75,7 +75,7 @@ This local copy includes the Mac software and its development history through `{
 2. On macOS 14 or newer, open `Delivery/{image}` and drag Daymark to Applications. You can use it without an account. This personal build uses ad hoc signing and has no Apple notarization. If macOS blocks it, review and build the source.
 3. Press **⇧⌘/** in the app to practice. To try a question with evidence before adding records, open **Memory → Try Memory**. Sharing indexed information with agents requires separate approval.
 
-When using **Routines → Reading**, choose **Mark read** or **Mark unread** on the article. The included source has a newer keyboard shortcut than the December 15 installer. See **docs/AccountHandoff.md** for build details.
+Start with **DAYMARK.md** in the source archive for requirements, a first project and a technical overview. **Memory → Search → Ask Memory** checks selected passages with separately approved draft and review requests. See **docs/MemoryAnswerEvaluation.md** for measured limitations and **docs/AccountHandoff.md** for build details.
 
 ## Check the transfer
 
@@ -101,6 +101,8 @@ unzip -n ../Delivery/Daymark-ideas.zip -d .audit
 git status -sb
 ~~~
 
+For iPhone and iPad, open **Mobile/Daymark.xcodeproj** from the full checkout. **Mobile/README.md** covers signing and testing. **docs/DeviceSync.md** explains how to pair devices on your local network. Keep group invitations private. See **DAYMARK.md** and **docs/VisualTour.md** for the illustrated introduction.
+
 Start with **README.md**, **docs/Development.md** and **AGENTS.md**. See **docs/AgentStart.md** for the first coding session with a new account. The queue is in **.audit/Ideas.md**. The clone's origin points to a local file. Nothing was published. To read the source without Git, unzip **Delivery/Daymark-source.zip** into a separate folder.
 
 ## 한국어 안내
@@ -113,7 +115,9 @@ Start with **README.md**, **docs/Development.md** and **AGENTS.md**. See **docs/
 
 **Delivery/Daymark-Capacity.html**에서는 여섯 가지 예시 작업으로 병렬 작업 계획을 비교할 수 있어요. 원하는 완료 시간을 입력하면 필요한 최소 메모리 용량이 표시됩니다. 실제 작업은 실행하지 않아요.
 
-12월 15일 설치본의 **Routines → Reading**에서는 **Mark read** 또는 **Mark unread**를 클릭하세요. 동봉된 소스에는 새 단축키가 적용되어 있어요.
+소스 압축 파일의 **DAYMARK.md**에 권장 사양과 첫 프로젝트 예제가 있습니다. **Memory → Search → Ask Memory**에서는 선택한 자료로 답변을 작성한 뒤 근거를 검토할 수 있어요. 초안 작성과 검토는 별도로 승인합니다. 한국어와 영어 평가 결과는 **docs/MemoryAnswerEvaluation.md**에 있습니다.
+
+iPhone과 iPad에서는 전체 소스 폴더에서 **Mobile/Daymark.xcodeproj**를 열어 빌드하세요. **Mobile/README.md**에 서명과 설치 방법이 있습니다. 같은 로컬 네트워크에서 기기를 연결하는 방법은 **docs/DeviceSync.md**를 참고하세요. 초대 코드는 다른 사람과 공유하지 마세요.
 
 새 계정에서 개발을 이어 갈 때는 폴더 전체를 보관하세요. **Daymark.bundle**에는 Git 기록이, **Daymark-ideas.zip**에는 다음 개발 후보가 들어 있습니다. 개인 작업 공간과 모델 파일은 포함되지 않습니다.
 """

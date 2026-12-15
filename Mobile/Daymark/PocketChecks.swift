@@ -178,12 +178,13 @@ enum PocketChecks {
             }
         }
         let a = try replica(local), b = try replica(peer)
+        var agreed = Set([WorkItem.kind])
         func deliver(_ source: SyncReplica, _ target: SyncReplica) throws -> Bool {
-            guard let data = try source.nextFrame(for: target.deviceID, kinds: scope) else { return false }
-            guard let ack = try target.receive(data, from: source.deviceID, kinds: scope).acknowledgment else {
+            guard let data = try source.nextFrame(for: target.deviceID, kinds: agreed) else { return false }
+            guard let ack = try target.receive(data, from: source.deviceID, kinds: agreed).acknowledgment else {
                 throw DaymarkError("Missing sync acknowledgement.")
             }
-            _ = try source.receive(ack, from: target.deviceID, kinds: scope)
+            _ = try source.receive(ack, from: target.deviceID, kinds: agreed)
             return true
         }
         func exchange() throws {
@@ -194,6 +195,22 @@ enum PocketChecks {
             }
             throw DaymarkError("Local replicas did not converge.")
         }
+        try exchange()
+        guard let taskOnly = peer.tasks.first(where: { $0.id == task }),
+              taskOnly.projectID != nil, peer.projects.isEmpty else {
+            throw DaymarkError("Expected a task without its project.")
+        }
+        var renamed = taskOnly
+        renamed.title = "Update the foldout"
+        var invalid = taskOnly
+        invalid.projectID = UUID()
+        try rejected({ try peer.saveTask(invalid, replacing: taskOnly) }, "unknown new project")
+        try peer.saveTask(renamed, replacing: taskOnly)
+        try exchange()
+        try require(local.tasks.contains(renamed) && peer.projects.isEmpty, "preserve a remote-only project link")
+        passed("tasks-only sync allows edits without unlinking a project and rejects a new unknown project")
+
+        agreed = scope
         try exchange()
         let drafts = try peer.database.all(DiaryDraft.self)
         try require(peer.notes.isEmpty && peer.habits.isEmpty && peer.journal.isEmpty && drafts.isEmpty && peer.sessions.isEmpty &&

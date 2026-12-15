@@ -59,7 +59,10 @@ import SwiftUI
     func saveTask(_ item: WorkItem, replacing previous: WorkItem?) throws {
         try database.transaction {
             try check(previous, id: item.id)
-            if let project = item.projectID, try database.get(Project.self, id: project) == nil {
+            // Tasks can be shared before, or without, their projects. Preserve
+            // an unresolved link on edit. A new choice must exist locally.
+            if let project = item.projectID, project != previous?.projectID,
+               try database.get(Project.self, id: project) == nil {
                 throw DaymarkError("Choose an available project.")
             }
             try database.storeTask(item)

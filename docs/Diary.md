@@ -55,7 +55,8 @@ Pick up to ten moments, then choose **Local prompts**. An empty selection gives 
 
 ## Privacy and transfer
 
-- **On this Mac** the workspace is an unencrypted SQLite database. Full backups include entries and unpublished drafts. Selective recovery can add missing saved entries. Finish drafts before moving between Macs.
+- **On this Mac** the workspace is an unencrypted SQLite database. Full backups include current entries and unpublished drafts. Save a separate copy of any unresolved sync alternative you want to keep before backing up. Selective recovery can add missing saved entries. Finish drafts before moving between Macs.
+- **[Device sync](DeviceSync.md)** leaves **Private diary entries** off by default. Enable it on both paired devices to exchange all existing and future saved entries, source references, unresolved versions and deletions. Drafts stay local. Turning sharing off leaves earlier copies in place. Review competing edits in **Sync devices → Choose between edits**.
 - **Workspace JSON** leaves out drafts and starts with Diary unchecked. Select **Diary** individually to include all saved entries and their source links. The file is readable text. Protect it like your journal.
 - **Agents** records a generic run, destination, connection, status and available usage. The Diary request, selected words and reply stay out of ordinary agent history. The chosen provider and CLI have independent policies.
 - **CLI and MCP** have no ordinary tool to read the diary. The app keeps personal text apart from the [weekly review note](Review.md). Independently copied material follows the rules of its destination.

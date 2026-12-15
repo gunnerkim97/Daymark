@@ -2,7 +2,9 @@
 
 The print order says **초판 2만 5천 부**. The English proof says **First printing 2,500 copies**. Catch the missing zero today, make time to send the correction tomorrow and leave yourself a reminder of why it mattered.
 
-Start with an empty workspace. **The app saves these records on your Mac.** For a disposable exercise, skip to the [command-line rehearsal](#command-line-rehearsal) or open the [Daymark Guide](Guide.md) with **⇧⌘/**. No account, model or calendar connection is needed.
+Start with an empty workspace. The app saves these records on your Mac. If you use [device sync](DeviceSync.md), paired devices also receive records in categories enabled on both devices. Diary sharing is off by default.
+
+For a disposable exercise, skip to the [command-line rehearsal](#command-line-rehearsal) or open the [Daymark Guide](Guide.md) with **⇧⌘/**. No account, model or calendar connection is needed.
 
 To open any page below, press **⇧⌘U**, type its name and press **Return**.
 
@@ -55,7 +57,9 @@ To preview model assistance offline, choose **Writing suggestions → Try an exa
 
 ## 한국어로 따라 하기
 
-위와 같은 실습입니다. 이미 진행했다면 다시 입력할 필요가 없습니다. 앱에서 저장한 내용은 이 Mac에 남습니다. **⇧⌘U**로 화면을 검색할 수 있습니다.
+위와 같은 실습입니다. 이미 진행했다면 다시 입력할 필요가 없습니다. **⇧⌘U**로 화면을 검색할 수 있습니다.
+
+실습 내용은 이 Mac에 저장됩니다. [기기 동기화](DeviceSync.md)를 사용하면 두 기기에서 모두 공유를 켠 항목은 연결된 기기에도 전송됩니다. 일기 공유는 기본적으로 꺼져 있습니다. 작업 공간에 기록을 남기지 않고 연습하려면 [명령줄 실습](#command-line-rehearsal)을 이용하세요.
 
 1. **Dashboard → Today**에 `초판 부수 확인 오늘 15m +강변전시 #인쇄`를 입력하고 **Review task… → Add task**를 누르세요. **⌘N**으로 `Send the corrected proof tomorrow 30m +강변전시 #print`도 추가하세요.
 2. **Bilingual figures → Try print order → Compare**에서 **Count units… → 부 = copies → Apply units**를 선택하세요. 초판은 2만 5천 부입니다. **Edit figure…**에서 `2,500 copies`를 `25,000 copies`로 고치고 **Replace and recheck → Save**를 누르세요. **Today**에서 초판 부수 확인을 완료하세요.

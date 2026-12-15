@@ -1,6 +1,8 @@
 # Daymark module guide
 
-Use this with the [contributor checklist](../AGENTS.md). Daymark is a Swift 6 package in Swift 5 language mode targeting macOS 14 or later. The Mac app and the command-line tool share DaymarkCore and the same local database. SwiftUI renders the modules. AppKit handles windows, menus, keyboard events and operating system integration.
+Use this with the [contributor checklist](../AGENTS.md). The Mac app and `daymarkctl` share DaymarkCore and the same local SQLite workspace. The Swift 6 package builds them in Swift 5 language mode for macOS 14 or later. SwiftUI renders the modules. AppKit handles windows, menus, keyboard events and operating system integration.
+
+The iPhone and iPad app builds separately from [Mobile/Daymark.xcodeproj](../Mobile/Daymark.xcodeproj) for iOS and iPadOS 17 or later. Its SwiftUI views use `PocketStore` to read each device’s own workspace. Mobile search and Connections follow local records and saved links. The Rust memory index, model integrations and MCP server run on the Mac.
 
 ## Start with a question
 
@@ -50,6 +52,12 @@ Use `model.write` for a short synchronous transaction, or put reusable operation
 
 Declare tool fields in `Sources/DaymarkCLI`. The same declarations should validate JSON and flags and supply the MCP schema. Keep callers read-only by default, distinguish writing from contacting models, and keep configuration outside the MCP catalog. Bound results, paginate long lists and expose the provenance of gathered context. See [the command guide](CLI.md). A new MCP tool enters the full catalog at its declared access level. [Focused presets](MCP.md) require an explicit name in MCPToolCatalog.swift. Review cross-record data first, then update the independent expected lists in Tests/CLI/mcp_presets.py and verify both protocol revisions.
 
+### Share a feature across devices
+
+For a new DaymarkCore file needed on mobile, add its basename without the extension to [Core.sources](../Mobile/Core.sources). Run `python3 -B scripts/mobile/project.py` from the repository root to regenerate the Xcode project. Check that both apps interpret dates, statuses and missing links the same way.
+
+New record kinds stay local by default. [Device sync](DeviceSync.md) exchanges only categories enabled by both peers. Before adding a kind, review all fields and references for private data. Update `SyncReplica.supportedKinds` in DaymarkSync, `SharedRecord` and its validator in `Sources/Daymark/DeviceSync/DeviceSync.swift`, and the category controls. Test rejection of invalid records and disabled categories, offline edits, conflict recovery and deletions.
+
 ## Verify the complete route
 
 Run from the package root with Command Line Tools or Xcode.
@@ -66,6 +74,8 @@ scripts/benchmark.sh 10000
 ```
 
 The native tools require a logged-in Mac session. They create isolated fixtures and offscreen windows. Inspect images in `.audit/`. Verify the exact linked day, filter, selection and count after a click. Test long names, Korean input, empty data, real errors, reduced motion, keyboard-only use and disabled neighbors. The synthetic benchmark reports specific operation timings. It does not measure screen drawing or model latency. Read [the release steps](../README.md#build-from-source) before packaging.
+
+For mobile or shared changes, use full Xcode with the iOS SDK. Run `scripts/check-device-sync.sh` for iOS typechecking and isolated sync tests over loopback. Follow the [mobile test guide](../Mobile/Tests.md) for simulator and peer trials. Use `DAYMARK_MOBILE_PREVIEW=1` in Debug to open a temporary sample workspace without attaching the saved pairing. Verify Bonjour discovery separately on a local network with test devices.
 
 ## Widget sizes and alternate views
 

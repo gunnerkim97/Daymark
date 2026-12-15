@@ -1,0 +1,183 @@
+# Daymark
+
+Daymark brings your schedule, project notes and the work you delegate to agents into a native Mac workspace. On iPhone and iPad you can plan the day, work on a project and record what happened. All three apps work offline. Connecting a model and pairing devices are optional.
+
+Imagine the print order says **초판 2만 5천 부** and the English proof says **2,500 copies**. Daymark can help you catch the missing zero, put the correction on tomorrow’s calendar and save the exact line that explains why you changed it. When you return to the project, the order and the task are still linked.
+
+[Try the example](#your-first-project) · [Check requirements](#requirements-and-recommended-setup) · [Build from source](#build-from-source) · [Explore all modules](README.md) · [See 46 annotated screens](docs/VisualTour.md)
+
+![Dark dashboard with a task board, calendar, model usage, decisions, reading list and time estimates](docs/images/widget-styles-dark.png)
+
+*Example workspace in dark mode with horizontal navigation. The activity and usage figures are sample data.*
+
+## Carry a project between devices
+
+On your Mac, schedule a walk and link the task to a note. Open **Today** on your phone to check off the walk. On iPad, follow the project’s links to see the other assignments. With [device sync](docs/DeviceSync.md) enabled, each app saves a local copy and exchanges changes while devices are reachable.
+
+| Mac | iPhone | iPad |
+| --- | --- | --- |
+| **Settings → This Mac → Sync devices…** | **More → Sync devices** | **Sync devices** at the foot of the sidebar |
+| Create a private group and copy the invitation. | Select categories, paste the invitation and join. | Join the same group. Verify the short group ID on each device. |
+
+![The tablet sidebar, compact cards and sync button in a native iPad example](docs/images/mobile/pad-dashboard.svg)
+
+Only pair devices you trust. Keep the invitation private. Tasks, schedule and projects start selected. Turn on notes, habits or saved diary entries on both sides to share them. Open Daymark on the same local network for live updates. Keep mobile apps in the foreground. Offline changes catch up on reconnect, including deletions. You can compare conflicting versions before choosing one.
+
+See the [illustrated iPhone and iPad guide](Mobile/README.md) for the supported tools, signing and simulator instructions. Focus sessions, draft text, private keys, model runs and widget layouts stay on the device that created them. Mobile search follows locally saved links. The full Rust Memory index, model integrations and agent tools run on Mac.
+
+## Find related work
+
+Press **⌘K** to open search or use the magnifying glass in Today. To search from another app, choose a shortcut in **Settings → This Mac → Search Daymark from any app**. In the example below, the camera task appears because the field guide depends on it. Only records authorized in a current local Memory index can supply connections. Ordinary text search also works with Memory off.
+
+![An Orchard search finds direct matches and a prerequisite whose title contains no mention of the orchard](docs/images/quick-find.svg)
+
+Use **⌘G** for connections only. The type menu can narrow those results to tasks. Open the highlighted record with **Return** or press **⌘J** for actions.
+
+## Requirements and recommended setup
+
+**iPhone and iPad** require iOS 17 or iPadOS 17 and a signed build of the [Xcode project](Mobile/Daymark.xcodeproj). Use full Xcode 16 or newer with the iOS SDK to build from the checkout. Personal device installation requires a signing team and an available bundle identifier. The project includes no signing credentials.
+
+**Mac** requires **macOS 14 Sonoma or later** and a build for your processor. A universal package includes Apple silicon and Intel executables. Runtime checks so far cover Apple silicon. The Intel binaries received static checks only. The optional Qwen3 embedding helper requires Apple silicon.
+
+The packaged app includes its Rust engine and `daymarkctl`. You can use the core workspace without developer tools, a Daymark account, a subscription or an internet connection.
+
+| Workload | Suggested setup | What to budget for |
+| --- | --- | --- |
+| Tasks, planning and notes | A compatible Mac with an SSD. For a new setup, Apple silicon and 16 GB of memory are a practical starting point. | Allow a few GB free for the app, working files and backups. One local universal build with the helper occupied about 398 MiB before personal data. |
+| English and Korean semantic search | Apple silicon with 16 GB of memory and a helper-enabled build for local Qwen3 | The optional model is about 639 MB. Allow at least 1.3 GB free during installation, plus capacity for the index. |
+| Large archives or a separate local chat model | Consider 24–32 GB or more if running a model alongside other apps. | Size the machine for your chosen model, context length and concurrent requests. Keep spare disk space for rebuilding indexes and making backups. |
+
+These are planning suggestions. The project has no established minimum RAM figure. On an M1 Pro with 16 GB, a [local embedding test](docs/research/local-qwen.md) measured about 831 MiB peak resident memory for a short-input run. A separate [100,000-record study](docs/MemoryEvaluation.md#per-project-totals-and-larger-workspaces) used about 820 MB for the catalog and 86 MB for the Rust index with embeddings off. Those measurements cover specific workloads. Media, model storage and the rest of the desktop app have their own costs.
+
+## Get started
+
+If you have a trusted disk image, open the DMG and drag Daymark into Applications. The default local build is ad hoc signed and lacks Apple notarization. macOS may block a downloaded copy. You can [build from source](#build-from-source) on your Mac.
+
+**With an empty workspace**, press **⇧⌘/** to open the [Daymark Guide](docs/Guide.md). Its examples let you practice without saving anything. **⇧⌘U** opens Browse Modules. **⌘K** searches your records and commands.
+
+### Your first project
+
+This exercise saves work on your Mac. For a disposable version, try the [command-line rehearsal](#build-from-source).
+
+1. Press **⌘N** and enter `초판 부수 확인 오늘 15m +강변전시 #인쇄`. Check the proposed day, duration and project before adding the task.
+2. Capture `Send the corrected proof tomorrow 30m +강변전시 #print`. Both tasks now belong to the same project.
+3. Open **Bilingual figures → Try print order → Compare**. In **Count units…**, choose **부 = copies** and apply the units. Choose **Review first**. The draft is short by **22,500 copies**. Use **Edit figure…** to change `2,500` to `25,000`, then **Replace and recheck**. When the first printing shows **Same quantity**, choose **Confirm pair → Save**. Mark the first task complete after checking the correction.
+4. Open tomorrow in **Planner**. Schedule the second task at 10:00. In **Diary**, save a note about today’s correction. Move forward one day to see the proof under **Planned** and today’s note under **Looking back**.
+
+Follow the [full walkthrough in English and Korean](docs/FirstProject.md) to link the correction to the original order. The interface uses English labels. Korean input, bilingual comparisons and selected Korean guides are available.
+
+## Make the workspace yours
+
+The Dashboard starts with eight widgets. **Settings → Modules** lets you choose among 44 optional modules. Hiding a widget leaves its page available. Switching off a module preserves its records. Press and hold a widget title to enter jiggle mode, then drag a card to the grid. [Resize cards](docs/WidgetSizes.md), put [two views of one module](docs/WidgetStyles.md) side by side, or save a layout for a particular project.
+
+| When you need to… | Start here |
+| --- | --- |
+| Decide what to do before an uncertain call | [Plan B](docs/PlanB.md) compares possible start times. [Return windows](docs/ReturnWindows.md) reserves setup and follow-up visits around an unattended job. |
+| Find out why a decision changed | [Library](docs/Library.md) links notes and tasks. [Watchlist](docs/Watchlist.md) flags references affected by a revision. |
+| Check a draft before delivery | [Check the brief](docs/BriefReview.md) connects each requirement to a passage. [Proofs](docs/Proofs.md) tracks corrections to a selected screenshot area. |
+| Keep a promise or build a habit | [People](docs/People.md) keeps dated conversations and commitments together. [Habits](docs/Habits.md) can count completed tasks and Focus minutes. |
+| Coordinate several agents | [Status](docs/WorkerStatus.md) separates worker updates. [File claims](docs/FileClaims.md) flags overlapping edits. [Proposals](docs/Proposals.md) lets you review a group of changes before applying it. |
+
+![The dashboard in edit mode, with a target position, movable cards and an empty cell](docs/images/arrange-guide.svg)
+
+## How Memory works
+
+Open **Memory → Try Memory** before indexing personal records. In the exhibition example, a note connects the artwork to a particular kind of glass. Turn off **Include the care note** and watch the link disappear. The exercise uses a temporary database and a scripted worker.
+
+![Two source notes link the Riverside exhibition to a cyanotype and then to UV glass](docs/images/memory-practice.png)
+
+For your own project, enable Memory and choose which sources it may index. Diary entries and agent runs require individual approval. Inspect a result’s original passage, date and review state. When sources disagree, you can compare both accounts.
+
+**A relevant passage can leave a question unanswered.** A note about whether a radio show needs an audience tells you nothing about who hosts it. The [bilingual replay](docs/MemoryReplay.md) shows how two searches can find that same passage.
+
+In [Ask Memory](docs/MemoryAnswers.md), select excerpts and approve a draft request. Daymark checks the quotes locally. If any claims remain, choose a reviewer and preview a second request containing the draft, question and passages. Each request needs separate approval and may incur a charge. Open the original sources to check a conclusion yourself.
+
+![Ask Memory flags conflicting room assignments and offers both original passages](docs/images/review-dispute.svg)
+
+In the [bilingual confirmation retest](docs/MemoryAnswerEvaluation.md), 11 of 16 answerable prompts produced fully supported answers. None was explicitly refused, but two answers were unsupported and three reviews failed. For 12 questions missing evidence, three responses still made unsupported claims. Inspect the source even when a reviewer accepts the draft.
+
+### Architecture
+
+```mermaid
+flowchart TD
+    Mac["SwiftUI and AppKit"] --> Core["DaymarkCore"]
+    Tools["daymarkctl and MCP"] --> Core
+    Core <--> Workspace["Mac SQLite workspace"]
+    Workspace <--> Sync["Paired devices · enabled categories"]
+    Phone["iPhone SQLite workspace"] <--> Sync
+    Tablet["iPad SQLite workspace"] <--> Sync
+    Core -->|Approved material| Catalog["Memory evidence catalog"]
+    Catalog -->|Searchable relationships| Rust["Rust index"]
+    Core -->|Search via C interface| Rust
+    Rust -->|Candidate IDs| Core
+    Core -->|Check source, revision and access| Result["Results and cited briefings"]
+```
+
+[DaymarkCore](Sources/DaymarkCore/) gives the desktop app and command-line tools the same data model. SQLite holds the original records and access decisions. A separate catalog tracks derived evidence, vectors and briefing receipts. The [Rust engine](docs/MemoryEngine.md) searches a rebuildable, memory-mapped index using word matches, graph traversal and optional vector similarity. Swift checks returned candidates against current permissions and source revisions.
+
+The [evaluation notes](docs/MemoryAcceptance.md) cover search quality. The [English and Korean answer study](docs/MemoryAnswerEvaluation.md) measures correct answers, unsupported claims, missing answers and false refusals. The million-record and million-vector tests ran separately. Neither establishes performance for a fully embedded million-record archive.
+
+## Connect a model or coding tool
+
+| Goal | Options |
+| --- | --- |
+| Search by meaning | [Embedding settings](docs/Embeddings.md) offer separate Apple English and Korean assets, local Qwen3 for cross-language retrieval or a compatible server. Word and graph search work with embeddings off. |
+| Generate an answer or review a draft | In [Agents → Connections](docs/Agents.md), choose a local server such as llama.cpp, oMLX, LM Studio or Ollama, or configure OpenAI, Anthropic, Gemini API or a compatible endpoint. |
+| Use a signed-in coding tool | Configure Codex CLI, Claude Code, Gemini CLI or Antigravity CLI separately. Available models and costs depend on the client and account. |
+| Give a client selected Daymark tools | In **Settings → Data & tools → Agent access**, choose an [MCP preset](docs/MCP.md) and narrow the tool list. [Memory access](docs/MemoryTools.md) also requires an explicit source scope. |
+
+The embedding helper finds passages. Generating prose requires a separate model connection. The [Model Context Protocol server](docs/CLI.md) uses standard input and output and defaults to read-only access. A client can forward anything it reads to its own provider. Choose the smallest useful tool list and check the destination. Module visibility and tool permissions are separate controls.
+
+With Daymark in Applications, preview just the briefing and evidence tools. This lists tool names, descriptions and access levels without opening your workspace or launching a client.
+
+```sh
+DM="/Applications/Daymark.app/Contents/MacOS/daymarkctl"
+"$DM" mcp --preset memory \
+  --tools daymark_memory_session_start,daymark_memory_evidence --list-tools
+```
+
+## Protect and move your work
+
+- The default workspace is `~/Library/Application Support/Daymark/Daymark.sqlite`. Ordinary agent runs store prompts and results locally. Ask Memory keeps run details and usage without storing the question or reply in the run history. API keys live in Keychain. Coding clients manage their own sign-ins.
+- Calendar and Reminders access are optional. [Calendar](docs/Calendar.md) can reserve busy time in the desktop planner. [Reminders](docs/Reminders.md) copies selected items into Daymark. Network features such as feed checks and external model calls send requests to their configured destinations.
+- In **Settings → Data & tools → Backup & transfer**, choose **Save backup…** for a SQLite copy of current workspace records. Save any alternate sync edits you need first. Backups omit device-specific sync state and unresolved alternatives. Use [Workspace JSON](docs/Portability.md) for selected categories or Tasks CSV for a spreadsheet. Keep [backups](docs/Backups.md), exports and index files private. They can contain readable text. Keep original media and credentials separately.
+
+## Build from source
+
+Use a Mac with Xcode or Command Line Tools providing **Swift 6** and the macOS SDK, **Rust 1.89+** with Cargo, and **Python 3.9+** for checks. The [Swift package](Package.swift) uses Swift 5 language mode. Cargo needs the [locked dependencies](MemoryEngine/Cargo.lock) cached locally or network access on the first build.
+
+From the repository root, build both languages and run the disposable exhibition rehearsal.
+
+```sh
+make build
+python3 -B scripts/first-project.py --cli .build/debug/daymarkctl
+```
+
+Look for **1 of 2 complete**, tomorrow’s 10:00–10:30 block and a link back to the Korean order. The script removes its test workspace on exit. To try the GUI with a separate development database, run `scripts/debug-app.sh`. That database persists in `.audit/desktop-session/` across launches.
+
+### Test and package
+
+Use `scripts/check-device-sync.sh` with full Xcode for isolated sync checks. The [mobile checks](Mobile/README.md#verification) also exercise the installed app on iPhone and iPad simulators.
+
+```sh
+make check
+scripts/check-ui.sh
+scripts/check-changes.sh
+scripts/check-delivery.sh
+```
+
+`make check` covers Rust, the Swift core, CLI and MCP. The three native interface checks require a logged-in desktop session. For your own CLI experiments, set `DAYMARK_DATABASE` to a fresh absolute path in a temporary directory first.
+
+To build and check a universal disk image using rustup, install both Rust target libraries.
+
+```sh
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+make package
+scripts/check-package.sh
+```
+
+The app, disk image and checksum appear under `dist/`. See [packaging options](README.md#build-from-source) for a single architecture, the optional Qwen3 helper, signing and notarization. The model weights are a separate download or verified file import.
+
+### Contribute a module
+
+Read [the contributor checklist](AGENTS.md) and [platform contract](docs/Platform.md). Start with one question the widget should answer. Register the module in [Modules.swift](Sources/Daymark/Platform/Modules.swift), share the query between its page and widget, then test the route from the displayed count to the exact records. Include an empty state, keyboard access and checks for both appearances. Keep personal workspaces, credentials and build products out of commits.

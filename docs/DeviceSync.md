@@ -21,6 +21,8 @@ Use Daymark for macOS 14 or later, iOS 17 or later, or iPadOS 17 or later. Allow
 
 Repeat steps 2–4 for each additional device using the same invitation. Each device belongs to one group at a time.
 
+![The iPhone preview shows sync off, with tasks and projects selected for a future group](images/mobile/phone-sync.svg)
+
 ## Decide what travels
 
 Each pair shares only categories both devices enable. **In common** lists categories shared with at least one connected device. A third device can forward an earlier change when it reconnects.
@@ -34,13 +36,17 @@ flowchart LR
 
 | Category | Included | What to watch for |
 | --- | --- | --- |
-| Tasks and schedule | Task text, dates, steps, repetitions, prerequisites and reminder offsets | System notification permissions are local. |
+| Tasks and schedule | Task text, dates, steps, repetitions, prerequisites and reminder offsets | Set and receive reminders on Mac. Mobile preserves offsets without scheduling notifications. |
 | Projects and milestones | Project details, milestones and task references | A task reference can arrive before its task. |
 | Library notes and links | Text, tags, sources, decisions, meetings and digests | A saved digest can already contain task titles or agent output. Structured notes are read-only on mobile. |
 | Habits and check-ins | Habit definitions, goal history, manual amounts and skips | Task totals depend on available tasks. Focus history stays local. |
 | Private diary entries | Saved entries and source references | Off by default. Unpublished diary drafts stay local. |
 
 Selection covers **all** records in the category, including existing records, unresolved alternatives, future changes and deletions. Turning off one category leaves its previous copies in place. A reference does not grant access to another category. Text already copied into an enabled record travels with that record.
+
+Treat **#private**, **#no-memory** and **#비공개** as search filters. On mobile they exclude tasks and notes from global search and Connections. They do not exclude records from a selected sync category. Keep the category off if it contains records you do not want to share.
+
+A shared task may show **Unavailable project** if its project has not arrived or the Projects switch is off. You can edit the task while retaining its project reference. Choosing **None** deliberately removes that reference, and the change travels to other devices.
 
 Agent histories, credentials, timers, local files, model indexes and widget positions stay on their device. Hiding a desktop module leaves sync permissions unchanged.
 
@@ -81,5 +87,7 @@ An invitation stays valid for its group after the clipboard copy expires. There 
 ## Verify a build
 
 Run `scripts/check-device-sync.sh` with full Xcode installed. The script checks the shared models against the iOS 17 deployment target and runs [replica and transport tests](../Tests/DaymarkSyncTests) plus [record round trips](../Tests/DeviceSyncRoundTripTests) with temporary databases, synthetic discovery and loopback TCP. Preview workspaces and custom `DAYMARK_DATABASE` paths do not join a saved group.
+
+The [simulator trial](../Mobile/Tests.md#run-the-three-device-trial) passed with a Mac helper process, an installed iPhone app and an installed iPad app. They exchanged a task, completion and note. With the Mac disconnected the tablet edited the note and the phone updated a habit. The Mac received both on reconnect, and the final task edit reached every peer. The test supplies temporary discovery information on localhost.
 
 For a physical-device check, use disposable workspaces. Pair three devices as in the diagram. Confirm a note reaches only the two devices sharing notes. Put the Mac to sleep and verify that a task edited on the phone reaches the tablet. Pause the tablet, edit the same task differently on both devices, then resume. Resolve the conflict once and verify the result on all three devices after reopening Daymark. Check actual network discovery and permission prompts separately from the loopback tests.

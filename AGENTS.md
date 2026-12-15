@@ -1,6 +1,6 @@
 # Working on Daymark
 
-Daymark is a native, local-first productivity app for macOS 14 or newer. The Swift package builds the desktop application, the DaymarkCore library and the daymarkctl CLI/MCP server. All three use the same SQLite workspace. Read [the platform contract](docs/Platform.md) and the relevant module guide before changing behavior. The checked-in sources define the current API.
+Daymark is a native, local-first productivity app for macOS 14+, iOS 17+ and iPadOS 17+. The Swift package builds the desktop application, the DaymarkCore library and the daymarkctl CLI/MCP server. All three use the same SQLite workspace. Read [the platform contract](docs/Platform.md) and the relevant module guide before changing behavior. The checked-in sources define the current API.
 
 ## Start a change
 
@@ -8,6 +8,12 @@ Daymark is a native, local-first productivity app for macOS 14 or newer. The Swi
 2. Make changes inside the selected module and its core. During parallel work assign one person to the shell, module registry, settings and routing. Keep builders in independent SwiftPM scratch paths. Copy an in-progress package into an ignored build folder if another worker is writing incomplete sources. Include `Companions/Changes`, `Integrations` and `docs/examples` alongside the usual sources, scripts and tests.
 3. Use a new temporary directory and set `DAYMARK_DATABASE` for all CLI experiments. Treat the default database, live calendars, Keychain, model accounts and local server profiles as private. Use fixtures in tests. Avoid automatic network contact, sign-in changes or model charges.
 4. Small, reversible changes first. Explain the scope of any export or external request in the UI. Imports must preserve local work. A model response is a proposal until a person chooses to apply it.
+
+## Work across devices
+
+- For the universal [iPhone and iPad app](Mobile/README.md), open the shared Daymark scheme in `Mobile/Daymark.xcodeproj`. Keep portable models in DaymarkCore and list their filenames in `Mobile/Core.sources`. Regenerate with `python3 -B scripts/mobile/project.py` when that list or the generator changes. The mobile, device settings and transport directories are synchronized Xcode groups.
+- Use [the mobile test guide](Mobile/Tests.md) and disposable simulators. Never pair a real device or use an existing group for a preview. Verify normal empty launch, compact and regular layouts, an actual gesture, and the matching screen after a remote edit. Respect Dynamic Type, Reduce Motion and larger hit targets.
+- [Device sync](docs/DeviceSync.md) is opt-in per category. Validate incoming records, stale editor saves and deletion behavior across all writers. A new record type starts local. Check the backup exclusion list when changing sync schema objects. Keep group invitations, temporary reports and user settings out of version control.
 
 ## Add a module
 

@@ -22,6 +22,16 @@ jobs:
         run: cargo test --locked --manifest-path MemoryEngine/Cargo.toml
       - name: Test core
         run: scripts/check-core.sh
+      - name: Check sync and mobile targets
+        run: |
+          scripts/check-device-sync.sh
+          scripts/mobile/check.sh
+      - name: Check answer evaluation and annotated guides
+        run: |
+          python3 -B scripts/memory/evidence_eval/test_eval.py
+          python3 -B scripts/tour/visual.py --check
+          python3 -B scripts/tour/highlights.py --check
+          python3 -B scripts/tour/mobile.py --check
       - name: Test agent interface
         run: scripts/check-cli.sh
       - name: Build universal disk image
