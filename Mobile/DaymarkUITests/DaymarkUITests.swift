@@ -205,12 +205,23 @@ final class DaymarkUITests: XCTestCase {
         XCTAssertTrue(linked.exists)
 
         // SwiftUI may expose the switch thumb as a child of the labeled row.
-        func toggle() {
+        func toggle(expect value: String) {
             let thumb = meaning.switches.firstMatch
-            if thumb.exists { thumb.tap() } else { meaning.tap() }
+            if thumb.exists {
+                // Aim at the current knob, including with the wider iPad track.
+                let x: CGFloat = value == "1" ? 0.3 : 0.7
+                thumb.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5)).tap()
+            } else {
+                meaning.tap()
+            }
+            // Wait for both the accessibility value and the footer transition.
+            // A second tap would undo the requested action.
+            let updated = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value),
+                                                     object: meaning)
+            wait(for: [updated], timeout: 5)
+            XCTAssertEqual(meaning.value as? String, value)
         }
-        toggle()
-        XCTAssertEqual(meaning.value as? String, "1")
+        toggle(expect: "1")
         XCTAssertTrue(status.waitForExistence(timeout: 30))
         // The simulator may have no local embeddings. Never request a download.
         let message = status.label
@@ -219,8 +230,9 @@ final class DaymarkUITests: XCTestCase {
         XCTAssertTrue(direct.exists && linked.exists)
         capture("meaning", in: app)
 
-        toggle()
-        XCTAssertEqual(meaning.value as? String, "0")
+        toggle(expect: "0")
+        let hidden = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: status)
+        wait(for: [hidden], timeout: 5)
         XCTAssertFalse(status.exists)
         XCTAssertTrue(direct.exists && linked.exists)
         linked.tap()

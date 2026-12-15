@@ -157,6 +157,8 @@ After the three-device exchange, the Mac reopens the test task as **Order paper 
 
 The [local Vision check](../scripts/mobile/PeerScreenCheck.swift) looks for the Tasks controls and the expected title in each capture. A missing title or a visible stale title fails the trial. Look for two passing screen checks and `PASS Mac host and two simulator app processes`. The script prints a directory under `.audit/mobile/` containing the four synthetic window PNGs. Inspect these files if recognition fails. The script keeps the images separate from temporary invitations and coordination files.
 
+To refresh the illustration, use ImageMagick 7 with 16-bit or higher precision. After reviewing the four synthetic captures, run `python3 -B scripts/tour/sync.py --captures "$CAPTURES"` with the printed directory. Inspect [the illustration](../docs/images/sync-visible.svg) and rerun with `--check` to check each original image hash and the four lossless crops. Without a captures directory, `--check` uses only Python and the embedded crops.
+
 Run this separately from `--timing`. The screen check allows time for list animations and tests the visible result. It does not measure display latency. It needs the iPhone and iPad simulators and cannot run with `--host-only`.
 
 ### Scope of the trial

@@ -75,7 +75,9 @@ This local copy includes the Mac software, iPhone and iPad project and developme
 2. On macOS 14 or newer, open `Delivery/{image}` and drag Daymark to Applications. You can use it without an account. This personal build uses ad hoc signing and has no Apple notarization. If macOS blocks it, review and build the source.
 3. Press **⇧⌘/** in the app to practice. To try a question with evidence before adding records, open **Memory → Try Memory**. Sharing indexed information with agents requires separate approval.
 
-Press **⌘K** on Mac. **⌘G** follows saved links. **⌘Y** compares your words with passages indexed by a local model in Memory. For English and Korean together, install Qwen3 on this Mac separately. Try **Tasks → Shortlist** to narrow the day’s priorities.
+Press **⌘K** on Mac to find a title or phrase. To search tasks by meaning, open **Memory → Choose sources**. Select **Tasks** and include **Projects** for assigned tasks. Pick a local model in **Embeddings** and enable Memory. Once indexing finishes, use **⌘K** then **⌘Y** for similar wording or **⌘G** for saved links.
+
+For English and Korean together, use an Apple silicon Mac with the optional Daymark embedding helper. Install the **Qwen3 on this Mac** model separately. To narrow the day’s priorities, try **Tasks → Shortlist**.
 
 On iPhone and iPad, try **Quick add**, **Planner → Find time** and **Search → Meaning**. A reminder time can travel with a task. Enable alerts separately on each device.
 
@@ -107,7 +109,7 @@ git status -sb
 
 For iPhone and iPad, open **Mobile/Daymark.xcodeproj** from the full checkout. **Mobile/README.md** covers signing and testing. **docs/DeviceSync.md** explains how to pair devices on your local network. Keep group invitations private. See **DAYMARK.md** and **docs/VisualTour.md** for the illustrated introduction.
 
-Start with **README.md**, **docs/Development.md** and **AGENTS.md**. See **docs/AgentStart.md** for the first coding session with a new account. The queue is in **.audit/Ideas.md**. The clone's origin points to a local file. Nothing was published. To read the source without Git, unzip **Delivery/Daymark-source.zip** into a separate folder.
+Start with **README.md**, **docs/Development.md** and **AGENTS.md**. See **docs/AgentStart.md** for the first coding session with a new account. The queue is in **.audit/Ideas.md**. A clone restored from this bundle uses a local file as its origin. Check `git remote -v` before pushing changes. To read the source without Git, unzip **Delivery/Daymark-source.zip** into a separate folder.
 
 ## 한국어 안내
 
@@ -119,7 +121,9 @@ Start with **README.md**, **docs/Development.md** and **AGENTS.md**. See **docs/
 
 **Delivery/Daymark-Capacity.html**에서는 여섯 가지 예시 작업으로 병렬 작업 계획을 비교할 수 있어요. 원하는 완료 시간을 입력하면 필요한 최소 메모리 용량이 표시됩니다. 실제 작업은 실행하지 않아요.
 
-Mac에서 **⌘K**로 검색창을 열고 **⌘G**로 연결된 기록을 보세요. **⌘Y**를 누르면 기기에 설치한 모델로 Memory에 색인한 글을 의미로 찾을 수 있어요. 영어와 한국어를 함께 검색하려면 Apple Silicon Mac에 Qwen3 모델을 따로 설치하세요. **Tasks → Shortlist**에서는 작업을 두 개씩 비교해 우선순위를 정할 수 있어요.
+Mac에서 **⌘K**를 누르면 제목이나 문구를 검색할 수 있어요. 할 일을 뜻으로 찾으려면 **Memory → Choose sources**에서 **Tasks**를 선택하세요. 프로젝트에 속한 할 일도 찾으려면 **Projects**를 함께 선택하세요. **Embeddings**에서 기기에 설치한 모델을 고르고 Memory를 켜세요. 색인이 끝나면 **⌘K**로 검색창을 열고 **⌘Y**로 뜻이 비슷한 기록을, **⌘G**로 연결된 기록을 찾으세요.
+
+영어와 한국어를 함께 검색하려면 Apple silicon Mac에서 임베딩 도구가 포함된 Daymark를 쓰고 **Qwen3 on this Mac** 모델을 따로 설치하세요. **Tasks → Shortlist**에서는 할 일을 두 개씩 비교해 우선순위를 정할 수 있어요.
 
 iPhone과 iPad에서는 **Quick add**, **Planner → Find time**, **Search → Meaning**을 사용해 보세요. 알림 시각은 작업과 함께 동기화되고, 알림을 받을 기기는 따로 정할 수 있어요.
 

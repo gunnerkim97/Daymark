@@ -63,7 +63,7 @@ def main():
         if "Quick search interaction checks passed." not in run.stdout:
             raise SystemExit("The quick-search checks did not run.")
         args.output.mkdir(parents=True, exist_ok=True)
-        for lang in ("english", "korean"):
+        for lang in ("english", "korean", "task-english", "task-korean"):
             shutil.copy2(captures / ("meaning-" + lang + ".png"), args.output)
 
 

@@ -25,7 +25,11 @@ On macOS 14 or newer, run `shasum -a 256 -c Daymark-*.dmg.sha256` in the folder 
 
 Open the disk image and drag **Daymark** to **Applications**. The local build has an ad hoc signature and lacks Apple notarization. If macOS blocks it, build from reviewed source. A new macOS user starts with an empty workspace. Try **Help → Daymark Guide** or **Memory → Try Memory**.
 
-The December 15 local image with SHA-256 `0cd8b2229564460dc90311472ff6a9c9378b016d9c889657cb6eb8ced472b6ae` includes [dashboard arrangement](../DAYMARK.md), [search](Keyboard.md#get-around), [evidence review](MemoryAnswers.md) and [device sync](DeviceSync.md). It uses the release code at `ef85d04`. Press ⌘K to search. In Search, use ⌘G for connections when Memory is enabled or ⌘J for actions on a supported result. In **Routines → Reading**, ⌥⌘U toggles read status. ⇧⌘U opens the module browser.
+The December 15 universal Mac installer uses the release sources at `1eef217`. Its SHA-256 is `acf068055852cd0bf05088d91ded52c61cb1e76aa3812afb1fe6f6e64c690777`. Check the accompanying `.sha256` for later builds. **Start Here.md** identifies the exact source and history included in your transfer.
+
+- Press **⌘K** to [search](Keyboard.md#get-around). With a current Memory index, use **⌘G** for connections or **⌘Y** for [Meaning](Mac.md#search-by-meaning) with a local model. Press **⌘J** for actions on a supported result.
+- Try [Tasks → Shortlist](TaskShortlist.md) or [arrange the dashboard](../DAYMARK.md). In **Routines → Reading**, **⌥⌘U** toggles read status. **⇧⌘U** opens the module browser.
+- Review [the evidence](MemoryAnswers.md) before accepting an answer. For a second device, read [how sync handles changes](DeviceSync.md).
 
 ## Install on iPhone or iPad
 
@@ -47,6 +51,8 @@ If you use sync, review **Sync devices → Choose between edits** on the origina
 API keys stay in Keychain. Coding tools use their own sign-ins. Pause automated [routines](Routines.md) before switching accounts. Recheck [connections](Agents.md), [hooks](AgentHooks.md), [Memory access](AgentMemory.md) and macOS permissions before resuming. [Model weights](Embeddings.md) are separate downloads.
 
 ## Continue development
+
+A GitHub checkout includes the project, illustrated guides and Git history. The local transfer also contains the installer, private ideas queue and offline guides. Keep that archive separately.
 
 In the unpacked **Daymark-Transfer** folder, clone into a new folder. The resulting `origin` points to the local bundle.
 

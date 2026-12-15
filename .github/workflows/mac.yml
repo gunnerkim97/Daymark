@@ -33,6 +33,7 @@ jobs:
           python3 -B scripts/tour/visual.py --check
           python3 -B scripts/tour/highlights.py --check
           python3 -B scripts/tour/mobile.py --check
+          python3 -B scripts/tour/sync.py --check
       - name: Test agent interface
         run: scripts/check-cli.sh
       - name: Build universal disk image

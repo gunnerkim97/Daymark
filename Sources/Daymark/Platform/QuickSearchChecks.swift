@@ -223,7 +223,7 @@ extension InteractionChecks {
         let service = MemoryService(database: db)
         var prefs = MemoryPolicy()
         prefs.enabled = true
-        prefs.providers = [.library]
+        prefs.providers = [.library, .tasks, .projects]
         prefs.embedding = .init(provider: .localQwen)
         try service.configure(prefs)
         let notes = [
@@ -233,16 +233,30 @@ extension InteractionChecks {
             Note(title: "Bakery routine", body: "The bakery moved the sourdough beside the stove to improve fermentation.")
         ]
         for note in notes { try db.save(note) }
+        let project = Project(name: "Travel")
+        try db.save(project)
+        var lens = WorkItem(title: "야생 조류 촬영용 망원 렌즈 대여하기")
+        lens.projectID = project.id
+        var passport = WorkItem(title: "Visit the district office")
+        passport.notes = "Renew the passport before it expires and take a new identity photo."
+        let tasks = [lens, passport, WorkItem(title: "Call the piano tuner"), WorkItem(title: "빵 반죽 재료 주문하기")]
+        for task in tasks { try db.storeTask(task) }
         _ = try service.synchronize()
         let progress = try await service.embedLocally(batches: 20)
         guard progress?.remaining == 0 else { throw DaymarkError("Expected all example passages to be embedded.") }
         let local = Workspace(database: db)
         local.tick()
-        for (term, expected, name) in [("Where can I leave luggage at the train station?", notes[0], "english"),
-            ("도시의 불빛을 피해 유성우를 관찰할 장소는 어디인가요?", notes[2], "korean")] {
+        let cases: [(String, WorkspaceSearch.Kind, UUID, String)] = [
+            ("Where can I leave luggage at the train station?", .note, notes[0].id, "english"),
+            ("도시의 불빛을 피해 유성우를 관찰할 장소는 어디인가요?", .note, notes[2].id, "korean"),
+            ("Rent equipment to photograph birds from far away", .task, lens.id, "task-english"),
+            ("여권이 만료되기 전에 갱신하고 증명사진 찍기", .task, passport.id, "task-korean")
+        ]
+        for (term, scope, expected, name) in cases {
             local.go(.dashboard)
+            local.modal = nil
             var opened = false
-            let view = QuickSearchView(size: .init(width: 680, height: 488), initial: "", scope: .note,
+            let view = QuickSearchView(size: .init(width: 680, height: 488), initial: "", scope: scope,
                                        prepare: { opened = true; return true }, cancel: {})
             let panel = try await stylePanel(view, in: local)
             defer { panel.orderOut(nil) }
@@ -271,8 +285,15 @@ extension InteractionChecks {
             returned.doCommand(by: #selector(NSResponder.insertNewline(_:)))
             for _ in 0..<100 where !opened { try await Task.sleep(for: .milliseconds(100)) }
             try await Task.sleep(for: .milliseconds(350))
-            try expect(opened && local.page == .library && local.selection == expected.id,
-                       "Meaning opens the exact cross-language note for the " + name + " query")
+            if scope == .task {
+                guard case .task(let item, false, _) = local.modal else {
+                    throw DaymarkError("Expected the original task editor.")
+                }
+                try expect(opened && item.id == expected, "Meaning opens the exact task for " + name)
+            } else {
+                try expect(opened && local.page == .library && local.selection == expected,
+                           "Meaning opens the exact cross-language note for the " + name + " query")
+            }
         }
         try expect(try service.receipts().isEmpty, "Meaning does not log partial search receipts")
     }

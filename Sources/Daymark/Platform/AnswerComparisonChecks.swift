@@ -40,7 +40,26 @@ extension InteractionChecks {
 
         let page = WorkerStatusPage(runs: group.runs, taskID: .constant(nil))
         let comparison = try await display(page.padding(22).frame(width: 980, height: 670))
-        try await click(comparison, x: 782, y: 670 - 34)
+        // SwiftUI draws the buttons itself in an offscreen window. Wait for
+        // each page's native search field to identify when its layout is ready.
+        func waitForSearchField(_ placeholder: String) async throws {
+            func visible(in view: NSView) -> Bool {
+                if let field = view as? NSTextField, field.placeholderString == placeholder {
+                    return field.isEditable && !field.isHiddenOrHasHiddenAncestor && !field.visibleRect.isEmpty
+                }
+                return view.subviews.contains(where: visible)
+            }
+            let clock = ContinuousClock()
+            let deadline = clock.now.advanced(by: .seconds(8))
+            while clock.now < deadline {
+                if let content = comparison.contentView, visible(in: content) { return }
+                try await Task.sleep(for: .milliseconds(50))
+            }
+            throw DaymarkError("Missing search field: " + placeholder)
+        }
+        try await waitForSearchField("Find a worker or task")
+        try await click(comparison, x: 778, y: 670 - 34)
+        try await waitForSearchField("Find a word, date or number in the passages")
         try await click(comparison, x: 928, y: 670 - 221)
         try expect(model.page == .agents && model.selection == group.runs[1].id,
                    "Second comparison card links to the original worker")

@@ -25,6 +25,10 @@ Only pair devices you trust. Keep the invitation private. Tasks, schedule and pr
 
 **How fast is sync?** In [four local trials](docs/DeviceSync.md#measured-delivery-time), the phone and tablet simulator apps confirmed all 120 saved task changes. The median time to confirmation from both databases was 293.5 ms. Physical Wi-Fi and the time to redraw each screen remain unmeasured.
 
+In a [separate screen check](docs/DeviceSync.md#did-the-change-appear-on-both-screens), a Mac test process renamed one task while both mobile apps were open. The two lists updated without a manual refresh.
+
+![Real simulator task rows before and after a Mac rename, on iPhone and iPad](docs/images/sync-visible.svg)
+
 See the [illustrated iPhone and iPad guide](Mobile/README.md) for the supported tools, signing and simulator instructions. Focus sessions, draft text, private keys, model runs and widget layouts stay on the device that created them. Mobile search follows saved links and can suggest similar recent records using an installed Apple language model. The full Rust Memory index and agent tools run on Mac.
 
 ### Turn a line of text into a plan
@@ -47,7 +51,9 @@ On Mac, **Select tasks** highlights the result for a bulk edit. On iPad or iPhon
 
 ## Find related work
 
-Press **⌘K** to open search or use the magnifying glass in Today. To search from another app, choose a shortcut in **Settings → This Mac → Search Daymark from any app**. In the example below, the camera task appears because the field guide depends on it. Only records authorized in a current local Memory index can supply connections. Ordinary text search also works with Memory off.
+On Mac, press **⌘K** and search a task’s title, notes, checklist steps or **#tags**. Text search works with Memory off. You can also use the magnifying glass in the **Today** menu or set a shortcut in **Settings → This Mac → Search Daymark from any app**.
+
+In this example, the camera task appears because the field guide depends on it. Connections use records you’ve authorized in a current local Memory index.
 
 ![An Orchard search finds direct matches and a prerequisite whose title contains no mention of the orchard](docs/images/quick-find.svg)
 
@@ -58,13 +64,19 @@ Press **⌘K** to open search or use the magnifying glass in Today. To search fr
 | **⌘Y** Meaning | Describe what you remember. Search compares the phrase with local indexed passages as you type. |
 | **Return** or **⌘J** | Open the highlighted record or see actions for it. |
 
-To use [Meaning](docs/Mac.md#search-by-meaning), enable Memory, choose sources and let Daymark index them with a local [embedding model](docs/Embeddings.md). Apple English and Apple Korean work separately. For cross-language searches on Apple silicon, install **Qwen3 on this Mac**. The panel keeps what you type on this Mac and saves no search receipt. A similar passage can be unrelated, so open the source.
+To [find tasks by meaning](docs/Mac.md#search-by-meaning), open **Memory → Choose sources**. Select **Tasks** and include **Projects** for tasks assigned to a project. Choose a [local model](docs/Embeddings.md) under **Embeddings**, click **Enable memory** and let indexing finish. Press **⌘K**, then **⌘Y**, and describe what you remember. Your query stays on this Mac and leaves no search receipt.
+
+Apple English and Apple Korean each cover one language. The example below uses **Qwen3 on this Mac** to find a Korean note with an English query. This requires Apple silicon, a build with the Qwen helper and a separate model installation.
 
 ![An English question about leaving luggage at a station finds a Korean note about storing a suitcase](docs/images/meaning-search.svg)
 
+What if the title says only **Visit the district office**? In the [native search test](docs/PackagedQwen.md#check-the-native-search-window), typing a Korean phrase about renewing a passport found this English task from its notes. Pressing Return opened that task for review.
+
+![A Korean search for a passport renewal matches a detail in the notes of an English task](docs/images/meaning-task.svg)
+
 In the [Mac search study](docs/audits/mac-meaning.md), local Qwen3 placed the intended note first for **82 of 96 queries** and among the first four for **94 of 96**. After the target notes were removed, all 16 follow-up searches suggested other notes. **Similar** tells you what to read next. It cannot establish that a fact is present.
 
-On [iPhone and iPad](Mobile/README.md#search-by-meaning), toggle **Meaning** in Search to compare excerpts from up to 40 recent records with installed Apple language models. See the [English and Korean retrieval test](docs/audits/mobile-meaning.md) for what the mobile algorithm found on a Mac and where it missed.
+On [iPhone and iPad](Mobile/README.md#search-by-meaning), tap **Search tasks, notes and links** in Today, select **Tasks** and turn on **Meaning**. Describe the task in the same language as its text. An installed Apple model compares excerpts from up to 40 recent tasks. The [English and Korean retrieval test](docs/audits/mobile-meaning.md) shows where this approach worked on a Mac and where it missed.
 
 ## Requirements and recommended setup
 
@@ -76,7 +88,7 @@ The packaged app includes its Rust engine and `daymarkctl`. You can use the core
 
 | Workload | Suggested setup | What to budget for |
 | --- | --- | --- |
-| Tasks, planning and notes | A compatible Mac with an SSD. For a new setup, Apple silicon and 16 GB of memory are a practical starting point. | Allow a few GB free for the app, working files and backups. One local universal build with the helper occupied about 398 MiB before personal data. |
+| Tasks, planning and notes | A compatible Mac with an SSD. For a new setup, Apple silicon and 16 GB of memory are a practical starting point. | Allow a few GB free for the app, working files and backups. The December 15 universal build with the helper occupied about 405 MiB before personal data. |
 | English and Korean semantic search | Apple silicon with 16 GB of memory and a helper-enabled build for local Qwen3 | The optional model is about 639 MB. Allow at least 1.3 GB free during installation, plus capacity for the index. |
 | Large archives or a separate local chat model | Consider 24–32 GB or more if running a model alongside other apps. | Size the machine for your chosen model, context length and concurrent requests. Keep spare disk space for rebuilding indexes and making backups. |
 

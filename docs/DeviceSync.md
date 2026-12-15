@@ -90,6 +90,14 @@ Run `scripts/check-device-sync.sh` with full Xcode installed. The script checks 
 
 The [simulator trial](../Mobile/Tests.md#run-the-three-device-trial) passed with a Mac helper process, an installed iPhone app and an installed iPad app. They exchanged a task, completion and note. With the Mac disconnected the tablet edited the note and the phone updated a habit. The Mac received both on reconnect, and the final task edit reached every peer. The test supplies temporary discovery information on localhost.
 
+### Did the change appear on both screens?
+
+In a [separate screen check](../Mobile/Tests.md#verify-a-remote-edit-on-screen), the Mac helper changed **Order paper samples** to **Book studio visit**. The iPhone and iPad simulators both showed the new name in Tasks without a manual refresh. Local text recognition checked each of the four captures for the expected title and ruled out the other title.
+
+![The same task before and after the Mac edit on the iPhone and iPad simulators](images/sync-visible.svg)
+
+The trial used temporary records and a local connection. It checked the visible result. The timings below measure database confirmation in separate runs.
+
 ### Measured delivery time
 
 In four [timed trials](../Mobile/Tests.md#measure-delivery-to-both-peers), a Mac helper saved 120 distinct task changes in total. The iPhone and iPad simulator apps confirmed **all 120** from their own databases. The combined median was **293.5 ms**. The 95th percentile was about **553 ms**, computed from the [120 whole-millisecond samples](audits/device-sync-timings.csv). The individual run summaries below use the unrounded measurements.

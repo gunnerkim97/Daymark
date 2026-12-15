@@ -31,6 +31,8 @@ Mac에서는 **⌘N**을 누르세요. iPhone과 iPad에서는 **Today**나 **Ta
 
 **⌘K**에서 단어나 태그를 찾을 때는 Memory가 필요 없습니다. 검색창에서 **⌘G**로 **Connections**를 선택해 관련 기록을 보려면 해당 출처를 Memory에 허용하고 색인을 마쳐야 합니다. [연결된 검색 결과 보기](images/quick-find.svg)
 
+할 일을 뜻으로 검색할 때는 **Memory → Choose sources**에서 **Tasks**를 선택하세요. 프로젝트에 속한 할 일도 찾으려면 **Projects**를 함께 선택하세요. 이미 Memory를 켰다면 **Memory settings → Sources**에서 변경할 수 있어요. 아래 예시처럼 **Embeddings**에서 모델을 고르고 저장한 뒤 색인이 끝날 때까지 기다리세요.
+
 ## 영어로 검색해 한국어 원문 확인하기
 
 1. Mac의 **Library → New note**에서 제목을 `Station arrival`로 정하고 아래 문장을 본문에 넣은 뒤 **⌘S**로 저장하세요.

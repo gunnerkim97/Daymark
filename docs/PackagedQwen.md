@@ -34,7 +34,7 @@ The [December 15 sync build](AccountHandoff.md#open-a-clean-installation) passed
 
 ## Check the native search window
 
-Use a Mac login session, an existing trusted package and matching debug sources. The [window test](../scripts/embeddings/check-live-search.py) uses the same local model and helper in a temporary home with synthetic notes. It opens hidden native controls. Two PNGs remain under `.audit/meaning-native` after success.
+Use a Mac login session, an existing trusted package and matching debug sources. The [window test](../scripts/embeddings/check-live-search.py) uses the same local model and helper in a temporary home with four notes, four tasks and a project. It opens hidden native controls. Four PNGs remain under `.audit/meaning-native` after success.
 
 ```sh
 scripts/memory-library.sh
@@ -43,4 +43,4 @@ SKIP_BUILD=1 scripts/check-quick-search.sh
 python3 -B scripts/embeddings/check-live-search.py dist/Daymark.app /absolute/path/to/Qwen3-Embedding-0.6B-Q8_0.gguf
 ```
 
-The regular test checks links and model setup with embeddings off. The second test toggles **Meaning**, inserts two successive chunks of query text in the field, opens **Actions**, returns to the results and presses Return. It checks that an English question about luggage opens the Korean note and a Korean question about meteor watching opens the English one. Both passed on the development Mac. Lower-ranked suggestions included unrelated passages. Neither query created a Memory receipt.
+The regular test checks links and model setup with embeddings off. The second test toggles **Meaning**, inserts two successive chunks of query text in the field, opens **Actions**, returns to the results and presses Return. It checks that an English question about luggage opens the Korean note and a Korean question about meteor watching opens the English one. With the Task filter, an English request for equipment to photograph distant birds opened the Korean task about renting a telephoto lens. A Korean request about passport renewal opened **Visit the district office** through its English notes. All four cases opened the intended records on the development Mac. Lower-ranked suggestions included unrelated passages. None of the queries created a Memory receipt.

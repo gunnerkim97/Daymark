@@ -26,11 +26,16 @@ Graph results require a current [Memory](Memory.md) index, enabled modules and a
 
 ### Search by meaning
 
-1. In **Memory settings**, enable indexing, choose the sources you want and select a local model under [Embeddings](Embeddings.md). Apple English and Apple Korean each handle one language. For English and Korean together, use **Qwen3 on this Mac** on Apple silicon. Its weights install separately.
-2. Save and wait for indexing. Open **⌘K**, select **Meaning** or press **⌘Y**, then type a description. The floating search panel uses the same controls. Pause briefly after typing to let Daymark compare the phrase with indexed passages.
-3. Use the type menu for tasks, projects, notes, research questions or routines. Look for the **Similar** badge and check the passage under the title. **Return** opens the original. **⌘Y** again restores ordinary results with the same query.
+1. Open **Memory → Choose sources**. If Memory is already on, open **Manage memory** (the three-dot menu) → **Memory settings**. Under **Sources**, select **Tasks**. Include **Projects** to find tasks assigned to a project.
+2. Under [Embeddings](Embeddings.md), choose **Apple English** or **Apple Korean** for one language. To search across English and Korean, use **Qwen3 on this Mac**. It requires Apple silicon, a build with the Qwen helper and [separately installed weights](Embeddings.md#use-qwen3-on-this-mac).
+3. Click **Enable memory** or **Save changes**, confirm and wait for indexing to finish.
+4. Press **⌘K**, choose **Task** from the **All** menu and press **⌘Y** for **Meaning**. Type a description and pause briefly. Select a **Similar** result and press **Return** to check the original. Some rows show an excerpt. Press **⌘Y** again for ordinary matches to the same query.
 
-![An English description of leaving luggage at a station finds a Korean source about storing a suitcase](images/meaning-search.svg)
+The floating search panel uses the same controls. You can also search authorized projects, notes, research questions and routines. If you remember exact words from a task title, notes or checklist step, try ordinary **⌘K** search even while indexing is underway.
+
+For example, the task **Visit the district office** has a note about renewing a passport. With Qwen3 installed, typing `여권이 만료되기 전에 갱신하고 증명사진 찍기` found that task first in the [example workspace](PackagedQwen.md#check-the-native-search-window).
+
+![A Korean query about renewing a passport finds an English task through its notes](images/meaning-task.svg)
 
 The query stays on this Mac, even if you configured a server for Memory. The panel never sends partial input to that server, starts an index rebuild or saves a search receipt. It tells you when a model or index is unavailable. For a configured server, use **Memory → Search** and review the request there. Similarity can suggest an unrelated passage, so check the source before relying on it. In the [Mac search study](audits/mac-meaning.md), every query with its target removed still returned suggestions.
 

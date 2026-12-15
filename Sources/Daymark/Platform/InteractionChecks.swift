@@ -16,6 +16,12 @@ struct InteractionChecks {
               window.alphaValue == 0, window.frame.maxX < 0, window.frame.maxY < 0,
               window.contentView?.bounds.size == NSSize(width: 1220, height: 1000),
               let pack = model.items(ExamplePack.self).first else { throw DaymarkError("Invalid interaction fixture") }
+        if ProcessInfo.processInfo.environment["DAYMARK_INTERACTION_GROUP"] == "comparison" {
+            try await answerComparisonChecks()
+            try await proposalChecks()
+            print("All comparison and proposal checks passed.")
+            return
+        }
         if ProcessInfo.processInfo.environment["DAYMARK_INTERACTION_GROUP"] == "tools" {
             try await menuAndToolChecks()
             print("All menu and tool interaction checks passed.")

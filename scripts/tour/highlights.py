@@ -26,6 +26,11 @@ FEATURES = {
         ("Search by meaning", "Press ⌘Y to search approved", "notes with a local model.", (165, 58, 117, 31), "right"),
         ("Check the source", "Press Return to open the note", "and read the Korean passage.", (16, 109, 648, 55), "left"),
     ]),
+    "meaning-task": (".audit/meaning-native/meaning-task-korean.png", "Find an English task from a Korean phrase", [
+        ("Describe the errand", "The Korean query mentions", "a passport and an ID photo.", (57, 19, 325, 33), "right"),
+        ("Search by meaning", "Choose Task and press ⌘Y.", "The model runs on this Mac.", (165, 58, 117, 31), "right"),
+        ("Open the task", "The title names the office.", "The notes mention renewal.", (16, 109, 648, 55), "left"),
+    ]),
     "arrange-guide": ("docs/images/widget-placement.png", "Arrange dashboard widgets", [
         ("Choose a size", "Hold a title to start editing.", "Choose a size that fits the view.", (134, 69, 96, 31), "right"),
         ("Leave an opening", "Drag onto a dashed cell.", "Auto-fit closes empty spaces.", (594, 342, 280, 128), "left"),
@@ -49,7 +54,7 @@ def main():
     names = options.only or FEATURES
     for name in names:
         source, title, steps = FEATURES[name]
-        if name == "meaning-search" and options.meaning_dir:
+        if name.startswith("meaning-") and options.meaning_dir:
             source = options.meaning_dir.resolve() / Path(source).name
         target = OUT / (name + ".svg")
         original = ROOT / source if options.recapture or not target.exists() else target

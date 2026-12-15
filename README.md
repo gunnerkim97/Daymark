@@ -22,6 +22,8 @@ Try [Memory replay](docs/MemoryReplay.md) before adding your own records. Compar
 | Fit new work around existing plans | Open [Find time](Mobile/README.md#find-time) in Planner on your phone or tablet. Review a proposed time before booking it. |
 | Get reminders on the devices you choose | Set the task’s reminder time, then enable [task alerts](Mobile/Alerts.md) separately on each phone or tablet. |
 
+To find tasks by meaning, open **Memory → Choose sources** and select **Tasks**. Include **Projects** for assigned tasks. Choose a [local model](docs/Embeddings.md), enable Memory and wait for indexing. In search, **⌘G** follows saved links. **⌘Y** finds similar wording as you type. Open the source to check a suggestion, especially when [the record you wanted might be missing](docs/audits/mac-meaning.md).
+
 ![An English query about leaving luggage at a train station brings up a Korean note in the Mac search panel](docs/images/meaning-search.svg)
 
 ## Work across devices
@@ -35,6 +37,10 @@ Try [Memory replay](docs/MemoryReplay.md) before adding your own records. Compar
 **Live sync is opt-in.** Start in **Settings → This Mac → Sync devices…**, **More → Sync devices** on iPhone or the **Sync devices** sidebar button on iPad. Keep the mobile app in the foreground. Tasks and projects start selected. Notes, habits and saved diary entries have separate switches. Timers, drafts, credentials, indexes and dashboard layouts stay local. See [measured delivery times](docs/DeviceSync.md#measured-delivery-time) and the [physical-device checklist](docs/DeviceSync.md#check-real-devices).
 
 ![Today on iPhone with numbered controls for planning, completing a task and starting a timer](docs/images/mobile/phone-dashboard.svg)
+
+In a [simulator test](docs/DeviceSync.md#did-the-change-appear-on-both-screens), a Mac edit changed the same task on both screens without a manual refresh.
+
+![The title changes from Order paper samples to Book studio visit on iPhone and iPad](docs/images/sync-visible.svg)
 
 ## Open the Mac app
 

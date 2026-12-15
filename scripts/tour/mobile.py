@@ -24,6 +24,7 @@ ATTACHMENTS = {
     "phone-quick-add-ko": "phone-quick-add",
     "phone-find-time": "phone-find-time",
     "phone-meaning": "phone-meaning",
+    "pad-shortlist": "pad-shortlist",
 }
 # Coordinates use a 780-unit portrait reference height. The embedded image is
 # the original full-resolution simulator PNG, also available via capture().
@@ -72,6 +73,11 @@ SCREENS = {
         ("Check the state", "The preview starts with sync off. Open the app on both devices and allow local network access.", (11, 162, 336, 152)),
         ("Choose categories", "Each pair exchanges the categories enabled on both sides. Saved diary entries have a separate switch.", (11, 361, 336, 268)),
         ("Create one group", "Copy the private invitation to your other devices. Anyone with a copy can join the group.", (11, 713, 336, 51)),
+    ]),
+    "pad-shortlist": ("Choose between two", [
+        ("Track the shortlist", "Two of the three tasks will make the shortlist. A task is confirmed once it is sure to finish first or second.", (86, 237, 371, 44)),
+        ("Compare two tasks", "Check the estimates and dates. Tap the task you would finish first, or press 1 or 2 on a keyboard.", (86, 311, 371, 114)),
+        ("Read the ranks", "A rank of 1–3 means the task could still finish anywhere from first to third. Comparing tasks leaves dates and priorities unchanged.", (86, 435, 371, 121)),
     ]),
     "pad-dashboard": ("Today on iPad", [
         ("Keep tools in reach", "Select a page in the sidebar. The search button above the list also works with a hardware keyboard using ⌘K.", (8, 20, 192, 439)),
