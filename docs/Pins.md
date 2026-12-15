@@ -1,6 +1,6 @@
 # Live cards on the dashboard
 
-In Dashboard, open **Choose widgets** and select **Pin from workspace**. Choose a category and find a record. A pinned card starts at the front. Drag it into place or use the two arrows in the editor. Choose **Preview…** to see the [available sizes](WidgetSizes.md). On a narrow Mac window the card fits in a single column.
+In Dashboard, open **Choose widgets** and select **Pin from workspace**. Choose a category and find a record. New pins appear first in the chooser. A manually arranged board puts a new pin in a free space. Hold its title and drag it into place. Choose **Preview…** to see the [available sizes](WidgetSizes.md). On a narrow Mac window the card fits in a single column.
 
 | Pin | What the card shows | Action |
 | --- | --- | --- |

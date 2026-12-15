@@ -13,6 +13,7 @@ struct DashboardLayout: Record {
     var pins: [WidgetPin]?
     var widgetStyles: [String: String]?
     var widgetSizes: [String: String]?
+    var widgetPositions: [Int: [String: WidgetPosition]]?
 
     init(name: String, from prefs: Preferences) {
         self.name = name
@@ -22,6 +23,7 @@ struct DashboardLayout: Record {
         pins = prefs.pins
         widgetStyles = prefs.widgetStyles
         widgetSizes = prefs.widgetSizes
+        widgetPositions = prefs.widgetPositions
     }
 
     init(name: String, widgets: [ModuleID], wide: Set<ModuleID>, styles: [ModuleID: DashboardStyle] = [:],
@@ -46,6 +48,7 @@ struct DashboardLayout: Record {
         copy.pins = pins
         copy.widgetStyles = widgetStyles
         copy.widgetSizes = widgetSizes
+        copy.widgetPositions = widgetPositions
         copy.hiddenWidgets = hidden.intersection(copy.order).union(Set(copy.order).subtracting(order))
         return copy
     }
@@ -145,45 +148,27 @@ struct DashboardLayoutsMenu: View {
 
 extension Workspace {
     func chooseDashboard(_ layout: DashboardLayout) {
-        let old = DashboardLayout(name: "", from: prefs)
         let next = layout.applying(to: prefs)
-        guard !next.visibleBoard.isEmpty, next != prefs else { return }
-        prefs = next
-        toast("Applied “\(layout.name)”") { [weak self] in
-            guard let self else { return }
-            guard self.prefs.order == next.order, self.prefs.hiddenWidgets == next.hiddenWidgets,
-                  self.prefs.wideWidgets == next.wideWidgets, self.prefs.pins == next.pins,
-                  self.prefs.widgetStyles == next.widgetStyles, self.prefs.widgetSizes == next.widgetSizes else {
-                self.toast("Keep your more recent layout changes")
-                return
-            }
-            self.prefs = old.applying(to: self.prefs)
-        }
+        guard !next.visibleBoard.isEmpty else { return }
+        saveWidgets(next, notice: "Applied “\(layout.name)”")
     }
 
     func adjustPin(_ item: BoardItem, add: Bool) {
-        let old = DashboardLayout(name: "", from: prefs)
-        if add { prefs.pin(item) } else { prefs.unpin(item) }
-        let next = DashboardLayout(name: "", from: prefs)
-        toast(add ? "Pinned to the dashboard" : "Removed from this layout") { [weak self] in
-            guard let self, next.applying(to: self.prefs) == self.prefs else { return }
-            self.prefs = old.applying(to: self.prefs)
-        }
+        var next = prefs
+        if add { next.pin(item) } else { next.unpin(item) }
+        saveWidgets(next, notice: add ? "Pinned to the dashboard" : "Removed from this layout")
     }
 
     func hideWidget(_ item: BoardItem) {
-        prefs.show(item, visible: false)
-        let next = DashboardLayout(name: "", from: prefs)
-        toast("Hidden from the dashboard") { [weak self] in
-            guard let self, next.applying(to: self.prefs) == self.prefs else { return }
-            self.prefs.show(item, visible: true)
-        }
+        var next = prefs
+        next.show(item, visible: false)
+        saveWidgets(next, notice: "Hidden from the dashboard")
     }
 
     func moveWidget(_ item: BoardItem, by distance: Int, all: Bool = false) {
         let visible = all ? prefs.board : prefs.visibleBoard
         guard let index = visible.firstIndex(of: item), visible.indices.contains(index + distance) else { return }
-        prefs.reposition(item, at: visible[index + distance])
+        reorderWidget(item, at: visible[index + distance])
     }
 
     func dropWidget(_ items: [String], at item: BoardItem, all: Bool = false) -> Bool {
@@ -192,8 +177,15 @@ extension Workspace {
         let key = String(data.dropFirst(prefix.count))
         guard let source = (all ? prefs.board : prefs.visibleBoard).first(where: { $0.id == key }),
               source != item else { return false }
-        prefs.reposition(source, at: item)
-        return true
+        return reorderWidget(source, at: item)
+    }
+
+    @discardableResult
+    private func reorderWidget(_ source: BoardItem, at item: BoardItem) -> Bool {
+        var next = prefs
+        next.reposition(source, at: item)
+        let message = prefs.widgetPositions == nil ? "Moved widget" : "Reordered widgets and closed gaps at all widths"
+        return saveWidgets(next, notice: message)
     }
 }
 
@@ -283,7 +275,7 @@ private struct LayoutNaming: View {
             let result = draft.applying(to: model.prefs)
             HStack(spacing: 16) {
                 LayoutDiagram(preferences: result, columns: 3).frame(width: 135, height: 85)
-                Text("Saves pins, widget styles, order, sizes and visibility. You can switch layouts without changing which modules are on.")
+                Text("Saves pins, views, sizes, visibility and positions at each column count. Module settings stay the same.")
                     .fixedSize(horizontal: false, vertical: true).foregroundStyle(.mutedInk)
             }
             if let issue { Text(issue).foregroundStyle(.coral).fixedSize(horizontal: false, vertical: true) }
@@ -324,12 +316,14 @@ private struct LayoutDiagram: View {
         let items = preferences.visibleBoard
         let width = Double(columns) * 286 - 16
         let grid = preferences.mosaic(width: width, items: items)
-        let limit = min(8 * WidgetMosaic.pitch - WidgetMosaic.gap, grid.height)
+        // A manual layout can leave even the first eight half-rows empty.
+        let limit = preferences.hasPositions(columns: columns) ? grid.height :
+            min(8 * WidgetMosaic.pitch - WidgetMosaic.gap, grid.height)
         GeometryReader { area in
             let x = area.size.width / width
             let y = area.size.height / max(1, limit)
             ZStack(alignment: .topLeading) {
-                ForEach(grid.bands.flatMap(\.tiles).filter { $0.row < 8 }) { tile in
+                ForEach(grid.bands.flatMap(\.tiles).filter { grid.y($0) < limit }) { tile in
                     let module = items[tile.index]
                     let height = min(tile.size.height, limit - grid.y(tile)) * y
                     RoundedRectangle(cornerRadius: min(4, height * 0.26))

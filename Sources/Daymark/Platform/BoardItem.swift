@@ -90,6 +90,14 @@ struct WidgetPin: Codable, Equatable, Sendable {
 }
 
 extension Preferences {
+    /// Use the same migration on reload and when comparing a stored layout
+    /// in a transaction. New modules start in the chooser, off the board.
+    mutating func includeNewWidgets() {
+        var seen = Set<ModuleID>()
+        hiddenWidgets.formUnion(Set(ModuleID.features).subtracting(order))
+        order = (order + ModuleID.features).filter { $0.optional && seen.insert($0).inserted }
+    }
+
     var board: [BoardItem] {
         var seen = Set<BoardItem>()
         var items = (order + ModuleID.features).filter(\.optional).map { BoardItem($0) }.filter { seen.insert($0).inserted }
@@ -140,6 +148,9 @@ extension Preferences {
               let b = items.firstIndex(of: destination) else { return }
         items.remove(at: a)
         items.insert(source, at: b)
+        // The chooser changes the reading order for every window width.
+        // Explicit coordinates would otherwise mask that change.
+        widgetPositions = nil
         arrange(items)
     }
     mutating func pin(_ item: BoardItem) {
@@ -151,7 +162,7 @@ extension Preferences {
     }
     mutating func unpin(_ item: BoardItem) {
         guard item.isPin else { return }
-        clearSize(of: item)
+        clearWidgetSettings(for: item)
         arrange(board.filter { $0 != item })
     }
 }

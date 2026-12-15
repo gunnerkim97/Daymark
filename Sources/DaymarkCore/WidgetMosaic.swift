@@ -1,7 +1,7 @@
 import Foundation
 
 /// One row is half the height of a standard widget, including its share of the gutter.
-/// Store these stable keys in layouts. The on-screen column count is never persisted.
+/// Store these stable keys in layouts, even when a narrow window reduces the column span.
 public enum WidgetSize: String, CaseIterable, Sendable, Identifiable {
     case glance, standard, wide, tall, large
 
@@ -17,8 +17,8 @@ public enum WidgetSize: String, CaseIterable, Sendable, Identifiable {
     public var height: Double { Double(rows) * WidgetMosaic.pitch - WidgetMosaic.gap }
 }
 
-/// Packs differently sized cards without holes between rows or moving a card
-/// ahead of any earlier card. Each band can be rendered lazily by the dashboard.
+/// Automatic layouts pack cards in reading order. Manual layouts may leave cells
+/// empty. Each band can be rendered lazily by the dashboard.
 public struct WidgetMosaic: Sendable {
     public struct Tile: Sendable, Identifiable {
         public let index: Int
@@ -49,6 +49,19 @@ public struct WidgetMosaic: Sendable {
     public func x(_ tile: Tile) -> Double { Double(tile.column) * (unit + Self.gap) }
     public func y(_ tile: Tile) -> Double { Double(tile.row) * Self.pitch }
     public func width(_ tile: Tile) -> Double { Double(tile.span) * (unit + Self.gap) - Self.gap }
+
+    /// A permanent scrollbar takes space inside the grid. Preserve the same
+    /// positions and breakpoint as when the same window has fewer cards.
+    public func fitting(width: Double) -> WidgetMosaic {
+        WidgetMosaic(columns: columns, unit: max(0, (width - Double(columns - 1) * Self.gap) / Double(columns)),
+                     bands: bands)
+    }
+
+    private init(columns: Int, unit: Double, bands: [Band]) {
+        self.columns = columns
+        self.unit = unit
+        self.bands = bands
+    }
 
     public init(width: Double, sizes: [WidgetSize], expandLast: Bool = false) {
         let grid = WidgetGrid(width: width, spans: sizes.map(\.columns), gap: Self.gap, expandLast: expandLast)

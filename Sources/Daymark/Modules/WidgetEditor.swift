@@ -73,6 +73,7 @@ struct WidgetEditor: View {
             }
             HStack {
                 Text(filter.active ? "Choose Locate to rearrange a widget in the full list." :
+                     model.prefs.widgetPositions != nil ? "Reordering resets positions at every width. Drag on Dashboard to change just this width." :
                      "Drag to rearrange. Use the plus button for a second view.")
                 Spacer(minLength: 2)
                 Text(items.count == 1 ? "1 widget" : "\(items.count) widgets").monospacedDigit()

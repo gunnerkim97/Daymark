@@ -473,6 +473,14 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 print("Memory atlas interaction checks passed.")
                 exit(0)
             }
+            if env["DAYMARK_WIDGET_PLACEMENT_CHECKS"] == "1" {
+                let checks = InteractionChecks(window: window, model: model)
+                try await checks.widgetPositionStorageChecks()
+                try await checks.widgetDragChecks(in: out)
+                try FileManager.default.removeItem(at: model.db.url.deletingLastPathComponent())
+                print("Widget placement interaction checks passed.")
+                exit(0)
+            }
             if env["DAYMARK_ANSWER_CHECKS"] == "1" {
                 try await InteractionChecks(window: window, model: model).memoryAnswerChecks(in: out)
                 try FileManager.default.removeItem(at: model.db.url.deletingLastPathComponent())

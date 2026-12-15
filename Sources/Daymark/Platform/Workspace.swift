@@ -22,6 +22,7 @@ struct Preferences: Record {
     var pins: [WidgetPin]?
     var widgetStyles: [String: String]?
     var widgetSizes: [String: String]?
+    var widgetPositions: [Int: [String: WidgetPosition]]?
     var order = ModuleID.features
     var focusMinutes = 25
     var dailyMinutes = 360
@@ -293,10 +294,7 @@ final class Workspace: ObservableObject {
         validated.removeAll(keepingCapacity: true)
         sourceTimeZone = TimeZone.current
         if var stored = items(Preferences.self).first {
-            var seen = Set<ModuleID>()
-            // Keep new modules available in the chooser without crowding a saved board.
-            stored.hiddenWidgets.formUnion(Set(ModuleID.features).subtracting(stored.order))
-            stored.order = (stored.order + ModuleID.features).filter { $0.optional && seen.insert($0).inserted }
+            stored.includeNewWidgets()
             if stored != prefs { prefs = stored }
         }
         revision &+= 1

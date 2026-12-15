@@ -210,7 +210,7 @@ enum FieldGuideTopic: String, CaseIterable, Identifiable {
             Step("Try it manually", "Turn off Run automatically and save. Press play to run once. Scheduled checks normally need Daymark running.")
         ]
         case .dashboard: return [
-            Step("Choose what to show", "Use Choose widgets to move, resize or hide a card. Hiding a card keeps its module available."),
+            Step("Choose what to show", "Hold a widget title to arrange cards. Drag a card or use the arrow keys. Choose widgets changes which cards appear."),
             Step("Keep a few arrangements", "Use the layouts menu to save your setup by name. Changing layouts leaves disabled modules off.")
         ]
         case .recovery: return [
@@ -251,7 +251,7 @@ enum FieldGuideTopic: String, CaseIterable, Identifiable {
             let presets = AgentProvider.geminiCLI.suggestedModels.joined(separator: " ")
             return "local servers CLI cloud coding tools usage costs tokens provider models \(names) \(presets)"
         case .routines: return "automatic feed news RSS GitHub stars cron weekday wrap up schedule recurring digest"
-        case .dashboard: return "widgets card edit layout grid arrange resize modules hide settings navigation"
+        case .dashboard: return "widgets card edit layout grid jiggle drag arrange resize modules hide settings navigation"
         case .recovery: return "export import JSON CSV SQLite backup restore portability missing data"
         }
     }

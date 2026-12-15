@@ -84,9 +84,15 @@ extension Preferences {
         widgetSizes = values.isEmpty ? nil : values
     }
 
-    mutating func clearSize(of item: BoardItem) {
+    mutating func clearWidgetSettings(for item: BoardItem) {
         widgetSizes?[item.id] = nil
         if widgetSizes?.isEmpty == true { widgetSizes = nil }
+        widgetPositions = widgetPositions?.compactMapValues { saved in
+            var remaining = saved
+            remaining[item.id] = nil
+            return remaining.isEmpty ? nil : remaining
+        }
+        if widgetPositions?.isEmpty == true { widgetPositions = nil }
     }
 
     mutating func setCompanion(for module: ModuleID, visible: Bool) {
@@ -100,13 +106,9 @@ extension Preferences {
         } else {
             guard hasCompanion(main) else { return }
             items.removeAll { $0 == other }
-            clearSize(of: other)
+            clearWidgetSettings(for: other)
         }
         arrange(items)
-    }
-
-    func mosaic(width: Double, items: [BoardItem]) -> WidgetMosaic {
-        WidgetMosaic(width: width, sizes: items.map(size), expandLast: items.last == BoardItem(.projects))
     }
 }
 
@@ -133,30 +135,5 @@ extension Workspace {
         updated.setSize(size, for: main)
         updated.show(main, visible: true)
         saveWidgets(updated, notice: "Combined the \(module.title) widgets")
-    }
-
-    private func saveWidgets(_ updated: Preferences, notice: String) {
-        guard updated != prefs else { return }
-        let before = DashboardLayout(name: "", from: prefs)
-        let after = DashboardLayout(name: "", from: updated)
-        do {
-            try replaceWidgets(before, with: after)
-            toast(notice) { [weak self] in
-                guard let self else { return }
-                do { try self.replaceWidgets(after, with: before) }
-                catch { self.toast(error.localizedDescription) }
-            }
-        } catch { toast(error.localizedDescription) }
-    }
-
-    private func replaceWidgets(_ previous: DashboardLayout, with next: DashboardLayout) throws {
-        defer { reload() }
-        try db.transaction {
-            let current = try db.get(Preferences.self, id: prefs.id) ?? prefs
-            guard previous.applying(to: current) == current, current.disabled == prefs.disabled else {
-                throw DaymarkError("The layout has changed. Review the updated widgets and try again.")
-            }
-            try db.save(next.applying(to: current))
-        }
     }
 }
