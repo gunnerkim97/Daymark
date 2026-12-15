@@ -26,6 +26,20 @@ if [[ ! -d "$developer/Platforms/iPhoneSimulator.platform" ]]; then
     done
 fi
 export DEVELOPER_DIR="$developer"
+if [[ "$host_only" == 0 ]]; then
+    # Check both destinations before starting or terminating any app.
+    python3 -B - "$1" "$2" <<'PY'
+import json, subprocess, sys
+devices = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "-j"]))["devices"]
+by_id = {d["udid"].upper(): d for group in devices.values() for d in group}
+for identifier, family in zip(sys.argv[1:], ("iPhone", "iPad")):
+    device = by_id.get(identifier.upper(), {})
+    model = device.get("deviceTypeIdentifier", "").rsplit(".", 1)[-1]
+    if not model.startswith(family + "-") or device.get("state") != "Booted":
+        raise SystemExit(f"Expected a booted {family} simulator. Pass the phone first and the tablet second.")
+    print(f"Test destination {model}")
+PY
+fi
 bundle=app.daymark.mobile
 token="$(uuidgen)"
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/daymark-peer-host.XXXXXXXX")"
@@ -72,6 +86,11 @@ preview_dir() {
         echo "Install the current simulator Debug build for timing checks." >&2
         return 1
     fi
+    if [[ -n "${DAYMARK_PEER_APP:-}" ]] && ! cmp -s "$binary" "$DAYMARK_PEER_APP/${binary##*/}"; then
+        echo "The installed Debug code differs from DAYMARK_PEER_APP. Reinstall the same app on both devices." >&2
+        return 1
+    fi
+    shasum -a 256 "$binary" | awk '{print $1}' > "$scratch/$2.sha256" || return 1
     container="$(xcrun simctl get_app_container "$1" "$bundle" data)" || return 1
     [[ -d "$container/tmp" ]] || return 1
     mkdir "$container/tmp/DaymarkPeers-$token" || return 1
@@ -83,8 +102,13 @@ if [[ "$host_only" == 1 ]]; then
     pad="$scratch/pad/DaymarkPeers-$token"
     mkdir -p "$phone" "$pad"
 else
-    phone="$(preview_dir "$1")"
-    pad="$(preview_dir "$2")"
+    phone="$(preview_dir "$1" phone)"
+    pad="$(preview_dir "$2" pad)"
+    if ! cmp -s "$scratch/phone.sha256" "$scratch/pad.sha256"; then
+        echo "The two preview apps have different executable code. Reinstall the same build on both." >&2
+        exit 2
+    fi
+    echo "Installed Debug code SHA-256 $(cat "$scratch/phone.sha256")"
 fi
 mkdir "$host" "$scratch/core"
 # Build one standalone module, mirroring the mobile app's shared model list

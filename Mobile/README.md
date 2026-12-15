@@ -67,6 +67,6 @@ Keep Daymark open on the same local network. The app exchanges saved changes aut
 
 Run `make check-mobile` with full Xcode for the unsigned device build, simulator app and test bundle. Run `make check-sync` for the isolated sync suite. See [Tests.md](Tests.md) for the installed-app checks, UI tests, three-process transport test and the exact scope of each result.
 
-The three-process trial exchanged task, note and habit changes between a Mac helper and two simulator apps, including a period without the Mac. It used authenticated encrypted TCP over localhost. In [three timed runs](../docs/DeviceSync.md#measured-delivery-time) both simulator apps confirmed all 90 saves, with a median of 275 ms to confirmation from both databases. Actual Bonjour discovery, Keychain pairing, Wi-Fi changes, physical device performance and signing require separate device tests.
+The three-process trial exchanged task, note and habit changes between a Mac helper and two simulator apps, including a period without the Mac. It used authenticated encrypted TCP over localhost. In [four timed runs](../docs/DeviceSync.md#measured-delivery-time) both simulator apps confirmed all 120 saves, with a median of 293.5 ms to confirmation from both databases. Actual Bonjour discovery, Keychain pairing, Wi-Fi changes, physical device performance and signing require separate device tests.
 
 [Shared model list](Core.sources) · [Project generator](../scripts/mobile/project.py) · [Annotated captures](../scripts/tour/mobile.py) · [Development handoff](../docs/Development.md)

@@ -93,8 +93,11 @@ Each run checks the Debug markers, launches a preview and waits up to 60 seconds
 ## Run the three-device trial
 
 ```bash
+export DAYMARK_PEER_APP="$APP"
 scripts/mobile/check-peers.sh "$PHONE" "$PAD"
 ```
+
+Use the exact Debug app installed in the previous step. With `DAYMARK_PEER_APP` set, the script compares both installed code files to that local build before launching Daymark. It also checks that the first simulator is an iPhone and the second an iPad, compares the two installed code hashes and prints the SHA-256. Save the hash and source revision with your results. The hash covers the main Debug code. It excludes resources and the bundle’s separate signing metadata.
 
 Keep both simulators booted, unlocked and in the foreground. The command compiles a [Mac host](../scripts/mobile/PeerTrialHost.swift) and launches two [Debug preview peers](Daymark/PocketSyncTrial.swift). Each peer opens its own temporary database.
 

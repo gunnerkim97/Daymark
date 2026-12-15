@@ -92,13 +92,16 @@ The [simulator trial](../Mobile/Tests.md#run-the-three-device-trial) passed with
 
 ### Measured delivery time
 
-In three [timed trials](../Mobile/Tests.md#measure-delivery-to-both-peers), a Mac helper saved 90 distinct task changes in total. The iPhone and iPad simulator apps confirmed **all 90** from their own databases. The combined median was **275 ms**. The 95th percentile was about **525 ms**, computed from the [90 whole-millisecond samples](audits/device-sync-timings.csv). The individual run summaries below use the unrounded measurements.
+In four [timed trials](../Mobile/Tests.md#measure-delivery-to-both-peers), a Mac helper saved 120 distinct task changes in total. The iPhone and iPad simulator apps confirmed **all 120** from their own databases. The combined median was **293.5 ms**. The 95th percentile was about **553 ms**, computed from the [120 whole-millisecond samples](audits/device-sync-timings.csv). The individual run summaries below use the unrounded measurements.
 
 | Run | Confirmed by both | Median | 95th percentile | Slowest |
 | --- | ---: | ---: | ---: | ---: |
 | 1 | 30/30 | 289.6 ms | 525.4 ms | 527.1 ms |
 | 2 | 30/30 | 300.6 ms | 517.9 ms | 675.1 ms |
 | 3 | 30/30 | 269.8 ms | 526.1 ms | 564.5 ms |
+| 4 | 30/30 | 314.2 ms | 590.5 ms | 738.6 ms |
+
+The fourth run also verified the phone and tablet models and matched the code in both installations against the local Debug build. Its main Debug library had SHA-256 `178bd2dd588f5778d11fe32db121244631a222fbbe9c22210623d8d6d1eeecde`.
 
 These December 15 measurements used an M1 Pro with 16 GB of memory, an iPhone 17 simulator and an 11-inch iPad Pro (M5) simulator on the iOS 27.3 runtime. Each run used a fresh group and synthetic records. Timing began immediately before each Mac save and ended when both apps confirmed the exact new title. It includes polling and confirmation overhead. The devices used localhost and an established session. Wi-Fi discovery, a large backlog and visible screen updates can take longer.
 
