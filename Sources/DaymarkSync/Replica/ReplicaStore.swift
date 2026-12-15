@@ -1,6 +1,16 @@
 import Foundation
 
 extension SyncReplica {
+    /// This connection's own replication writes do not advance data_version.
+    /// A change signals a commit by an app, CLI or other workspace writer.
+    func writerVersion() throws -> Int64 {
+        try locked {
+            var version: Int64 = 0
+            try db.run("PRAGMA data_version") { version = $0.number(0) }
+            return version
+        }
+    }
+
     /// Hydrate the visible version from the record itself. For a local save or
     /// deletion the prior digest is enough to derive the next causal version.
     private func fresh(_ kind: String, _ id: UUID) throws -> [ReplicaVersion] {
@@ -138,16 +148,28 @@ extension SyncReplica {
                 try checkScope()
                 var conflicts = [SyncConflict]()
                 for kind in kinds.sorted() {
-                    var records = [UUID]()
-                    try db.run("SELECT id FROM sync_state WHERE kind=? AND conflict=1 ORDER BY seq DESC LIMIT \(limit)",
-                               [kind]) { row in
-                        guard let id = UUID(uuidString: row.text(0)) else { throw SyncReplicaError.storage }
-                        records.append(id)
-                    }
-                    for id in records {
-                        let heads = try fresh(kind, id)
-                        conflicts += ReplicaVersion.conflicts(kind: kind, id: id, heads: heads)
-                        if conflicts.count >= limit { return Array(conflicts.prefix(limit)) }
+                    var through = Int64.max
+                    while conflicts.count < limit {
+                        // Refreshing a dirty row may close its conflict and replace
+                        // its sequence. Page by the pre-refresh sequence so an
+                        // empty page cannot conceal older unresolved versions.
+                        var records = [UUID]()
+                        try db.run("""
+                            SELECT id,seq FROM sync_state WHERE kind=? AND conflict=1 AND seq<=?
+                            ORDER BY seq DESC LIMIT \(limit)
+                            """, [kind, String(through)]) { row in
+                            guard let id = UUID(uuidString: row.text(0)), row.number(1) > 0 else {
+                                throw SyncReplicaError.storage
+                            }
+                            records.append(id)
+                            through = row.number(1) - 1
+                        }
+                        for id in records {
+                            let heads = try fresh(kind, id)
+                            conflicts += ReplicaVersion.conflicts(kind: kind, id: id, heads: heads)
+                            if conflicts.count >= limit { return Array(conflicts.prefix(limit)) }
+                        }
+                        if records.count < limit { break }
                     }
                 }
                 return conflicts

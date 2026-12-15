@@ -22,6 +22,7 @@ public final class SyncSession: @unchecked Sendable {
     private var pending = [UUID: Date]()
     private var ready = Set<UUID>()
     private var status = SyncStatus()
+    private var conflictWriterVersion: Int64?
     private let update: @Sendable (SyncStatus) -> Void
     private final class Receiver: @unchecked Sendable {
         weak var session: SyncSession?
@@ -54,12 +55,14 @@ public final class SyncSession: @unchecked Sendable {
         try queue.sync {
             guard tick == nil else { throw SyncTransportError.busy }
             status = SyncStatus()
+            conflictWriterVersion = try replica.writerVersion()
             status.conflicts = try replica.conflicts()
             try transport.start(invite)
             let timer = DispatchSource.makeTimerSource(queue: queue)
             timer.schedule(deadline: .now(), repeating: .milliseconds(500), leeway: .milliseconds(100))
             timer.setEventHandler { [weak self] in
                 guard let self, self.tick != nil else { return }
+                do { try self.refreshLocalConflicts() } catch { self.report(error) }
                 for id in self.ready {
                     guard self.pending[id].map({ Date().timeIntervalSince($0) < 5 }) != true else { continue }
                     do { try self.pump(id) } catch { self.report(error) }
@@ -96,9 +99,22 @@ public final class SyncSession: @unchecked Sendable {
                 self.publish()
             } catch {
                 self.status.conflicts = (try? self.replica.conflicts()) ?? self.status.conflicts
-                self.report(error)
+                self.report(error, force: true)
             }
         }
+    }
+
+    /// Keep the review current even when no other device is connected. Capture
+    /// the version before reading so a concurrent save causes another refresh.
+    private func refreshLocalConflicts() throws {
+        guard !status.conflicts.isEmpty else { return }
+        let version = try replica.writerVersion()
+        guard version != conflictWriterVersion else { return }
+        let latest = try replica.conflicts()
+        conflictWriterVersion = version
+        guard latest.map(\.id) != status.conflicts.map(\.id) else { return }
+        status.conflicts = latest
+        publish()
     }
 
     private func pump(_ peer: UUID) throws {
@@ -174,12 +190,12 @@ public final class SyncSession: @unchecked Sendable {
         update(status)
     }
 
-    private func report(_ error: Error) {
+    private func report(_ error: Error, force: Bool = false) {
         let message: String
         if let issue = error as? SyncTransportError { message = issue.localizedDescription }
         else if let issue = error as? SyncReplicaError { message = issue.localizedDescription }
         else { message = "A record failed validation. Check both devices for updates." }
-        guard status.problem != message else { return }
+        guard force || status.problem != message else { return }
         status.problem = message
         publish()
     }

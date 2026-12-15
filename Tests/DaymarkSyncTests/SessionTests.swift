@@ -248,4 +248,47 @@ final class SessionTests: XCTestCase {
         }
         XCTAssertTrue(all.allSatisfy { $0.status.problem == nil })
     }
+
+    func testLocalEditsRefreshOutstandingConflictEvenWithoutPeers() throws {
+        let all = try devices()
+        defer { all.forEach { $0.stop() } }
+        let mac = all[0], phone = all[1], record = UUID()
+        let invitation = try SyncInvitation.create()
+        try mac.write(record, "First edit")
+        try phone.write(record, "Second edit")
+        try mac.start(invitation)
+        try phone.start(invitation)
+        try connect([mac, phone])
+        try eventually("Both peers should offer the same choice") {
+            mac.status.conflicts.count == 1 && mac.status.conflicts.first?.id == phone.status.conflicts.first?.id
+        }
+        phone.stop()
+        try eventually("The Mac should be working offline") { mac.status.peerCount == 0 }
+        let original = try XCTUnwrap(mac.status.conflicts.first)
+        let alternate = try XCTUnwrap(original.alternate)
+        let other = try JSONDecoder().decode(Entry.self, from: alternate)
+
+        // A separate app or CLI writer can change the displayed value while
+        // the conflict panel stays open, even when there is no incoming traffic.
+        try mac.write(record, "로컬 수정")
+        try eventually("The current side should reflect the new title") {
+            guard let current = mac.status.conflicts.first?.current else { return false }
+            return try JSONDecoder().decode(Entry.self, from: current).title == "로컬 수정"
+        }
+        XCTAssertNotEqual(mac.status.conflicts.first?.id, original.id)
+        XCTAssertEqual(mac.status.conflicts.first?.alternate, alternate)
+        try mac.delete(record)
+        try eventually("A local deletion should leave the other edit available") {
+            let conflicts = mac.status.conflicts
+            return conflicts.count == 1 && conflicts[0].current == nil && conflicts[0].alternate == alternate
+        }
+        try mac.write(record, other.title)
+        try eventually("Identical content should remove the obsolete choice") { mac.status.conflicts.isEmpty }
+        try phone.start(invitation)
+        try connect([mac, phone])
+        try eventually("Both devices should converge after the edit") {
+            try phone.title(record) == other.title && phone.status.conflicts.isEmpty
+        }
+        XCTAssertNil(mac.status.problem)
+    }
 }

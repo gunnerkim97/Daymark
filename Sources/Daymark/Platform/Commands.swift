@@ -31,7 +31,9 @@ struct CommandPalette: View {
     @State private var loading: Load?
     @State private var failure: Query?
     @State private var failureText = ""
-    @State private var linkedOnly: Bool
+    private enum Mode: Hashable { case all, connections, meaning }
+    @State private var attempt = 0
+    @State private var mode: Mode
     @State private var graph = GraphSearchPage(status: .needsSetup, results: [])
     private let floating: CGSize?
     private let prepare: () -> Bool
@@ -42,14 +44,15 @@ struct CommandPalette: View {
         self.floating = floating
         self.prepare = prepare
         self.cancel = cancel
-        _linkedOnly = State(initialValue: linkedOnly)
+        _mode = State(initialValue: linkedOnly ? .connections : .all)
         _text = State(initialValue: initial)
         _scope = State(initialValue: scope)
     }
 
     private struct Query: Hashable {
         let text: String
-        let linkedOnly: Bool
+        let mode: Mode
+        let attempt: Int
         let memory: Bool
         let source: WorkspaceSearchSource
     }
@@ -64,7 +67,7 @@ struct CommandPalette: View {
     }
     private var request: Query {
         Query(text: text.trimmingCharacters(in: .whitespacesAndNewlines),
-              linkedOnly: linkedOnly && model.enabled(.memory), memory: model.enabled(.memory),
+              mode: model.enabled(.memory) ? mode : .all, attempt: attempt, memory: model.enabled(.memory),
               source: WorkspaceSearchSource(model: model, scope: scope))
     }
     private var waiting: Bool { !request.text.isEmpty && request != answered }
@@ -72,7 +75,7 @@ struct CommandPalette: View {
         let request = request
         let waiting = !request.text.isEmpty && request != answered
         let connected = waiting || request.text.isEmpty ? [] : graph.results
-        if request.linkedOnly { return connected.map { record($0.hit, via: $0) } }
+        if request.mode != .all { return connected.map { record($0.hit, via: $0) } }
         var results: [Entry] = []
         func matches(_ value: String) -> Bool { scope == nil && (request.text.isEmpty || value.localizedCaseInsensitiveContains(request.text)) }
         for m in ModuleID.allCases where model.enabled(m) && matches(m.title) {
@@ -494,17 +497,22 @@ struct CommandPalette: View {
 
     private func connected(_ query: Query) async -> GraphSearchPage {
         let empty = GraphSearchPage(status: .needsSetup, results: [])
-        guard query.memory, !query.text.isEmpty, query.text.utf8.count <= 1200 else { return empty }
-        // Never wake an embedding helper, model or server while typing.
-        do { try await Task.sleep(for: .milliseconds(95)) } catch { return empty }
+        guard query.memory, !query.text.isEmpty else { return empty }
+        if query.text.utf8.count > 1200 { return .init(status: .tooLong, results: []) }
+        // Only a deliberate switch to Meaning may wake an on-device encoder.
+        // Coalesce edits before doing inference, including IME composition.
+        do { try await Task.sleep(for: .milliseconds(query.mode == .meaning ? 330 : 95)) } catch { return empty }
         guard query == request, !Task.isCancelled else { return empty }
         return await model.graphSearchPage(query.text, only: query.source.scope,
-                                           limit: query.linkedOnly ? Self.resultLimit : 12)
+                                           limit: query.mode == .connections ? Self.resultLimit : 12, byMeaning: query.mode == .meaning)
     }
 
     private func find(_ query: Query) async {
         guard query == request, !Task.isCancelled else { return }
         failure = nil
+        // Returning from Actions can restart the same search. Keep Return
+        // queued until the refreshed results for this request are ready.
+        answered = nil
         graph = GraphSearchPage(status: .needsSetup, results: [])
         if loading?.source != query.source {
             loading?.worker.cancel()
@@ -522,7 +530,7 @@ struct CommandPalette: View {
             // immediately for page commands, even during a large read.
             try await Task.sleep(for: .milliseconds(16))
             guard query == request else { return }
-            if query.linkedOnly {
+            if query.mode != .all {
                 let page = await connected(query)
                 guard !Task.isCancelled, query == request else { return }
                 graph = page
@@ -594,7 +602,9 @@ struct CommandPalette: View {
         let current = entries
         let entry = current.indices.contains(highlight) ? current[highlight] : nil
         if waiting {
-            if let entry { choose(entry) }
+            if let restoreID {
+                pendingReturn = Submission(query: query, position: highlight, entryID: restoreID)
+            } else if let entry { choose(entry) }
             else if query != failure { pendingReturn = Submission(query: query, position: highlight, entryID: nil) }
             return
         }
@@ -643,7 +653,7 @@ struct CommandPalette: View {
             HStack(spacing: 10) {
                 if floating != nil { DaymarkSymbol(size: 27) }
                 else { Image(systemName: "magnifyingglass").foregroundStyle(.mutedInk) }
-                TextField(query.linkedOnly ? "Find linked records" : "Search tasks, notes, projects and pages", text: $text)
+                TextField(prompt(for: query.mode), text: $text)
                     .focused($focused).textFieldStyle(.plain).font(.system(size: 17))
                     .onSubmit(submit)
                     .onChange(of: query) { _, current in
@@ -651,21 +661,24 @@ struct CommandPalette: View {
                         highlight = 0
                         if let pending = pendingReturn, pending.query != current {
                             let sameInput = pending.query.text == current.text &&
-                                pending.query.source.scope == current.source.scope && pending.query.linkedOnly == current.linkedOnly &&
+                                pending.query.source.scope == current.source.scope && pending.query.mode == current.mode &&
                                 pending.query.source.hidden == current.source.hidden
                             pendingReturn = sameInput ? Submission(query: current, position: pending.position, entryID: pending.entryID) : nil
                         }
                         if let scope, current.source.hidden.contains(scope) { self.scope = nil }
                     }
                     .onKeyPress(.upArrow) {
+                        restoreID = nil
                         highlight = max(0, highlight - 1)
                         return .handled
                     }
                     .onKeyPress(.downArrow) {
+                        restoreID = nil
                         let upper = waiting ? entries.count + Self.resultLimit : entries.count - 1
                         highlight = max(0, min(upper, highlight + 1))
                         return .handled
                     }
+                LayoutRepairMenu(text: $text) { focused = true }
                 Menu {
                     Picker("Search in", selection: $scope) {
                         Text("Everything").tag(WorkspaceSearch.Kind?.none)
@@ -692,7 +705,7 @@ struct CommandPalette: View {
                             Button("Try again") { model.reload() }
                         }.padding()
                     } else if list.isEmpty && !waiting {
-                        if query.linkedOnly { connectionEmpty(query) }
+                        if query.mode != .all { connectionEmpty(query) }
                         else { EmptyPanel("No results", symbol: "magnifyingglass", message: "Try another phrase or choose Everything.") }
                     }
                     LazyVStack(spacing: 3) {
@@ -710,7 +723,9 @@ struct CommandPalette: View {
                                         }
                                     }
                                     Spacer(minLength: 6)
-                                    if entry.link != nil {
+                                    if entry.link?.byMeaning == true {
+                                        InfoTag("Similar", symbol: "waveform", color: .iris, dense: true)
+                                    } else if entry.link != nil {
                                         InfoTag("Linked", symbol: "link", color: .tide, dense: true)
                                     } else if let tag = entry.tag {
                                         InfoTag(tag, symbol: "number", color: .tide, dense: true).frame(maxWidth: 100, alignment: .trailing)
@@ -768,33 +783,55 @@ struct CommandPalette: View {
             }
     }
 
+    private func prompt(for mode: Mode) -> String {
+        switch mode {
+        case .all: "Search tasks, notes, projects and pages"
+        case .connections: "Find linked records"
+        case .meaning: "Describe what you remember"
+        }
+    }
+
     private func connectionBar(query: Query) -> some View {
-        HStack(spacing: 8) {
-            Button {
-                linkedOnly.toggle()
-                focused = true
-            } label: {
-                HStack(spacing: 5) {
-                    Image(systemName: query.linkedOnly ? "checkmark.circle.fill" : "point.3.connected.trianglepath.dotted")
-                    Text("Connections").fontWeight(.semibold)
-                    Text("⌘G").font(.system(size: 11)).opacity(0.8)
-                }
-                .foregroundStyle(query.linkedOnly ? Color.white : Color.tide)
-                .padding(.vertical, 5).padding(.horizontal, 9)
-                .background(query.linkedOnly ? Color.tide : Color.tide.opacity(0.1), in: RoundedRectangle(cornerRadius: 7))
-            }.buttonStyle(.plain).keyboardShortcut("g")
-                .accessibilityLabel("Only show connected records")
-                .accessibilityValue(query.linkedOnly ? "On" : "Off")
-                .help("Limit results to records linked through Memory. Press ⌘G again for all results.")
-            Text(query.linkedOnly ? "Linked through Memory" : "Matches and links from Memory")
-                .foregroundStyle(.mutedInk).lineLimit(1)
-            Spacer()
-            Label("On this Mac", systemImage: "lock").foregroundStyle(.mutedInk)
+        HStack(spacing: 7) {
+            filter(.connections, active: query.mode, label: "Connections", icon: "point.3.connected.trianglepath.dotted",
+                   key: "⌘G", color: .tide)
+                .keyboardShortcut("g")
+                .help("Find linked records in Memory. Press ⌘G again for all results.")
+            filter(.meaning, active: query.mode, label: "Meaning", icon: "waveform", key: "⌘Y", color: .iris)
+                .keyboardShortcut("y")
+                .help("Search by meaning with on-device embeddings as you type. Press ⌘Y again for all results.")
+            Spacer(minLength: 0)
+            Label("On this Mac", systemImage: "lock").foregroundStyle(.mutedInk).lineLimit(1)
         }.padding(.horizontal, 6).font(.system(size: 12))
     }
 
+    private func filter(_ choice: Mode, active: Mode, label: String, icon: String, key: String, color: Color) -> some View {
+        let selected = choice == active
+        return Button {
+            pendingReturn = nil
+            mode = mode == choice ? .all : choice
+            focused = true
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: selected ? "checkmark.circle.fill" : icon)
+                Text(label).fontWeight(.semibold)
+                Text(key).font(.system(size: 11)).opacity(0.8)
+            }
+            .foregroundStyle(selected ? Color.white : color)
+            .padding(.vertical, 5).padding(.horizontal, 9)
+            .background(selected ? color : color.opacity(0.1), in: RoundedRectangle(cornerRadius: 7))
+        }.buttonStyle(.plain).fixedSize()
+            .accessibilityLabel(label).accessibilityValue(selected ? "On" : "Off")
+    }
+
     @ViewBuilder private func connectionEmpty(_ query: Query) -> some View {
-        if query.text.isEmpty {
+        if graph.status == .tooLong {
+            EmptyPanel("Shorten your search", symbol: "text.magnifyingglass", message: "Try one sentence or a shorter phrase.")
+        } else if query.mode == .meaning {
+            MeaningSearchEmpty(status: graph.status, hasQuery: !query.text.isEmpty, retry: { attempt += 1 }) {
+                if prepare() { model.go(.memory, section: $0 ? .memorySettings : .memoryHome) }
+            }
+        } else if query.text.isEmpty {
             EmptyPanel("Search connections", symbol: "point.3.connected.trianglepath.dotted",
                        message: "Type a topic to find records linked to it through Memory.")
         } else if graph.status != .ready {
@@ -823,6 +860,9 @@ struct CommandPalette: View {
                     ProgressView().controlSize(.mini)
                     Text("Searching…")
                 }
+            } else if query.mode == .meaning {
+                Text(count > 0 ? (count == 1 ? "1 similar record" : "\(count) similar records") : "Local embeddings")
+                    .monospacedDigit()
             } else if query.text.isEmpty && (scope == nil || scope == .task || scope == .note) {
                 Text("Type # to find a tag")
             } else if query.text.isEmpty {

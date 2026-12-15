@@ -3,7 +3,10 @@ import Darwin
 import SQLite3
 
 public struct MemoryGraphSearch: Sendable {
-    public enum Status: Sendable { case needsSetup, unavailable, ready }
+    public enum Status: Sendable, Error {
+        case needsSetup, unavailable, ready
+        case localModelRequired, vectorsPending, unsupportedLanguage, modelUnavailable, tooLong, unsupportedKind
+    }
     public struct Result: Sendable {
         public let hit: WorkspaceSearch.Hit
         public let detail: String
@@ -15,45 +18,112 @@ public struct MemoryGraphSearch: Sendable {
 }
 
 extension MemoryService {
-    /// Quick search must never refresh Memory, record a retrieval or request
-    /// an embedding. Read only a complete, current desktop generation.
+    /// The default palette stays strictly lexical and graph-only.
     public func graphSearch(_ text: String, only kind: WorkspaceSearch.Kind? = nil, limit: Int = 4,
                             disabledModules: Set<String> = []) throws -> MemoryGraphSearch {
         try requireDesktop()
-        try Task.checkCancellation()
         let version = database.version
-        func empty(_ status: MemoryGraphSearch.Status) -> MemoryGraphSearch {
-            MemoryGraphSearch(status: status, results: [], version: version, nextTransition: nil)
-        }
-        guard !disabledModules.contains("memory") else { return empty(.needsSetup) }
         do {
-            guard let scope = try database.memoryRead({ try? MemoryScope(database, access: .desktop) }),
-                  !scope.providers.isDisjoint(with: [.tasks, .projects, .library, .decisions, .meetings, .research, .routines])
-            else { return empty(.needsSetup) }
-            // A toggle can reach the UI before the saved switches or index.
-            guard scope.providers.allSatisfy({ !disabledModules.contains($0.requiredModule) }) else {
-                return empty(.unavailable)
+            return try withSearchIndex(version: version, disabled: disabledModules) { search, state, _ in
+                let results = try search.connected(text, only: kind, limit: min(limit, 35))
+                return MemoryGraphSearch(status: .ready, results: results, version: version, nextTransition: state.nextChange)
             }
-            let catalog = try SearchCatalog(workspace: database)
-            let state = try catalog.checkpoint()
-            guard state.terms == MemoryCatalog.lexicalVersion, state.totals == MemoryCatalog.totalsVersion,
-                  state.tagScreen == MemoryCatalog.tagScreenVersion, state.nextChange.map({ $0 > Date() }) ?? true,
-                  try database.memoryRead({ try MemoryScan(database, scope) }) == state.scan,
-                  try catalog.readIndex({ try $0.stats().generation }) == state.generation else { return empty(.unavailable) }
-            try Task.checkCancellation()
-            var search = GraphLookup(database: database, catalog: catalog, scope: scope)
-            let results = try search.connected(text, only: kind, limit: min(limit, 35))
-            try Task.checkCancellation()
-            guard try catalog.readIndex({ try $0.stats().generation }) == state.generation else { return empty(.unavailable) }
-            try authorize(state.scan)
-            guard version == database.version, state.nextChange.map({ $0 > Date() }) ?? true else {
-                return empty(.unavailable)
-            }
-            return MemoryGraphSearch(status: .ready, results: results, version: version, nextTransition: state.nextChange)
         } catch {
             try Task.checkCancellation()
-            return empty(.unavailable)
+            return MemoryGraphSearch(status: error as? MemoryGraphSearch.Status ?? .unavailable,
+                                     results: [], version: version, nextTransition: nil)
         }
+    }
+
+    /// Meaning is an explicit, local-only mode. Even an approved loopback
+    /// server must never receive text from a live search field.
+    public func meaningSearch(_ text: String, only kind: WorkspaceSearch.Kind? = nil, limit: Int = 12,
+                              disabledModules: Set<String> = []) async throws -> MemoryGraphSearch {
+        try await meaningSearch(text, only: kind, limit: limit, disabledModules: disabledModules) { settings, query in
+            guard let result = try await MemoryEmbedder(settings: settings).embed([query], use: .query).first else {
+                throw MemoryEmbeddingError.invalidResponse
+            }
+            return result
+        }
+    }
+
+    // An injected encoder lets tests cover permission changes during inference
+    // without opening an Apple model, Qwen helper, Keychain or server.
+    func meaningSearch(_ text: String, only kind: WorkspaceSearch.Kind? = nil, limit: Int = 12,
+                       disabledModules: Set<String> = [],
+                       encode: @Sendable (MemoryEmbeddingSettings, String) async throws -> [Float]) async throws -> MemoryGraphSearch {
+        try requireDesktop()
+        try Task.checkCancellation()
+        let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let version = database.version
+        typealias Status = MemoryGraphSearch.Status
+        func empty(_ status: Status) -> MemoryGraphSearch {
+            MemoryGraphSearch(status: status, results: [], version: version, nextTransition: nil)
+        }
+        guard !query.isEmpty, limit > 0 else { return empty(.ready) }
+        guard query.utf8.count <= 1200 else { return empty(.tooLong) }
+        if let kind, ![.task, .project, .question, .note, .routine].contains(kind) { return empty(.unsupportedKind) }
+        do {
+            // Never hold a catalog transaction or Rust file lock during inference.
+            let (settings, before) = try withSearchIndex(version: version, disabled: disabledModules) { search, state, stats in
+                let settings = search.scope.policy.embedding
+                guard settings.enabled, !settings.usesNetwork else { throw Status.localModelRequired }
+                guard settings.accepts(query) else { throw Status.unsupportedLanguage }
+                guard stats.vectors > 0 else { throw Status.vectorsPending }
+                return (settings, state.scan)
+            }
+            try Task.checkCancellation()
+            let vector: [Float]
+            do {
+                guard let dimension = settings.dimension else { throw MemoryEmbeddingError.missingAssets }
+                let values = try await encode(settings, query)
+                vector = try MemoryEmbedder.normalized(values, dimension: dimension)
+            } catch {
+                try Task.checkCancellation()
+                return empty(.modelUnavailable)
+            }
+            try Task.checkCancellation()
+            return try withSearchIndex(version: version, disabled: disabledModules) { search, state, stats in
+                guard before == state.scan, search.scope.policy.embedding == settings, stats.vectors > 0 else {
+                    throw Status.unavailable
+                }
+                let results = try search.similar(vector: vector, only: kind, limit: min(limit, 35))
+                return MemoryGraphSearch(status: .ready, results: results, version: version, nextTransition: state.nextChange)
+            }
+        } catch {
+            try Task.checkCancellation()
+            return empty(error as? Status ?? .unavailable)
+        }
+    }
+
+    /// Searches share the same authorization, live-record and generation checks.
+    /// This never creates, synchronizes or migrates the index or logs a receipt.
+    private func withSearchIndex<T>(version: Int64, disabled: Set<String>,
+        read: (inout GraphLookup, MemoryCatalog.State, MemoryIndexMetrics) throws -> T) throws -> T {
+        typealias Status = MemoryGraphSearch.Status
+        try Task.checkCancellation()
+        guard !disabled.contains("memory") else { throw Status.needsSetup }
+        guard version == database.version else { throw Status.unavailable }
+        guard let scope = try database.memoryRead({ try? MemoryScope(database, access: .desktop) }),
+              !scope.providers.isDisjoint(with: [.tasks, .projects, .library, .decisions, .meetings, .research, .routines])
+        else { throw Status.needsSetup }
+        guard scope.providers.allSatisfy({ !disabled.contains($0.requiredModule) }) else { throw Status.unavailable }
+        let catalog = try SearchCatalog(workspace: database)
+        let state = try catalog.checkpoint()
+        guard state.terms == MemoryCatalog.lexicalVersion, state.totals == MemoryCatalog.totalsVersion,
+              state.tagScreen == MemoryCatalog.tagScreenVersion, state.nextChange.map({ $0 > Date() }) ?? true,
+              try database.memoryRead({ try MemoryScan(database, scope) }) == state.scan else { throw Status.unavailable }
+        let stats = try catalog.readIndex { try $0.stats() }
+        guard stats.generation == state.generation else { throw Status.unavailable }
+        var search = GraphLookup(database: database, catalog: catalog, scope: scope)
+        let value = try read(&search, state, stats)
+        try Task.checkCancellation()
+        guard try catalog.readIndex({ try $0.stats().generation }) == state.generation else { throw Status.unavailable }
+        try authorize(state.scan)
+        guard version == database.version, state.nextChange.map({ $0 > Date() }) ?? true else {
+            throw Status.unavailable
+        }
+        return value
     }
 }
 
@@ -220,6 +290,34 @@ private struct GraphLookup {
         guard let link = Self.links[fact.predicate.rawValue], let quote = fact.evidence.first?.quote,
               let id = UUID(uuidString: quote) else { return nil }
         return try record(MemorySourceKey(kind: link.kind, id: id), entity: fact.object)
+    }
+
+    /// Rank records by their own passages, without presenting a similarity as
+    /// a saved graph link. Only the single, deterministic cited source may open.
+    mutating func similar(vector: [Float], only kind: WorkspaceSearch.Kind?,
+                          limit: Int) throws -> [MemoryGraphSearch.Result] {
+        // The regular panel already provides exact matches. A keyword
+        // match with weak similarity must not outrank the nearest passage.
+        let candidates = try catalog.readIndex {
+            try $0.search("", embedding: vector, hops: 0, limit: min(240, max(80, limit * 8)))
+        }.filter { $0.semantic > 0 }
+        var results = [MemoryGraphSearch.Result]()
+        var seen = Set<MemorySourceKey>()
+        for fact in try catalog.facts(candidates) {
+            try Task.checkCancellation()
+            guard let proof = fact.evidence.first, !seen.contains(proof.source),
+                  let item = try record(proof.source, entity: fact.subject),
+                  kind == nil || item.kind == kind else { continue }
+            seen.insert(proof.source)
+            // Link endpoints may name a hidden project or another source.
+            // Use only text authored on the opened record for its preview.
+            let field = ["records", "tagged", "has_step"].contains(fact.predicate.rawValue)
+            let quote = field ? String(proof.quote.prefix(180)).split(whereSeparator: \.isWhitespace).joined(separator: " ") : ""
+            let hint = quote.isEmpty || quote == item.title ? "Similar wording in this record" : quote
+            results.append(.init(hit: item, detail: hint))
+            if results.count == limit { break }
+        }
+        return results
     }
 
     mutating func connected(_ text: String, only kind: WorkspaceSearch.Kind?, limit: Int) throws -> [MemoryGraphSearch.Result] {

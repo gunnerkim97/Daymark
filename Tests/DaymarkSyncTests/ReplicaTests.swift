@@ -378,4 +378,27 @@ final class ReplicaTests: XCTestCase {
         XCTAssertEqual(try a.title(key), "편집 150")
         XCTAssertEqual(try ReplicaPeer.title(a.replica.conflicts().first?.alternate), "Hidden branch")
     }
+
+    func testCollapsedLocalConflictDoesNotHideNextPage() throws {
+        let a = try peer(), b = try peer()
+        for _ in 0..<3 {
+            let key = UUID()
+            try a.save(key, "Local")
+            try b.save(key, "Other")
+        }
+        try a.pump(b)
+        let initial = try a.replica.conflicts()
+        XCTAssertEqual(initial.count, 3)
+        // The first two rows now match the alternate exactly. Their dirty
+        // keys are reconciled lazily when the review is opened.
+        let writer = try ReplicaDatabase(url: a.url)
+        for conflict in initial.prefix(2) {
+            try writer.run("INSERT OR REPLACE INTO records(kind,id,json) VALUES('task',?,CAST(? AS TEXT))",
+                           [conflict.recordID.uuidString], blob: try XCTUnwrap(conflict.alternate))
+        }
+        XCTAssertTrue(try a.replica.conflicts(limit: 0).isEmpty)
+        let next = try a.replica.conflicts(limit: 1)
+        XCTAssertEqual(next.first?.id, initial.last?.id)
+        XCTAssertEqual(try a.replica.conflicts().map(\.id), next.map(\.id))
+    }
 }

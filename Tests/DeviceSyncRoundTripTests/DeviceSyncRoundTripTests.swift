@@ -124,6 +124,7 @@ final class DeviceSyncRoundTripTests: XCTestCase {
             XCTAssertEqual(tasks.count, 2)
             XCTAssertEqual(next.day.map { DiaryDay.key($0) }, "2025-11-03")
             XCTAssertEqual(next.minute, item.minute)
+            XCTAssertEqual(next.reminder, item.reminder)
             XCTAssertEqual(next.projectID, project.id)
             XCTAssertEqual(next.steps.map(\.title), item.steps.map(\.title))
             XCTAssertTrue(next.steps.allSatisfy { !$0.isDone })
@@ -203,5 +204,18 @@ final class DeviceSyncRoundTripTests: XCTestCase {
         XCTAssertThrowsError(try SharedRecord.validate(DiaryDraft.kind, draft.id, Database.encoder().encode(draft)))
         let session = FocusSession(minutes: 5)
         XCTAssertThrowsError(try SharedRecord.validate(FocusSession.kind, session.id, Database.encoder().encode(session)))
+    }
+
+    func testReminderOffsetsAcceptCustomMinutesAndRejectOutOfRangePeers() throws {
+        var task = WorkItem(title: "발표 준비")
+        for offset: Int? in [nil, 0, 37, 10_080] {
+            task.reminder = offset
+            try SharedRecord.validate(WorkItem.kind, task.id, Database.encoder().encode(task))
+        }
+        for offset in [-1, 10_081, Int.max, Int.min] {
+            task.reminder = offset
+            let bytes = try Database.encoder().encode(task)
+            XCTAssertThrowsError(try SharedRecord.validate(WorkItem.kind, task.id, bytes))
+        }
     }
 }

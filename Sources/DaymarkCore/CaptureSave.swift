@@ -32,6 +32,7 @@ extension TaskCapture {
         return nil
     }
 
+#if !os(iOS)
     /// A project can appear, disappear or be renamed while the preview is
     /// visible. Never switch the destination or overwrite an existing task.
     public func save(in database: Database) throws -> Triage.Creation {
@@ -59,4 +60,5 @@ extension TaskCapture {
             return Triage.Creation(tasks: [item], newProject: newProject)
         }
     }
+#endif
 }

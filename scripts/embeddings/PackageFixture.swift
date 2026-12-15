@@ -15,6 +15,11 @@ import Foundation
         }
     }
 
+    private struct Samples: Decodable {
+        let passages: [String]
+        let queries: [String]
+    }
+
     private static func prepare() async throws -> [UUID] {
         let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
         let managed = root.appendingPathComponent("home/Library/Application Support/Daymark/Models")
@@ -47,7 +52,11 @@ import Foundation
         settings.embedding = .init(provider: .localQwen)
         try service.configure(settings)
         let data = FileHandle.standardInput.readDataToEndOfFile()
-        let passages = try JSONDecoder().decode([String].self, from: data)
+        let samples = try JSONDecoder().decode(Samples.self, from: data)
+        let passages = samples.passages
+        guard !passages.isEmpty, passages.count == samples.queries.count else {
+            throw DaymarkError("Expected paired queries and synthetic passages.")
+        }
         var ids = [UUID]()
         for (index, text) in passages.enumerated() {
             let note = Note(title: "Sample \(index + 1)", body: text)
@@ -58,6 +67,16 @@ import Foundation
         guard let created = try await service.embedLocally(batches: 20),
               created.newVectors > 0, created.remaining == 0 else {
             throw DaymarkError("Local model did not complete all pending inputs.")
+        }
+        let before = database.version
+        for (position, query) in samples.queries.enumerated() {
+            let result = try await service.meaningSearch(query, only: .note)
+            guard result.status == .ready, result.results.first?.hit.id == ids[position] else {
+                throw DaymarkError("Meaning search missed synthetic source \(position + 1) (\(result.status)).")
+            }
+        }
+        guard try service.receipts().isEmpty, database.version == before else {
+            throw DaymarkError("Live search changed the workspace or created a retrieval receipt.")
         }
         return ids
     }

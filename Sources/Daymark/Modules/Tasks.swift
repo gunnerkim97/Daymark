@@ -9,6 +9,7 @@ struct TasksPage: View {
     @State private var sort = "Plan"
     @State private var selected: Set<UUID> = []
     @State private var selecting = false
+    @State private var choosing = false
     @Environment(\.narrowPage) private var narrow
     private var board: Bool { model.location.section == .progressBoard }
     @State private var restoringList = false
@@ -121,6 +122,15 @@ struct TasksPage: View {
                         Text("Matching tasks").font(.system(size: 13, weight: .medium)).foregroundStyle(.mutedInk)
                     }
                     Spacer(minLength: 2)
+                    Button {
+                        choosing = true
+                    } label: {
+                        if narrow { Image(systemName: "rectangle.split.2x1") }
+                        else { Label("Shortlist", systemImage: "rectangle.split.2x1") }
+                    }
+                    .buttonStyle(.plain).foregroundStyle(.brand)
+                    .accessibilityLabel("Choose a shortlist")
+                    .help("Choose between two tasks at a time")
                     Button(selecting ? "Cancel" : "Select") { selected = []; selecting.toggle() }.buttonStyle(.plain).foregroundStyle(.brand)
                 }
                 let result = filtered
@@ -163,8 +173,13 @@ struct TasksPage: View {
                     Text(Display.minutes(result.remaining) + " remaining").monospacedDigit()
                 }.font(.system(size: 12)).foregroundStyle(.mutedInk).padding(.horizontal, 4)
             }
+        }.sheet(isPresented: $choosing) {
+            TaskShortlistSheet(tasks: filtered.items, selected: selected) { ids in
+                selected = ids
+                selecting = true
+            }
         }.onChange(of: model.location, initial: true) { old, location in
-            selecting = false; selected = []
+            selecting = false; selected = []; choosing = false
             // Keep the same temporary filters when switching how a group is displayed.
             if restoringList { restoringList = false; return }
             if old.section != .progressBoard, location.section == .progressBoard, old.id == location.id { return }

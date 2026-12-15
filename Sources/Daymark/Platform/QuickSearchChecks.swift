@@ -119,8 +119,21 @@ extension InteractionChecks {
             try snapshot(panel, "linked")
             try await key(panel, "g", code: 5, flags: .command)
             try await moveDown(panel, 2)
+            try snapshot(panel, "restored")
             try await submit(panel)
             try expect(opened == 1 && selectedTask() == map.id, "Command-G restores ordinary matches in their original order")
+        }
+        do {
+            let panel = try await mount("Orchard", scope: .task)
+            defer { panel.orderOut(nil) }
+            try await key(panel, "y", code: 16, flags: .command)
+            try await Task.sleep(for: .milliseconds(480))
+            try snapshot(panel, "meaning-setup")
+            try await submit(panel)
+            try expect(opened == 0 && selectedTask() == nil, "Meaning never substitutes a text hit when embeddings are off")
+            try await key(panel, "g", code: 5, flags: .command)
+            try await submit(panel)
+            try expect(opened == 1 && selectedTask() == lens.id, "Connections replaces Meaning without losing the typed query")
         }
         // Test actual row destinations. Offscreen SwiftUI windows need not
         // publish every LazyVStack child in the accessibility hierarchy.
@@ -192,6 +205,83 @@ extension InteractionChecks {
                        "Removing the link immediately before Return cannot open a stale result")
         }
         for _ in 0..<100 where local.memoryShelf.updating { try await Task.sleep(for: .milliseconds(60)) }
+        if let home = ProcessInfo.processInfo.environment["DAYMARK_CHECK_MEANING_HOME"] {
+            try await checkLocalMeaning(in: folder, home: home, database: root.appendingPathComponent("Meaning.sqlite"))
+        } else {
+            try await shortlistChecks(in: folder)
+        }
+    }
+
+    private func checkLocalMeaning(in folder: URL, home: String, database: URL) async throws {
+        let directory = URL(fileURLWithPath: home).resolvingSymlinksInPath()
+        guard directory.lastPathComponent == "home",
+              directory.deletingLastPathComponent().lastPathComponent.hasPrefix("daymark-meaning-"),
+              LocalQwen.modelFolder.resolvingSymlinksInPath().path == directory
+                .appendingPathComponent("Library/Application Support/Daymark/Models").path,
+              LocalQwen.status == .installed else { throw DaymarkError("Expected an isolated Qwen helper and home.") }
+        let db = try Database(url: database)
+        let service = MemoryService(database: db)
+        var prefs = MemoryPolicy()
+        prefs.enabled = true
+        prefs.providers = [.library]
+        prefs.embedding = .init(provider: .localQwen)
+        try service.configure(prefs)
+        let notes = [
+            Note(title: "Station arrival", body: "기차역에 도착한 승객은 승강장 옆 보관함에 여행 가방을 맡겼다."),
+            Note(title: "Workshop repairs", body: "목재 의자를 고치려면 헐거운 나사를 조여야 한다."),
+            Note(title: "Meteor shower", body: "The observatory chose a dark meadow away from city lights to watch shooting stars."),
+            Note(title: "Bakery routine", body: "The bakery moved the sourdough beside the stove to improve fermentation.")
+        ]
+        for note in notes { try db.save(note) }
+        _ = try service.synchronize()
+        let progress = try await service.embedLocally(batches: 20)
+        guard progress?.remaining == 0 else { throw DaymarkError("Expected all example passages to be embedded.") }
+        let local = Workspace(database: db)
+        local.tick()
+        for (term, expected, name) in [("Where can I leave luggage at the train station?", notes[0], "english"),
+            ("도시의 불빛을 피해 유성우를 관찰할 장소는 어디인가요?", notes[2], "korean")] {
+            local.go(.dashboard)
+            var opened = false
+            let view = QuickSearchView(size: .init(width: 680, height: 488), initial: "", scope: .note,
+                                       prepare: { opened = true; return true }, cancel: {})
+            let panel = try await stylePanel(view, in: local)
+            defer { panel.orderOut(nil) }
+            try await key(panel, "y", code: 16, flags: .command)
+            guard let field = findEditor(panel.contentView) else { throw DaymarkError("Missing search field.") }
+            for chunk in [String(term.prefix(4)), String(term.dropFirst(4))] {
+                field.insertText(chunk, replacementRange: field.selectedRange())
+                try await Task.sleep(for: .milliseconds(65))
+            }
+            try expect(field.string == term, "Meaning accepts live text changes")
+            try await Task.sleep(for: .milliseconds(1800))
+            guard let content = panel.contentView, let editor = findEditor(content),
+                  let bitmap = content.bitmapImageRepForCachingDisplay(in: content.bounds) else {
+                throw DaymarkError("Expected the live Meaning panel.")
+            }
+            editor.insertionPointColor = .clear
+            content.cacheDisplay(in: content.bounds, to: bitmap)
+            try bitmap.representation(using: .png, properties: [:])?.write(
+                to: folder.appendingPathComponent("meaning-" + name + ".png"), options: .atomic)
+            try await key(panel, "j", code: 38, flags: .command)
+            try expect(findEditor(panel.contentView) == nil, "Actions are available on a live Meaning result")
+            try await key(panel, "\u{1b}", code: 53, flags: [])
+            guard let returned = findEditor(panel.contentView), returned.string == term else {
+                throw DaymarkError("Actions lost the search phrase.")
+            }
+            returned.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+            for _ in 0..<100 where !opened { try await Task.sleep(for: .milliseconds(100)) }
+            try await Task.sleep(for: .milliseconds(350))
+            try expect(opened && local.page == .library && local.selection == expected.id,
+                       "Meaning opens the exact cross-language note for the " + name + " query")
+        }
+        try expect(try service.receipts().isEmpty, "Meaning does not log partial search receipts")
+    }
+
+    private func findEditor(_ view: NSView?) -> NSTextView? {
+        guard let view else { return nil }
+        if let editor = view as? NSTextView { return editor }
+        for child in view.subviews { if let editor = findEditor(child) { return editor } }
+        return nil
     }
 }
 #endif

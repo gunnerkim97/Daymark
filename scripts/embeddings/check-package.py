@@ -175,7 +175,9 @@ def check_cli(run, prefix, env, root, app, weights, core):
     check(folder.resolve() == folder, "Temporary model folder must be local and private.")
     run(["/bin/cp", "-cn", weights, folder / MODEL])
     check((folder / MODEL).is_file() and not (folder / MODEL).is_symlink(), "Missing model copy.")
-    ids = json.loads(run([fixture], json.dumps(PASSAGES).encode("ascii")))
+    samples = dict(passages=PASSAGES, queries=QUESTIONS)
+    ids = json.loads(run([fixture], json.dumps(samples).encode("ascii")))
+    print("Live Meaning search   4/4 expected notes first   no receipts or workspace writes", flush=True)
     check(len(ids) == len(PASSAGES) and (root / "test.sqlite").is_file(), "Fixture did not initialize.")
     check((folder / ".qwen-0.lock").is_file(), "Missing local lease file.")
 

@@ -58,6 +58,7 @@ enum SharedRecord: String, CaseIterable, Identifiable {
             guard !task.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                   (1...1440).contains(task.duration), (0...3).contains(task.priority),
                   task.minute.map({ task.day != nil && (0..<1440).contains($0) }) ?? true,
+                  task.reminder.map(Reminder.allowedMinutes.contains) ?? true,
                   task.part?.valid(for: id) != false, Set(task.steps.map(\.id)).count == task.steps.count,
                   task.nextID != task.id else { throw invalid }
         case .project:

@@ -57,6 +57,9 @@ extension Database {
               item.minute.map({ item.day != nil && (0..<1440).contains($0) }) ?? true else {
             throw DaymarkError("Check the task’s time, duration and priority.")
         }
+        guard item.reminder.map(Reminder.allowedMinutes.contains) ?? true else {
+            throw DaymarkError("Choose a reminder from the task start to seven days before it.")
+        }
         try item.recurrence?.validate(for: item.repetition)
         if item.waitsFor.isEmpty {
             try save(item)
@@ -98,6 +101,8 @@ public struct TaskCapture: Sendable {
 }
 
 public struct Reminder: Equatable, Sendable {
+    /// The shared command and import range. An unset reminder is stored as nil.
+    public static let allowedMinutes = 0...10_080
     public let id: UUID
     public let title: String
     public let start: Date
@@ -105,7 +110,8 @@ public struct Reminder: Equatable, Sendable {
 
     public static func queue(_ tasks: [WorkItem], after now: Date = Date(), limit: Int = 60) -> [Reminder] {
         let future: [Reminder] = tasks.compactMap { task in
-            guard !task.isDone, let offset = task.reminder, let start = task.start else { return nil }
+            guard !task.isDone, let offset = task.reminder, allowedMinutes.contains(offset),
+                  let start = task.start else { return nil }
             let time = start.addingTimeInterval(-Double(offset) * 60)
             guard time > now else { return nil }
             return Reminder(id: task.id, title: task.title, start: start, fireAt: time)
