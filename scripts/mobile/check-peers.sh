@@ -1,0 +1,131 @@
+#!/bin/bash
+# Requires a Debug Daymark preview build installed on two booted simulators.
+# --host-only runs the protocol in three local processes without simulators.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+umask 077
+host_only=0
+udid='^[0-9A-Fa-f]{8}-([0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}$'
+if [[ $# == 1 && "$1" == "--host-only" ]]; then
+    host_only=1
+elif [[ $# != 2 || ! "$1" =~ $udid || ! "$2" =~ $udid || "$1" == "$2" ]]; then
+    echo "Usage: scripts/mobile/check-peers.sh PHONE_UDID PAD_UDID" >&2
+    exit 2
+fi
+
+developer="${DEVELOPER_DIR:-$(xcode-select -p 2>/dev/null || true)}"
+if [[ -d "$developer/Contents/Developer" ]]; then developer="$developer/Contents/Developer"; fi
+if [[ ! -d "$developer/Platforms/iPhoneSimulator.platform" ]]; then
+    for app in /Applications/Xcode.app /Applications/Xcode*.app "$HOME"/Applications/Xcode*.app; do
+        if [[ -d "$app/Contents/Developer/Platforms/iPhoneSimulator.platform" ]]; then
+            developer="$app/Contents/Developer"
+            break
+        fi
+    done
+fi
+export DEVELOPER_DIR="$developer"
+bundle=app.daymark.mobile
+token="$(uuidgen)"
+scratch="$(mktemp -d "${TMPDIR:-/tmp}/daymark-peer-host.XXXXXXXX")"
+export DAYMARK_DATABASE="$scratch/unused.sqlite"
+host="$scratch/DaymarkPeers-$token"
+phone=""
+pad=""
+phone_pid=""
+pad_pid=""
+cleanup() {
+    local code=$?
+    if [[ "$code" != 0 ]]; then
+        for label in host phone pad; do
+            if [[ -n "${!label}" && -f "${!label}/state" ]]; then
+                printf '%s: ' "$label" >&2
+                head -c 400 "${!label}/state" >&2
+            fi
+        done
+    fi
+    if [[ "$host_only" == 1 ]]; then
+        if [[ -n "$phone_pid" ]]; then kill "$phone_pid" 2>/dev/null || true; fi
+        if [[ -n "$pad_pid" ]]; then kill "$pad_pid" 2>/dev/null || true; fi
+    else
+        if [[ -n "$phone_pid" ]]; then xcrun simctl terminate "$phone_pid" "$bundle" >/dev/null 2>&1 || true; fi
+        if [[ -n "$pad_pid" ]]; then xcrun simctl terminate "$pad_pid" "$bundle" >/dev/null 2>&1 || true; fi
+        if [[ -n "$phone" ]]; then rm -rf "$phone"; fi
+        if [[ -n "$pad" ]]; then rm -rf "$pad"; fi
+    fi
+    rm -rf "$scratch"
+}
+trap cleanup EXIT
+
+preview_dir() {
+    local installed name binary container
+    installed="$(xcrun simctl get_app_container "$1" "$bundle" app)" || return 1
+    name="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$installed/Info.plist")" || return 1
+    binary="$installed/$name"
+    if [[ -f "$binary.debug.dylib" ]]; then binary="$binary.debug.dylib"; fi
+    if ! LC_ALL=C grep -aFq 'DAYMARK_MOBILE_PEER_ROLE' "$binary"; then
+        echo "Install the Daymark Debug build containing PocketSyncTrial on both simulators." >&2
+        return 1
+    fi
+    container="$(xcrun simctl get_app_container "$1" "$bundle" data)" || return 1
+    [[ -d "$container/tmp" ]] || return 1
+    mkdir "$container/tmp/DaymarkPeers-$token" || return 1
+    printf '%s\n' "$container/tmp/DaymarkPeers-$token"
+}
+
+if [[ "$host_only" == 1 ]]; then
+    phone="$scratch/phone/DaymarkPeers-$token"
+    pad="$scratch/pad/DaymarkPeers-$token"
+    mkdir -p "$phone" "$pad"
+else
+    phone="$(preview_dir "$1")"
+    pad="$(preview_dir "$2")"
+fi
+mkdir "$host" "$scratch/core"
+# Build one standalone module, mirroring the mobile app's shared model list
+# and imports. The transport, replica and session sources are unchanged.
+while IFS= read -r name || [[ -n "$name" ]]; do
+    [[ -n "$name" ]] || continue
+    sed 's/^#if !os(iOS)$/#if !DAYMARK_SYNC_TRIAL_HOST/' \
+        "Sources/DaymarkCore/$name.swift" > "$scratch/core/$name.swift"
+done < Mobile/Core.sources
+sed 's/^#if os(macOS)$/#if !DAYMARK_SYNC_TRIAL_HOST/' \
+    Sources/Daymark/DeviceSync/DeviceSync.swift > "$scratch/core/DeviceSync.swift"
+sources=()
+while IFS= read -r -d '' src; do sources+=("$src"); done < <(find Sources/DaymarkSync -name '*.swift' -print0)
+echo "Compiling the isolated Mac peer"
+xcrun swiftc -swift-version 5 -parse-as-library -whole-module-optimization \
+    -DDEBUG -DDAYMARK_SYNC_TRIAL_HOST -target "$(uname -m)-apple-macosx14.0" \
+    -sdk "$(xcrun --sdk macosx --show-sdk-path)" "$scratch"/core/*.swift \
+    "${sources[@]}" Mobile/Daymark/PocketSyncTrial.swift scripts/mobile/PeerTrialHost.swift \
+    -lsqlite3 -o "$scratch/peer"
+
+launch_preview() {
+    SIMCTL_CHILD_DAYMARK_MOBILE_PREVIEW=1 \
+    SIMCTL_CHILD_DAYMARK_MOBILE_PEER_TRIAL=1 \
+    SIMCTL_CHILD_DAYMARK_MOBILE_PEER_ID="$token" \
+    SIMCTL_CHILD_DAYMARK_MOBILE_PEER_ROLE="$2" \
+    SIMCTL_CHILD_DAYMARK_DATABASE="$3/unused.sqlite" \
+        xcrun simctl launch --terminate-running-process "$1" "$bundle"
+}
+
+if [[ "$host_only" == 1 ]]; then
+    "$scratch/peer" "$token" phone "$phone" &
+    phone_pid=$!
+    "$scratch/peer" "$token" pad "$pad" &
+    pad_pid=$!
+else
+    launch_preview "$1" phone "$phone"
+    phone_pid="$1"
+    launch_preview "$2" pad "$pad"
+    pad_pid="$2"
+fi
+"$scratch/peer" "$token" mac "$host" "$phone" "$pad"
+if [[ "$host_only" == 1 ]]; then
+    wait "$phone_pid"
+    phone_pid=""
+    wait "$pad_pid"
+    pad_pid=""
+    echo "PASS three local host processes"
+else
+    echo "PASS Mac host and two simulator app processes"
+fi

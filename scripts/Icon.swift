@@ -2,7 +2,7 @@ import AppKit
 
 // A single geometric master, drawn at each pixel size. macOS icon artwork
 // uses an 824 pt face in a 1024 pt canvas, leaving room for the drop shadow.
-func draw(_ size: Int, to url: URL) throws {
+func draw(_ size: Int, to url: URL, mobile: Bool = false) throws {
     let scale = CGFloat(size) / 1024
     let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: size, pixelsHigh: size, bitsPerSample: 8,
                                   samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
@@ -11,8 +11,8 @@ func draw(_ size: Int, to url: URL) throws {
     NSGraphicsContext.current = context
     let ctx = context.cgContext
     ctx.scaleBy(x: scale, y: scale)
-    let rect = CGRect(x: 100, y: 100, width: 824, height: 824)
-    let face = NSBezierPath(roundedRect: rect, xRadius: 192, yRadius: 192)
+    let rect = mobile ? CGRect(x: 0, y: 0, width: 1024, height: 1024) : CGRect(x: 100, y: 100, width: 824, height: 824)
+    let face = NSBezierPath(roundedRect: rect, xRadius: mobile ? 0 : 192, yRadius: mobile ? 0 : 192)
     ctx.saveGState()
     ctx.setShadow(offset: CGSize(width: 0, height: -18 * scale), blur: 33 * scale, color: NSColor.black.withAlphaComponent(0.24).cgColor)
     NSColor.systemBlue.setFill()
@@ -45,11 +45,31 @@ func draw(_ size: Int, to url: URL) throws {
         wave.stroke()
     }
     NSGraphicsContext.restoreGraphicsState()
-    try bitmap.representation(using: .png, properties: [:])!.write(to: url)
+    if mobile {
+        let solid = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: size, pixelsHigh: size, bitsPerSample: 8,
+                                     samplesPerPixel: 3, hasAlpha: false, isPlanar: false, colorSpaceName: .deviceRGB,
+                                     bytesPerRow: size * 3, bitsPerPixel: 24)!
+        for row in 0..<size {
+            let source = bitmap.bitmapData! + row * bitmap.bytesPerRow
+            let target = solid.bitmapData! + row * solid.bytesPerRow
+            for x in 0..<size {
+                target[3*x] = source[4*x]
+                target[3*x+1] = source[4*x+1]
+                target[3*x+2] = source[4*x+2]
+            }
+        }
+        try solid.representation(using: .png, properties: [:])!.write(to: url)
+    } else {
+        try bitmap.representation(using: .png, properties: [:])!.write(to: url)
+    }
 }
 
 let base = URL(fileURLWithPath: CommandLine.arguments[1])
 try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+if CommandLine.arguments.contains("--mobile") {
+    try draw(1024, to: base.appendingPathComponent("Daymark.png"), mobile: true)
+    exit(0)
+}
 for points in [16,32,128,256,512] {
     for factor in [1,2] {
         let suffix = factor == 2 ? "@2x" : ""
