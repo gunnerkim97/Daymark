@@ -5,11 +5,13 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 umask 077
 host_only=0
+role=mac
+if [[ "${1:-}" == "--timing" ]]; then role=timing; shift; fi
 udid='^[0-9A-Fa-f]{8}-([0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}$'
 if [[ $# == 1 && "$1" == "--host-only" ]]; then
     host_only=1
 elif [[ $# != 2 || ! "$1" =~ $udid || ! "$2" =~ $udid || "$1" == "$2" ]]; then
-    echo "Usage: scripts/mobile/check-peers.sh PHONE_UDID PAD_UDID" >&2
+    echo "Usage: scripts/mobile/check-peers.sh [--timing] (--host-only | PHONE_UDID PAD_UDID)" >&2
     exit 2
 fi
 
@@ -66,6 +68,10 @@ preview_dir() {
         echo "Install the Daymark Debug build containing PocketSyncTrial on both simulators." >&2
         return 1
     fi
+    if [[ "$role" == timing ]] && ! LC_ALL=C grep -aFq 'Sync timing sample' "$binary"; then
+        echo "Install the current simulator Debug build for timing checks." >&2
+        return 1
+    fi
     container="$(xcrun simctl get_app_container "$1" "$bundle" data)" || return 1
     [[ -d "$container/tmp" ]] || return 1
     mkdir "$container/tmp/DaymarkPeers-$token" || return 1
@@ -119,7 +125,7 @@ else
     launch_preview "$2" pad "$pad"
     pad_pid="$2"
 fi
-"$scratch/peer" "$token" mac "$host" "$phone" "$pad"
+"$scratch/peer" "$token" "$role" "$host" "$phone" "$pad"
 if [[ "$host_only" == 1 ]]; then
     wait "$phone_pid"
     phone_pid=""

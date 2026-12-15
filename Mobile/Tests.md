@@ -104,6 +104,17 @@ Keep both simulators booted, unlocked and in the foreground. The command compile
 
 Expect `PASS Mac host and two simulator app processes`. Each stage has a timeout. The script reports the last available stage, peer counts and loopback ports. Reinstall matching Debug builds if the script reports a missing marker or a stalled handshake. The script terminates its previews and removes its coordination directories on exit.
 
+### Measure delivery to both peers
+
+```bash
+scripts/mobile/check-peers.sh --timing "$PHONE" "$PAD"
+scripts/mobile/check-peers.sh --timing --host-only
+```
+
+The first command measures two installed simulator apps. The second uses three Mac processes. After catch-up, the Mac saves 30 successive titles for the same task. Each save begins at a different offset after the prior confirmation to sample different points in the sender’s half-second cycle. The next edit waits for both peers to read the exact current title. The test restores the final title on all three peers.
+
+One monotonic clock measures elapsed time from just before the Mac save through confirmation from the slower peer. The interval includes the local write, transport, receiver commits, checks at 10 ms intervals and small progress files. The output gives each time, the median, nearest-rank 95th percentile and maximum. A missing edit fails the run. These timings describe an established connection and a small database. Screen refresh, discovery, physical Wi-Fi, and simultaneous edits are outside this measurement.
+
 ### Scope of the trial
 
 The processes use the real `SyncSession` protocol on TCP sockets explicitly bound to `127.0.0.1`. Temporary files carry a fresh invitation, endpoint offers and progress signals. Records travel over authenticated encrypted connections. Never supply a personal invitation or publish the temporary files. The Debug simulator's loopback listener skips the additional local-link classification check because the simulator can reject another simulator on localhost. Normal LAN listeners retain that check.

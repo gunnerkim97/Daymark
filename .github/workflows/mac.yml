@@ -26,6 +26,7 @@ jobs:
         run: |
           scripts/check-device-sync.sh
           scripts/mobile/check.sh
+          scripts/mobile/check-peers.sh --timing --host-only
       - name: Check answer evaluation and annotated guides
         run: |
           python3 -B scripts/memory/evidence_eval/test_eval.py

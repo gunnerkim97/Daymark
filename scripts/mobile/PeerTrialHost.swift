@@ -18,8 +18,8 @@ enum PeerTrialHost {
             }
             let db = try Database(url: root.appendingPathComponent("Trial.sqlite"))
             let peer = try TrialPeer(database: db, token: token, directory: root)
-            if role == "mac" && paths.count == 3 {
-                try run(peer, mobile: Array(paths.dropFirst()))
+            if ["mac", "timing"].contains(role) && paths.count == 3 {
+                try run(peer, mobile: Array(paths.dropFirst()), timed: role == "timing")
             } else if ["phone", "pad"].contains(role) && paths.count == 1 {
                 // Script self-test on a host without simulator runtimes.
                 try peer.mobile(role: role, directory: root)
@@ -33,7 +33,7 @@ enum PeerTrialHost {
         }
     }
 
-    static func run(_ host: TrialPeer, mobile: [URL]) throws {
+    static func run(_ host: TrialPeer, mobile: [URL], timed: Bool) throws {
         defer { host.session.stop() }
 
         func signal(_ name: String, _ data: Data = Data("ok".utf8)) throws {
@@ -41,8 +41,8 @@ enum PeerTrialHost {
                 try data.write(to: folder.appendingPathComponent(name), options: .atomic)
             }
         }
-        func awaitBoth(_ name: String) throws {
-            try host.wait("waiting for \(name)") {
+        func awaitBoth(_ name: String, poll: TimeInterval = 0.05) throws {
+            try host.wait("waiting for \(name)", poll: poll) {
                 for (index, folder) in mobile.enumerated() {
                     let url = folder.appendingPathComponent("failed")
                     if let reason = try? String(contentsOf: url, encoding: .utf8) {
@@ -85,10 +85,34 @@ enum PeerTrialHost {
         try host.discover(reconnect)
         try host.wait("Mac catch-up") { try host.correctOfflineRecords() }
         guard var updated = try host.task() else { throw TrialPeer.Failure(stage: "load updated task") }
+        if timed { try signal("measure") }
         updated.title = host.finalTitle
         try host.db.storeTask(updated)
         try awaitBoth("verified")
         try host.verifyFinal()
+        if timed {
+            var times = [Double]()
+            for sample in 1...TrialPeer.timingSamples {
+                // Vary the save phase relative to the half-second sender tick.
+                Thread.sleep(forTimeInterval: Double((sample * 137) % 500) / 1000)
+                updated.title = TrialPeer.timingTitle(sample)
+                let start = DispatchTime.now().uptimeNanoseconds
+                try host.db.storeTask(updated)
+                try awaitBoth("seen-\(sample)", poll: 0.01)
+                let elapsed = DispatchTime.now().uptimeNanoseconds - start
+                times.append(Double(elapsed) / 1_000_000)
+            }
+            updated.title = host.finalTitle
+            try host.db.storeTask(updated)
+            try awaitBoth("restored")
+            try host.verifyFinal()
+            let ordered = times.sorted()
+            let median = (ordered[(times.count - 1) / 2] + ordered[times.count / 2]) / 2
+            let p95 = ordered[Int(ceil(Double(times.count) * 0.95)) - 1]
+            print("Save through confirmation from both peers, milliseconds:", times.map { Int($0.rounded()) })
+            print(String(format: "%d edits, median %.1f ms, p95 %.1f ms, maximum %.1f ms",
+                         times.count, median, p95, ordered[times.count - 1]))
+        }
         try signal("finish")
         try awaitBoth("stopped")
         print("Passed Mac reconnection, catch-up and final task update on all devices")

@@ -92,7 +92,7 @@ final class TrialPeer {
         try? Data(message.utf8).write(to: directory.appendingPathComponent("state"), options: .atomic)
     }
 
-    func wait(_ stage: String, until condition: () throws -> Bool) throws {
+    func wait(_ stage: String, poll: TimeInterval = 0.05, until condition: () throws -> Bool) throws {
         let deadline = Date().addingTimeInterval(30)
         var nextReport = Date.distantPast
         repeat {
@@ -101,7 +101,7 @@ final class TrialPeer {
                 nextReport = Date().addingTimeInterval(2)
             }
             if try condition() { return }
-            Thread.sleep(forTimeInterval: 0.05)
+            Thread.sleep(forTimeInterval: poll)
         } while Date() < deadline
         throw Failure(stage: stage)
     }
@@ -151,6 +151,11 @@ final class TrialPeer {
         }
     }
 
+    // Simulator/host fixtures only. Each observer must actually read each
+    // distinct saved title. A progress update alone is not an acknowledgment.
+    static let timingSamples = 30
+    static func timingTitle(_ sample: Int) -> String { "Sync timing sample \(sample)" }
+
     func mobile(role: String, directory: URL) throws {
         func read(_ name: String) throws -> Data {
             let url = directory.appendingPathComponent(name)
@@ -195,6 +200,16 @@ final class TrialPeer {
         try discover(JSONDecoder().decode([Offer].self, from: read("rejoin")))
         try verifyFinal()
         try signal("verified")
+        if FileManager.default.fileExists(atPath: directory.appendingPathComponent("measure").path) {
+            for sample in 1...Self.timingSamples {
+                try wait("observe saved task \(sample)", poll: 0.01) {
+                    try task()?.title == Self.timingTitle(sample)
+                }
+                try signal("seen-\(sample)")
+            }
+            try verifyFinal()
+            try signal("restored")
+        }
         _ = try read("finish")
         session.stop()
         try signal("stopped")
