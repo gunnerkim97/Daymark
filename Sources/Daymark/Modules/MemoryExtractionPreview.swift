@@ -8,6 +8,7 @@ struct MemoryExtractionPreview: View {
         let text: String
     }
     private struct Preview {
+        enum Purpose { case extraction, question, review }
         let profile: AgentProfile
         let destination: String
         let credential: String
@@ -15,7 +16,7 @@ struct MemoryExtractionPreview: View {
         let passages: [Passage]
         let payload: String
         let arguments: String?
-        let includesQuestion: Bool
+        let purpose: Purpose
     }
     private let request: Preview
 
@@ -25,14 +26,14 @@ struct MemoryExtractionPreview: View {
         }
         request = Preview(profile: original.profile, destination: original.destination, credential: original.credential,
                           message: original.message, passages: sources, payload: original.payload,
-                          arguments: original.arguments, includesQuestion: false)
+                          arguments: original.arguments, purpose: .extraction)
     }
 
     init(answer original: MemoryAnswer.Request) {
         let sources = original.sources.map { Passage(evidence: $0.proof, number: $0.id, text: $0.excerpt) }
         request = Preview(profile: original.profile, destination: original.destination, credential: original.credential,
                           message: original.message, passages: sources, payload: original.payload,
-                          arguments: original.arguments, includesQuestion: true)
+                          arguments: original.arguments, purpose: original.isReview ? .review : .question)
     }
     private enum Detail { case message, passages, raw }
     @State private var detail = Detail.message
@@ -73,7 +74,7 @@ struct MemoryExtractionPreview: View {
                 switch detail {
                 case .message: block(request.message)
                 case .passages:
-                    Text(request.includesQuestion ? "The question, numbered text, trust and conflict labels are included. Source names and locations stay here unless they appear in that text." : "Source labels and locations stay on this Mac. Only the numbered text is included in the message.")
+                    Text(passageSummary)
                         .font(.callout).foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
                     ForEach(request.passages.indices, id: \.self) { index in
                         let passage = request.passages[index]
@@ -119,7 +120,23 @@ struct MemoryExtractionPreview: View {
             .frame(maxWidth: .infinity, alignment: .leading).panel(padding: 12)
     }
 
+    private var passageSummary: String {
+        switch request.purpose {
+        case .review:
+            "The reviewer receives the question, search hints, these passages, their labels and the unchecked draft with citations. Check Message for the full text."
+        case .question:
+            "The message includes the question, search hints, numbered text, trust and conflict labels. Source names and locations stay here unless they appear in that text."
+        case .extraction:
+            "Source labels and locations stay on this Mac. Only the numbered text is included in the message."
+        }
+    }
+
     private var warning: String {
+        if request.purpose == .review {
+            return cli
+                ? "This second request includes the unchecked draft, question and passages. The client may add context, keep the text or bill its account. Check the signed-in account."
+                : "This second request includes the unchecked draft, question and passages. The server may forward or retain them and charge for this check."
+        }
         if cli {
             return "The signed-in client may add its own context, keep these passages or bill its account. Verify the account in the client before sending."
         }

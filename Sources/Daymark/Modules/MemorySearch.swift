@@ -7,6 +7,7 @@ struct MemorySearch: View {
     @FocusState private var focused: Bool
     @State private var nextFact: MemoryFact?
     @State private var asking: MemoryAnswerSession?
+    @State private var refiningSearch = false
     @State private var result: MemoryBriefing?
     @State private var budget: MemoryBudget = .normal
     @State private var lookup: Task<Void, Never>?
@@ -72,7 +73,7 @@ struct MemorySearch: View {
                         HStack(spacing: 12) {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("Ask about these results").font(.headline)
-                                Text("Choose the passages and review exactly what a model will receive.")
+                                Text("Choose passages for a draft, then approve a separate evidence check. Each request may cost money.")
                                     .foregroundStyle(.mutedInk).font(.callout).fixedSize(horizontal: false, vertical: true)
                             }
                             Spacer(minLength: 4)
@@ -101,12 +102,20 @@ struct MemorySearch: View {
             }
         }
         .sheet(item: $asking, onDismiss: {
-            if let nextFact {
+            if refiningSearch {
+                refiningSearch = false
+                focused = true
+            } else if let nextFact {
                 self.nextFact = nil
                 desk.inspect(nextFact)
             }
         }) { session in
-            MemoryAnswerSheet(session: session) { fact in
+            MemoryAnswerSheet(session: session, refine: {
+                // Leave the original query editable. Never submit the model
+                // question or trigger a server search by dismissing a sheet.
+                refiningSearch = true
+                asking = nil
+            }) { fact in
                 nextFact = fact
                 asking = nil
             }.environmentObject(model)

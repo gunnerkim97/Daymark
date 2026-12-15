@@ -5,6 +5,7 @@ struct MemoryAnswerSheet: View {
     @EnvironmentObject private var model: Workspace
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var session: MemoryAnswerSession
+    let refine: () -> Void
     let inspect: (MemoryFact) -> Void
 
     private var profiles: [AgentProfile] {
@@ -13,6 +14,8 @@ struct MemoryAnswerSheet: View {
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
     private var profile: AgentProfile? { profiles.first { $0.id == session.profileID } }
+    private var reviewer: AgentProfile? { profiles.first { $0.id == session.reviewerID } }
+    private var verifying: Bool { session.request?.isReview == true }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -41,8 +44,9 @@ struct MemoryAnswerSheet: View {
 
     private var heading: some View {
         HStack(spacing: 10) {
-            if session.stage == .review || session.stage == .finished {
-                IconButton("Edit the question and passages", "chevron.left") { session.edit() }
+            if session.stage == .review || session.stage == .draft || session.stage == .finished {
+                IconButton(session.stage == .review && verifying ? "Choose a reviewer" : "Edit the question and passages",
+                           "chevron.left") { session.back() }
                     .disabled(session.busy)
             }
             Text(title).font(.system(size: 17, weight: .semibold))
@@ -51,8 +55,10 @@ struct MemoryAnswerSheet: View {
                 InfoTag("\(session.selected.count) of \(MemoryAnswer.limit) selected", symbol: "text.quote", color: .memoryInk)
             } else if session.stage == .review, let request = session.request {
                 InfoTag("About \(request.estimatedTokens.formatted()) tokens", color: .tide)
-            } else if session.stage == .finished {
-                InfoTag("Model answer", symbol: "text.bubble", color: .memoryInk)
+            } else if session.stage == .draft {
+                InfoTag("Unchecked", symbol: "exclamationmark.triangle", color: .amber)
+            } else if session.stage == .finished, let reply = session.reply {
+                MemoryAnswerBadge(status: reply.status)
             }
             if session.stage != .sending {
                 Button { dismiss() } label: {
@@ -65,8 +71,9 @@ struct MemoryAnswerSheet: View {
     private var title: String {
         switch session.stage {
         case .select: "Ask Memory"
-        case .review: "Review request"
-        case .sending: "Waiting for an answer"
+        case .review: verifying ? "Review evidence check" : "Review draft request"
+        case .sending: verifying ? "Checking the evidence" : "Waiting for a draft"
+        case .draft: "Choose a reviewer"
         case .finished: "Answer and sources"
         case .unavailable: "Sources changed"
         }
@@ -95,12 +102,15 @@ struct MemoryAnswerSheet: View {
                             Text("Shorten the question to \(MemoryAnswer.questionLimit) characters.")
                                 .foregroundStyle(.amber).font(.callout)
                         } else {
-                            Text("Choose exact excerpts from this search. Proposed links stay out.")
+                            Text("Choose passages for a draft. Checking it requires a second approval.")
                                 .font(.callout).foregroundStyle(.mutedInk)
                         }
                     }.padding(.horizontal, 18).padding(.top, 14)
                     PageScroll {
-                        VStack(spacing: 9) {
+                        VStack(alignment: .leading, spacing: 9) {
+                            if session.question.count <= MemoryAnswer.questionLimit {
+                                MemoryAnswerFocus(question: session.question)
+                            }
                             ForEach(session.sources) { source in
                                 sourceRow(source)
                             }
@@ -114,16 +124,22 @@ struct MemoryAnswerSheet: View {
             VStack(spacing: 14) {
                 ProgressView()
                 Text(verbatim: session.request?.profile.name ?? "").font(.headline)
-                Text("You can stop waiting. The connection may already have received the question and passages.")
+                Text(verifying
+                     ? "You can stop waiting. The reviewer may already have received the draft, question and passages."
+                     : "You can stop waiting. The connection may already have received the question and passages.")
                     .font(.callout).multilineTextAlignment(.center).foregroundStyle(.mutedInk).frame(width: 315)
             }
+        case .draft:
+            if let draft = session.draft {
+                MemoryAnswerDraft(question: session.question, draft: draft, inspect: inspect)
+            }
         case .finished:
-            if let reply = session.reply {
-                MemoryAnswerResults(question: session.question, reply: reply, inspect: inspect)
+            if let reply = session.reply, let request = session.request {
+                MemoryAnswerResults(question: session.question, reply: reply, sources: request.sources, inspect: inspect)
             }
         case .unavailable:
             EmptyPanel("Run a fresh search", symbol: "lock",
-                       message: "The evidence or access changed. This window has cleared the question, passages and answer.")
+                       message: "The evidence, access or connection changed. This window cleared the question, passages and replies.")
         }
     }
 
@@ -154,94 +170,49 @@ struct MemoryAnswerSheet: View {
 
     @ViewBuilder private var footer: some View {
         switch session.stage {
-        case .select where !profiles.isEmpty:
-            Picker("Connection", selection: $session.profileID) {
-                Text("Choose a connection").tag(nil as UUID?)
+        case .select where !profiles.isEmpty, .draft:
+            let checkingDraft = session.stage == .draft
+            Picker(checkingDraft ? "Reviewer" : "Connection", selection: checkingDraft ? $session.reviewerID : $session.profileID) {
+                Text(checkingDraft ? "Choose a reviewer" : "Choose a connection").tag(nil as UUID?)
                 ForEach(profiles) { choice in
                     Text(verbatim: choice.name).tag(Optional(choice.id))
                 }
             }.labelsHidden().frame(maxWidth: 245, alignment: .leading).disabled(session.busy)
             Spacer(minLength: 4)
             if session.busy { ProgressView().controlSize(.small) }
-            Button("Review request") {
-                if let profile { session.preview(profile) }
+            Button(checkingDraft ? "Preview check" : "Review request") {
+                if checkingDraft {
+                    if let reviewer { session.previewReview(reviewer) }
+                } else if let profile { session.preview(profile) }
             }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
-                .disabled(profile == nil || !session.canPreview)
+                .disabled(checkingDraft ? reviewer == nil || session.busy : profile == nil || !session.canPreview)
         case .review:
             Toggle("Allow this request once", isOn: $session.approved).toggleStyle(.checkbox)
             Spacer()
-            Button("Send question") { session.send() }.buttonStyle(.borderedProminent)
+            Button(verifying ? "Send for check" : "Send question") { session.send() }.buttonStyle(.borderedProminent)
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(!session.approved || session.busy || model.isPreview)
         case .sending:
-            Button("Stop waiting") { session.edit() }.keyboardShortcut(.cancelAction)
+            Button("Stop waiting") { session.back() }.keyboardShortcut(.cancelAction)
         case .finished:
-            Label("Closing clears this answer", systemImage: "lock")
-                .font(.callout).foregroundStyle(.mutedInk)
+            Button("Refine search", systemImage: "magnifyingglass", action: refine)
+                .help("Clear this answer and return to the original search field")
             Spacer()
-            Button("Ask again") { session.edit() }
+            Button("Edit question or passages") { session.edit() }
             Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
+        case .unavailable:
+            Button("Refine search", action: refine).keyboardShortcut(.defaultAction)
         default: Button("Close") { dismiss() }.keyboardShortcut(.defaultAction)
         }
     }
 }
 
-private struct MemoryAnswerTrust: View {
+struct MemoryAnswerTrust: View {
     let source: MemoryAnswer.Source
     var body: some View {
         HStack(spacing: 6) {
             if source.conflicting { InfoTag("Conflicting evidence", symbol: "arrow.triangle.branch", color: .coral, dense: true) }
             if source.fact.trust == .inference { InfoTag("Inference", symbol: "questionmark.circle", color: .amber, dense: true) }
-        }
-    }
-}
-
-private struct MemoryAnswerResults: View {
-    let question: String
-    let reply: MemoryAnswer.Reply
-    let inspect: (MemoryFact) -> Void
-
-    var body: some View {
-        PageScroll {
-            VStack(alignment: .leading, spacing: 13) {
-                Text(verbatim: question).font(.headline).fixedSize(horizontal: false, vertical: true)
-                if reply.insufficient {
-                    EmptyPanel("The passages didn’t answer this", symbol: "text.magnifyingglass",
-                               message: "Try a more specific question or search for another source.")
-                } else if !reply.points.isEmpty {
-                    Label("Daymark matched each quote to the selected text. Check whether it supports the conclusion.",
-                          systemImage: "text.quote")
-                        .font(.callout).foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
-                }
-                ForEach(reply.points) { point in
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(verbatim: point.text).font(.system(size: 15, weight: .medium))
-                            .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
-                        ForEach(point.citations) { citation in
-                            Divider()
-                            Button { inspect(citation.source.fact) } label: {
-                                HStack(spacing: 9) {
-                                    InfoTag("\(citation.id)", color: .memoryInk, dense: true)
-                                    Text(verbatim: citation.source.proof.title).font(.callout.weight(.medium)).lineLimit(1)
-                                        .frame(maxWidth: .infinity, alignment: .leading).help(citation.source.proof.title)
-                                    Text(verbatim: citation.source.proof.location).font(.caption).monospacedDigit()
-                                        .frame(width: 116, alignment: .trailing).multilineTextAlignment(.trailing)
-                                    Image(systemName: "arrow.up.right")
-                                }.contentShape(Rectangle())
-                            }.buttonStyle(.plain).foregroundStyle(.brand).help("Inspect the cited claim")
-                            Text(verbatim: citation.quote).textSelection(.enabled).font(.callout).lineSpacing(1)
-                                .fixedSize(horizontal: false, vertical: true).padding(.leading, 10)
-                                .overlay(alignment: .leading) { Capsule().fill(Color.memoryInk.opacity(0.5)).frame(width: 2) }
-                            MemoryAnswerTrust(source: citation.source)
-                        }
-                    }.frame(maxWidth: .infinity, alignment: .leading).panel(padding: 14)
-                }
-                if reply.discarded > 0 {
-                    Label(reply.discarded == 1 ? "Skipped one duplicate or unsupported point." :
-                            "Skipped \(reply.discarded) duplicate or unsupported points.", systemImage: "exclamationmark.triangle")
-                        .font(.callout).foregroundStyle(.amber)
-                }
-            }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 18).padding(.vertical, 14)
         }
     }
 }

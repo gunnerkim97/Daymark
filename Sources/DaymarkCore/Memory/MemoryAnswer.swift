@@ -55,6 +55,8 @@ public enum MemoryAnswer {
         let databaseURL: URL
         let databaseID: UInt64
         let claim = MemoryExtraction.Claim()
+        var review: Review? = nil
+        public var isReview: Bool { review != nil }
         public var estimatedTokens: Int { MemoryContext.estimate(message.utf8.count) }
         public var credential: String {
             if profile.provider.isCLI { return "Signed-in client account" }
@@ -65,6 +67,7 @@ public enum MemoryAnswer {
     public struct Citation: Sendable, Identifiable {
         public let source: Source
         public let quote: String
+        var restoredApostrophe = false
         public var id: Int { source.id }
     }
 
@@ -72,13 +75,37 @@ public enum MemoryAnswer {
         public let id: Int
         public let text: String
         public let citations: [Citation]
+        public internal(set) var status: Status = .incomplete
     }
 
     public struct Reply: Sendable {
-        public let points: [Point]
-        public let discarded: Int
+        let assessment: Assessment
+        let request: Request
+        let runSequence: Int64
         public let run: AgentRun
-        public var insufficient: Bool { points.isEmpty && discarded == 0 }
+        public var points: [Point] { assessment.points }
+        public var discarded: Int { assessment.discarded }
+        public var status: Status { assessment.status }
+        public var reasons: [String] { assessment.reasons }
+        public var reviewed: Bool { request.isReview }
+        public var needsReview: Bool { !reviewed && !points.isEmpty }
+        public var insufficient: Bool { status == .unknown && discarded == 0 }
+    }
+
+    /// Only a completed draft can create the second request. Keep the original
+    /// authorization in memory so a removed run or changed origin invalidates it.
+    final class Review: Sendable {
+        let draft: Reply
+        init(_ draft: Reply) { self.draft = draft }
+        func authorize(_ db: Database, scope: String, scan: MemoryScan) throws {
+            let first = draft.request
+            guard draft.needsReview, first.databaseID == scan.fileID,
+                  first.databaseURL == db.url, first.scope == scope,
+                  let run = try db.memoryRow(.init(draft.run)), run.sequence == draft.runSequence,
+                  try run.decode(AgentRun.self) == draft.run, draft.run.status == .completed,
+                  let row = try db.memoryRow(.init(first.profile)), row.sequence == first.profileSequence,
+                  MemoryKey.digest(row.data) == first.profileRevision else { throw MemoryAnswer.changed }
+        }
     }
 
     static var changed: DaymarkError {
@@ -113,6 +140,18 @@ extension MemoryService {
 
     public func previewAnswer(_ question: String, sources: [MemoryAnswer.Source], project: UUID?,
                               profile: AgentProfile) throws -> MemoryAnswer.Request {
+        try buildAnswer(question, sources: sources, project: project, profile: profile, review: nil)
+    }
+
+    public func previewAnswerReview(_ draft: MemoryAnswer.Reply, profile: AgentProfile) throws -> MemoryAnswer.Request {
+        guard draft.needsReview else { throw DaymarkError("Only an unchecked draft can be reviewed.") }
+        let first = draft.request
+        return try buildAnswer(first.question, sources: first.sources, project: first.project,
+                               profile: profile, review: MemoryAnswer.Review(draft))
+    }
+
+    private func buildAnswer(_ question: String, sources: [MemoryAnswer.Source], project: UUID?,
+                             profile: AgentProfile, review: MemoryAnswer.Review?) throws -> MemoryAnswer.Request {
         try requireDesktop()
         try profile.validate()
         let clean = question.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -128,12 +167,14 @@ extension MemoryService {
             guard let row = try database.memoryRow(.init(profile)),
                   try row.decode(AgentProfile.self) == profile else { throw MemoryAnswer.changed }
             let saved = try row.decode(AgentProfile.self)
-            let message = try MemoryAnswer.prompt(question: clean, sources: fresh)
+            try review?.authorize(database, scope: scope.fingerprint, scan: scan)
+            let message = try MemoryAnswer.prompt(question: clean, sources: fresh, draft: review?.draft.assessment)
             let transport = try MemoryExtraction.transportDetails(saved, message: message)
             return MemoryAnswer.Request(profile: saved, question: clean, sources: fresh, message: message,
                                         destination: transport.destination, payload: transport.payload, arguments: transport.arguments,
                                         project: project, scope: scope.fingerprint, profileRevision: MemoryKey.digest(row.data),
-                                        profileSequence: row.sequence, databaseURL: database.url, databaseID: scan.fileID)
+                                        profileSequence: row.sequence, databaseURL: database.url, databaseID: scan.fileID,
+                                        review: review)
         }
     }
 
@@ -162,6 +203,7 @@ extension MemoryAnswer.Request: ReviewedMemoryRequest {
                   MemoryKey.digest(row.data) == profileRevision, try MemoryScan(db, current) == scan else {
                 throw MemoryAnswer.changed
             }
+            try review?.authorize(db, scope: scope, scan: scan)
             let now = Date()
             for source in sources {
                 guard source.fact.active(at: now),

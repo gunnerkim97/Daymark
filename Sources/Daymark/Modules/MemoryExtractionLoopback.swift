@@ -56,19 +56,29 @@ final class MemoryExtractionLoopback {
         expected = Data(request.payload.utf8)
     }
 
+    enum Question { case location, paraphrase, dispute, missing }
     private var answerID: Int?
-    func allow(_ request: MemoryAnswer.Request) throws {
+    private var isReview = false
+    private var question = Question.location
+    func allow(_ request: MemoryAnswer.Request, question: Question = .location) throws {
+        let sentence = "Min confirmed the new meeting room is the East Gallery."
+        let other = "Jo says the meeting room is the West Wing instead of the East Gallery."
+        let allowed = question == .dispute ? [sentence, other] : [sentence]
         guard let port = listener.port, case .ready = listener.state, expected == nil,
               request.profile.provider == .llamaCpp, !request.profile.hasKey,
-              request.profile.model == "sample-reader",
+              request.profile.model == (request.isReview ? "sample-checker" : "sample-reader"),
               request.destination == "http://127.0.0.1:\(port.rawValue)/v1/chat/completions",
-              request.sources.count == 1, let first = request.sources.first,
-              first.excerpt == "Min confirmed the new meeting room is the East Gallery.",
-              !["Spare signs", "Harbor Museum planning meeting", "West Wing"]
+              request.sources.map(\.excerpt).sorted() == allowed.sorted(),
+              let first = request.sources.first(where: { $0.excerpt == sentence }),
+              request.message.contains(question == .paraphrase ? "The meeting is in the East Gallery."
+                                                               : "The new meeting room is the East Gallery.") == request.isReview,
+              !["Spare signs", "Harbor Museum planning meeting", "Last winter", "Meet at noon."]
                     .contains(where: request.message.contains) else {
             throw DaymarkError("Unexpected destination or passages for the question check.")
         }
         answerID = first.id
+        self.isReview = request.isReview
+        self.question = question
         expected = Data(request.payload.utf8)
     }
 
@@ -129,10 +139,21 @@ final class MemoryExtractionLoopback {
         if let id = answerID {
             reply = """
             {"points":[
-              {"text":"The meeting is in the East Gallery.","citations":[{"source":\(id),"quote":"new meeting room is the East Gallery"}]},
+              {"text":"The new meeting room is the East Gallery.","citations":[{"source":\(id),"quote":"Min confirmed the new meeting room is the East Gallery."}]},
               {"text":"Meet at noon.","citations":[{"source":\(id),"quote":"at noon"}]}
             ]}
             """
+            if question == .missing {
+                reply = #"{"points":[]}"#
+            } else if question == .paraphrase && !isReview {
+                reply = """
+                {"points":[{"text":"The meeting is in the East Gallery.","citations":[{"source":\(id),"quote":"Min confirmed the new meeting room is the East Gallery."}]}]}
+                """
+            } else if isReview {
+                reply = """
+                {"coverage":"\(question == .dispute ? "disputed" : "complete")","checks":[{"point":1,"verdict":"\(question == .paraphrase ? "inferred" : "direct")","sources":[\(id)]}]}
+                """
+            }
         }
         let data = try JSONSerialization.data(withJSONObject: [
             "model": "PRIVATE_METADATA",
