@@ -167,7 +167,7 @@ extension InteractionChecks {
             local.modal = .search
             let search = try await host(CommandPalette(initial: query))
             defer { search.orderOut(nil) }
-            try await click(search, x: 118, y: search.frame.height - 87)
+            try await click(search, x: 118, y: firstSearchResultY(in: search, model: local))
             if query == person.name && local.enabled(.people) {
                 try expect(local.page == .people && local.selection == person.id, "Name search opens the exact profile")
             } else {

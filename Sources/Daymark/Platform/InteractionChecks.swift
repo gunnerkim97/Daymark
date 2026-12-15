@@ -16,6 +16,11 @@ struct InteractionChecks {
               window.alphaValue == 0, window.frame.maxX < 0, window.frame.maxY < 0,
               window.contentView?.bounds.size == NSSize(width: 1220, height: 1000),
               let pack = model.items(ExamplePack.self).first else { throw DaymarkError("Invalid interaction fixture") }
+        if ProcessInfo.processInfo.environment["DAYMARK_INTERACTION_GROUP"] == "tools" {
+            try await menuAndToolChecks()
+            print("All menu and tool interaction checks passed.")
+            return
+        }
         try expect(model.prefs.widgets == Preferences.firstBoard, "A fresh dashboard starts with eight everyday widgets")
         let everyday = model.prefs
         model.prefs = DashboardLayout.standard.applying(to: everyday)
@@ -81,6 +86,16 @@ struct InteractionChecks {
         try await habitChecks()
         try await goalChecks()
         try await moduleBrowserChecks()
+        try await menuAndToolChecks()
+        print("All native interaction checks passed.")
+    }
+
+    // The Connections switch adds a row above results when Memory is on.
+    func firstSearchResultY(in panel: NSWindow, model: Workspace) -> CGFloat {
+        panel.frame.height - (model.enabled(.memory) ? 128 : 89)
+    }
+
+    private func menuAndToolChecks() async throws {
         try await agentMenuChecks()
         try await paperChecks()
         try await showChecks()
@@ -95,7 +110,6 @@ struct InteractionChecks {
         try await timeEstimateChecks()
         try await answerComparisonChecks()
         try await proposalChecks()
-        print("All native interaction checks passed.")
     }
 
     private func roadmap(_ pack: ExamplePack) async throws {

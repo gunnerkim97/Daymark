@@ -77,9 +77,7 @@ extension InteractionChecks {
         try expect(local.currentSession == nil, "Search never starts the clock")
         let target = try await present()
         defer { target.orderOut(nil) }
-        // The Connections row only appears while Memory is enabled.
-        let firstRow = local.enabled(.memory) ? 128.0 : 89.0
-        try await click(target, x: target.frame.width - 35, y: target.frame.height - firstRow)
+        try await click(target, x: target.frame.width - 35, y: firstSearchResultY(in: target, model: local))
         try await key(target, "\u{1b}", code: 53, flags: [])
         try expect(local.modal?.id == "search", "Esc returns from actions to the original search")
         try await key(target, "j", code: 38, flags: .command)

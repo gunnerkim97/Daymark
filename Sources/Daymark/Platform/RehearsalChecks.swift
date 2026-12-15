@@ -223,7 +223,7 @@ extension InteractionChecks {
             local.modal = .search
             let search = try await host(CommandPalette(initial: term))
             defer { search.orderOut(nil) }
-            try await click(search, x: 110, y: search.frame.height - 87)
+            try await click(search, x: 110, y: firstSearchResultY(in: search, model: local))
             if term == "Aperturefixture" && local.enabled(.rehearsal) {
                 try expect(local.page == .rehearsal && local.selection == first.id,
                            "Searching a question opens the exact card")
