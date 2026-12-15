@@ -33,7 +33,8 @@ For a disposable example, add `DAYMARK_MOBILE_PREVIEW=1` to the Debug scheme’s
 | --- | --- | --- |
 | Mac | Press **⌘K**, type a title or `#tag`, then **Return**. **⌘J** opens actions. | [Text search](SearchPerformance.md) works with Memory off. Choose a [global shortcut](Mac.md#search-from-any-app) under **Settings → This Mac** to search from another app. |
 | Mac connections | Press **⌘G** in search. Read the relationship under each result. | A current local Memory index, permitted sources and enabled modules. A stale index can leave only direct matches available. |
-| iPhone and iPad | Open search from **Today** or the iPad sidebar. Select a connected result or its map button. | Saved tasks, projects, notes and their local links. The Mac’s Rust index and model connections stay on the Mac. |
+| Mac meaning | Press **⌘Y** in search and type a description. Use the type filter to narrow the results. | [On-device embeddings](Mac.md#search-by-meaning) from enabled sources. Partial queries stay on this Mac. |
+| iPhone and iPad | Open search from **Today** or the iPad sidebar. Select a connected result or its map button. | Saved tasks, projects, notes and their local links. [Meaning](../Mobile/README.md#search-by-meaning) can compare up to 40 recent excerpts on this device. The Mac’s Rust index and model connections stay on the Mac. |
 
 ## Pair only when you want live data
 
@@ -49,7 +50,9 @@ Open the [offline Memory replay](MemoryReplay.md) and compare the two garden-sho
 
 [Ask Memory](MemoryAnswers.md) runs on Mac. Select one to eight passages, review the exact request and approve the draft once. If claims survive the local quotation and evidence checks, review and separately approve a second request. The reviewer receives all selected passages and the surviving claims. Either call can incur charges. An **Unknown** result can miss a real answer. A failed request gives no evidence about the underlying fact.
 
-In the [32-question bilingual confirmation](MemoryAnswerEvaluation.md), the first checked run fully supported **8 of 16** answerable questions. It withheld three answerable cases and made unsupported claims on **6 of 12** questions with missing evidence. After fixes, the same cases yielded the following results.
+The [40-question field trial](audits/answer-field-trial.md) is the newest test. Fully supported answers reached 5/10 in English and 4/10 in Korean. Five answerable cases were withheld. Two had correct drafts. Follow the [evidence audit](audits/evidence-next.md) to address dates, changed plans and conflicting accounts together. A new test set is needed after tuning.
+
+In the earlier [32-question bilingual confirmation](MemoryAnswerEvaluation.md), the first checked run fully supported **8 of 16** answerable questions. It withheld three answerable cases and made unsupported claims on **6 of 12** questions with missing evidence. After fixes, the same cases yielded the following results.
 
 | Retest language | Fully supported | False refusals | Unsupported when evidence was missing |
 | --- | ---: | ---: | ---: |

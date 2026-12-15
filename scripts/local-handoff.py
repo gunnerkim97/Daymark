@@ -75,6 +75,10 @@ This local copy includes the Mac software, iPhone and iPad project and developme
 2. On macOS 14 or newer, open `Delivery/{image}` and drag Daymark to Applications. You can use it without an account. This personal build uses ad hoc signing and has no Apple notarization. If macOS blocks it, review and build the source.
 3. Press **⇧⌘/** in the app to practice. To try a question with evidence before adding records, open **Memory → Try Memory**. Sharing indexed information with agents requires separate approval.
 
+Press **⌘K** on Mac. **⌘G** follows saved links. **⌘Y** compares your words with passages indexed by a local model in Memory. For English and Korean together, install Qwen3 on this Mac separately. Try **Tasks → Shortlist** to narrow the day’s priorities.
+
+On iPhone and iPad, try **Quick add**, **Planner → Find time** and **Search → Meaning**. A reminder time can travel with a task. Enable alerts separately on each device.
+
 Start with **DAYMARK.md** in the source archive for requirements, a first project and a technical overview. **Memory → Search → Ask Memory** checks selected passages with separately approved draft and review requests. See **docs/MemoryAnswerEvaluation.md** for measured limitations and **docs/AccountHandoff.md** for build details.
 
 ## Check the transfer
@@ -115,7 +119,11 @@ Start with **README.md**, **docs/Development.md** and **AGENTS.md**. See **docs/
 
 **Delivery/Daymark-Capacity.html**에서는 여섯 가지 예시 작업으로 병렬 작업 계획을 비교할 수 있어요. 원하는 완료 시간을 입력하면 필요한 최소 메모리 용량이 표시됩니다. 실제 작업은 실행하지 않아요.
 
-소스 압축 파일의 **DAYMARK.md**에 권장 사양과 첫 프로젝트 예제가 있습니다. **Memory → Search → Ask Memory**에서는 선택한 자료로 답변을 작성한 뒤 근거를 검토할 수 있어요. 초안 작성과 검토는 별도로 승인합니다. 한국어와 영어 평가 결과는 **docs/MemoryAnswerEvaluation.md**에 있습니다.
+Mac에서 **⌘K**로 검색창을 열고 **⌘G**로 연결된 기록을 보세요. **⌘Y**를 누르면 기기에 설치한 모델로 Memory에 색인한 글을 의미로 찾을 수 있어요. 영어와 한국어를 함께 검색하려면 Apple Silicon Mac에 Qwen3 모델을 따로 설치하세요. **Tasks → Shortlist**에서는 작업을 두 개씩 비교해 우선순위를 정할 수 있어요.
+
+iPhone과 iPad에서는 **Quick add**, **Planner → Find time**, **Search → Meaning**을 사용해 보세요. 알림 시각은 작업과 함께 동기화되고, 알림을 받을 기기는 따로 정할 수 있어요.
+
+소스 압축 파일의 **docs/StartHere.ko.md**에서 검색과 일정 관리 방법을 한국어로 살펴보세요. **DAYMARK.md**에 권장 사양과 첫 프로젝트 예제가 있습니다. **Memory → Search → Ask Memory**에서는 선택한 자료로 답변을 작성한 뒤 근거를 검토할 수 있어요. 초안 작성과 검토는 별도로 승인합니다. 한국어와 영어 평가 결과는 **docs/MemoryAnswerEvaluation.md**에 있습니다.
 
 iPhone 및 iPad용 앱은 Mac에서 빌드하세요. 전체 소스 폴더의 **Mobile/Daymark.xcodeproj**를 Xcode로 여세요. **Mobile/README.md**에 서명과 설치 방법이 있습니다. 같은 로컬 네트워크에서 기기를 연결하는 방법은 **docs/DeviceSync.md**를 참고하세요. 초대 코드는 다른 사람과 공유하지 마세요.
 

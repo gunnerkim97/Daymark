@@ -4,7 +4,13 @@ Press **⌘K**. Type part of a title, a step or a note. Try **#photo** to match 
 
 Search covers visible tasks, projects, milestones, notes, research questions, run titles and summaries, routines and task views. Task matches can include a project name or a checklist step. With Projects disabled, the palette still finds tasks by their project name. Project and milestone destinations disappear. A filter never adds results from a hidden module.
 
-## What affects the order
+## Find a link or a similar passage
+
+The default results include a few connections from the current local Memory index. **⌘G** isolates those links. **⌘Y** switches to [Meaning](Mac.md#search-by-meaning). Press the same shortcut again to return to ordinary search.
+
+After 330 ms without another edit, Meaning encodes the current phrase with the selected on-device model. The Rust index ranks vector matches without adding keyword scores. Daymark checks the source permissions and index version again before displaying up to 12 distinct tasks, projects, notes, research questions or routines. The type filter applies within a limited candidate list. A busy index or a filter with very few matching passages can leave the desired item out. Try a more specific description or use literal search.
+
+## What affects the order of text matches
 
 All search terms need to match. A complete title ranks highest. The beginning of a title gets more weight than a match within it. Tags rank above a match in the body. An open task has a small advantage over a completed one when their text scores are equal. A matching tag or date has its own label. Search shows up to 35 matching records in addition to available commands.
 

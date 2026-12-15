@@ -4,6 +4,8 @@ Find a decision by what it was about, see the exact words behind it and decide w
 
 For a first visit, try [Memory on an empty Mac in English and Korean](MemoryFirstSteps.md). The [Memory acceptance review](MemoryAcceptance.md) connects the architecture, privacy checks, measurements and limitations to a first project handoff.
 
+For [search as you type](Mac.md#search-by-meaning), press **⌘K** in Daymark and choose **Meaning**. Choose **Connections** to follow saved links from a text match. The search panel uses the same local Memory index. Model-generated answers require a separate review in [Ask Memory](MemoryAnswers.md).
+
 ## Try a temporary example
 
 Open **Memory → Try Memory**. You can do this before enabling the index. The example works offline in English and Korean.

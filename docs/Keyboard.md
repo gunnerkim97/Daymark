@@ -11,6 +11,7 @@ Press **⌘/** for **Help → Keyboard Shortcuts**. To practice with examples, p
 | **⌘1** | View → Dashboard | Return to your widgets |
 | **⌘K** | File → Search… | Find records or commands |
 | **⌘G** | Search → Connections | Toggle linked results while Memory is enabled |
+| **⌘Y** | Search → Meaning | Compare your description with [indexed passages on this Mac](Mac.md#search-by-meaning) |
 | **⇧⌘U** | View → Browse Modules… | Find an enabled module by name or purpose |
 | **⌘[** | View → Back | Revisit the previous location |
 | **⌘,** | Daymark → Settings… | Manage modules and appearance |

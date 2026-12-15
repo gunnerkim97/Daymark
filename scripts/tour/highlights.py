@@ -1,4 +1,9 @@
-"""Update the annotated feature captures used by the repository overview."""
+"""Update the annotated feature captures used by the repository overview.
+
+Run scripts/check-quick-search.sh for the Mac search and shortlist previews.
+The Meaning image comes from scripts/embeddings/check-live-search.py using
+the local model and a disposable workspace. Checks reuse the embedded PNGs.
+"""
 import argparse
 from pathlib import Path
 from annotate import annotate, render
@@ -6,10 +11,20 @@ from annotate import annotate, render
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "docs/images"
 FEATURES = {
+    "task-shortlist": (".audit/quick-search-light/shortlist-compare.png", "Choose between two tasks", [
+        ("Set a target", "Choose 2–16 ready tasks and", "how many you want to keep.", (428, 16, 134, 31), "left"),
+        ("Compare two cards", "Press 1 or 2 to choose a task.", "Press S to skip the pair.", (17, 81, 544, 163), "left"),
+        ("Read the ranks", "The map ranks first or second,", "so its place is secure.", (27, 290, 521, 44), "right"),
+    ]),
     "quick-find": (".audit/quick-search-light/search-all.png", "Find an indirect match", [
-        ("Start with a name", "Search a title or #tag.", "Use the menu to narrow results.", (56, 21, 454, 30), "right"),
-        ("Follow connections", "Press ⌘G to show only linked", "records in the current index.", (22, 59, 141, 29), "left"),
+        ("Search by name", "Type Orchard. Use the menu", "to limit results to one type.", (57, 20, 435, 32), "right"),
+        ("Follow connections", "Press ⌘G to see only records", "linked to matches in Memory.", (21, 58, 142, 31), "left"),
         ("Read the reason", "The lens task appears because", "the field guide depends on it.", (23, 231, 470, 153), "right"),
+    ]),
+    "meaning-search": (".audit/meaning-native/meaning-english.png", "Find a Korean note with an English question", [
+        ("Recall a detail", "Ask in English where to leave", "luggage at a train station.", (57, 20, 365, 32), "right"),
+        ("Search by meaning", "Press ⌘Y to search approved", "notes with a local model.", (165, 58, 117, 31), "right"),
+        ("Check the source", "Press Return to open the note", "and read the Korean passage.", (16, 109, 648, 55), "left"),
     ]),
     "arrange-guide": ("docs/images/widget-placement.png", "Arrange dashboard widgets", [
         ("Choose a size", "Hold a title to start editing.", "Choose a size that fits the view.", (134, 69, 96, 31), "right"),
@@ -28,8 +43,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--recapture", action="store_true", help="Use fresh fixtures from the audit directory")
+    parser.add_argument("--only", action="append", choices=FEATURES, help="Limit work to one feature. Repeat to add more.")
+    parser.add_argument("--meaning-dir", type=Path, help="Custom output folder of check-live-search.py")
     options = parser.parse_args()
-    for name, (source, title, steps) in FEATURES.items():
+    names = options.only or FEATURES
+    for name in names:
+        source, title, steps = FEATURES[name]
+        if name == "meaning-search" and options.meaning_dir:
+            source = options.meaning_dir.resolve() / Path(source).name
         target = OUT / (name + ".svg")
         original = ROOT / source if options.recapture or not target.exists() else target
         if options.check:
@@ -37,7 +58,7 @@ def main():
                 raise SystemExit(f"Regenerate {target} with scripts/tour/highlights.py")
         else:
             annotate(original, target, title, steps)
-    print(f"Checked {len(FEATURES)} annotated features.")
+    print(f"Checked {len(names)} annotated features.")
 
 
 if __name__ == "__main__":

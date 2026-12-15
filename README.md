@@ -2,7 +2,7 @@
 
 Daymark is a native workspace for Mac, iPhone and iPad. Plan a day on the Mac, check off a task on your phone and open its linked notes on an iPad. Each device has its own local database. You can use the app without an account, network connection or model.
 
-[Start here for system requirements, a first project and the technical overview](DAYMARK.md) · [Explore 46 annotated Mac screens](docs/VisualTour.md) · [Tour iPhone and iPad](Mobile/README.md)
+[한국어로 시작하기](docs/StartHere.ko.md) · [Start here for system requirements, a first project and the technical overview](DAYMARK.md) · [Explore 46 annotated Mac screens](docs/VisualTour.md) · [Tour iPhone and iPad](Mobile/README.md)
 
 ![A sample Daymark dashboard with today’s tasks, scheduled time, a focus clock, notes and a weekly review](docs/images/dashboard.png)
 
@@ -11,6 +11,18 @@ Daymark is a native workspace for Mac, iPhone and iPad. Plan a day on the Mac, c
 The [local transfer](docs/AccountHandoff.md) includes **Daymark-Tour.html**, a [bilingual guide](docs/OfflineGuide.md) with 92 native previews. Use the [keyboard guide](docs/Keyboard.md) for menu paths and shortcuts. [Daymark Delivery](docs/Delivery.md) can check the files after a move to another Mac.
 
 Try [Memory replay](docs/MemoryReplay.md) before adding your own records. Compare two languages and inspect the actual rankings behind 20 examples in **Daymark-Memory-Replay.html**. The recorded lessons run offline.
+
+## Try the new tools
+
+| When you want to… | Start here |
+| --- | --- |
+| Find a task or note from a detail you remember | On Mac press **⌘K**, then **⌘Y** for [Meaning](docs/Mac.md#search-by-meaning). On iPhone and iPad, open Search and turn on [Meaning](Mobile/README.md#search-by-meaning). |
+| Narrow a long list to two priorities | Open **Tasks → [Shortlist](docs/TaskShortlist.md)**. Compare tasks in pairs. Stop once both places are settled. |
+| Capture a plan on the go | Tap the lightning bolt for [Quick add](Mobile/README.md#quick-add). Preview dates, estimates, tags and projects in English or Korean. Fix a keyboard layout mix-up before saving. |
+| Fit new work around existing plans | Open [Find time](Mobile/README.md#find-time) in Planner on your phone or tablet. Review a proposed time before booking it. |
+| Get reminders on the devices you choose | Set the task’s reminder time, then enable [task alerts](Mobile/Alerts.md) separately on each phone or tablet. |
+
+![An English query about leaving luggage at a train station brings up a Korean note in the Mac search panel](docs/images/meaning-search.svg)
 
 ## Work across devices
 
@@ -38,7 +50,7 @@ Try [ten minutes with a bilingual exhibition catalogue](docs/FirstProject.md). C
 2. Press **⇧⌘L** to [review a pasted list](docs/Batch.md). You can also [copy from Apple Reminders](docs/Reminders.md) after checking each selection. In **Tasks**, [track progress on a board](docs/TaskBoard.md), open a task and add steps or [link prerequisites](docs/Dependencies.md). [Split a larger task](docs/TaskDivision.md) into sessions with their own times. The planned day reserves a place in your schedule. A separate deadline tells you when the work is due. Use **⇧⌘I** to [sort the inbox](docs/Triage.md) and **⇧⌘T** to turn a process into a reusable template.
 3. [Find a time](docs/TimeOptions.md) for one task in its editor. Test an additional commitment in [Forecast](docs/Forecast.md) or use [What fits?](docs/WhatFits.md) to pick work for a free opening. Open [Planner](docs/Planner.md) and choose **Plan**. Adjust [working hours, breaks and exceptions](docs/WorkHours.md). Review the proposed blocks and any tasks that did not fit. Apply the plan or drag tasks to a time yourself. [Replan](docs/Reschedule.md) can move missed or overlapping blocks after a disruption. [Apple Calendar availability and .ics export](docs/Calendar.md) are optional.
 4. Start [Focus](docs/Focus.md) from a task. Check off steps as you go, leave a note for the next session or start a break. The running clock appears in the menu bar. **⇧⌘0** keeps Mini Focus above other windows. At the end, open [Review](docs/Review.md) to compare the last seven days, check [estimated and recorded time](docs/TimeEstimates.md), record a reflection and choose unfinished work to carry forward.
-5. Press **⌘K** to [search the workspace](docs/SearchPerformance.md) for a task, note, research question, routine, project or agent run. Use **⌘G** to see only [connected results](docs/Mac.md#search-from-any-app). Press **⌘J** for [actions on a result](docs/SearchActions.md). Use **⌘[** to go back. Other shortcuts are under **Help → Keyboard Shortcuts**.
+5. Press **⌘K** to [search the workspace](docs/SearchPerformance.md) for a task, note, research question, routine, project or agent run. Use **⌘G** for [connections](docs/Mac.md#search-from-any-app) or **⌘Y** to search by meaning with an installed local model. Press **⌘J** for [actions on a result](docs/SearchActions.md). Use **⌘[** to go back. Other shortcuts are under **Help → Keyboard Shortcuts**.
 
 Preview [repeating tasks](docs/Recurrence.md) before committing dates. Start a [Briefing](docs/Briefing.md) to pick three priorities, see which agents need your input and prepare a short update for the day.
 
@@ -127,7 +139,7 @@ Use [Watchlist](docs/Watchlist.md) to compare versions of a brief or Library not
 
 Read [Your first look at Memory](docs/MemoryFirstSteps.md) in English or Korean. [Compare two Memory exports](docs/Changes.md) to see the decisions and citations that changed.
 
-[Ask Memory](docs/MemoryAnswers.md) checks a draft against selected passages, then lets you approve a separate review. Compare direct support, inferences, missing details and disputes. See [English and Korean answer tests](docs/MemoryAnswerEvaluation.md) for wrong answers and false refusals.
+[Ask Memory](docs/MemoryAnswers.md) checks a draft against selected passages, then lets you approve a separate review. Compare direct support, inferences, missing details and disputes. In a [fresh 40-question English and Korean trial](docs/audits/answer-field-trial.md), 9 of 20 answerable questions received fully supported answers and five were withheld. Check the original passages. The [earlier results](docs/MemoryAnswerEvaluation.md) and [follow-up plan](docs/audits/evidence-next.md) explain what still needs work.
 
 Use [Atlas](docs/MemoryAtlas.md) to separate sourced links from semantic neighbors. [Topics](docs/MemoryTopics.md) maps up to 160 indexed passages and lets you compare two sources against their original similarity score. [Search by example](docs/MemoryExamples.md) can favor one passage and reduce matches with another. [Find a path](docs/Memory.md#follow-a-connection) traces original claims between two names. [Agent briefings](docs/AgentMemory.md) let you choose the projects, destinations and evidence that can travel into future runs. Choose [an embedding model](docs/Embeddings.md) for meaning-based retrieval, or use text and graph search offline. A [Memory-only tool connection](docs/MemoryTools.md) can restrict workers to one project. Three [optional agent skills](docs/AgentSkills.md) cover project handoffs, daily reviews and worker progress. See [bilingual and scale measurements](docs/MemoryEvaluation.md) for the tested model choices and limitations.
 

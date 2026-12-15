@@ -21,7 +21,7 @@ The [attribution rules](../../MemoryEngine/src/evidence/attribution.rs) run for 
 
 ### Replay results
 
-All three sets had informed development. Each cell compares the [previous checked version](../../scripts/memory/evidence_eval/README.md#latest-results-after-tuning) with the revised Rust check. The **32 confirmation cases are included in the 116**. Each set also includes partly answerable and disputed questions. All eight partial and eight disputed decisions were unchanged.
+All three sets had informed development. Each cell compares the [previous checked version](../../scripts/memory/evidence_eval/README.md#earlier-results-after-tuning) with the revised Rust check. The **32 confirmation cases are included in the 116**. Each set also includes partly answerable and disputed questions. All eight partial and eight disputed decisions were unchanged.
 
 | Set | Fully supported when answerable | Withheld when answerable | Safely withheld when absent | Unsupported when absent |
 | --- | ---: | ---: | ---: | ---: |
