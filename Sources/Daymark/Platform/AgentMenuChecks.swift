@@ -48,17 +48,20 @@ extension InteractionChecks {
         panel.setFrameOrigin(NSPoint(x: -13100, y: -13100))
         panel.orderBack(nil)
         try await Task.sleep(for: .milliseconds(540))
-        func fromTop(_ x: CGFloat, _ y: CGFloat) async throws {
-            panel.contentView?.layoutSubtreeIfNeeded()
-            try await click(panel, x: x, y: panel.frame.height - y)
-        }
-        try await fromTop(115, 159)
+        content.layoutSubtreeIfNeeded()
+        try await click(panel, x: 182, y: panel.frame.height - 37)
+        guard case .search = selected else { throw DaymarkError("Expected search from the Agents menu.") }
+        print("Passed The Agents menu opens workspace search")
+        selected = nil
+        // The weekday can wrap above the list. Measure this fixed two-worker
+        // fixture from the footer so the header height cannot shift the clicks.
+        try await click(panel, x: 115, y: 364)
         guard case .run(let id) = selected else { throw DaymarkError("Expected a worker menu card.") }
         try expect(id == waiting.id, "The first worker opens the waiting run")
         local.openMenuAgent(id)
         try expect(local.page == .agents && local.location.id == waiting.id, "The menu action keeps the exact run")
         selected = nil
-        try await fromTop(91, 242)
+        try await click(panel, x: 91, y: 288)
         guard case .status(let goal) = selected else { throw DaymarkError("Expected a worker task link.") }
         try expect(goal == task.id, "The menu task link filters Status to this task")
         waiting.status = .completed
