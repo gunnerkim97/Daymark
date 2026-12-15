@@ -12,12 +12,13 @@ struct CommandPalette: View {
         var hue: Color = .mutedInk
         var day: Date? = nil
         var hit: WorkspaceSearch.Hit? = nil
+        var link: GraphSearchResult? = nil
         let action: () -> Void
     }
     private static let resultLimit = 35
     @EnvironmentObject var model: Workspace
     @State private var text = ""
-    @State private var actionTarget: WorkspaceSearch.Hit?
+    @State private var actionTarget: Entry?
     @State private var restoreID: String?
     @State private var highlight = 0
     @FocusState private var focused: Bool
@@ -30,13 +31,26 @@ struct CommandPalette: View {
     @State private var loading: Load?
     @State private var failure: Query?
     @State private var failureText = ""
-    init(initial: String = "", scope: WorkspaceSearch.Kind? = nil) {
+    @State private var linkedOnly: Bool
+    @State private var graph = GraphSearchPage(status: .needsSetup, results: [])
+    private let floating: CGSize?
+    private let prepare: () -> Bool
+    private let cancel: (() -> Void)?
+
+    init(initial: String = "", scope: WorkspaceSearch.Kind? = nil, linkedOnly: Bool = false,
+         floating: CGSize? = nil, prepare: @escaping () -> Bool = { true }, cancel: (() -> Void)? = nil) {
+        self.floating = floating
+        self.prepare = prepare
+        self.cancel = cancel
+        _linkedOnly = State(initialValue: linkedOnly)
         _text = State(initialValue: initial)
         _scope = State(initialValue: scope)
     }
 
     private struct Query: Hashable {
         let text: String
+        let linkedOnly: Bool
+        let memory: Bool
         let source: WorkspaceSearchSource
     }
     private struct Load {
@@ -50,12 +64,15 @@ struct CommandPalette: View {
     }
     private var request: Query {
         Query(text: text.trimmingCharacters(in: .whitespacesAndNewlines),
+              linkedOnly: linkedOnly && model.enabled(.memory), memory: model.enabled(.memory),
               source: WorkspaceSearchSource(model: model, scope: scope))
     }
     private var waiting: Bool { !request.text.isEmpty && request != answered }
     var entries: [Entry] {
         let request = request
         let waiting = !request.text.isEmpty && request != answered
+        let connected = waiting || request.text.isEmpty ? [] : graph.results
+        if request.linkedOnly { return connected.map { record($0.hit, via: $0) } }
         var results: [Entry] = []
         func matches(_ value: String) -> Bool { scope == nil && (request.text.isEmpty || value.localizedCaseInsensitiveContains(request.text)) }
         for m in ModuleID.allCases where model.enabled(m) && matches(m.title) {
@@ -436,7 +453,11 @@ struct CommandPalette: View {
             }
         }
         if !waiting && !request.text.isEmpty {
-            results.append(contentsOf: self.results.map(record))
+            let direct = self.results.map { record($0) }
+            let ids = Set(direct.map(\.id))
+            let via = connected.filter { !ids.contains($0.hit.kind.rawValue + $0.hit.id.uuidString) }
+            results += direct
+            for match in via.prefix(6) { results.append(record(match.hit, via: match)) }
         }
         if !waiting && model.enabled(.tasks), scope == nil || scope == .task {
             results.append(Entry(id: "new", label: request.text.isEmpty ? "New task" : "Create “"+request.text+"”", detail: "Task", symbol: "plus") {
@@ -447,11 +468,11 @@ struct CommandPalette: View {
         return results
     }
 
-    private func record(_ hit: WorkspaceSearch.Hit) -> Entry {
+    private func record(_ hit: WorkspaceSearch.Hit, via link: GraphSearchResult? = nil) -> Entry {
         let kind = hit.kind
         let image = kind == .task && hit.done ? "checkmark.circle.fill" : kind.image
         return Entry(id: kind.rawValue + hit.id.uuidString, label: hit.title,
-                     detail: kind.name, symbol: image, hint: hit.detail, tag: hit.tag, hue: kind.tint, day: hit.day, hit: hit) {
+                     detail: kind.name, symbol: image, hint: link?.detail ?? hit.detail, tag: hit.tag, hue: kind.tint, day: hit.day, hit: hit, link: link) {
             if kind == .milestone {
                 model.go(.projects, id: hit.projectID, date: hit.day)
             } else if let destination = DaymarkLink.Kind(rawValue: kind.rawValue) {
@@ -471,9 +492,20 @@ struct CommandPalette: View {
         return try await worker.value
     }
 
+    private func connected(_ query: Query) async -> GraphSearchPage {
+        let empty = GraphSearchPage(status: .needsSetup, results: [])
+        guard query.memory, !query.text.isEmpty, query.text.utf8.count <= 1200 else { return empty }
+        // Never wake an embedding helper, model or server while typing.
+        do { try await Task.sleep(for: .milliseconds(95)) } catch { return empty }
+        guard query == request, !Task.isCancelled else { return empty }
+        return await model.graphSearchPage(query.text, only: query.source.scope,
+                                           limit: query.linkedOnly ? Self.resultLimit : 12)
+    }
+
     private func find(_ query: Query) async {
         guard query == request, !Task.isCancelled else { return }
         failure = nil
+        graph = GraphSearchPage(status: .needsSetup, results: [])
         if loading?.source != query.source {
             loading?.worker.cancel()
             loading = nil
@@ -490,6 +522,15 @@ struct CommandPalette: View {
             // immediately for page commands, even during a large read.
             try await Task.sleep(for: .milliseconds(16))
             guard query == request else { return }
+            if query.linkedOnly {
+                let page = await connected(query)
+                guard !Task.isCancelled, query == request else { return }
+                graph = page
+                results = []
+                finish(query)
+                return
+            }
+            async let links = connected(query)
             let data = try await load(query.source)
             guard !Task.isCancelled, query == request else { return }
             let matches = await data.matching(query.text, only: query.source.scope, limit: Self.resultLimit,
@@ -512,15 +553,11 @@ struct CommandPalette: View {
                 guard !Task.isCancelled, query == request else { return }
                 writingHits = found
             } else { writingHits = [] }
+            let page = await links
+            guard !Task.isCancelled, query == request else { return }
+            graph = page
             results = matches
-            answered = query
-            let fresh = entries
-            highlight = min(highlight, max(fresh.count - 1, 0))
-            if let pending = pendingReturn, pending.query == query {
-                pendingReturn = nil
-                if let id = pending.entryID { fresh.first(where: { $0.id == id })?.action() }
-                else if !fresh.isEmpty { fresh[min(pending.position, fresh.count - 1)].action() }
-            }
+            finish(query)
         } catch is CancellationError {
             return
         } catch {
@@ -532,12 +569,32 @@ struct CommandPalette: View {
         }
     }
 
+    private func finish(_ query: Query) {
+        answered = query
+        let fresh = entries
+        highlight = min(highlight, max(fresh.count - 1, 0))
+        if let pending = pendingReturn, pending.query == query {
+            pendingReturn = nil
+            if let id = pending.entryID { choose(fresh.first(where: { $0.id == id })) }
+            else if !fresh.isEmpty { choose(fresh[min(pending.position, fresh.count - 1)]) }
+        }
+    }
+
+    private func choose(_ entry: Entry?) {
+        guard let entry, entry.link?.isCurrent(in: model) != false else {
+            pendingReturn = nil
+            model.reload()
+            return
+        }
+        if prepare() { entry.action() }
+    }
+
     private func submit() {
         let query = request
         let current = entries
         let entry = current.indices.contains(highlight) ? current[highlight] : nil
         if waiting {
-            if let entry { entry.action() }
+            if let entry { choose(entry) }
             else if query != failure { pendingReturn = Submission(query: query, position: highlight, entryID: nil) }
             return
         }
@@ -547,13 +604,20 @@ struct CommandPalette: View {
         if query != request {
             guard query.source.hidden == request.source.hidden else { return }
             pendingReturn = Submission(query: request, position: highlight, entryID: entry?.id == "new" ? nil : entry?.id)
-        } else { entry?.action() }
+        } else if let entry { choose(entry) }
     }
 
     var body: some View {
         Group {
-            if let target = actionTarget {
-                SearchActionPanel(hit: target) {
+            if let entry = actionTarget, let target = entry.hit {
+                SearchActionPanel(hit: target, prepare: {
+                    guard entry.link?.isCurrent(in: model) != false else {
+                        actionTarget = nil
+                        model.reload()
+                        return false
+                    }
+                    return prepare()
+                }) {
                     let id = target.kind.rawValue + target.id.uuidString
                     restoreID = id
                     highlight = entries.firstIndex { $0.id == id } ?? 0
@@ -563,10 +627,11 @@ struct CommandPalette: View {
         }.onDisappear { loading?.worker.cancel(); loading = nil; pendingReturn = nil }
     }
 
-    private func showActions(_ hit: WorkspaceSearch.Hit) {
+    private func showActions(_ entry: Entry) {
         pendingReturn = nil
         model.tick()
-        actionTarget = hit
+        guard entry.hit != nil, entry.link?.isCurrent(in: model) != false else { model.reload(); return }
+        actionTarget = entry
         focused = false
     }
 
@@ -576,8 +641,9 @@ struct CommandPalette: View {
         let terms = WorkspaceSearch.tokens(query.text).filter { !$0.hasPrefix("#") }
         VStack(spacing: 12) {
             HStack(spacing: 10) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.mutedInk)
-                TextField("Search tasks, notes, projects and pages", text: $text)
+                if floating != nil { DaymarkSymbol(size: 27) }
+                else { Image(systemName: "magnifyingglass").foregroundStyle(.mutedInk) }
+                TextField(query.linkedOnly ? "Find linked records" : "Search tasks, notes, projects and pages", text: $text)
                     .focused($focused).textFieldStyle(.plain).font(.system(size: 17))
                     .onSubmit(submit)
                     .onChange(of: query) { _, current in
@@ -585,7 +651,7 @@ struct CommandPalette: View {
                         highlight = 0
                         if let pending = pendingReturn, pending.query != current {
                             let sameInput = pending.query.text == current.text &&
-                                pending.query.source.scope == current.source.scope &&
+                                pending.query.source.scope == current.source.scope && pending.query.linkedOnly == current.linkedOnly &&
                                 pending.query.source.hidden == current.source.hidden
                             pendingReturn = sameInput ? Submission(query: current, position: pending.position, entryID: pending.entryID) : nil
                         }
@@ -611,8 +677,11 @@ struct CommandPalette: View {
                     Label(scope?.name ?? "All", systemImage: scope?.image ?? "line.3.horizontal.decrease.circle")
                 }.fixedSize().help("Limit results to one kind of item")
                     .accessibilityLabel("Search in").accessibilityValue(scope?.name ?? "Everything")
-                Button("Esc") { model.modal = nil }.keyboardShortcut(.cancelAction)
+                Button("Esc") {
+                    if let cancel { cancel() } else { model.modal = nil }
+                }.keyboardShortcut(.cancelAction)
             }.padding(.horizontal, 8)
+            if query.memory { connectionBar(query: query) }
             Divider()
             ScrollViewReader { scroller in
                 ScrollView {
@@ -623,13 +692,14 @@ struct CommandPalette: View {
                             Button("Try again") { model.reload() }
                         }.padding()
                     } else if list.isEmpty && !waiting {
-                        EmptyPanel("No results", symbol: "magnifyingglass", message: "Try another phrase or choose Everything.")
+                        if query.linkedOnly { connectionEmpty(query) }
+                        else { EmptyPanel("No results", symbol: "magnifyingglass", message: "Try another phrase or choose Everything.") }
                     }
                     LazyVStack(spacing: 3) {
                         ForEach(Array(list.enumerated()), id: \.element.id) { index, entry in
                             Button {
                                 guard request == query else { return }
-                                entry.action()
+                                choose(entry)
                             } label: {
                                 HStack(spacing: 12) {
                                     Image(systemName: entry.symbol).foregroundStyle(entry.hue).frame(width: 19)
@@ -640,7 +710,9 @@ struct CommandPalette: View {
                                         }
                                     }
                                     Spacer(minLength: 6)
-                                    if let tag = entry.tag {
+                                    if entry.link != nil {
+                                        InfoTag("Linked", symbol: "link", color: .tide, dense: true)
+                                    } else if let tag = entry.tag {
                                         InfoTag(tag, symbol: "number", color: .tide, dense: true).frame(maxWidth: 100, alignment: .trailing)
                                     } else if let day = entry.day {
                                         let today = Calendar.current.isDate(day, inSameDayAs: model.now)
@@ -649,14 +721,15 @@ struct CommandPalette: View {
                                             .fixedSize().help(day.formatted(date: .long, time: .omitted))
                                     }
                                     InfoTag(entry.detail, color: entry.hue, dense: true).fixedSize()
-                                    if entry.hit != nil { Color.clear.frame(width: 17, height: 17) }
+                                        .frame(width: floating == nil ? 92 : 108, alignment: .trailing)
+                                    Color.clear.frame(width: 17, height: 17)
                                 }.padding(.horizontal, 11).frame(height: entry.hint == nil ? 36 : 51)
                                     .background(index == highlight ? Color.brand.opacity(0.1) : .clear, in: RoundedRectangle(cornerRadius: 8))
                                     .contentShape(Rectangle())
                             }.id(entry.id).buttonStyle(.plain)
                                 .contextMenu {
-                                    if let hit = entry.hit {
-                                        Button("Show actions", systemImage: "ellipsis.circle") { showActions(hit) }
+                                    if entry.hit != nil {
+                                        Button("Show actions", systemImage: "ellipsis.circle") { showActions(entry) }
                                     }
                                 }
                                 .accessibilityAddTraits(index == highlight ? .isSelected : [])
@@ -664,7 +737,7 @@ struct CommandPalette: View {
                                     if let hit = entry.hit {
                                         Button {
                                             guard request == query else { return }
-                                            showActions(hit)
+                                            showActions(entry)
                                         } label: {
                                             Image(systemName: "ellipsis")
                                                 .font(.system(size: 13, weight: .semibold))
@@ -681,10 +754,10 @@ struct CommandPalette: View {
                 }.onChange(of: list.first?.id) {
                     if list.indices.contains(highlight) { scroller.scrollTo(list[highlight].id, anchor: .top) }
                 }
-            }.frame(height: 312)
+            }.frame(height: max(130, (floating?.height ?? 452) - (query.memory ? 174 : 134)))
             Divider()
             footer(query: query, entries: list)
-        }.padding(18).frame(width: 570).onAppear { model.tick(); focused = true }
+        }.padding(18).frame(width: floating?.width ?? 570).onAppear { model.tick(); focused = true }
             .task(id: query) {
                 if let scope, query.source.hidden.contains(scope) { self.scope = nil; return }
                 await find(query)
@@ -693,6 +766,50 @@ struct CommandPalette: View {
                     restoreID = nil
                 }
             }
+    }
+
+    private func connectionBar(query: Query) -> some View {
+        HStack(spacing: 8) {
+            Button {
+                linkedOnly.toggle()
+                focused = true
+            } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: query.linkedOnly ? "checkmark.circle.fill" : "point.3.connected.trianglepath.dotted")
+                    Text("Connections").fontWeight(.semibold)
+                    Text("⌘G").font(.system(size: 11)).opacity(0.8)
+                }
+                .foregroundStyle(query.linkedOnly ? Color.white : Color.tide)
+                .padding(.vertical, 5).padding(.horizontal, 9)
+                .background(query.linkedOnly ? Color.tide : Color.tide.opacity(0.1), in: RoundedRectangle(cornerRadius: 7))
+            }.buttonStyle(.plain).keyboardShortcut("g")
+                .accessibilityLabel("Only show connected records")
+                .accessibilityValue(query.linkedOnly ? "On" : "Off")
+                .help("Limit results to records linked through Memory. Press ⌘G again for all results.")
+            Text(query.linkedOnly ? "Linked through Memory" : "Matches and links from Memory")
+                .foregroundStyle(.mutedInk).lineLimit(1)
+            Spacer()
+            Label("On this Mac", systemImage: "lock").foregroundStyle(.mutedInk)
+        }.padding(.horizontal, 6).font(.system(size: 12))
+    }
+
+    @ViewBuilder private func connectionEmpty(_ query: Query) -> some View {
+        if query.text.isEmpty {
+            EmptyPanel("Search connections", symbol: "point.3.connected.trianglepath.dotted",
+                       message: "Type a topic to find records linked to it through Memory.")
+        } else if graph.status != .ready {
+            VStack(spacing: 10) {
+                EmptyPanel(graph.status == .needsSetup ? "Choose sources in Memory" : "Refresh Memory",
+                           symbol: "point.3.connected.trianglepath.dotted",
+                           message: "Search uses a current local index. Open Memory to review sources and update it.")
+                Button("Open Memory") {
+                    if prepare() { model.go(.memory, section: .memoryHome) }
+                }
+            }
+        } else {
+            EmptyPanel("No connected records", symbol: "link",
+                       message: "Try a different topic or press ⌘G to include direct matches.")
+        }
     }
 
     private func footer(query: Query, entries: [Entry]) -> some View {
@@ -720,8 +837,8 @@ struct CommandPalette: View {
                 Button {
                     // SwiftUI can keep the shortcut handler while the highlighted row changes.
                     let current = self.entries
-                    guard current.indices.contains(highlight), let target = current[highlight].hit else { return }
-                    showActions(target)
+                    guard current.indices.contains(highlight), current[highlight].hit != nil else { return }
+                    showActions(current[highlight])
                 } label: {
                     HStack(spacing: 5) {
                         Image(systemName: "ellipsis.circle")

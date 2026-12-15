@@ -40,6 +40,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
     private var observation: AnyCancellable?
     private var heartbeat: Timer?
     private let capture = CaptureController()
+    private let quickSearch = QuickSearchController()
     private let todayMenu = TodayMenu()
     private let showPanel = ShowPanelController()
     private let miniFocus = MiniFocusController()
@@ -107,15 +108,18 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
             Task { await runPreviews() }
             return
         }
+        DeviceSync.shared.attach(model.db)
         buildMenu()
         if Bundle.main.bundleIdentifier == "app.daymark.workspace" {
             selectionServices.model = model
             selectionServices.prepare = { [weak self] in self?.ready == true }
             NSApp.servicesProvider = selectionServices
         }
+        CaptureShortcut.search.show = { [weak self] in self?.search() }
         CaptureShortcut.shared.show = { [weak self] in
             guard let self else { return }
             guard self.window.attachedSheet == nil, self.model.enabled(.tasks) else { self.show(); return }
+            self.quickSearch.close()
             self.capture.present(model: self.model) { item, name in
                 self.show()
                 self.model.modal = .task(item, isNew: true, projectName: name)
@@ -139,6 +143,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
         todayMenu.perform = { [weak self] action in
             guard let self else { return }
             if case .miniFocus = action { self.showMiniFocus(); return }
+            if case .search = action { self.search(); return }
             if case .capture = action { CaptureShortcut.shared.show?(); return }
             guard self.ready, self.model.modal == nil else { return }
             switch action {
@@ -154,7 +159,7 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 if self.model.enabled(.agents) {
                     self.model.go(.agents, id: self.model.enabled(.tasks) ? id : nil, section: .workerStatus)
                 }
-            case .capture, .miniFocus: break
+            case .capture, .miniFocus, .search: break
             }
         }
         CaptureShortcut.shared.activate()
@@ -303,7 +308,17 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
     @objc func templates() { if ready && model.enabled(.tasks) { model.modal = .templates([], model.activeProjectID) } }
     @objc func project() { if ready && (model.enabled(.tasks) || model.enabled(.projects)) { model.modal = .project(Project(name: "")) } }
     @objc func settings() { if ready { model.go(.settings) } }
-    @objc func search() { if ready { model.modal = .search } }
+    @objc func search() {
+        guard !preview else { model.modal = .search; return }
+        guard !capture.isVisible else { return }
+        guard window.attachedSheet == nil, model.modal == nil else { show(); return }
+        model.tick()
+        quickSearch.toggle(model: model) { [weak self] in
+            guard let self, self.window.attachedSheet == nil, self.model.modal == nil else { return false }
+            self.show()
+            return true
+        }
+    }
     @objc func browseModules() { if ready { model.modal = .moduleBrowser } }
     @objc func guide() { if ready { model.modal = .guide } }
     @objc func shortcuts() { if ready { model.modal = .shortcuts } }
@@ -471,6 +486,14 @@ final class DaymarkDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, 
                 try await InteractionChecks(window: window, model: model).memoryAtlasChecks(in: out)
                 try FileManager.default.removeItem(at: model.db.url.deletingLastPathComponent())
                 print("Memory atlas interaction checks passed.")
+                exit(0)
+            }
+            if env["DAYMARK_QUICK_SEARCH_CHECKS"] == "1" {
+                let checks = InteractionChecks(window: window, model: model)
+                try await checks.quickSearchChecks(in: out)
+                try await checks.searchActionChecks()
+                try FileManager.default.removeItem(at: model.db.url.deletingLastPathComponent())
+                print("Quick search interaction checks passed.")
                 exit(0)
             }
             if env["DAYMARK_WIDGET_PLACEMENT_CHECKS"] == "1" {

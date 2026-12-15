@@ -4,6 +4,7 @@ import DaymarkCore
 struct SearchActionPanel: View {
     @EnvironmentObject private var model: Workspace
     let hit: WorkspaceSearch.Hit
+    var prepare: () -> Bool = { true }
     let back: () -> Void
     @State private var changed = false
 
@@ -32,7 +33,7 @@ struct SearchActionPanel: View {
                                 changed = true
                                 return
                             }
-                            action.perform()
+                            if prepare() { action.perform() }
                         }
                     }
                 }

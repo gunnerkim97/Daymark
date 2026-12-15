@@ -10,6 +10,7 @@ Press **⌘/** for **Help → Keyboard Shortcuts**. To practice with examples, p
 | --- | --- | --- |
 | **⌘1** | View → Dashboard | Return to your widgets |
 | **⌘K** | File → Search… | Find records or commands |
+| **⌘G** | Search → Connections | Toggle linked results while Memory is enabled |
 | **⇧⌘U** | View → Browse Modules… | Find an enabled module by name or purpose |
 | **⌘[** | View → Back | Revisit the previous location |
 | **⌘,** | Daymark → Settings… | Manage modules and appearance |
@@ -18,6 +19,8 @@ Press **⌘/** for **Help → Keyboard Shortcuts**. To practice with examples, p
 | **⇧⌘0** | Window → Mini Focus | Open the compact Focus window |
 
 In Search or Browse Modules, type a few letters, move with **↑** and **↓**, then press **Return** to open the highlighted result. In Search, **⌘J** opens **Actions** when offered for the selected record. In the empty two-column module grid, **←** and **→** move between cards.
+
+For a floating search panel from another application, select **Settings → This Mac → Search Daymark from any app** and choose **⌃⌥K**, **⌃⇧Space** or **⌥⇧K**. The shortcut starts off and works while Daymark is running. The Today menu also opens the [floating panel](Mac.md#search-from-any-app). **Esc** leaves actions first, then closes the search.
 
 **Reading list.** In [Routines → Reading](ReadingQueue.md), the current source uses **⌥⌘U** to mark the selected item read or unread. In the original local 1.0.0 disk image the read action shared **⇧⌘U** with Browse Modules. In that build, click **Mark read** or **Mark unread** on the item.
 
@@ -35,7 +38,20 @@ These numbers follow the **View** menu. Favorites and widget order leave them un
 
 Choose **Settings → Appearance → Navigation**. **Automatic** moves the tabs to the top below 880 points. **Sidebar** needs 735 points. In **Horizontal**, use the Daymark symbol or the overflow ellipsis to browse modules. When the sidebar is hidden and the top tabs are absent, choose **Go to → Browse modules…**. Star a module to keep it near Dashboard in [both layouts](Mac.md#find-a-module).
 
-On Dashboard, click a widget heading to open its destination. Choose **Edit widgets** first, then press **⌘E** for **Choose widgets…**. To reorder without dragging, Control-click a card in edit mode and choose **Move earlier** or **Move later**. In the [size preview](WidgetSizes.md), **Return** applies a change and **Esc** cancels it.
+### Arrange the Dashboard
+
+Click a widget title to open its page. Press and hold the title to arrange that widget, or choose **Edit widgets** in the toolbar to start with the whole grid.
+
+| Keys in the grid | Action |
+| --- | --- |
+| **Return** | Select the first widget, then advance to the next widget |
+| `[` or `]` | Select the previous or next widget in reading order |
+| **←** or **→** | Move the selected widget one column |
+| **↑** or **↓** | Move half the height of a Standard widget |
+| **Esc** | Cancel the current drag, or finish editing if no drag is active |
+| **⌘E** | Open **Choose widgets…** |
+
+Each move saves immediately. Use **Undo** while the offer is visible. **Auto-fit** closes gaps for the current column count. Reordering the list in **Choose widgets** or using **Move earlier** or **Move later** resets manual positions at every width. In the [size preview](WidgetSizes.md), **Return** applies a change and **Esc** cancels it.
 
 ## Capture and plan
 
@@ -70,4 +86,5 @@ On Dashboard, click a widget heading to open its destination. Choose **Edit widg
 1. **⇧⌘/**로 연습 화면을 열고 **⌘F**로 주제를 찾으세요. **Esc**를 누르면 닫힙니다.
 2. **View → Browse Modules…**에서 `Memory`를 입력하고 **Return**을 누르세요. **Try Memory → 한국어**를 선택하면 개인 기록 없이 예제로 연습할 수 있습니다.
 3. **⌘1**로 대시보드에 돌아오세요. **⌘N**으로 할 일을 추가하고 **⌘3**으로 일정을 확인하세요.
-4. **Routines → Reading**에서 읽음 상태를 바꾸려면 **Mark read** 또는 **Mark unread**를 클릭하세요. 로컬 1.0.0 설치본에서는 **⇧⌘U**가 모듈 탐색에도 쓰입니다. 최신 소스로 빌드하면 **⌥⌘U**로 읽음 상태를 바꿀 수 있어요.
+4. 위젯 제목을 길게 누르거나 **Edit widgets**를 선택하세요. **Return**으로 첫 위젯을 선택한 뒤 `[` 또는 `]`로 선택을 바꾸고 방향키로 위젯을 옮기세요. 드래그 중 **Esc**를 누르면 이동이 취소됩니다. 한 번 더 누르면 편집이 끝납니다.
+5. **Routines → Reading**에서 읽음 상태를 바꾸려면 **Mark read** 또는 **Mark unread**를 클릭하세요. 로컬 1.0.0 원본 설치본에서는 **⇧⌘U**가 모듈 탐색에도 쓰입니다. 최신 빌드에서는 **⌥⌘U**로 읽음 상태를 바꿀 수 있어요.

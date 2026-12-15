@@ -3,7 +3,7 @@ import SwiftUI
 import DaymarkCore
 
 enum TodayAction {
-    case show(ModuleID), edit(WorkItem), capture, day, inbox, preferences, miniFocus
+    case show(ModuleID), edit(WorkItem), capture, search, day, inbox, preferences, miniFocus
     case run(UUID), status(UUID?)
 }
 
@@ -106,6 +106,7 @@ struct TodayPopover: View {
                         .font(.system(size: 12)).foregroundStyle(.mutedInk)
                 }
                 Spacer()
+                IconButton("Search Daymark", "magnifyingglass") { perform(.search) }
                 IconButton("Settings", "gearshape") { perform(.preferences) }
                 if showWork {
                     Button("Add task", systemImage: "plus") { perform(.capture) }

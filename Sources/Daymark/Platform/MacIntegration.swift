@@ -4,20 +4,31 @@ import SwiftUI
 import ServiceManagement
 import DaymarkCore
 
-/// Register a single system shortcut. No event tap, accessibility access or
+/// Register only the selected system shortcuts. No event tap, accessibility access or
 /// global keystroke stream is needed for this command.
 @MainActor
 final class CaptureShortcut: ObservableObject {
-    static let shared = CaptureShortcut()
-    private let key = "mac.quickCapture"
+    static let shared = CaptureShortcut(1, "mac.quickCapture", ["Off", "⌃ ⌥ Space", "⌃ ⌥ N", "⌃ ⇧ D"],
+                                       [(kVK_Space, controlKey | optionKey), (kVK_ANSI_N, controlKey | optionKey), (kVK_ANSI_D, controlKey | shiftKey)])
+    static let search = CaptureShortcut(2, "mac.quickSearch", ["Off", "⌃ ⌥ K", "⌃ ⇧ Space", "⌥ ⇧ K"],
+                                       [(kVK_ANSI_K, controlKey | optionKey), (kVK_Space, controlKey | shiftKey), (kVK_ANSI_K, optionKey | shiftKey)])
+    private let key: String
+    private let id: UInt32
     private var registration: EventHotKeyRef?
     private var handler: EventHandlerRef?
     private let signature: OSType = 0x44594D4B
     @Published private(set) var choice = 0
     @Published private(set) var problem: String?
     var show: (() -> Void)?
-    let choices = ["Off", "⌃ ⌥ Space", "⌃ ⌥ N", "⌃ ⇧ D"]
-    private let codes: [(Int, Int)] = [(0, 0), (kVK_Space, controlKey | optionKey), (kVK_ANSI_N, controlKey | optionKey), (kVK_ANSI_D, controlKey | shiftKey)]
+    let choices: [String]
+    private let codes: [(Int, Int)]
+
+    private init(_ id: UInt32, _ key: String, _ choices: [String], _ keys: [(Int, Int)]) {
+        self.id = id
+        self.key = key
+        self.choices = choices
+        self.codes = [(0, 0)] + keys
+    }
 
     func activate() {
         guard handler == nil else { return }
@@ -28,26 +39,29 @@ final class CaptureShortcut: ObservableObject {
             let status = GetEventParameter(event, EventParamName(kEventParamDirectObject),
                                            EventParamType(typeEventHotKeyID), nil,
                                            MemoryLayout<EventHotKeyID>.size, nil, &hotKey)
-            guard status == noErr, hotKey.signature == 0x44594D4B, hotKey.id == 1 else { return OSStatus(eventNotHandledErr) }
-            Task { @MainActor in CaptureShortcut.shared.show?() }
+            guard status == noErr, hotKey.signature == 0x44594D4B, [1, 2].contains(hotKey.id) else { return OSStatus(eventNotHandledErr) }
+            let search = hotKey.id == 2
+            Task { @MainActor in (search ? CaptureShortcut.search : CaptureShortcut.shared).show?() }
             return noErr
         }, 1, &event, nil, &handler)
         guard result == noErr else { problem = "macOS couldn’t register a shortcut handler."; return }
         set(UserDefaults.standard.integer(forKey: key))
+        Self.search.set(UserDefaults.standard.integer(forKey: Self.search.key))
     }
 
     func set(_ value: Int) {
-        guard codes.indices.contains(value), handler != nil else { return }
-        if let registration { UnregisterEventHotKey(registration); self.registration = nil }
+        guard codes.indices.contains(value), Self.shared.handler != nil else { return }
         problem = nil
-        choice = 0
-        UserDefaults.standard.set(0, forKey: key)
-        guard value != 0 else { return }
-        let combo = codes[value]
-        let code = RegisterEventHotKey(UInt32(combo.0), UInt32(combo.1),
-                                       EventHotKeyID(signature: signature, id: 1),
-                                       GetApplicationEventTarget(), 0, &registration)
-        guard code == noErr else { problem = "This shortcut is unavailable. Choose another combination."; return }
+        guard value != choice else { return }
+        var next: EventHotKeyRef?
+        if value != 0 {
+            let combo = codes[value]
+            let status = RegisterEventHotKey(UInt32(combo.0), UInt32(combo.1), EventHotKeyID(signature: signature, id: id),
+                                             GetApplicationEventTarget(), 0, &next)
+            guard status == noErr else { problem = "This shortcut is unavailable. Choose another combination."; return }
+        }
+        if let registration { UnregisterEventHotKey(registration) }
+        registration = next
         UserDefaults.standard.set(value, forKey: key)
         choice = value
     }
@@ -55,6 +69,9 @@ final class CaptureShortcut: ObservableObject {
 
 struct MacSettings: View {
     @EnvironmentObject var model: Workspace
+    @State private var syncing = false
+    @ObservedObject private var sync = DeviceSync.shared
+    @ObservedObject private var search = CaptureShortcut.search
     @ObservedObject private var shortcut = CaptureShortcut.shared
     @State private var login = false
     @State private var needsApproval = false
@@ -63,6 +80,17 @@ struct MacSettings: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("On this Mac").font(.headline)
+            HStack {
+                Button("Sync devices…", systemImage: "arrow.triangle.2.circlepath") { syncing = true }
+                    .disabled(model.isPreview || !sync.available)
+                Text(sync.summary).font(.callout).foregroundStyle(.mutedInk)
+            }.sheet(isPresented: $syncing) { DeviceSyncSettings() }
+            Picker("Search Daymark from any app", selection: Binding(get: { search.choice }, set: { search.set($0) })) {
+                ForEach(search.choices.indices, id: \.self) { i in Text(search.choices[i]).tag(i) }
+            }.fixedSize().disabled(model.isPreview)
+            Text("Use ⌘K in Daymark. Set a shortcut here to search without switching apps. Escape returns to your previous window.")
+                .foregroundStyle(.mutedInk).fixedSize(horizontal: false, vertical: true)
+            if let issue = search.problem { Text(issue).foregroundStyle(.coral) }
             Picker("Quick capture from any app", selection: Binding(get: { shortcut.choice }, set: { shortcut.set($0) })) {
                 ForEach(shortcut.choices.indices, id: \.self) { i in Text(shortcut.choices[i]).tag(i) }
             }.fixedSize().disabled(model.isPreview || !model.enabled(.tasks))
@@ -114,6 +142,7 @@ final class CapturePanel: NSPanel {
 @MainActor
 final class CaptureController {
     private var panel: NSPanel?
+    var isVisible: Bool { panel?.isVisible == true }
     func present(model: Workspace, open: @escaping (WorkItem, String?) -> Void) {
         if let panel, panel.isVisible { close(); return }
         let rect = NSRect(x: 0, y: 0, width: 530, height: 230)

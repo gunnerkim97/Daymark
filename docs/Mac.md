@@ -14,6 +14,18 @@ Use **Manage modules** for disabled features. Turn a favorite back on to restore
 
 See [Focus](Focus.md) for task steps, break timers and session notes.
 
+## Search from any app
+
+Press **⌘K** in Daymark. To reach your work from another app, use Search in the Today menu or choose a shortcut under **Settings → This Mac → Search Daymark from any app**. Keep Daymark running. This shortcut works independently of Quick Capture. macOS may already use a combination, in which case you can choose another. Opening a result brings the main window forward. Press **Esc** to dismiss the panel.
+
+![Search showing a prerequisite task and the link that led to it](images/quick-find.svg)
+
+Search by title, body text or #tag. Within the panel, choose **Connections** or press **⌘G** to concentrate on linked records. A result can follow a task dependency, project, note or research link without repeating the query in its title. Check the explanation under the result. Press **Return** to open it or **⌘J** to choose an [action](SearchActions.md).
+
+Graph results require a current [Memory](Memory.md) index, enabled modules and authorized sources. The panel reads the local index without rebuilding it, requesting embeddings or contacting a model. A missing or stale index leaves ordinary search available. Review source access in Memory and update the index there.
+
+To use the same tasks or notes on another device, [pair your devices](DeviceSync.md). Each device rebuilds its own view of the links it can see.
+
 ## Today in the menu bar
 
 In **Settings → This Mac**, turn on **Keep Today in the menu bar**. A running or paused focus timer appears even with the switch off. Click the icon to see today's planned progress, the current and next time blocks, and flexible or missed work. A block that began yesterday stays visible while it runs. A task due today may appear here even if you haven't scheduled it. The progress count uses tasks assigned to today.
