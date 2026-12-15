@@ -65,17 +65,21 @@ test_product = add("uiTestProduct", "PBXFileReference", explicitFileType="wrappe
                    path="DaymarkUITests.xctest", sourceTree="BUILT_PRODUCTS_DIR")
 products = add("products", "PBXGroup", children=[product, test_product], name="Products", sourceTree="<group>")
 info = add("info", "PBXFileReference", lastKnownFileType="text.plist.xml", path="Info.plist", sourceTree="<group>")
-main = add("main", "PBXGroup", children=directories + [core, info, test_files, products], sourceTree="<group>")
+license_ref = add("license", "PBXFileReference", lastKnownFileType="text", name="LICENSE",
+                  path="../LICENSE", sourceTree="<group>")
+license_resource = add("bundle-license", "PBXBuildFile", fileRef=license_ref)
+main = add("main", "PBXGroup", children=directories + [core, info, license_ref, test_files, products], sourceTree="<group>")
 
 
-def phases(prefix, sources):
+def phases(prefix, sources, resources):
     return [add(prefix + name, "PBX" + name + "BuildPhase", buildActionMask=2147483647, files=files,
                 runOnlyForDeploymentPostprocessing=0)
-            for name, files in (("Sources", sources), ("Frameworks", []), ("Resources", []))]
+            for name, files in (("Sources", sources), ("Frameworks", []), ("Resources", resources))]
 
 
 target = add("target", "PBXNativeTarget", name="Daymark", productName="Daymark", productReference=product,
-             productType="com.apple.product-type.application", buildPhases=phases("", build), dependencies=[], buildRules=[],
+             productType="com.apple.product-type.application", buildPhases=phases("", build, [license_resource]),
+             dependencies=[], buildRules=[],
              fileSystemSynchronizedGroups=directories, packageProductDependencies=[],
              buildConfigurationList=configurations("target", dict(
                  ASSETCATALOG_COMPILER_APPICON_NAME="AppIcon", ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME="AccentColor",
@@ -89,7 +93,7 @@ proxy = add("uiTestProxy", "PBXContainerItemProxy", containerPortal=key("project
 dependency = add("uiTestApp", "PBXTargetDependency", target=target, targetProxy=proxy)
 tests = add("uiTests", "PBXNativeTarget", name="DaymarkUITests", productName="DaymarkUITests",
             productReference=test_product, productType="com.apple.product-type.bundle.ui-testing",
-            buildPhases=phases("uiTest", []), dependencies=[dependency], buildRules=[],
+            buildPhases=phases("uiTest", [], []), dependencies=[dependency], buildRules=[],
             fileSystemSynchronizedGroups=[test_files], packageProductDependencies=[],
             buildConfigurationList=configurations("uiTests", dict(
                 CODE_SIGN_STYLE="Automatic", GENERATE_INFOPLIST_FILE="YES", SKIP_INSTALL="YES",

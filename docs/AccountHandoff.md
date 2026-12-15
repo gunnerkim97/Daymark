@@ -25,7 +25,7 @@ On macOS 14 or newer, run `shasum -a 256 -c Daymark-*.dmg.sha256` in the folder 
 
 Open the disk image and drag **Daymark** to **Applications**. The local build has an ad hoc signature and lacks Apple notarization. If macOS blocks it, build from reviewed source. A new macOS user starts with an empty workspace. Try **Help → Daymark Guide** or **Memory → Try Memory**.
 
-The December 15 universal Mac installer uses the release sources at `1eef217`. Its SHA-256 is `acf068055852cd0bf05088d91ded52c61cb1e76aa3812afb1fe6f6e64c690777`. Check the accompanying `.sha256` for later builds. **Start Here.md** identifies the exact source and history included in your transfer.
+The December 15 universal Mac installer includes the [MIT License](../LICENSE) and the release executables built from `1eef217`. Its SHA-256 is `c9142151a81085743dc5fe9b43b165fa7b8eaed5a41d54fa8ca6233a8240b680`. Check the accompanying `.sha256` for later builds. **Start Here.md** identifies the exact source and history included in your transfer.
 
 - Press **⌘K** to [search](Keyboard.md#get-around). With a current Memory index, use **⌘G** for connections or **⌘Y** for [Meaning](Mac.md#search-by-meaning) with a local model. Press **⌘J** for actions on a supported result.
 - Try [Tasks → Shortlist](TaskShortlist.md) or [arrange the dashboard](../DAYMARK.md). In **Routines → Reading**, **⌥⌘U** toggles read status. **⇧⌘U** opens the module browser.
@@ -52,7 +52,7 @@ API keys stay in Keychain. Coding tools use their own sign-ins. Pause automated 
 
 ## Continue development
 
-A GitHub checkout includes the project, illustrated guides and Git history. The local transfer also contains the installer, private ideas queue and offline guides. Keep that archive separately.
+The [public GitHub repository](https://github.com/gunnerkim97/Daymark) includes the [MIT-licensed source](../LICENSE), illustrated guides and Git history. The local transfer also contains the installer, private ideas queue and offline guides. Keep that archive private.
 
 In the unpacked **Daymark-Transfer** folder, clone into a new folder. The resulting `origin` points to the local bundle.
 

@@ -45,6 +45,7 @@ bin="$app/Contents/MacOS"
 library="$app/Contents/Frameworks/libdaymark_memory.dylib"
 helper="$app/Contents/Helpers/DaymarkVector"
 codesign --verify --strict --deep --verbose=2 "$app"
+cmp "$root/LICENSE" "$app/Contents/Resources/LICENSE"
 python3 -B - "$app/Contents/Info.plist" "$root/Mobile/Info.plist" <<'PY'
 import plistlib
 import sys

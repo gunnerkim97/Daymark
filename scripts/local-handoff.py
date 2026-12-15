@@ -53,6 +53,8 @@ def sources(folder, head, ideas):
     git("bundle", "create", folder / "Daymark.bundle", "refs/heads/main", "HEAD")
     for name, prefix, ref in (("source", "Daymark/", head), ("skills", "Daymark-skills/", head + ":Integrations")):
         git("archive", "--format=zip", "--prefix=" + prefix, "-o", folder / f"Daymark-{name}.zip", ref)
+    require(git("rev-parse", head + ":LICENSE") == git("rev-parse", head + ":Integrations/LICENSE"),
+            "The standalone skills archive must carry the project license.")
     # Only the explicitly reviewed Markdown files. The working audit log,
     # screenshots, build directories and other ignored files remain private.
     index = ordinary(ideas / "Ideas.md")
@@ -68,6 +70,8 @@ def readme(head, image):
     return f"""# Keep Daymark
 
 This local copy includes the Mac software, iPhone and iPad project and development history through `{head}`. It contains example data. Your own workspace, passwords, sign-ins and optional model weights stay separate.
+
+[Daymark on GitHub](https://github.com/gunnerkim97/Daymark) is public under the MIT License. Keep this transfer private because it also contains the development queue.
 
 ## Start here
 

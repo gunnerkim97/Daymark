@@ -1,6 +1,6 @@
 # Daymark
 
-Daymark is a modular planner for Mac, iPhone and iPad. On Mac you can [search by meaning](#find-related-work), [trace a decision through a knowledge graph](#how-memory-works) and [work with a team of agents](#what-agents-can-do-in-daymark). Choose the tools you want or [build a new module](#contribute-a-module) from the same source. Everyday planning works offline on all three devices.
+Daymark is an [open-source](LICENSE), modular planner for Mac, iPhone and iPad. On Mac you can [search by meaning](#find-related-work), [trace a decision through a knowledge graph](#how-memory-works) and [work with a team of agents](#what-agents-can-do-in-daymark). Choose the tools you want or [build a new module](#contribute-a-module) from the same source. Everyday planning works offline on all three devices.
 
 Imagine the print order says **초판 2만 5천 부** and the English proof says **2,500 copies**. Daymark can help you catch the missing zero, put the correction on tomorrow’s calendar and save the exact line that explains why you changed it. When you return to the project, the order and the task are still linked.
 
@@ -267,4 +267,4 @@ The app, disk image and checksum appear under `dist/`. See [packaging options](R
 
 ### Contribute a module
 
-Read [the contributor checklist](AGENTS.md) and [platform contract](docs/Platform.md). Start with one question the widget should answer. Register the module in [Modules.swift](Sources/Daymark/Platform/Modules.swift), share the query between its page and widget, then test the route from the displayed count to the exact records. Include an empty state, keyboard access and checks for both appearances. Keep personal workspaces, credentials and build products out of commits.
+Daymark uses the [MIT License](LICENSE). Read [the contributor checklist](AGENTS.md) and [platform contract](docs/Platform.md). Start with one question the widget should answer. Register the module in [Modules.swift](Sources/Daymark/Platform/Modules.swift), share the query between its page and widget, then test the route from the displayed count to the exact records. Include an empty state, keyboard access and checks for both appearances. Keep personal workspaces, credentials and build products out of commits.

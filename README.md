@@ -1,8 +1,8 @@
 # Daymark
 
-**A local-first planner for Mac, iPhone and iPad.** Find a task from a half-remembered detail. Follow the notes that explain a decision. Give two agents the same assignment and see exactly where they disagree.
+**An open-source, local-first planner for Mac, iPhone and iPad.** Find a task from a half-remembered detail. Follow the notes that explain a decision. Give two agents the same assignment and see exactly where they disagree.
 
-[Search and the knowledge graph](#search-and-the-knowledge-graph) · [What agents can do](#what-agents-can-do) · [Build your own module](#build-your-own-module) · [한국어로 시작하기](docs/StartHere.ko.md)
+[Search and the knowledge graph](#search-and-the-knowledge-graph) · [What agents can do](#what-agents-can-do) · [Build your own module](#build-your-own-module) · [MIT License](LICENSE) · [한국어로 시작하기](docs/StartHere.ko.md)
 
 ![A sample Daymark dashboard with today’s tasks, scheduled time, a focus clock, notes and a weekly review](docs/images/dashboard.png)
 
@@ -261,9 +261,11 @@ A client that needs several read tools can [discover their schemas on demand](do
 
 ## Build from source
 
-Use a Mac with Swift 6, the macOS SDK, Rust 1.89 or later, Cargo and Python 3.9 or later for the checks. The first build needs the locked Rust dependencies in your local cache or a network connection. Source archives omit toolchain and model caches. The [memory library](docs/MemoryEngine.md) is built from the locked Rust dependencies and bundled with Daymark. End users need no Rust installation. For a universal release with rustup, install both standard libraries with `rustup target add aarch64-apple-darwin x86_64-apple-darwin`. Run these commands from the repository root.
+Use a Mac with Swift 6, the macOS SDK, Rust 1.89 or later, Cargo and Python 3.9 or later for the checks. The first build needs the locked Rust dependencies in your local cache or a network connection. Source archives omit toolchain and model caches. The [memory library](docs/MemoryEngine.md) is built from the locked Rust dependencies and bundled with Daymark. End users need no Rust installation. For a universal release with rustup, install both standard libraries with `rustup target add aarch64-apple-darwin x86_64-apple-darwin`. From a fresh directory, clone the project and build it on your Mac.
 
 ```sh
+git clone https://github.com/gunnerkim97/Daymark.git
+cd Daymark
 make build
 make check
 make package
@@ -278,3 +280,9 @@ Run `scripts/check-package.sh` for a trusted disk image from this source tree. I
 For development, `scripts/debug-app.sh` builds an isolated app. Use `scripts/preview.sh` for offscreen native renders and `DAYMARK_DATABASE` to supply a separate SQLite path to the CLI. The [contributor guide](AGENTS.md) and [module contract](docs/Platform.md) cover adding a page and widget, testing routes, accessibility and persistence. The included macOS workflow builds on push or pull request and retains the disk image as a workflow artifact.
 
 Research notes cover [interaction design](docs/research/design.md), [memory retrieval](docs/research/memory.md), [provider integration](docs/research/agents.md) and [recurring work](docs/research/workflows.md). The [audit folder](docs/audits) records review findings by iteration.
+
+## License
+
+Daymark is available under the [MIT License](LICENSE). You can use, modify and distribute it, including commercially. Keep the copyright and permission notices with copies or substantial portions of the software.
+
+Third-party components and optional model weights have their own terms. See the [Rust dependency notices](MemoryEngine/THIRD_PARTY.txt) and [embedding software and model notices](docs/research/embeddings.md#software-notices-and-provenance).

@@ -22,6 +22,7 @@ python3 - "$dd/Build/Products" <<'PY'
 import pathlib
 import plistlib
 import sys
+license_bytes = pathlib.Path("LICENSE").read_bytes()
 for flavor in ("Release-iphoneos", "Debug-iphonesimulator"):
     root = pathlib.Path(sys.argv[1]) / flavor / "Daymark.app"
     info = plistlib.loads((root / "Info.plist").read_bytes())
@@ -30,6 +31,7 @@ for flavor in ("Release-iphoneos", "Debug-iphonesimulator"):
     assert info["CFBundleIdentifier"] == "app.daymark.mobile"
     assert (root / info["CFBundleExecutable"]).is_file()
     assert (root / "Assets.car").is_file()
+    assert (root / "LICENSE").read_bytes() == license_bytes, f"{flavor} license differs from LICENSE"
     if flavor.startswith("Release"):
         binary = (root / info["CFBundleExecutable"]).read_bytes()
         for flag in (b"DAYMARK_MOBILE_CHECKS", b"DAYMARK_MOBILE_PREVIEW", b"DAYMARK_MOBILE_PEER_TRIAL"):

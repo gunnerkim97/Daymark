@@ -7,7 +7,7 @@ This log is part of the source checkout. Use the latest entry, the [module contr
 - Daymark targets macOS 14+, iOS 17+ and iPadOS 17+. Open the [universal mobile target](../Mobile/README.md) in full Xcode. The Mac target is a Swift package. The native app, command-line client and stdio MCP server share DaymarkCore. The first launch creates an empty workspace. Examples are optional fixtures.
 - Start with `git status -sb` and `git log --oneline -15`. Check for in-progress work before changing shared files. Local builds and private assessment notes use the ignored `.build`, `.audit` and `dist` directories. Source, tests, architecture notes and reproducible checks belong in Git.
 - Follow [verification](Platform.md#verify-the-complete-route). The test scripts use isolated temporary workspaces. For CLI experiments explicitly set `DAYMARK_DATABASE` to a fresh temporary path. Keep personal workspaces, calendars, accounts and credentials out of development checks.
-- All development and distribution artifacts stay local. The default package uses ad hoc signing. No developer signing identity, software distribution license or public destination has been selected.
+- The [public repository](https://github.com/gunnerkim97/Daymark) contains Daymark’s [MIT-licensed source](../LICENSE), tests and guides. Keep personal workspaces, credentials, development queues and local transfer archives private. The default Mac package uses ad hoc signing.
 - The [module index](../README.md) links to individual guides. Research and acceptance reports live in [research](research/) and [audits](audits/). Every significant change needs an entry below with its result, reproduction steps or related tests, and remaining limits.
 
 ## December 14, 2026
@@ -39,7 +39,7 @@ The in-progress memory build has a working Rust bridge, typed record adapters, p
 
 ### 23:59 local checkpoint and memory integration
 
-The independently packaged checkpoint at `0f4513c` includes Diary, Writing room and Reading packs. The disk image passed checksum, mounting, packaged CLI and local signature checks. The original local-only distribution requirement remains in effect. Never assume that the example records belong to the person using the app.
+The independently packaged checkpoint at `0f4513c` includes Diary, Writing room and Reading packs. The disk image passed checksum, mounting, packaged CLI and local signature checks. At this checkpoint the project was still local. Never assume that the example records belong to the person using the app.
 
 The [Rust index](MemoryEngine.md) and [embedding providers](Embeddings.md) are now integrated. The initial memory service at `3c59a23` passed 581 portable test methods, 44 CLI scripts and the native interaction suite. The earlier Swift-only Map and source navigator remain useful independent views. Memory starts off. Enabling a source determines which record revisions may appear in the separate evidence catalog and Rust index. The SQLite workspace remains authoritative for records, human corrections and permissions.
 
@@ -206,3 +206,9 @@ Work underway includes the read-only graph search and floating palette, [annotat
 - A fresh clone of the private repository at `1ea3aa0` passed `make check`, `make check-mobile`, a debug Mac app build and an empty dashboard render. The transfer contains the Git history plus the local installer, tour and private queue. The initial upload skipped hosted CI.
 - The [README](../README.md) now starts with typed search, a two-note explanation of the graph and seven examples of agent work. The [overview](../DAYMARK.md#what-agents-can-do-in-daymark) covers assignment, independent roles, monitoring, questions, reuse, evidence and the difference between a proposed edit and direct write access. The gallery now has eight annotated feature examples, including the care-note experiment and two competing editorial replies.
 - The [module walkthrough](Platform.md#trace-one-feature-before-building-your-own) follows the People widget into the page, shared calculation, CLI and test. We rendered both views from the fresh clone and checked that three people were due. Mina had two reasons to appear and counted once. Only guides, preview assets and their generator changed after the clean build.
+
+### December 15, 18:01 KST · Public source and licensing
+
+- The [Daymark repository](https://github.com/gunnerkim97/Daymark) is now public. An anonymous Git request returned the expected main branch. The project uses the [MIT License](../LICENSE), credited to Daymark Contributors. The Rust crate declares the same license and remains unpublished on crates.io. Third-party notices and optional model terms are separate.
+- Packaging now includes the project license with Daymark, Changes, Delivery and the universal mobile app. The separate skills archive includes a matching copy. The Mac installer was repackaged from the verified release executables and passed checksum, mount, architecture, signature, CLI and MCP checks. Both companion archives passed inspection. The 59 Rust tests and fresh mobile Release and simulator builds passed. Both mobile products contained the exact root license.
+- Keep the [account transfer](AccountHandoff.md), installer, workspaces, model files and private development queue outside Git. No hosted binaries were attached to this source publication.
