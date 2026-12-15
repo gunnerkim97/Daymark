@@ -4,7 +4,7 @@ Daymark brings your schedule, project notes and the work you delegate to agents 
 
 Imagine the print order says **초판 2만 5천 부** and the English proof says **2,500 copies**. Daymark can help you catch the missing zero, put the correction on tomorrow’s calendar and save the exact line that explains why you changed it. When you return to the project, the order and the task are still linked.
 
-[Try the example](#your-first-project) · [Check requirements](#requirements-and-recommended-setup) · [Build from source](#build-from-source) · [Explore all modules](README.md) · [See 46 annotated screens](docs/VisualTour.md)
+[한국어로 시작하기](docs/StartHere.ko.md) · [Try the example](#your-first-project) · [Check requirements](#requirements-and-recommended-setup) · [Build from source](#build-from-source) · [Explore all modules](README.md) · [See 46 annotated screens](docs/VisualTour.md)
 
 ![Dark dashboard with a task board, calendar, model usage, decisions, reading list and time estimates](docs/images/widget-styles-dark.png)
 
@@ -25,7 +25,25 @@ Only pair devices you trust. Keep the invitation private. Tasks, schedule and pr
 
 **How fast is sync?** In [four local trials](docs/DeviceSync.md#measured-delivery-time), the phone and tablet simulator apps confirmed all 120 saved task changes. The median time to confirmation from both databases was 293.5 ms. Physical Wi-Fi and the time to redraw each screen remain unmeasured.
 
-See the [illustrated iPhone and iPad guide](Mobile/README.md) for the supported tools, signing and simulator instructions. Focus sessions, draft text, private keys, model runs and widget layouts stay on the device that created them. Mobile search follows locally saved links. The full Rust Memory index, model integrations and agent tools run on Mac.
+See the [illustrated iPhone and iPad guide](Mobile/README.md) for the supported tools, signing and simulator instructions. Focus sessions, draft text, private keys, model runs and widget layouts stay on the device that created them. Mobile search follows saved links and can suggest similar recent records using an installed Apple language model. The full Rust Memory index and agent tools run on Mac.
+
+### Turn a line of text into a plan
+
+On iPhone or iPad, open **Quick add** from the lightning bolt. Try an English or Korean sentence and check the preview. An optional keyboard correction can recover a word typed with the wrong layout. Review the date, estimate and project, then save.
+
+![An iPhone previews a Korean Quick add draft with parsed schedule details](docs/images/mobile/phone-quick-add.svg)
+
+Open **Planner → Find time** and choose an open task. Compare options, review one and book it. Set a reminder and turn on [task alerts](Mobile/Alerts.md) only on devices that should notify you.
+
+![An iPhone shows openings in Planner for a selected task](docs/images/mobile/phone-find-time.svg)
+
+### Choose between two tasks
+
+Open **Tasks → Shortlist** on any device. Pick up to 16 ready tasks and say how many you want to keep. Choose between two cards at a time or skip a comparison. Daymark uses the choices to work out which tasks have a guaranteed place. You can stop before every task has a rank.
+
+![Two task cards compare a cover caption with a Korean task about pear blossoms. The map already has a place.](docs/images/task-shortlist.svg)
+
+On Mac, **Select tasks** highlights the result for a bulk edit. On iPad or iPhone, open a confirmed task for review. [Your comparisons](docs/TaskShortlist.md) stay in the sheet. Only later edits to tasks can sync.
 
 ## Find related work
 
@@ -33,7 +51,20 @@ Press **⌘K** to open search or use the magnifying glass in Today. To search fr
 
 ![An Orchard search finds direct matches and a prerequisite whose title contains no mention of the orchard](docs/images/quick-find.svg)
 
-Use **⌘G** for connections only. The type menu can narrow those results to tasks. Open the highlighted record with **Return** or press **⌘J** for actions.
+| In Mac search | How it works |
+| --- | --- |
+| Type a title, passage or tag | Direct matches come first. Linked rows show how another record led to them. |
+| **⌘G** Connections | Follow saved relationships, such as a prerequisite. |
+| **⌘Y** Meaning | Describe what you remember. Search compares the phrase with local indexed passages as you type. |
+| **Return** or **⌘J** | Open the highlighted record or see actions for it. |
+
+To use [Meaning](docs/Mac.md#search-by-meaning), enable Memory, choose sources and let Daymark index them with a local [embedding model](docs/Embeddings.md). Apple English and Apple Korean work separately. For cross-language searches on Apple silicon, install **Qwen3 on this Mac**. The panel keeps what you type on this Mac and saves no search receipt. A similar passage can be unrelated, so open the source.
+
+![An English question about leaving luggage at a station finds a Korean note about storing a suitcase](docs/images/meaning-search.svg)
+
+In the [Mac search study](docs/audits/mac-meaning.md), local Qwen3 placed the intended note first for **82 of 96 queries** and among the first four for **94 of 96**. After the target notes were removed, all 16 follow-up searches suggested other notes. **Similar** tells you what to read next. It cannot establish that a fact is present.
+
+On [iPhone and iPad](Mobile/README.md#search-by-meaning), toggle **Meaning** in Search to compare excerpts from up to 40 recent records with installed Apple language models. See the [English and Korean retrieval test](docs/audits/mobile-meaning.md) for what the mobile algorithm found on a Mac and where it missed.
 
 ## Requirements and recommended setup
 
@@ -96,7 +127,7 @@ In [Ask Memory](docs/MemoryAnswers.md), select excerpts and approve a draft requ
 
 ![Ask Memory flags conflicting room assignments and offers both original passages](docs/images/review-dispute.svg)
 
-In the [bilingual confirmation retest](docs/MemoryAnswerEvaluation.md), 11 of 16 answerable prompts produced fully supported answers. None was explicitly refused, but two answers were unsupported and three reviews failed. For 12 questions missing evidence, three responses still made unsupported claims. Inspect the source even when a reviewer accepts the draft.
+On [40 fresh questions](docs/audits/answer-field-trial.md), Ask Memory fully answered 5 of 10 answerable English questions and 4 of 10 answerable Korean questions. It withheld two answers in English and three in Korean, including two correct drafts overall. Where the sources lacked the answer, three of 12 responses safely withheld a claim. The [new validation checks](docs/audits/evidence-next.md) improved results on familiar questions and left all 40 fresh decisions unchanged. Inspect the sources even after approval.
 
 ### Architecture
 
@@ -164,11 +195,13 @@ Use `scripts/check-device-sync.sh` with full Xcode for isolated sync checks. The
 ```sh
 make check
 scripts/check-ui.sh
+scripts/check-quick-search.sh
+scripts/check-memory-answers.sh
 scripts/check-changes.sh
 scripts/check-delivery.sh
 ```
 
-`make check` covers Rust, the Swift core, CLI and MCP. The three native interface checks require a logged-in desktop session. For your own CLI experiments, set `DAYMARK_DATABASE` to a fresh absolute path in a temporary directory first.
+`make check` covers Rust, the Swift core, CLI and MCP. The native interface checks require a logged-in desktop session. To exercise live cross-language search with synthetic notes, see [the local model test](docs/PackagedQwen.md#check-the-native-search-window). For your own CLI experiments, set `DAYMARK_DATABASE` to a fresh absolute path in a temporary directory first.
 
 To build and check a universal disk image using rustup, install both Rust target libraries.
 

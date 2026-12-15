@@ -1,7 +1,15 @@
-"""Reproduce the mobile tour from unmodified simulator captures and SVG callouts."""
+"""Reproduce the mobile tour from unmodified simulator captures and SVG callouts.
+
+Use --check to verify every caption and highlight from the embedded PNGs.
+To replace the workflow pictures, export each disposable preview test result
+with `xcrun xcresulttool export attachments --path RESULT --output-path DIR`.
+Review both sets of app screenshots, then pass --attachments PHONE_DIR PAD_DIR.
+Check the numbered regions after any layout change.
+"""
 import argparse
 import base64
 from html import escape
+import json
 from pathlib import Path
 import struct
 from textwrap import wrap
@@ -10,6 +18,13 @@ from annotate import COLORS, capture
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "docs/images/mobile"
+# Only named app captures from the isolated DaymarkUITests preview are eligible.
+# Never embed an automatic test failure screenshot or a recording.
+ATTACHMENTS = {
+    "phone-quick-add-ko": "phone-quick-add",
+    "phone-find-time": "phone-find-time",
+    "phone-meaning": "phone-meaning",
+}
 # Coordinates use a 780-unit portrait reference height. The embedded image is
 # the original full-resolution simulator PNG, also available via capture().
 SCREENS = {
@@ -22,6 +37,21 @@ SCREENS = {
         ("Choose a scope", "Search across the workspace or limit results to tasks, notes or projects.", (11, 204, 336, 34)),
         ("Open a match", "The note and the task both mention North. Tap the connection count to explore their neighbors.", (11, 291, 336, 154)),
         ("See the reason", "The project title has no matching word. The task inside it connects the project to this search.", (11, 484, 336, 98)),
+    ]),
+    "phone-meaning": ("Trace a search result", [
+        ("Check the model", "Meaning looks for similar passages. Here the English model is unavailable, so Daymark searches text and links.", (11, 245, 336, 115)),
+        ("Find the word", "Search for “lens” and open North bank walk. The note reminds you to bring a 35 mm lens.", (11, 395, 336, 79)),
+        ("Follow the note", "Walk the north bank appears because the task has that note attached. Tap the task to open it or the count to explore its links.", (11, 520, 336, 79)),
+    ]),
+    "phone-quick-add": ("Add a task in one line", [
+        ("Type in either language", "In Tasks, open Quick add. Write the title, date, start time and estimate in English or Korean.", (11, 146, 336, 48)),
+        ("Keep or fix the text", "Tap Keep original text if a date belongs in the title. Open “Wrong keyboard?” to review a correction.", (11, 198, 336, 94)),
+        ("Check the draft", "The proof review starts tomorrow at 15:00 and takes 45 minutes. Check the tag, then tap Add task to save.", (11, 336, 336, 164)),
+    ]),
+    "phone-find-time": ("Find a free half hour", [
+        ("Choose a task", "Pick a day and an Inbox task. You can also choose work already planned for that day without a start time.", (11, 146, 336, 138)),
+        ("Leave room between tasks", "Set your hours and a gap. Daymark checks the time blocks on this device. Mac calendars are separate.", (11, 308, 336, 98)),
+        ("Review an opening", "Tap the 09:00 suggestion. Adjust the start within the free interval, then tap Schedule task to book it.", (11, 477, 336, 80)),
     ]),
     "phone-tasks": ("Work through a list", [
         ("Check the totals", "Choose a filter to see the matching tasks. Combine a title or tag with a project filter.", (11, 147, 336, 68)),
@@ -61,8 +91,33 @@ SCREENS = {
 }
 
 
+def workflow_previews(directories):
+    previews = {}
+    for directory in directories:
+        tests = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
+        for test in tests:
+            if "DaymarkUITests" not in test["testIdentifier"]:
+                continue
+            for item in test["attachments"]:
+                # Xcode can append an index and UUID after the chosen name.
+                label = Path(item["suggestedHumanReadableName"]).stem.split("_", 1)[0]
+                name = ATTACHMENTS.get(label)
+                if not name or item["isAssociatedWithFailure"]:
+                    continue
+                path = (directory / item["exportedFileName"]).resolve()
+                if path.parent != directory.resolve() or name in previews:
+                    raise ValueError(f"Check the exported preview for {label}")
+                previews[name] = path
+    missing = set(ATTACHMENTS.values()) - previews.keys()
+    if missing:
+        raise ValueError(f"Missing workflow previews for {', '.join(sorted(missing))}")
+    return previews
+
+
 def render(name, title, notes, path):
     png = capture(path)
+    if not png.startswith(b"\x89PNG\r\n\x1a\n") or len(notes) != len(COLORS):
+        raise ValueError(f"Expected an original PNG with three callouts for {name}")
     width, height = struct.unpack(">II", png[16:24])
     if (width, height) != ((1668, 2420) if name.startswith("pad") else (1206, 2622)):
         raise ValueError(f"Review regions for {name} at {width} x {height}")
@@ -83,7 +138,7 @@ def render(name, title, notes, path):
     ]
     for i, ((label, body, region), (ink, tint)) in enumerate(zip(notes, COLORS), 1):
         x, y, rw, rh = region
-        if min(region) < 0 or x + rw > w or y + rh > 780:
+        if min(x, y) < 0 or min(rw, rh) <= 0 or x + rw > w or y + rh > 780:
             raise ValueError("Highlight exceeds image")
         top = 120 + (i - 1) * 220
         badge_x = x + rw + (39 if x + rw >= w - 25 else 23)
@@ -111,15 +166,20 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--recapture", action="store_true", help="Use .audit/mobile/ screenshots")
+    parser.add_argument("--attachments", type=Path, nargs="+", metavar="DIR",
+                        help="Use reviewed iPhone and iPad preview attachment exports")
     args = parser.parse_args()
+    previews = workflow_previews(args.attachments) if args.attachments else {}
     OUT.mkdir(parents=True, exist_ok=True)
     for name, (title, notes) in SCREENS.items():
         dest = OUT / (name + ".svg")
-        source = ROOT / f".audit/mobile/{name}.png" if args.recapture or not dest.exists() else dest
+        source = previews.get(name, dest)
+        if name not in ATTACHMENTS.values() and (args.recapture or not dest.exists()):
+            source = ROOT / f".audit/mobile/{name}.png"
         result = render(name, title, notes, source)
         if args.check:
             if result != dest.read_text(encoding="utf-8"):
                 raise SystemExit(f"Update {name} with scripts/tour/mobile.py")
-        else:
+        elif not dest.exists() or dest.read_text(encoding="utf-8") != result:
             dest.write_text(result, encoding="utf-8")
     print(f"Checked {len(SCREENS)} mobile screenshots.")

@@ -307,7 +307,9 @@ final class DaymarkUITests: XCTestCase {
         let disclosure = app.descendants(matching: .any).matching(identifier: "quickAdd.layout").firstMatch
         XCTAssertTrue(disclosure.waitForExistence(timeout: 5))
         disclosure.tap()
-        let repair = app.buttons["quickAdd.repair.0"]
+        // On iOS a DisclosureGroup can propagate its identifier to child
+        // controls. Locate the action by the exact correction VoiceOver reads.
+        let repair = app.buttons.matching(NSPredicate(format: "label == %@", "Replace dkssud with 안녕")).firstMatch
         XCTAssertTrue(repair.waitForExistence(timeout: 5))
         XCTAssertEqual(repair.label, "Replace dkssud with 안녕")
         XCTAssertEqual(input.value as? String, "dkssud")
