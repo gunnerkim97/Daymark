@@ -5,6 +5,139 @@ fn fixture(q: &str, c: &str, s: &str) -> EvidenceCheck {
 }
 
 #[test]
+fn estimates_and_conditional_actions_do_not_prove_outcomes() {
+    for (q, a, s) in [
+        (
+            "How much did I pay for parts?",
+            "$53",
+            "The mechanic quoted $53 for parts.",
+        ),
+        ("What did I end up paying?", "$60", "Initial estimate $60."),
+        (
+            "배송비로 얼마를 결제했어?",
+            "5000원",
+            "배송비 견적은 5000원이다.",
+        ),
+        ("실제로 얼마를 냈지?", "3만원", "예상 비용은 3만원이다."),
+        (
+            "Did Eli attend the demo?",
+            "Eli attended the demo.",
+            "Eli might attend the demo.",
+        ),
+        ("민지도 왔어?", "민지도 왔어.", "민지는 일찍 갈 수도 있대."),
+        (
+            "반납했어?",
+            "카메라를 반납했어.",
+            "카메라는 내일 반납할 예정이다.",
+        ),
+        (
+            "Who covered the early Monday shift?",
+            "Aya covered the shift.",
+            "Aya covered Monday afternoon.",
+        ),
+        (
+            "금요일 오전 근무는 누구야?",
+            "민지",
+            "금요일 오후 근무는 민지.",
+        ),
+    ] {
+        let r = fixture(q, a, s);
+        assert!(r.issues.contains(&"detail"), "{q} {a} {r:?}");
+    }
+    let linked = check(
+        "Did Morgan collect the parcel?",
+        "Morgan collected it.",
+        &[
+            "Morgan can collect it if the shop is open.".into(),
+            "Parcel left on counter.".into(),
+        ],
+        &[],
+    )
+    .unwrap();
+    assert!(linked.issues.contains(&"detail"));
+    let clipped = check(
+        "How much did we spend?",
+        "$60",
+        &["$60".into()],
+        &["Initial estimate $60.".into()],
+    )
+    .unwrap();
+    assert!(clipped.issues.contains(&"detail"));
+}
+
+#[test]
+fn plans_quotes_and_reports_of_actual_events_remain_answerable() {
+    for (q, a, s) in [
+        (
+            "How much was I quoted?",
+            "$53",
+            "The mechanic quoted $53 for parts.",
+        ),
+        ("What did I pay?", "$60", "I was quoted $48 and paid $60."),
+        (
+            "What was the quote and how much did I pay?",
+            "$53",
+            "The quote was $53.",
+        ),
+        (
+            "Did I pay?",
+            "The estimate was $55.",
+            "The estimate was $55.",
+        ),
+        ("견적이 얼마야?", "3만원", "예상 견적은 3만원이다."),
+        (
+            "결제한 금액은?",
+            "5000원",
+            "견적은 4000원이었는데 5000원을 결제했다.",
+        ),
+        (
+            "Did she attend?",
+            "She attended.",
+            "She was scheduled and eventually attended.",
+        ),
+        (
+            "민지도 왔어?",
+            "민지도 왔어.",
+            "민지는 못 올 수도 있다고 했지만 결국 왔다.",
+        ),
+        (
+            "참가 계획은?",
+            "민지는 참가할 예정입니다.",
+            "민지는 참가할 예정입니다.",
+        ),
+        (
+            "Who had the early Monday afternoon shift?",
+            "Aya",
+            "Aya covered Monday afternoon.",
+        ),
+        (
+            "Who had the early Monday shift?",
+            "Aya",
+            "Aya took Monday morning. Jo worked Monday afternoon.",
+        ),
+        (
+            "월요일 오후 근무는 누구야?",
+            "민지",
+            "월요일 오후 근무는 민지.",
+        ),
+    ] {
+        let r = fixture(q, a, s);
+        assert!(r.issues.is_empty(), "{q} {a} {r:?}");
+    }
+    let linked = check(
+        "Did Morgan collect the parcel?",
+        "Morgan collected it.",
+        &[
+            "Morgan can collect it if the shop is open.".into(),
+            "Update: Morgan picked it up.".into(),
+        ],
+        &[],
+    )
+    .unwrap();
+    assert!(linked.issues.is_empty());
+}
+
+#[test]
 fn literal_english_and_korean_answers() {
     for (q, a, s) in [
         ("Who hosts Atlas?", "Mira hosts Atlas.", "Mira hosts Atlas."),

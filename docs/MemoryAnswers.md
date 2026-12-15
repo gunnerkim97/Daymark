@@ -1,30 +1,61 @@
 # Ask Memory
 
-After a search, ask a question about one to eight excerpts. The original search can use the local text index and graph without a model. Answering uses a separate connection you choose in [Agents](Agents.md).
+A quote can be genuine and still answer a different question. If you ask “Who built the station clock?” and a note says “Uma checks the station clock,” Daymark should leave the maker unknown. It can use that same note to answer “Who inspects it?”
+
+Ask Memory checks individual claims against **one to eight passages you select**. Search can run locally without a language model. A checked answer uses **two separately approved requests** to connections you choose in [Agents](Agents.md). If no claim survives the first pass, the process stops there.
 
 ## Try it
 
-1. In a permitted Library note, write “Min confirmed the new meeting room is the East Gallery.” Add a second paragraph about the previous room.
-2. In **Memory → Search**, look for “meeting room”. Choose **Ask Memory**. The search terms become an editable question. Change it to “Where are we meeting?”
-3. Check the paragraph you want to use. Passages retain their numbers from the search. A number may be missing if a result contains no usable excerpt within your budget.
-4. Choose a connection, then **Review request**. Check its name, model and destination. **Message** contains the question, instructions and source data. **Passages** shows what each number refers to. **API body** shows the request body without credentials. For a signed-in client, **Client input** shows the arguments and standard input.
-5. If that message should go to that destination, choose **Allow this request once** and **Send question**. You can stop waiting. An already delivered message cannot be recalled.
-6. Compare the answer with the displayed quotes. Click a source title to inspect the original claim. To change the wording or passage selection, choose **Ask again**. This requires a new review.
+Enable **Memory** and **Agents** in **Settings → Modules**. In **Agents → Connections**, set up the connection you want to use. Search also needs access to the Library note in this example.
 
-## What counts as a citation
+1. In a Library note that Memory can read, write “Min confirmed the new meeting room is the East Gallery.” Add another paragraph about the previous room.
+2. In **Memory → Search**, look for “meeting room”. Choose **Ask Memory**. Change the question to “Where are we meeting?” or “회의실이 어디인가요?” The labels below the question show what Daymark thinks you are looking for.
+3. Select the passages you want to use. They keep their numbers from the search. Ineligible results and short excerpts can leave gaps.
+4. Choose a connection, then **Review request**. Review the model, destination, numbered passages and exact message. The API view omits credentials. For a signed-in client, inspect the arguments and standard input.
+5. Select **Allow this request once** and **Send question**. Daymark checks each quote against its passage and looks for mismatches. **Preview unchecked draft** shows what survived without treating it as a final answer.
+6. Choose a reviewer. You can choose a different connection or use the same model in a fresh request. A different model can catch mistakes shared by repeated calls to one model. Choose **Preview check** and review the exact question, draft claims, citations and original selected passages. This request can incur a second charge.
+7. If you agree, select **Allow this request once** and **Send for check**. Opening a source closes the answer sheet and clears its temporary content. **Edit question or passages** starts a new draft. **Refine search** returns to the query without automatically submitting it.
 
-The connection must return JSON with a list of up to six points. A point must have one to three distinct source numbers. The quoted characters must match a continuous excerpt in the approved text byte for byte, including accents, punctuation and spelling. A fabricated number or a single invalid quote removes that entire point. A duplicate conclusion appears once. An empty list means the connection found insufficient information. Unreadable replies appear as an error.
+Each approval applies once. You can stop waiting, but a delivered message cannot be recalled.
 
-An exact quote proves that those characters are present. It cannot establish whether the source is accurate, whether a shorter quote loses context or whether the conclusion follows. Read the original before acting. Inferences and conflicting claims remain labeled. Pending proposals, speculative associations and rejected claims are ineligible.
+## Read the result
 
-## What travels and what stays
+| Label | What happened | What you can do |
+| --- | --- | --- |
+| Direct support | The reviewer found direct support and the local checks found a consecutive match for the normalized claim words in the quoted text with no warning. | Open the source to check its date and accuracy. The API calls this status `verified`. |
+| Inferred | The answer needed a deduction, paraphrase, translation, multiple links or an inferred source. | Check each link and the original wording. |
+| Incomplete | Only part of the request is covered, or one or more proposed points were discarded. | Keep the supported part and ask for the missing detail on its own. |
+| Disputed | A claim is flagged as conflicting, selected accounts disagree, or the reviewer reports a conflict. | Compare the passages and dates. The model’s wording stays collapsed. |
+| Unknown | No usable conclusion survived. | Check the selected text for a missed answer. Try the exact name, reference code or a different search. |
 
-Only the question and numbered excerpts, with their trust and conflict labels, go into the model instructions. A passage may itself contain personal information. Titles, locations, IDs and other search results are omitted unless they occur in the chosen text. No ordinary task attachments, previous messages or automatic agent briefing are appended. The quick credential screen recognizes common patterns and cannot find every secret.
+A request error, a model guardrail or an unreadable reply is a failed attempt. That tells you nothing about whether the fact exists. Even Direct support can be wrong about what the question means. Read the original before relying on a conclusion.
 
-The request is bound to the desktop workspace, source permissions, search receipt and selected connection. Daymark rechecks the original revisions, current claims, credentials destination and access immediately before dispatch and again before showing a reply. An edit, deletion, new conflict, exclusion or changed connection can invalidate the preview. The CLI and MCP cannot run this action.
+![A supported meeting location remains visible while an unsupported second detail is discarded](images/memory-answer-incomplete.png)
 
-Daymark records the connection, a generic status and reported usage in Agents. The question, passages, raw response, provider diagnostics and answer are excluded from the saved run. The original search still has its own [receipt](Memory.md#check-an-earlier-briefing). Closing the sheet clears the answer. A server or signed-in client may keep its own records, add context or charge its account. Confirm your account in the client before sending.
+*In this scripted example the location is supported. The draft also invented a time, so the overall result is incomplete.*
 
-## Verification
+![A Korean question about the room with conflicting English passages, source links and the model’s disputed claims collapsed](images/memory-answer-disputed.png)
 
-Run `scripts/check-memory-answers.sh` for an isolated temporary workspace and a one-use HTTP listener on this Mac. It exercises the native controls in both appearances, compares the reviewed API body with the exact bytes received, and returns one supported point and one invented time. The check covers opening the cited claim, fresh consent and removing a source. The core tests also exercise mixed Korean and English quotes, revisions, concurrent removal during credential lookup, cancellation, multi-source points and malformed replies. These tests verify the adapter and safeguards. Answer quality depends on the selected model.
+*The disputed view puts both selected accounts first. A reviewer can overlook a disagreement or flag compatible claims. The order gives neither passage priority.*
+
+## How verification works
+
+1. [Search](Memory.md) combines text, graph links and optional embeddings within the allowed scope. The [question analysis](../Sources/DaymarkCore/Memory/MemoryAnswerPrompt.swift) extracts likely names, terms and requested details in English and Korean. These hints never add a source.
+2. A draft contains at most six points. Each needs one to three distinct source numbers and a continuous byte-for-byte quotation from each source. Daymark can restore a unique original when a client changes an apostrophe inside a Latin-script word, straightens paired curly quotes around a short name made of letters and spaces, or renders a spaced em dash as two hyphens. It flags the restoration and uses only the exact source bytes in the citation and review. Ambiguous matches, incomplete quotation pairs and changed numbers fail. A missing link discards the entire point. The parser accepts one redundant closing token in a draft only when it can remove that token outside a quoted string and still validate the whole object. A label records the repair. Duplicate JSON keys and truncated replies fail.
+3. [Rust checks](../MemoryEngine/src/evidence.rs) compare the question, claim, quotes and their surrounding sentences. They look for mismatched references, subjects, roles, units, quantities, dates, negations and time of day. They also check for some common mistakes, such as treating a price estimate as a payment. The checks run in memory without opening the index. A hard mismatch removes the claim before review. Ambiguous wording can pass with a caution.
+4. A separate reviewer gets the remaining proposals with the original selected passages. It must judge every numbered point and return the exact set of source numbers for each. It cannot write a new answer or replace evidence. A missing, duplicated or mismatched decision fails the review. Partial compound claims and unsupported claims are withheld as a whole.
+5. [Coverage checks](../Sources/DaymarkCore/Memory/MemoryAnswerCoverage.swift) look for unanswered parts and parallel accounts with conflicting values. [The final decision](../Sources/DaymarkCore/Memory/MemoryAnswerAssessment.swift) combines these checks, source trust and the review. A reviewer cannot restore a locally rejected claim.
+
+These are conservative language rules and model judgments. They can miss a change of subject, misunderstand a synonym or lose part of a multi-step answer. See the [bilingual results and false refusals](MemoryAnswerEvaluation.md) for measured limitations.
+
+## Privacy and permissions
+
+Each message includes the question, derived hints and selected passages with trust and conflict labels. The second also includes the surviving draft. The reviewer can see **all selected passages**, including those the draft omitted, to spot contradictions. The text itself can contain personal information. Search titles, locations, stable IDs and other results stay out unless they appear in the selected text or the question. No normal task attachments, prior conversations or automatic briefing are appended. A signed-in client can add its own context. Check its active account.
+
+Each request is bound to the desktop workspace, access policy, search receipt and connection. Daymark rechecks the source revisions and access before dispatch and before showing results. The review also depends on the original completed run and its connection. Changes to a source, permission, run or profile can invalidate a preview. Closing the window clears the answer. Agents records the connection, generic status and reported usage separately for each call. The saved runs exclude the question, passages, draft, reviewer output and provider diagnostics. The original search has its own [receipt](Memory.md#check-an-earlier-briefing). Providers may retain messages.
+
+The desktop prompts and approvals are unavailable to CLI and MCP callers. Agents can use a [read-only local check](MemoryCitations.md#check-a-proposed-answer) against a current citation. That check makes no model call.
+
+## Test locally
+
+Run `make check` and `scripts/check-memory-answers.sh`. The latter uses disposable workspaces and one-use loopback listeners. It exercises both appearances, compares each request body against the bytes shown in the preview and checks opening a citation, separate approvals, withdrawal and refinement. The [core tests](../Tests/DaymarkCoreTests/MemoryAnswerTests.swift) also cover changes during key lookup or review, cancellation, data retention, Korean and English quotes, invalid chains and malformed responses. No accounts or paid services are required for these tests.

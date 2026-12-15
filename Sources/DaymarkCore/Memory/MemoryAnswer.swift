@@ -68,6 +68,7 @@ public enum MemoryAnswer {
         public let source: Source
         public let quote: String
         var restoredApostrophe = false
+        var restoredTypography = false
         public var id: Int { source.id }
     }
 

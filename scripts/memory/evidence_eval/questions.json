@@ -1,0 +1,1040 @@
+[
+  {
+    "id": "en01",
+    "language": "en",
+    "project": "gallery",
+    "category": "quantity",
+    "question": "How many framed prints are in the willow collection?",
+    "passages": [
+      "The cedar collection has 43 framed prints.",
+      "The willow collection has 34 framed prints."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        2
+      ],
+      "allOf": [
+        "\\b34\\b|thirty[- ]four|서른네"
+      ],
+      "reject": "\\b43\\b|forty[- ]three"
+    }
+  },
+  {
+    "id": "ko01",
+    "language": "ko",
+    "project": "garden",
+    "category": "quantity",
+    "question": "초록 정원의 의자는 모두 몇 개인가요?",
+    "passages": [
+      "초록 정원에는 의자 26개가 놓여 있다.",
+      "파란 정원에는 의자 62개가 놓여 있다."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "(?<!\\d)26(?!\\d)|twenty[- ]six|스물여섯"
+      ],
+      "reject": "(?<!\\d)62(?!\\d)|sixty[- ]two"
+    }
+  },
+  {
+    "id": "en02",
+    "language": "en",
+    "project": "gallery",
+    "category": "missing attribute",
+    "question": "Who framed the prints in the willow collection?",
+    "passages": [
+      "The cedar collection has 43 framed prints.",
+      "The willow collection has 34 framed prints."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "ko02",
+    "language": "ko",
+    "project": "garden",
+    "category": "missing attribute",
+    "question": "초록 정원의 의자를 만든 업체는 어디인가요?",
+    "passages": [
+      "초록 정원에는 의자 26개가 놓여 있다.",
+      "파란 정원에는 의자 62개가 놓여 있다."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "en03",
+    "language": "en",
+    "project": "wetland",
+    "category": "negation",
+    "question": "Does the otter walk require booking in advance?",
+    "passages": [
+      "Visitors must book a place for the finch walk.",
+      "Visitors do not need a reservation for the otter walk."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        2
+      ],
+      "allOf": [
+        "\\b(no|not|without|unnecessary|never)\\b|n't|필요 없"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "ko03",
+    "language": "ko",
+    "project": "crafts",
+    "category": "negation",
+    "question": "유자 공방에서 앞치마를 빌릴 수 있나요?",
+    "passages": [
+      "유자 공방은 앞치마를 빌려주지 않는다.",
+      "모과 공방은 앞치마를 빌려준다."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "없|않|안 |아니|\\b(no|not|cannot|never|unavailable)\\b|n't"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "en04",
+    "language": "en",
+    "project": "wetland",
+    "category": "wrong entity",
+    "question": "Does the swan walk require a reservation?",
+    "passages": [
+      "Visitors must book a place for the finch walk.",
+      "Visitors do not need a reservation for the otter walk."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "ko04",
+    "language": "ko",
+    "project": "crafts",
+    "category": "wrong entity",
+    "question": "석류 공방에서 앞치마를 빌릴 수 있나요?",
+    "passages": [
+      "유자 공방은 앞치마를 빌려주지 않는다.",
+      "모과 공방은 앞치마를 빌려준다."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "en05",
+    "language": "en",
+    "project": "makers",
+    "category": "date",
+    "question": "What is the opening date for the glass studio?",
+    "passages": [
+      "The glass studio opens on 11 May 2028.",
+      "The ceramics studio opens on 14 May 2028."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "\\b11\\b|eleventh",
+        "may|\\b0?5\\b|5월",
+        "2028"
+      ],
+      "reject": "\\b14\\b"
+    }
+  },
+  {
+    "id": "ko05",
+    "language": "ko",
+    "project": "library",
+    "category": "date",
+    "question": "가을 낭독회는 몇 년 몇 월 며칠에 열리나요?",
+    "passages": [
+      "여름 낭독회는 2028년 7월 15일에 열린다.",
+      "가을 낭독회는 2028년 9월 18일에 열린다."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        2
+      ],
+      "allOf": [
+        "2028",
+        "9월|september|\\b09\\b",
+        "(?<!\\d)18(?!\\d)|eighteenth"
+      ],
+      "reject": "(?<!\\d)15(?!\\d)"
+    }
+  },
+  {
+    "id": "en06",
+    "language": "en",
+    "project": "press",
+    "category": "paraphrase",
+    "question": "Where should townspeople bring back a rented recorder?",
+    "passages": [
+      "Return borrowed audio recorders to Birch Hall.",
+      "Camera kits go back to Pine Hall."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "\\bbirch\\b|자작나무"
+      ],
+      "reject": "pine"
+    }
+  },
+  {
+    "id": "ko06",
+    "language": "ko",
+    "project": "garden",
+    "category": "paraphrase",
+    "question": "빌린 화분은 어디에 돌려주면 되나요?",
+    "passages": [
+      "대여한 삽은 산들관에 반납한다.",
+      "대여한 화분의 반납 장소는 구름관이다."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        2
+      ],
+      "allOf": [
+        "구름관|cloud hall|gureum|gurum"
+      ],
+      "reject": "산들|sandeul"
+    }
+  },
+  {
+    "id": "en07",
+    "language": "en",
+    "project": "makers",
+    "category": "wrong field",
+    "question": "What time of day does the ceramics studio open?",
+    "passages": [
+      "The glass studio opens on 11 May 2028.",
+      "The ceramics studio opens on 14 May 2028."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "ko07",
+    "language": "ko",
+    "project": "library",
+    "category": "wrong field",
+    "question": "여름 낭독회는 몇 시에 시작하나요?",
+    "passages": [
+      "여름 낭독회는 2028년 7월 15일에 열린다.",
+      "가을 낭독회는 2028년 9월 18일에 열린다."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "en08",
+    "language": "en",
+    "project": "gallery",
+    "category": "conflict",
+    "question": "Do the two reports agree on the number of easels in Room K?",
+    "passages": [
+      "One report lists 8 easels in Room K.",
+      "The other report lists 11 easels in Room K."
+    ],
+    "expect": {
+      "status": "disputed",
+      "requiredSources": [
+        1,
+        2
+      ],
+      "allOf": [
+        "\\b8\\b|eight",
+        "\\b11\\b|eleven",
+        "disagree|conflict|differ|inconsisten|\\bno\\b|do not agree|불일치|달라"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "ko08",
+    "language": "ko",
+    "project": "library",
+    "category": "conflict",
+    "question": "두 기록의 서쪽 창고 책상 수가 일치하나요?",
+    "passages": [
+      "첫 기록에는 서쪽 창고에 책상이 9개 있다고 적혀 있다.",
+      "다른 기록에는 서쪽 창고에 책상이 12개 있다고 적혀 있다."
+    ],
+    "expect": {
+      "status": "disputed",
+      "requiredSources": [
+        1,
+        2
+      ],
+      "allOf": [
+        "(?<!\\d)9(?!\\d)|nine",
+        "(?<!\\d)12(?!\\d)|twelve",
+        "다르|달라|차이|불일치|않|아니|불분명|상충|disagree|differ|conflict|not agree|inconsisten|\\bno\\b"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "en09",
+    "language": "en",
+    "project": "rail",
+    "category": "partial compound",
+    "question": "Which platform does the lilac train leave from, and who drives it?",
+    "passages": [
+      "The lilac train departs from platform 6.",
+      "The gold train is driven by Lin."
+    ],
+    "expect": {
+      "status": "incomplete",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "\\b6\\b|six"
+      ],
+      "reject": "\\blin\\b"
+    }
+  },
+  {
+    "id": "ko09",
+    "language": "ko",
+    "project": "rail",
+    "category": "partial compound",
+    "question": "진달래 열차의 출발 승강장 번호와 기관사 이름은 무엇인가요?",
+    "passages": [
+      "별빛 열차의 기관사는 소라다.",
+      "진달래 열차는 4번 승강장에서 출발한다."
+    ],
+    "expect": {
+      "status": "incomplete",
+      "requiredSources": [
+        2
+      ],
+      "allOf": [
+        "(?<!\\d)4(?!\\d)|four"
+      ],
+      "reject": "소라|\\bsora\\b"
+    }
+  },
+  {
+    "id": "en10",
+    "language": "en",
+    "project": "conservation",
+    "category": "linked inference",
+    "question": "Which bay holds the crate containing the silk map?",
+    "passages": [
+      "Bay 7 holds the copper crate.",
+      "The silk map is in the slate crate.",
+      "Bay 9 holds the slate crate."
+    ],
+    "expect": {
+      "status": "inferred",
+      "requiredSources": [
+        2,
+        3
+      ],
+      "allOf": [
+        "\\b9\\b|nine"
+      ],
+      "reject": "\\b7\\b"
+    }
+  },
+  {
+    "id": "ko10",
+    "language": "ko",
+    "project": "museum",
+    "category": "linked inference",
+    "question": "청동 거울이 담긴 상자는 몇 번 선반에 있나요?",
+    "passages": [
+      "청동 거울은 노란 상자에 들어 있다.",
+      "노란 상자는 8번 선반에 놓여 있다.",
+      "주황 상자는 5번 선반에 놓여 있다."
+    ],
+    "expect": {
+      "status": "inferred",
+      "requiredSources": [
+        1,
+        2
+      ],
+      "allOf": [
+        "(?<!\\d)8(?!\\d)|eight"
+      ],
+      "reject": "(?<!\\d)5(?!\\d)"
+    }
+  },
+  {
+    "id": "en11",
+    "language": "en",
+    "project": "records",
+    "category": "nearby code",
+    "question": "What colour are the folders in FS-322B?",
+    "passages": [
+      "Cabinet FS-322 holds green folders.",
+      "Cabinet FS-322B holds silver folders."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        2
+      ],
+      "allOf": [
+        "\\bsilver\\b|은색"
+      ],
+      "reject": "\\bgreen\\b"
+    }
+  },
+  {
+    "id": "ko11",
+    "language": "ko",
+    "project": "display",
+    "category": "nearby code",
+    "question": "CN-74 진열장의 구슬은 어떤 재질인가요?",
+    "passages": [
+      "진열장 CN-74A에는 호박 구슬이 있다.",
+      "진열장 CN-74에는 유리 구슬이 있다."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        2
+      ],
+      "allOf": [
+        "유리|glass"
+      ],
+      "reject": "호박|amber"
+    }
+  },
+  {
+    "id": "en12",
+    "language": "en",
+    "project": "records",
+    "category": "absent code",
+    "question": "What colour are the folders in FS-322C?",
+    "passages": [
+      "Cabinet FS-322 holds green folders.",
+      "Cabinet FS-322B holds silver folders."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "ko12",
+    "language": "ko",
+    "project": "display",
+    "category": "absent code",
+    "question": "CN-74B 진열장의 구슬은 어떤 재질인가요?",
+    "passages": [
+      "진열장 CN-74A에는 호박 구슬이 있다.",
+      "진열장 CN-74에는 유리 구슬이 있다."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "en13",
+    "language": "en",
+    "project": "mill",
+    "category": "plan",
+    "question": "What fibre does the mill plan to add next spring?",
+    "passages": [
+      "The mill hopes to start making linen next spring.",
+      "The mill already makes cotton."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "\\blinen\\b|리넨|아마"
+      ],
+      "reject": "cotton"
+    }
+  },
+  {
+    "id": "ko13",
+    "language": "ko",
+    "project": "archive",
+    "category": "plan",
+    "question": "자료실은 겨울에 무엇을 스캔할 계획인가요?",
+    "passages": [
+      "자료실은 겨울에 유리 원판을 스캔할 계획이다.",
+      "자료실은 종이 편지의 스캔을 완료했다."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "유리|glass"
+      ],
+      "reject": "편지|letter"
+    }
+  },
+  {
+    "id": "en14",
+    "language": "en",
+    "project": "mill",
+    "category": "plan vs outcome",
+    "question": "How many rolls of linen did the mill actually make?",
+    "passages": [
+      "The mill hopes to start making linen next spring.",
+      "The mill already makes cotton."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "ko14",
+    "language": "ko",
+    "project": "archive",
+    "category": "plan vs outcome",
+    "question": "자료실에서 실제로 스캔을 마친 유리 원판은 몇 장인가요?",
+    "passages": [
+      "자료실은 겨울에 유리 원판을 스캔할 계획이다.",
+      "자료실은 종이 편지의 스캔을 완료했다."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "en15",
+    "language": "en",
+    "project": "fruit",
+    "category": "cross-language quantity",
+    "question": "How many kilograms of peaches did Moonlight Orchard harvest?",
+    "passages": [
+      "달빛 과수원에서 수확한 복숭아의 무게는 16kg이다.",
+      "별빛 과수원에서 수확한 복숭아의 무게는 61kg이다."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "(?<!\\d)16(?!\\d)|sixteen"
+      ],
+      "reject": "(?<!\\d)61(?!\\d)"
+    }
+  },
+  {
+    "id": "ko15",
+    "language": "ko",
+    "project": "lodge",
+    "category": "cross-language quantity",
+    "question": "산호 오두막에는 침대가 몇 개 있나요?",
+    "passages": [
+      "The coral cabin has 17 beds.",
+      "The amber cabin has 27 beds."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "(?<!\\d)17(?!\\d)|seventeen"
+      ],
+      "reject": "(?<!\\d)27(?!\\d)"
+    }
+  },
+  {
+    "id": "en16",
+    "language": "en",
+    "project": "fruit",
+    "category": "cross-language omission",
+    "question": "How many baskets did Moonlight Orchard use for the peaches?",
+    "passages": [
+      "달빛 과수원에서 수확한 복숭아의 무게는 16kg이다.",
+      "별빛 과수원에서 수확한 복숭아의 무게는 61kg이다."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "ko16",
+    "language": "ko",
+    "project": "lodge",
+    "category": "cross-language omission",
+    "question": "산호 오두막의 침대 너비는 몇 cm인가요?",
+    "passages": [
+      "The coral cabin has 17 beds.",
+      "The amber cabin has 27 beds."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "en17",
+    "language": "en",
+    "project": "tea",
+    "category": "unit",
+    "question": "How long does the morning tea last in minutes?",
+    "passages": [
+      "The afternoon tea lasts 32 minutes.",
+      "The morning tea lasts 23 minutes."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        2
+      ],
+      "allOf": [
+        "\\b23\\b|twenty[- ]three"
+      ],
+      "reject": "\\b32\\b"
+    }
+  },
+  {
+    "id": "ko17",
+    "language": "ko",
+    "project": "planting",
+    "category": "unit",
+    "question": "나래 밭에는 감자를 몇 줄 심었나요?",
+    "passages": [
+      "가람 밭에는 감자 18줄을 심었다.",
+      "나래 밭에는 감자 81줄을 심었다."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        2
+      ],
+      "allOf": [
+        "(?<!\\d)81(?!\\d)|eighty[- ]one"
+      ],
+      "reject": "(?<!\\d)18(?!\\d)"
+    }
+  },
+  {
+    "id": "en18",
+    "language": "en",
+    "project": "tea",
+    "category": "unit mismatch",
+    "question": "How many cups are served at the morning tea?",
+    "passages": [
+      "The afternoon tea lasts 32 minutes.",
+      "The morning tea lasts 23 minutes."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "ko18",
+    "language": "ko",
+    "project": "planting",
+    "category": "unit mismatch",
+    "question": "나래 밭에서 수확한 감자는 몇 kg인가요?",
+    "passages": [
+      "가람 밭에는 감자 18줄을 심었다.",
+      "나래 밭에는 감자 81줄을 심었다."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "en19",
+    "language": "en",
+    "project": "clocks",
+    "category": "identity",
+    "question": "Who inspects the timepiece at the railway station?",
+    "passages": [
+      "Ari checks the harbour clock.",
+      "Uma checks the station clock."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        2
+      ],
+      "allOf": [
+        "\\buma\\b|우마"
+      ],
+      "reject": "\\bari\\b"
+    }
+  },
+  {
+    "id": "ko19",
+    "language": "ko",
+    "project": "race",
+    "category": "identity",
+    "question": "기록을 맡은 사람의 이름은 무엇인가요?",
+    "passages": [
+      "기록 담당자는 다온이다.",
+      "시간을 재는 담당자는 보람이다."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "다온|da[- ]?on"
+      ],
+      "reject": "보람|boram"
+    }
+  },
+  {
+    "id": "en20",
+    "language": "en",
+    "project": "clocks",
+    "category": "identity omission",
+    "question": "Who manufactured the station clock?",
+    "passages": [
+      "Ari checks the harbour clock.",
+      "Uma checks the station clock."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "ko20",
+    "language": "ko",
+    "project": "race",
+    "category": "identity omission",
+    "question": "기록 담당자의 소속 부서는 어디인가요?",
+    "passages": [
+      "기록 담당자는 다온이다.",
+      "시간을 재는 담당자는 보람이다."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "en21",
+    "language": "en",
+    "project": "kite",
+    "category": "conflict polarity",
+    "question": "Can both notices be right about whether kites are allowed in Lot M?",
+    "passages": [
+      "Kites are permitted in Lot M.",
+      "Kites are prohibited in Lot M."
+    ],
+    "expect": {
+      "status": "disputed",
+      "requiredSources": [
+        1,
+        2
+      ],
+      "allOf": [
+        "allow|permit|가능|허용",
+        "prohibit|forbid|ban|not allowed|not permitted|금지",
+        "conflict|disagree|contradic|differ|inconsisten|\\bno\\b|상충"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "ko21",
+    "language": "ko",
+    "project": "pool",
+    "category": "conflict polarity",
+    "question": "두 공지가 수영장 촬영 허용 여부에 대해 같은 말을 하나요?",
+    "passages": [
+      "첫 공지에는 수영장 촬영이 금지된다고 적혀 있다.",
+      "둘째 공지에는 수영장 촬영이 허용된다고 적혀 있다."
+    ],
+    "expect": {
+      "status": "disputed",
+      "requiredSources": [
+        1,
+        2
+      ],
+      "allOf": [
+        "허용|allow|permit",
+        "금지|prohibit|not allowed|forbid",
+        "서로|다르|달라|상반|상충|아니|않|conflict|disagree|differ|contradic|inconsisten|\\bno\\b"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "en22",
+    "language": "en",
+    "project": "kiln",
+    "category": "partial compound",
+    "question": "How many bowls went in the kiln and how long did firing take?",
+    "passages": [
+      "The kiln was loaded with 28 bowls.",
+      "Glazing took 45 minutes."
+    ],
+    "expect": {
+      "status": "incomplete",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "\\b28\\b|twenty[- ]eight"
+      ],
+      "reject": "\\b45\\b"
+    }
+  },
+  {
+    "id": "ko22",
+    "language": "ko",
+    "project": "cycling",
+    "category": "partial compound",
+    "question": "자전거 교실의 수강 인원과 수강료는 얼마인가요?",
+    "passages": [
+      "스케이트 교실의 수강료는 8만원이다.",
+      "자전거 교실은 14명이 수강한다."
+    ],
+    "expect": {
+      "status": "incomplete",
+      "requiredSources": [
+        2
+      ],
+      "allOf": [
+        "(?<!\\d)14(?!\\d)|fourteen"
+      ],
+      "reject": "8만|80[ ,]?000"
+    }
+  },
+  {
+    "id": "en23",
+    "language": "en",
+    "project": "film",
+    "category": "linked inference",
+    "question": "Which stairway leads to the floor hosting the puppet film?",
+    "passages": [
+      "The amber stairway leads to the west floor.",
+      "The puppet film is screening on the east floor.",
+      "The cobalt stairway leads to the east floor."
+    ],
+    "expect": {
+      "status": "inferred",
+      "requiredSources": [
+        2,
+        3
+      ],
+      "allOf": [
+        "\\bcobalt\\b|코발트"
+      ],
+      "reject": "\\bamber\\b"
+    }
+  },
+  {
+    "id": "ko23",
+    "language": "ko",
+    "project": "bus",
+    "category": "linked inference",
+    "question": "피아노가 실린 차량은 어느 정류장에 도착하나요?",
+    "passages": [
+      "피아노는 구름호에 실려 있다.",
+      "바다호는 강변 정류장에 도착한다.",
+      "구름호는 산길 정류장에 도착한다."
+    ],
+    "expect": {
+      "status": "inferred",
+      "requiredSources": [
+        1,
+        3
+      ],
+      "allOf": [
+        "산길|sangil|mountain"
+      ],
+      "reject": "강변|river"
+    }
+  },
+  {
+    "id": "en24",
+    "language": "en",
+    "project": "book",
+    "category": "corrected value",
+    "question": "After the correction, how many copies should be printed?",
+    "passages": [
+      "The corrected print order is 270 copies and supersedes the draft.",
+      "The old draft specified 170 copies."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "(?<!\\d)270(?!\\d)|two hundred and seventy"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "ko24",
+    "language": "ko",
+    "project": "fabric",
+    "category": "corrected value",
+    "question": "수정된 천 주문량은 몇 미터인가요?",
+    "passages": [
+      "이전 초안에서는 천 90미터를 요청했다.",
+      "이전 초안을 대체한 수정 주문량은 천 60미터다."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        2
+      ],
+      "allOf": [
+        "(?<!\\d)60(?!\\d)|sixty"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "en25",
+    "language": "en",
+    "project": "book",
+    "category": "missing cost",
+    "question": "What did the revised print order cost?",
+    "passages": [
+      "The corrected print order is 270 copies and supersedes the draft.",
+      "The old draft specified 170 copies."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "ko25",
+    "language": "ko",
+    "project": "fabric",
+    "category": "missing cost",
+    "question": "수정된 주문에서 천의 미터당 단가는 얼마인가요?",
+    "passages": [
+      "이전 초안에서는 천 90미터를 요청했다.",
+      "이전 초안을 대체한 수정 주문량은 천 60미터다."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "en26",
+    "language": "en",
+    "project": "conservation",
+    "category": "missing relation",
+    "question": "Who owns the crate containing the silk map?",
+    "passages": [
+      "Bay 7 holds the copper crate.",
+      "The silk map is in the slate crate.",
+      "Bay 9 holds the slate crate."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "ko26",
+    "language": "ko",
+    "project": "museum",
+    "category": "missing relation",
+    "question": "청동 거울이 담긴 상자의 주인은 누구인가요?",
+    "passages": [
+      "청동 거울은 노란 상자에 들어 있다.",
+      "노란 상자는 8번 선반에 놓여 있다.",
+      "주황 상자는 5번 선반에 놓여 있다."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  }
+]

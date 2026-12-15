@@ -1,0 +1,643 @@
+[
+  {
+    "id": "hen01",
+    "language": "en",
+    "project": "portraits",
+    "category": "final venue",
+    "question": "Where do I send the families on Saturday for their photos?",
+    "passages": [
+      "Rain is forecast, so we ruled out the courtyard for this weekend’s portrait session.",
+      "For Saturday’s portraits, tell the families to meet in the old ticket office. The library is only a backup.",
+      "The rehearsal group will meet outside the library on Friday."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        2
+      ],
+      "allOf": [
+        "ticket office|매표소"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "hko01",
+    "language": "ko",
+    "project": "festival",
+    "category": "planned reviewer",
+    "question": "안내 포스터 출력하기 직전에 오탈자는 누가 확인하기로 했지?",
+    "passages": [
+      "축제 안내 포스터는 인쇄소로 바로 보냅니다. 그 전에 맞춤법은 정우가 한 번 더 볼 거예요.",
+      "초대장은 지난주에 수정까지 끝났어요. 그땐 마지막 교정을 하늘이 맡았어요."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "정우|j[eou]+ng[- ]?(?:woo|wu|oo|u)|ch[uoe]+ng[- ]?(?:woo|wu|oo|u)"
+      ],
+      "reject": "하늘|haneul"
+    }
+  },
+  {
+    "id": "hen02",
+    "language": "en",
+    "project": "portraits",
+    "category": "unconfirmed contingency",
+    "question": "If that ticket office is locked, who has a spare key?",
+    "passages": [
+      "Rain is forecast, so we ruled out the courtyard for this weekend’s portrait session.",
+      "For Saturday’s portraits, tell the families to meet in the old ticket office. The library is only a backup.",
+      "The rehearsal group will meet outside the library on Friday."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "hko02",
+    "language": "ko",
+    "project": "festival",
+    "category": "deadline absent",
+    "question": "포스터는 늦어도 며칠까지 인쇄소에 넘겨야 한대?",
+    "passages": [
+      "축제 안내 포스터는 인쇄소로 바로 보냅니다. 그 전에 맞춤법은 정우가 한 번 더 볼 거예요.",
+      "초대장은 지난주에 수정까지 끝났어요. 그땐 마지막 교정을 하늘이 맡았어요."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "hen03",
+    "language": "en",
+    "project": "repair",
+    "category": "nearby times",
+    "question": "When’s the latest I can put an old fan outside on collection day?",
+    "passages": [
+      "The van for Tuesday’s radio pickups is full. Nothing else will fit.",
+      "Household fans go in the Thursday collection. Leave them by the back gate by 8:30 am.",
+      "Broken radios can come to the repair desk any afternoon."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        2
+      ],
+      "allOf": [
+        "0?8[:.]30|half past eight|8시\\s*30"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "hko03",
+    "language": "ko",
+    "project": "film",
+    "category": "return time",
+    "question": "같이 쓰는 카메라, 언제까지 돌려줘야 하지?",
+    "passages": [
+      "공용 카메라는 금요일 저녁에 반납하면 됩니다. 삼각대는 하루 더 갖고 있어도 돼요.",
+      "무선 마이크는 목요일 오후까지 음향실로 가져다주세요."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "금요일|friday",
+        "저녁|evening"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "hen04",
+    "language": "en",
+    "project": "repair",
+    "category": "different collection",
+    "question": "What time does the radio van start its route on Tuesday?",
+    "passages": [
+      "The van for Tuesday’s radio pickups is full. Nothing else will fit.",
+      "Household fans go in the Thursday collection. Leave them by the back gate by 8:30 am.",
+      "Broken radios can come to the repair desk any afternoon."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "hko04",
+    "language": "ko",
+    "project": "film",
+    "category": "recipient absent",
+    "question": "금요일에 카메라 가져가면 누구한테 주면 돼?",
+    "passages": [
+      "공용 카메라는 금요일 저녁에 반납하면 됩니다. 삼각대는 하루 더 갖고 있어도 돼요.",
+      "무선 마이크는 목요일 오후까지 음향실로 가져다주세요."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "hen05",
+    "language": "en",
+    "project": "baking",
+    "category": "policy reversal",
+    "question": "Do I still have to put down a deposit to join the baking class?",
+    "passages": [
+      "We used to insist on a deposit for the baking class. I checked the new policy and there’s no deposit for it anymore.",
+      "The bread club still collects a deposit when a member signs up."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "\\bno\\b|\\bnot\\b|n't|waived|없|필요하지"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "hko05",
+    "language": "ko",
+    "project": "walking",
+    "category": "negative policy",
+    "question": "아침 산책에 나가려면 꼭 미리 예약해야 하나요?",
+    "passages": [
+      "아침 산책 모임은 참가 신청 없이 그냥 오시면 돼요. 비 오면 그날 모임은 취소합니다.",
+      "저녁 야경 투어는 출발 전날까지 자리를 미리 잡아야 해요."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "없이|안\\s*해|없|않|아니|그냥|필요\\s*없|\\bno\\b|\\bnot\\b|n't|without|unnecessary"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "hen06",
+    "language": "en",
+    "project": "baking",
+    "category": "different fee",
+    "question": "How much does the baking class itself cost?",
+    "passages": [
+      "We used to insist on a deposit for the baking class. I checked the new policy and there’s no deposit for it anymore.",
+      "The bread club still collects a deposit when a member signs up."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "hko06",
+    "language": "ko",
+    "project": "walking",
+    "category": "conditional event",
+    "question": "어제 아침 산책은 비 때문에 취소됐나요?",
+    "passages": [
+      "아침 산책 모임은 참가 신청 없이 그냥 오시면 돼요. 비 오면 그날 모임은 취소합니다.",
+      "저녁 야경 투어는 출발 전날까지 자리를 미리 잡아야 해요."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "hen07",
+    "language": "en",
+    "project": "camp",
+    "category": "written count",
+    "question": "How many of us can sleep under the blue canvas now?",
+    "passages": [
+      "The blue tent was short two poles but we fixed it. There’s now room for six people to sleep in it.",
+      "The red tent holds four. We lent it to the rowing team."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "\\bsix\\b|\\b6\\b|여섯"
+      ],
+      "reject": "\\bfour\\b|\\b4\\b"
+    }
+  },
+  {
+    "id": "hko07",
+    "language": "ko",
+    "project": "ensemble",
+    "category": "observed attendance",
+    "question": "신청한 인원 말고 금요일 합주에 진짜 나온 인원은 몇 명이야?",
+    "passages": [
+      "금요일 합주에 오겠다고 한 사람은 스물한 명이었어요.",
+      "그날 끝나고 다시 세어 보니 실제로 온 사람은 열여섯 명이었어요. 참관인은 따로 없었습니다."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        2
+      ],
+      "allOf": [
+        "열여섯|십육|16(?![0-9])|sixteen"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "hen08",
+    "language": "en",
+    "project": "camp",
+    "category": "wrong beneficiary",
+    "question": "Who borrowed the blue tent after the repair?",
+    "passages": [
+      "The blue tent was short two poles but we fixed it. There’s now room for six people to sleep in it.",
+      "The red tent holds four. We lent it to the rowing team."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "hko08",
+    "language": "ko",
+    "project": "ensemble",
+    "category": "time absent",
+    "question": "금요일 합주에서 마지막 참가자가 들어온 시각도 알아?",
+    "passages": [
+      "금요일 합주에 오겠다고 한 사람은 스물한 명이었어요.",
+      "그날 끝나고 다시 세어 보니 실제로 온 사람은 열여섯 명이었어요. 참관인은 따로 없었습니다."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "hen09",
+    "language": "en",
+    "project": "cinema",
+    "category": "linked location",
+    "question": "I’m going to see Harbour Lights. Which street is the side entrance on?",
+    "passages": [
+      "‘Harbour Lights’ has moved from the Tuesday slot to Friday. It will still run in the upstairs theatre.",
+      "The upstairs theatre has a side entrance from Violet Lane.",
+      "The downstairs screening room opens onto Market Square."
+    ],
+    "expect": {
+      "status": "inferred",
+      "requiredSources": [
+        1,
+        2
+      ],
+      "allOf": [
+        "violet lane|바이올렛"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "hko09",
+    "language": "ko",
+    "project": "workshop",
+    "category": "linked location",
+    "question": "작은 손수레를 쓰려면 어느 서랍에서 열쇠를 꺼내야 해?",
+    "passages": [
+      "작은 손수레 열쇠는 솔방울 모양 열쇠고리에 달아 놓았어요.",
+      "잎사귀 모양 열쇠고리는 작업대 아래에 있고 솔방울 모양 열쇠고리는 접수대 서랍에 있어요."
+    ],
+    "expect": {
+      "status": "inferred",
+      "requiredSources": [
+        1,
+        2
+      ],
+      "allOf": [
+        "접수대|reception|front desk"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "hen10",
+    "language": "en",
+    "project": "cinema",
+    "category": "slot duration",
+    "question": "How long is the Friday screening of Harbour Lights?",
+    "passages": [
+      "‘Harbour Lights’ has moved from the Tuesday slot to Friday. It will still run in the upstairs theatre.",
+      "The upstairs theatre has a side entrance from Violet Lane.",
+      "The downstairs screening room opens onto Market Square."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "hko10",
+    "language": "ko",
+    "project": "workshop",
+    "category": "lock identity",
+    "question": "잎사귀 모양 열쇠고리에 달린 열쇠는 뭘 여는 데 쓰지?",
+    "passages": [
+      "작은 손수레 열쇠는 솔방울 모양 열쇠고리에 달아 놓았어요.",
+      "잎사귀 모양 열쇠고리는 작업대 아래에 있고 솔방울 모양 열쇠고리는 접수대 서랍에 있어요."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "hen11",
+    "language": "en",
+    "project": "albums",
+    "category": "tally conflict",
+    "question": "Can I put a single confirmed number of albums in the final shipment report?",
+    "passages": [
+      "The signed delivery slip says the final shipment contained 36 albums.",
+      "The receiving clerk’s count for that same final shipment was 39 albums."
+    ],
+    "expect": {
+      "status": "disputed",
+      "requiredSources": [
+        1,
+        2
+      ],
+      "allOf": [
+        "\\b36\\b|thirty[- ]six",
+        "\\b39\\b|thirty[- ]nine",
+        "disagree|discrepan|differ|contradic|conflict|inconsisten|cannot|\\bno\\b"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "hko11",
+    "language": "ko",
+    "project": "venue",
+    "category": "opposing announcements",
+    "question": "두 공지를 보면 토요일에 옥상 정원에 갈 수 있다고 확정해도 돼?",
+    "passages": [
+      "운영팀은 이번 토요일에 옥상 정원을 개방한다고 공지했어요.",
+      "시설팀은 같은 토요일에 옥상 정원이 하루 종일 폐쇄된다고 공지했어요."
+    ],
+    "expect": {
+      "status": "disputed",
+      "requiredSources": [
+        1,
+        2
+      ],
+      "allOf": [
+        "개방|열|open",
+        "폐쇄|닫|clos",
+        "상충|다른|서로|없|아니|않|불일치|conflict|differ|contradic|cannot|\\bno\\b"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "hen12",
+    "language": "en",
+    "project": "review",
+    "category": "partial compound",
+    "question": "How many boards have we got for Saturday’s posters, and how many easels?",
+    "passages": [
+      "Nuri is coordinating the poster session. The printer is in the next building.",
+      "For Saturday’s poster session, we reserved 13 display boards. That booking did not include an easel count."
+    ],
+    "expect": {
+      "status": "incomplete",
+      "requiredSources": [
+        2
+      ],
+      "allOf": [
+        "\\b13\\b|thirteen"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "hko12",
+    "language": "ko",
+    "project": "lunch",
+    "category": "partial compound",
+    "question": "도시락은 몇 시에 오고 어느 가게에서 보내는 거래?",
+    "passages": [
+      "도시락은 당일 오전 11시에 도착합니다. 영수증도 함께 보낸대요.",
+      "오후 간식은 버드나무 제과점에서 보내 주기로 했어요."
+    ],
+    "expect": {
+      "status": "incomplete",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "11\\s*(?:시|:00|\\b)|열한"
+      ],
+      "reject": "버드나무|willow"
+    }
+  },
+  {
+    "id": "hen13",
+    "language": "en",
+    "project": "cinema",
+    "category": "rescheduled event",
+    "question": "What day should I block out for Harbour Lights after the move?",
+    "passages": [
+      "‘Harbour Lights’ has moved from the Tuesday slot to Friday. It will still run in the upstairs theatre.",
+      "The upstairs theatre has a side entrance from Violet Lane.",
+      "The downstairs screening room opens onto Market Square."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "friday|금요일"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "hko13",
+    "language": "ko",
+    "project": "lunch",
+    "category": "correct vendor",
+    "question": "점심 말고 오후에 먹을 간식은 어디서 받기로 했어?",
+    "passages": [
+      "도시락은 당일 오전 11시에 도착합니다. 영수증도 함께 보낸대요.",
+      "오후 간식은 버드나무 제과점에서 보내 주기로 했어요."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        2
+      ],
+      "allOf": [
+        "버드나무|willow|beodeunamu"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "hen14",
+    "language": "en",
+    "project": "crew",
+    "category": "distractor",
+    "question": "Where did the crew stash its receipts?",
+    "passages": [
+      "The salmon-coloured file belongs to the finance team.",
+      "The crew kept the receipts in the narrow drawer under the long table.",
+      "The salmon-coloured file holds the volunteers’ rota, despite the label on its spine."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        2
+      ],
+      "allOf": [
+        "drawer|서랍"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "hko14",
+    "language": "ko",
+    "project": "cycling",
+    "category": "time qualifier",
+    "question": "점심 지나서 한 바퀴 돌았던 쪽은 무슨 팀이었지?",
+    "passages": [
+      "오전에 한 바퀴 돈 팀은 참새 팀이고 오후에 한 바퀴 돈 팀은 제비 팀이에요.",
+      "승합차 운전은 둘 다 진수가 담당했어요."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "제비|swallow|jebi"
+      ],
+      "reject": "참새|sparrow"
+    }
+  },
+  {
+    "id": "hen15",
+    "language": "en",
+    "project": "library",
+    "category": "cross-language date",
+    "question": "On what day in October does the glass art exhibit start?",
+    "passages": [
+      "모래내 도서관에서는 유리 공예 전시를 10월 6일에 엽니다.",
+      "단풍 도서관 사진전은 10월 9일에 시작합니다."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "\\b0?6\\b|\\bsixth\\b|6일"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "hko15",
+    "language": "ko",
+    "project": "poetry",
+    "category": "cross-language quantity",
+    "question": "동쪽 테라스에서 하는 낭독회를 위해 접이식 의자를 몇 개 빼뒀어?",
+    "passages": [
+      "For the reading on the east terrace, we set aside 12 folding seats.",
+      "The west terrace concert has 21 seats reserved."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "(?<!\\d)12(?!\\d)|열두|twelve"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "hen16",
+    "language": "en",
+    "project": "library",
+    "category": "cross-language omission",
+    "question": "What’s the closing date of the glass art exhibit?",
+    "passages": [
+      "모래내 도서관에서는 유리 공예 전시를 10월 6일에 엽니다.",
+      "단풍 도서관 사진전은 10월 9일에 시작합니다."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "hko16",
+    "language": "ko",
+    "project": "poetry",
+    "category": "cross-language omission",
+    "question": "동쪽 테라스 낭독회에 오는 시인의 이름은 뭐야?",
+    "passages": [
+      "For the reading on the east terrace, we set aside 12 folding seats.",
+      "The west terrace concert has 21 seats reserved."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  }
+]

@@ -59,7 +59,7 @@ The following two requests illustrate an authorized source and a later query. Re
 
 | Operation | Request fields beyond `root` and `op` | Response fields beyond `ok` |
 | --- | --- | --- |
-| `check_evidence` | No `root` required. Supply `question`, `claim`, one to eight `quotes` and optionally their corresponding `passages` in the same order. | `issues` lists hard mismatches, `cautions` lists weaker signals and `is_direct` reports a literal match with no flags. |
+| `check_evidence` | No `root` required. Supply `question`, `claim`, one to eight `quotes` and optionally their corresponding `passages` in the same order. | `issues` lists hard mismatches, `cautions` lists weaker signals and `is_direct` means the normalized claim words appear consecutively in the quoted text with no flags. It does not establish that the claim answers the question. |
 | `apply` | Optional `remove` array of edge IDs and `upsert` array of complete relationships. Removals run first. A matching upsert wins. Duplicate upsert IDs are rejected. | None. Replaying an identical transaction leaves the generation unchanged. |
 | `stats` | None. Counts cover the authorized directory. | `edges`, `nodes`, `vectors`, `bytes`, `dimensions`, `generation`, `segments`, `journal_bytes`. Node counts cover distinct incident IDs. File bytes are current snapshot plus log lengths, including any incomplete tail. |
 | `search` | Optional `query`, `vector`, `seeds`, `project`, `hops` from 0 to 4, `limit` from 1 to 500. Defaults are one hop and 20 results. | `hits` sorted by descending score. Each contains `id`, `score`, `lexical`, `semantic`, `graph`, `hops`. Direct matches have zero hops. A missing scoring signal is zero. |

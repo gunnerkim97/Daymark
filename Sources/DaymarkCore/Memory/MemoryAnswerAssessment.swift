@@ -77,6 +77,9 @@ extension MemoryAnswer {
             if point.citations.contains(where: \.restoredApostrophe) {
                 result.note("Original apostrophe restored")
             }
+            if point.citations.contains(where: \.restoredTypography) {
+                result.note("Original punctuation restored")
+            }
             let id = result.points.count + 1
             result.checks[id] = check
             result.points.append(Point(id: id, text: point.text, citations: point.citations))

@@ -83,7 +83,7 @@ Use [Atlas](MemoryAtlas.md) for a neighborhood of connections, semantic neighbor
 
 To revisit a question, choose **Follow this question** and preview what will be saved. [Following](MemoryFollowing.md) checks new and changed evidence locally, including questions with no current matches.
 
-Choose **Ask Memory** to edit your question, select up to eight exact excerpts, and preview a one-time model request. Each returned point has a quote you can check against the original. A literal match cannot establish that the reasoning is sound. See [Ask Memory](MemoryAnswers.md) for what travels, what gets stored and how to test the feature.
+Choose **Ask Memory** to edit your question and select up to eight exact excerpts. Preview and approve the draft request. Daymark checks each cited point locally, then offers a separate request to review the evidence. Check the originals before relying on a conclusion. See [Ask Memory](MemoryAnswers.md) for approvals, results and privacy.
 
 ## Ask a model for suggestions
 

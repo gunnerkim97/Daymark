@@ -2,6 +2,7 @@
 //! disprove a claim. Matching words cannot establish entailment, so leave
 //! paraphrases, uncertain readings and source conflicts for the verifier.
 mod language;
+mod outcomes;
 mod relations;
 mod specificity;
 #[cfg(test)]
@@ -465,6 +466,15 @@ pub(crate) fn check(
         result.cautions.push("detail")
     }
     specificity::inspect(&q, &c, &s, &mut result);
+    outcomes::inspect(
+        &q,
+        &c,
+        &s,
+        &asked,
+        &claim_values,
+        &source_values,
+        &mut result,
+    );
     relations::inspect(&q, &c, &s, &claim_values, &source_values, &mut result);
     person_detail(&q, &c, &s, cross, &mut result);
     if s.any(tentative) && !c.any(tentative) {

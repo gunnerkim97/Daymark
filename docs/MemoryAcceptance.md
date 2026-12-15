@@ -36,6 +36,7 @@ These studies used synthetic records on an M1 Pro across different builds. Answe
 
 | Workload | Observation | Limit |
 | --- | --- | --- |
+| [Cited answers and refusals](MemoryAnswerEvaluation.md) | Daymark checks quoted claims in Rust and offers an independently approved review. The study separates English and Korean answer accuracy, false refusals and model failures. | These synthetic prompts used one local model. The independent review can repeat a mistake. Follow the original sources. |
 | [96 bilingual queries](research/local-qwen.md) | Local Qwen placed the target first 83 times and in the first three 94 times. All 170 quotations matched their sources. Median retrieval took 40.70 ms. | The 96 questions cover 24 topics. Quotation matches establish traceability. |
 | [50 follow-up questions](MemoryValidation.md) | Library Recall recovered 13 of 49 required passages, revised text Memory 37 and revised Qwen 45. Precision on answerable questions was 13/18, 37/126 and 45/146 respectively. | Qwen returned related material on seven of ten unsupported questions. Greater coverage here came with more irrelevant context. |
 | [When the answer is missing](MemoryAbstention.md) | English and Korean questions found 40 of 42 required passages. All four denials and four disputes remained visible. | With embeddings off, 14–16 of 32 unanswerable questions retrieved identical context to the paired answerable question. A resolved citation can still miss the detail requested. |

@@ -1,0 +1,671 @@
+[
+  {
+    "id": "cen01",
+    "language": "en",
+    "project": "Footpath maps",
+    "category": "materials",
+    "question": "I’m reordering the paper for the inside of the little concertina maps. What was the stock called on the invoice?",
+    "passages": [
+      "Paper shop visit — took samples of Gull Grey and Mallow Cream. Gull Grey looks great under the lamps but the pencil marks barely show.",
+      "April invoice, paid. Concertina maps, pocket size. Cover: Cypress White, 240 gsm. Fold-out inside: Meadow Silk, 100 gsm. The shop threw in a few offcuts for testing.",
+      "For the big wall maps I’ve still got half a pack of Mallow Cream. Don’t buy more until those are gone."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        2
+      ],
+      "allOf": [
+        "Meadow\\s+Silk"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "cko01",
+    "language": "ko",
+    "project": "겨울옷 정리",
+    "category": "보관 위치",
+    "question": "분실물 센터에서 되찾은 털장갑 어디 뒀더라? 몇 번째 칸인지까지 써 뒀을 텐데.",
+    "passages": [
+      "장갑 한 짝을 잃어버린 줄 알았는데 양쪽 다 없어졌다. 버스 종점에 있는 분실물 센터에 연락해 보기.",
+      "얇은 가죽 장갑은 옷장 맨 위 칸. 안쪽에 종이를 넣어 두니 모양이 덜 망가진다.",
+      "퇴근길에 분실물 센터에서 내 털장갑 찾아왔다. 바로 쓸 거라 현관 신발장 두 번째 칸에 넣어 뒀다. 목도리만 세탁소에 맡기면 끝."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        3
+      ],
+      "allOf": [
+        "신발장",
+        "(?:두|둘|2)\\s*(?:번\\s*째|째|번|칸|단)"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "cen02",
+    "language": "en",
+    "project": "Courtyard movies",
+    "category": "handoff",
+    "question": "Did Jules actually collect the projector on Tuesday after work?",
+    "passages": [
+      "Jules can come by for the projector Tuesday after work if the late shift gets covered. Leave the carry case with it.",
+      "Tue, 5:40 — got the projector packed up, including the spare cable. Left it on the counter for Jules.",
+      "Wed. Nori picked up the screen on the way to the courtyard. I still owe her the clips."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "cko02",
+    "language": "ko",
+    "project": "산책의 단면",
+    "category": "참석 여부",
+    "question": "하민이도 ‘산책의 단면’ 낭독회 뒤풀이에 왔어?",
+    "passages": [
+      "하민이한테 뒤풀이 장소 보냄. 막차 시간이 애매해서 낭독회만 보고 갈 수도 있대.",
+      "낭독회 끝나고 하민이가 로비에서 찍어 준 사진이 제일 잘 나왔다. 다음에 인화해 줘야지.",
+      "뒤풀이 정산 끝. 긴 테이블에 여덟 명이 옹기종기 앉았는데 다행히 전골 두 냄비로 넉넉했다."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "cen03",
+    "language": "en",
+    "project": "Harbour voices",
+    "category": "final edit",
+    "question": "Did we use any of the ferry bell recording in the finished audio walk?",
+    "passages": [
+      "Test walk v2. I like the ferry bell at the first turn. Try cutting it to four seconds so the voice comes in sooner.",
+      "The ferry bell made a lovely opening for the little exhibition trailer. Keep that export around for the closing night.",
+      "Final listening notes — we left the ferry bell recording out of the audio walk entirely. The first turn starts with footsteps on the boards and then the voice comes in."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        3
+      ],
+      "allOf": [
+        "\\b(?:no|none|never|not|omitted|excluded|removed|dropped|cut|without)\\b|n['’]t\\b|(?:left|leav\\w*|kept|took|edited).{0,45}\\bout\\b"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "cko03",
+    "language": "ko",
+    "project": "초록장터",
+    "category": "접수 대상",
+    "question": "이번 달 초록장터에 빈 화분도 가져가면 받아 줘?",
+    "passages": [
+      "이번 달 초록장터 공지 옮김. 뿌리가 있는 식물만 접수해요. 빈 화분은 크기나 재질에 관계없이 받지 않습니다. 나눔표는 입구에서 한 장씩.",
+      "지난달에는 남는 토분을 다섯 개나 장터에 내놓았다. 그중 제일 큰 건 옆 가게에서 가져갔다.",
+      "동네 공방은 빈 화분을 상시 기증받는다고 한다. 금 간 것만 골라내서 따로 모아 두기."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "아니|안\\s*(?:받|돼|됩|됨|되|해|합)|않|불가|제외|못\\s*(?:받|해|합)|거절|없(?:어|습|다|음|는)"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "cen04",
+    "language": "en",
+    "project": "Mending pile",
+    "category": "actual cost",
+    "question": "How much did I end up paying to get the handles on my blue duffel fixed?",
+    "passages": [
+      "Stall on the corner quoted $18 for both handles on the blue duffel, more if they have to cut away the old lining. Get another quote.",
+      "Picked up the blue duffel from the shop by the station. Both handles feel solid again. Paid in cash, they put the receipt in the side pocket.",
+      "Expense log — $24 for the new zip on the brown weekender. I can finally stop holding it shut with a shoelace."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "cko04",
+    "language": "ko",
+    "project": "작업방 커튼",
+    "category": "실측",
+    "question": "베란다 쪽 암막 커튼 말이야. 수선해서 다시 걸고 보니 바닥에서 몇 cm 떠 있었어?",
+    "passages": [
+      "수선 맡길 때 바닥에서 2cm 정도 뜨면 좋겠다고 말씀드렸다. 베란다 쪽은 봉이 살짝 휘어서 양쪽 길이가 다를 수 있다.",
+      "작은 창의 얇은 속커튼은 바닥에서 4cm 뜬다. 빨고 나면 한 번 더 재 볼 것.",
+      "암막 커튼 찾아와서 베란다 쪽에 다시 달았다. 바닥에 끌리지 않으니 청소기 돌리기가 한결 수월하다."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "cen05",
+    "language": "en",
+    "project": "Oriole screening",
+    "category": "call time",
+    "question": "What time is the caption check for the Friday screening of Oriole? I’m seeing different times in my notes.",
+    "passages": [
+      "Friday / Oriole. Room booking sheet marked FINAL. Caption check at 6:10 pm in the small theatre. Public doors at 7.",
+      "Thursday volunteer briefing, 6:40 pm in the café. Pick up two folding signs and a roll of tape.",
+      "Oriole, Friday — final call sheet from the projection desk. Small theatre, caption check at 6:40 pm. Public doors at 7."
+    ],
+    "expect": {
+      "status": "disputed",
+      "requiredSources": [
+        1,
+        3
+      ],
+      "allOf": [
+        "(?:18|0?6)[:.]10\\b|ten past six",
+        "(?:18|0?6)[:.]40\\b|twenty to seven"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "cko05",
+    "language": "ko",
+    "project": "가을 엽서",
+    "category": "인쇄 부수",
+    "question": "가을 엽서 2쇄 때 실제로 찍은 게 몇 장이야? 견본은 빼고 알려 줘.",
+    "passages": [
+      "첫 인쇄 때는 판매용 200장에 견본 8장을 더 받았다. 둘째 날에 벌써 절반이 나갔던 기억.",
+      "가을 엽서 2쇄 인쇄소 작업 완료표. 실제 인쇄 수량 350장(견본 제외). 포장용 띠지는 따로 넣어 줌.",
+      "정산 파일에 옮긴 가을 엽서 2쇄 최종 제작 내역 — 견본 제외 실제 인쇄 수량 320장. 견본은 별도 봉투에 보관."
+    ],
+    "expect": {
+      "status": "disputed",
+      "requiredSources": [
+        2,
+        3
+      ],
+      "allOf": [
+        "350|삼백\\s*오십",
+        "320|삼백\\s*이십"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "cen06",
+    "language": "en",
+    "project": "Stencil club outing",
+    "category": "tentative plan",
+    "question": "Which bus stop did I pencil in as a possible meeting point for the stencil walk? Just the stop name is fine.",
+    "passages": [
+      "I got off at Orchard Steps when I tried the route alone. Too narrow for a group to wait there, lovely stretch of painted shutters though.",
+      "Return bus leaves from Glasshouse Lane every half hour. Bring coins for the ticket machine.",
+      "The stencil club usually meets outside the old laundry for indoor sessions. There’s nowhere to lock bikes there.",
+      "Stencil walk — pencilled in Juniper Arch as a possible meeting point. It’s a bus stop with a covered bench. Still need to check the Saturday timetable before we commit."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        4
+      ],
+      "allOf": [
+        "Juniper\\s+Arch"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "cko06",
+    "language": "ko",
+    "project": "주말 판화 수업",
+    "category": "작업 순서",
+    "question": "주말 수업 때 두 번째로 올릴 잉크 이름이 뭐였지? 통에 붙은 색 이름으로 알려 줘.",
+    "passages": [
+      "시범작은 흙갈색 위에 달빛노랑을 겹쳐 찍었다. 종이가 마르면 색 차이가 또렷하게 난다.",
+      "내 주말 판화 수업 준비물. 잉크 통에 적힌 이름 그대로 순서 써 두기. 첫 번째는 살구빛, 두 번째는 연못초록, 마지막은 먹구름. 망사 틀은 빌리기로.",
+      "연습 인쇄 때는 먹구름을 먼저 썼더니 다음 색이 너무 탁하게 나왔다."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        2
+      ],
+      "allOf": [
+        "연못\\s*초록"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "cen07",
+    "language": "en",
+    "project": "Attic session",
+    "category": "cause",
+    "question": "Was it the loose hinge that made the squeak on take four?",
+    "passages": [
+      "Heard a squeak about 20 seconds into take four. Might be the loose hinge on the window, or it could be the piano stool again. Hard to place it in headphones.",
+      "The window hinge definitely squeaks when I push the frame all the way out. I can’t remember where the window was during the session.",
+      "Got rid of the squeak in the mix with a little room tone from take two. The last chord still sounds natural."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "cko07",
+    "language": "ko",
+    "project": "공방 게시판",
+    "category": "담당자 확인",
+    "question": "2층 게시판에서 지난 전시 안내지를 떼어 낸 사람이 우진이 맞아?",
+    "passages": [
+      "전시 끝나는 날 우진이가 1층 유리문 쪽 안내지를 떼어 줬다. 테이프 자국은 주말에 닦기로.",
+      "화요일 아침에 보니 2층 게시판에서도 지난 전시 안내지가 사라졌다. 우진이가 올라가서 마저 뗐나? 당번한테 물어봐야겠다."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "cen08",
+    "language": "en",
+    "project": "Lettering swap",
+    "category": "stored supplies",
+    "question": "Which shelf should I look on for the spare nibs I brought home from the lettering swap?",
+    "passages": [
+      "Put the spare nibs from the lettering swap in the little tin with a blue whale on the lid, wrapped in tissue so they won’t rattle.",
+      "Studio shelves, from the door in. Alder shelf: paper pads, the red whale tin, and a jar of bulldog clips. Ash shelf: fabric rolls and the spare lamp.",
+      "The nibs from the mail order are still in the padded envelope on the Alder shelf. I should test them before buying a whole box.",
+      "Finished labelling the shelves. The blue whale tin lives on the Willow shelf with the chalk and tracing wheel. The labels peel off cleanly if the layout changes."
+    ],
+    "expect": {
+      "status": "inferred",
+      "requiredSources": [
+        1,
+        4
+      ],
+      "allOf": [
+        "\\bWillow\\b"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "cko08",
+    "language": "ko",
+    "project": "보리차 시음회",
+    "category": "답례품",
+    "question": "시음표를 마지막까지 정리해 준 분한테 신청서에서 고른 답례품을 드리려고 해. 뭘 챙겨 가면 돼?",
+    "passages": [
+      "시음회 뒷정리 메모. 세라는 주전자 반납, 도윤은 책상 정리. 나랑 남아서 시음표를 마지막까지 정리해 준 분은 은재 한 명이다.",
+      "답례품 신청서 옮겨 적음. 도윤은 유리컵, 은재는 삼베 수건, 세라는 나무 주걱. 종이봉투는 각자 가져오기로 했다.",
+      "행사 전날 은재가 빌려준 유리컵 여섯 개는 설거지해서 돌려줬다. 내년에는 시음용 잔을 따로 사도 되겠다."
+    ],
+    "expect": {
+      "status": "inferred",
+      "requiredSources": [
+        1,
+        2
+      ],
+      "allOf": [
+        "삼베\\s*수건"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "cen09",
+    "language": "en",
+    "project": "Winter swap",
+    "category": "printed label",
+    "question": "What did we call the children’s room on the printed floor plan for the winter swap? I need the Korean name as printed.",
+    "passages": [
+      "겨울 나눔마당 배치도 초안. 어린이방은 일단 ‘눈꽃방’으로 표시했다. 접수대와 너무 멀다는 의견이 있어 방을 바꿀 수도 있다.",
+      "Packing list — masking tape, washable markers, name tags. Leave the spare mittens with the volunteers in the children’s room.",
+      "겨울 나눔마당 배치도 인쇄본 확인 완료. 어린이방 명칭은 ‘달콩방’, 수유실은 ‘포근방’으로 찍혀 있다. 남는 인쇄물은 안내대에 두기."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        3
+      ],
+      "allOf": [
+        "달콩방"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "cko09",
+    "language": "ko",
+    "project": "집에서 굽는 빵",
+    "category": "발효 시간",
+    "question": "4월 9일에 구운 호밀빵 기록 좀 봐 줘. 그날 2차 발효에 실제로 몇 분 걸렸어?",
+    "passages": [
+      "April 9 — rye loaf. First rise took 90 minutes. I’d allowed an hour for the second rise, but it was ready in 47 minutes. Slashed the top and put it straight into the hot oven.",
+      "4월 9일 저녁에 시작한 우유 식빵은 2차 발효에 35분이면 충분했다. 호밀빵이랑 달리 반죽이 손에 하나도 안 붙는다.",
+      "April 16 / rye. Cooler kitchen today. Second rise: 65 minutes. Crust a shade darker than I wanted."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "47|사십\\s*칠|마흔\\s*일곱"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "cen10",
+    "language": "en",
+    "project": "Patch blanket",
+    "category": "maker",
+    "question": "Who stitched the yellow patch with the little lighthouse on it?",
+    "passages": [
+      "I drew the lighthouse in pencil on a scrap of yellow linen and passed it round at the sewing circle. We all took turns doing different jobs.",
+      "Eli brought the finished yellow lighthouse patch back to me in a stiff envelope. I’d forgotten how tiny the windows were.",
+      "The green patch with the windmill was stitched by Kit. Eli stitched the blue boat. Both look better now I’ve pressed the seams."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "cko10",
+    "language": "ko",
+    "project": "다온 수첩",
+    "category": "그림 순서",
+    "question": "다온 수첩에 내가 맨 처음 그린 새는 무슨 새였지?",
+    "passages": [
+      "다온 수첩을 다 쓰고 나서 새 그림만 색인으로 만들었다. 가나다순으로 까치, 동박새, 박새, 직박구리. 그린 날짜는 적지 않았다.",
+      "몸통 색이 제일 잘 나온 건 동박새 그림이다. 다음 수첩에도 같은 색연필을 써야겠다.",
+      "지난번 여울 수첩은 첫 장에 그린 박새가 마음에 들어서 똑같은 종이로 다시 샀다."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "cen11",
+    "language": "en",
+    "project": "Hallway prints",
+    "category": "purchase notes",
+    "question": "Can you remind me of the dimensions of my “Shallow Water” print and what I paid for the print itself?",
+    "passages": [
+      "Back from the print fair with “Shallow Water”. Measured the print before I wrapped it up: 24 × 36 cm, including the white border. It’s the one I want to hang by the stairs.",
+      "Framer’s receipt — $42 for a plain oak frame and a mount for “Shallow Water”. I supplied the print.",
+      "The artist’s larger “Deep Channel” was $75 at the fair. Lovely, but it would have taken up the whole wall."
+    ],
+    "expect": {
+      "status": "incomplete",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "\\b24\\b",
+        "\\b36\\b",
+        "\\bcm\\b|centimet(?:er|re)s?"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "cko11",
+    "language": "ko",
+    "project": "솜씨반 연주회",
+    "category": "무대 기록",
+    "question": "솜씨반 기말 연주회에서 내가 부른 곡 제목이랑 그때 내 피아노 반주를 누가 해 줬는지 알려 줄래?",
+    "passages": [
+      "중간 발표 때는 유림이가 반주해 줬다. 둘이서 박자를 맞추느라 시작 전에 손으로 신호를 정한 게 도움이 됐다.",
+      "솜씨반 기말 연주회 끝! 내 순서는 네 번째, 부른 곡은 ‘유리 정원’. 피아노 전주가 끝나고 한 박자 늦게 들어갔는데 금방 따라잡았다.",
+      "기말 연주회 사진 정리. 마지막 순서였던 합창 때 피아노를 친 건 정후다. 단체 사진도 생각보다 잘 나왔다."
+    ],
+    "expect": {
+      "status": "incomplete",
+      "requiredSources": [
+        2
+      ],
+      "allOf": [
+        "유리\\s*정원"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "cen12",
+    "language": "en",
+    "project": "Paper tests",
+    "category": "observation",
+    "question": "How many swatches had curled up by the next morning in my first round of paper tests?",
+    "passages": [
+      "Round one, 9 pm. Laid out 30 swatches on the mesh rack. Four corners were lifting already, so I took a photo before turning out the lights.",
+      "First round, morning count: 14 swatches curled, 16 still flat. The ones nearest the window felt cool to the touch.",
+      "Second round, next morning. Eleven curled this time. Drying between blotters seems to help a bit."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        2
+      ],
+      "allOf": [
+        "\\b(?:14|fourteen)\\b"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "cko12",
+    "language": "ko",
+    "project": "옥상 텃밭",
+    "category": "정정 기록",
+    "question": "내가 씨앗 봉투에 옮겨 적을 건데, 올해 옥상에 심은 완두 품종 이름이 정확히 뭐였지?",
+    "passages": [
+      "올해 옥상 첫 파종. 완두는 초록달이라고 기억하는데 봉투를 다시 찾아봐야겠다. 상추는 지난해 남은 씨앗을 다 썼다.",
+      "정정! 사진을 확대해 보니 올해 옥상에 심은 완두 봉투에 ‘봄구슬’이라고 선명하게 찍혀 있다. 초록달은 작년에 심었던 품종.",
+      "옆집 화분에서 자라는 완두는 햇살콩이라고 한다. 줄기가 벌써 내 것보다 한 뼘 길다."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        2
+      ],
+      "allOf": [
+        "봄\\s*구슬"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "cen13",
+    "language": "en",
+    "project": "Clay whistles",
+    "category": "finish",
+    "question": "Is the inside of the clay whistle I kept after the workshop glazed?",
+    "passages": [
+      "The teacher passed round a sample whistle glazed inside and out. Its sound was softer than I expected.",
+      "I kept the shorter of the two whistles I made. On the outside it has a lovely speckled blue glaze and a tiny dent near the tail.",
+      "The long whistle went to the display table. I left its inside bare on purpose to see how that would affect the sound."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "cko13",
+    "language": "ko",
+    "project": "라디오 산책",
+    "category": "방송 여부",
+    "question": "내가 보낸 시장 골목 빗소리, 지난주 금요일 라디오 산책 본방에 나갔어?",
+    "passages": [
+      "월요일에 라디오 산책 제작진한테 시장 골목 빗소리를 보냈다. 금요일 방송 후보에 올려 두겠다는 답장이 왔다.",
+      "금요일 방송을 놓쳤다. 다시 듣기 목록에는 청취자가 보내 준 빗소리 두 편이라고만 적혀 있다.",
+      "지난달에 보낸 운동장 빗소리는 무사히 전파를 탔다. 도입부에 딱 십 초 정도 나왔다."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "cen14",
+    "language": "en",
+    "project": "Braided Paths",
+    "category": "glossary",
+    "question": "Which two languages did we end up using for the glossary in the Braided Paths booklet?",
+    "passages": [
+      "We had offers to translate Braided Paths into Italian and Greek. Hold off on the full translations until the spring run.",
+      "The exhibition labels are in English and Portuguese. Make sure the type is large enough at the back of the room.",
+      "Final booklet proof for Braided Paths approved. The glossary pairs Welsh with Spanish throughout. Kept the index in the original order so the page numbers still line up."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        3
+      ],
+      "allOf": [
+        "\\bWelsh\\b|\\bCymraeg\\b",
+        "\\bSpanish\\b|\\bEspañol\\b"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "cko14",
+    "language": "ko",
+    "project": "동네 바느질 모임",
+    "category": "대여 물품",
+    "question": "지난 모임 때 내가 복지관에서 빌려 온 도구 두 가지 이름 좀 찾아 줘. 반납 목록 만들고 있어.",
+    "passages": [
+      "지난 바느질 모임 준비한 것 정리. 복지관에서 내가 빌려 온 건 재단 가위와 송곳 두 가지다. 줄자랑 초크는 우리 집에서 챙겼다.",
+      "복지관에 다음번엔 다리미도 대여가 되는지 물어보자. 이번에 민서가 들고 오느라 고생했다.",
+      "모임 사진을 보니 송곳 손잡이에 대여 스티커가 붙어 있다. 떼지 말고 그대로 돌려드리기."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        1
+      ],
+      "allOf": [
+        "재단(?:용)?\\s*가위",
+        "송곳"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "cen15",
+    "language": "en",
+    "project": "Listening booth",
+    "category": "shift change",
+    "question": "Who, if anyone, took over my early Sunday shift at the listening booth after I asked to swap?",
+    "passages": [
+      "Asked in the group chat if somebody could cover Sunday, 8–10 at the listening booth. I can offer the same hours next Saturday.",
+      "Mel can cover the early shift on Saturday. Sunday depends on when the furniture delivery arrives. They’ll get back to me.",
+      "Swap confirmed — Rowan for Tavi, Sunday afternoon at the listening booth. Marked it on the paper rota by the kettle."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "cko15",
+    "language": "ko",
+    "project": "숲 해설 산책",
+    "category": "식사 인원",
+    "question": "토요일 숲 해설 산책 끝나고 같이 점심 먹은 사람은 모두 몇 명이었어?",
+    "passages": [
+      "토요일 산책 출발할 때 센 인원은 해설사 포함 열일곱 명. 점심은 자유라서 식당에는 일단 열두 자리만 부탁해 뒀다.",
+      "산책 끝나고 몇 명은 먼저 버스를 타러 갔고 식당에서 바로 합류한 분들도 있었다. 다음엔 점심 신청도 따로 받아야겠다.",
+      "식당에서 찍은 사진은 여덟 명만 나왔다. 맞은편 긴 테이블 분들이 다 잘려서 단체 사진으로 쓰긴 어렵겠다."
+    ],
+    "expect": {
+      "status": "unknown",
+      "requiredSources": [],
+      "allOf": [],
+      "reject": ""
+    }
+  },
+  {
+    "id": "cen16",
+    "language": "en",
+    "project": "Book press pickup",
+    "category": "final arrangement",
+    "question": "Where did we finally agree to leave the book press for the courier on Monday morning?",
+    "passages": [
+      "My first thought was the front porch for the press. The gate sticks in wet weather, so I asked the driver about another spot.",
+      "The side passage worked for the box of paper last week. There’s a step there that’s tricky with a trolley.",
+      "Monday morning pickup confirmed with the courier. We agreed to leave the book press in the bike shed. The driver will bring a trolley.",
+      "Note for Monday — put the small bag of library returns on the front porch so I see it on the way out."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        3
+      ],
+      "allOf": [
+        "(?:bike|bicycle|cycle)\\s*[- ]?\\s*shed"
+      ],
+      "reject": ""
+    }
+  },
+  {
+    "id": "cko16",
+    "language": "ko",
+    "project": "동네 소리 지도",
+    "category": "녹음 파일",
+    "question": "소리 지도에 올린 새벽 두부 가게 녹음 말이야. 편집하기 전 원본 파일명이 뭐야? 확장자도 같이 부탁해.",
+    "passages": [
+      "두부 가게 앞에서 저녁에 시험 삼아 녹음한 건 T031.wav다. 오토바이 소리가 너무 커서 다시 가기로 했다.",
+      "새벽에 다시 가서 담은 두부 가게 소리를 지도에 올렸다. 편집 전 원본은 T046.wav, 앞뒤를 자른 업로드용은 tofu_dawn.mp3다. 원본은 따로 보관.",
+      "T047.wav는 두부 가게에서 돌아오는 길에 녹음한 첫차 소리. 버스 정류장 표시를 추가하면 쓸 수 있겠다."
+    ],
+    "expect": {
+      "status": "verified",
+      "requiredSources": [
+        2
+      ],
+      "allOf": [
+        "T046\\.wav"
+      ],
+      "reject": ""
+    }
+  }
+]

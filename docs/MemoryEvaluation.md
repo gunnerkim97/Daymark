@@ -2,6 +2,8 @@
 
 These are local measurements on an Apple M1 Pro Mac with 16 GB of memory, macOS 26.6.2 and Swift 6.3.2 in the package’s Swift 5 language mode. The study used optimized Swift and Rust builds. It ran on 15 December 2026 in Seoul while other builds were running. Timings and memory usage describe this machine and workload. They are not guarantees.
 
+For tests of **generated answers**, including false refusals, see the [English and Korean answer study](MemoryAnswerEvaluation.md). The measurements below focus on finding and assembling sources.
+
 ## Can it find the right source?
 
 [BriefingStudy.swift](../scripts/memory/BriefingStudy.swift) creates two temporary workspaces. Each has 24 short notes in one language. Each [held-out case](../scripts/embeddings/holdout.json) has English and Korean versions of a passage and a paraphrased question. Each question has one designated relevant source. There are 24 underlying subjects and 96 language combinations. Repeated translations of a subject are correlated. The corpus is too small to predict performance on a personal archive.

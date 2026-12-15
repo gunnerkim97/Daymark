@@ -54,6 +54,46 @@ extension MemoryAnswer {
         return original
     }
 
+    /// Some clients flatten paired quotation marks and render an em dash
+    /// as two hyphens. Match only a single continuous original. Neither
+    /// numbers, operators, spacing nor lexical characters are normalized.
+    static func recoverTypography(_ quote: String, in excerpt: String) -> String? {
+        guard !quote.isEmpty, quote.utf8.count <= excerpt.utf8.count,
+              quote.contains(" -- ") || quote.contains("'") || quote.contains("\"") else { return nil }
+        // Track the original indices. An em dash expands by one character.
+        func flatten(_ text: String, apostrophes: Bool) -> String {
+            var value = text.replacingOccurrences(of: " — ", with: " -- ", options: .literal)
+            for (open, close, plain) in [("‘", "’", "'"), ("“", "”", "\"")] {
+                // Both delimiters must be in the proposed citation. No nesting,
+                // code or numeric units. Require at least one letter per title.
+                let pattern = open + #"([\p{L}\p{M}][\p{L}\p{M} ]{0,79})"# + close
+                value = value.replacingOccurrences(of: pattern, with: plain + "$1" + plain, options: .regularExpression)
+            }
+            if apostrophes { value = value.replacingOccurrences(of: "’", with: "'", options: .literal) }
+            return value
+        }
+        let haystack = flatten(excerpt, apostrophes: true)
+        let needle = quote.replacingOccurrences(of: "’", with: "'", options: .literal)
+        guard let hit = MemoryExtraction.range(of: needle, in: haystack),
+              let last = haystack.range(of: needle, options: [.literal, .backwards]), last == hit else { return nil }
+        var positions = [String.Index]()
+        for i in excerpt.indices {
+            positions.append(i)
+            let next = excerpt.index(after: i)
+            if excerpt[i] == "—", i != excerpt.startIndex, next != excerpt.endIndex,
+               excerpt[excerpt.index(before: i)] == " ", excerpt[next] == " " { positions.append(i) }
+        }
+        positions.append(excerpt.endIndex)
+        guard positions.count == haystack.count + 1 else { return nil }
+        let lo = haystack.distance(from: haystack.startIndex, to: hit.lowerBound)
+        let hi = haystack.distance(from: haystack.startIndex, to: hit.upperBound)
+        let original = String(excerpt[positions[lo]..<positions[hi]])
+        let plain = flatten(original, apostrophes: false)
+        guard !plain.utf8.elementsEqual(original.utf8),
+              plain.utf8.elementsEqual(quote.utf8) || recoverApostrophe(quote, in: plain) != nil else { return nil }
+        return original
+    }
+
     static func decode(_ raw: String, request: Request, recoverTypography: Bool = false) throws -> (points: [Point], discarded: Int) {
         let invalid = DaymarkError("The model didn’t return a readable list of cited points. Try another connection.")
         guard let envelope = jsonObject(raw),
@@ -76,6 +116,8 @@ extension MemoryAnswer {
                     citations.append(Citation(source: source, quote: String(source.excerpt[range])))
                 } else if recoverTypography, let original = recoverApostrophe(span.quote, in: source.excerpt) {
                     citations.append(Citation(source: source, quote: original, restoredApostrophe: true))
+                } else if recoverTypography, let original = Self.recoverTypography(span.quote, in: source.excerpt) {
+                    citations.append(Citation(source: source, quote: original, restoredTypography: true))
                 } else { break }
             }
             // Never keep a partial chain when one of its citations failed.

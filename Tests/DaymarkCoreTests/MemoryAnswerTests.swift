@@ -368,6 +368,23 @@ final class MemoryAnswerTests: XCTestCase {
         XCTAssertEqual(read.points.map(\.text), [sentence])
     }
 
+    func testBalancedTitleAndDashRecoveryUsesOriginalCharacters() {
+        let text = "🌿 지은이는 ‘초록 숲’이라고 썼다. ‘강’은 지웠다."
+        XCTAssertEqual(MemoryAnswer.recoverTypography("지은이는 '초록 숲'이라고 썼다. '강'은 지웠다.", in: text),
+                       String(text.dropFirst(2)))
+        let walk = "Plan — it’s a morning walk."
+        XCTAssertEqual(MemoryAnswer.recoverTypography("Plan -- it's a morning walk.", in: "Before — start. " + walk), walk)
+        XCTAssertEqual(MemoryAnswer.recoverTypography(#"A "Red door" sign."#, in: "A “Red door” sign."), "A “Red door” sign.")
+        for bad in ["'초록 숲", "초록 숲'이라고", "'초록숲'", "'초록 숲'.", "‘초록 숲'", "’초록 숲‘"] {
+            XCTAssertNil(MemoryAnswer.recoverTypography(bad, in: text))
+        }
+        XCTAssertNil(MemoryAnswer.recoverTypography("'정원'", in: "이름 ‘정원’ 혹은 ‘정원’"))
+        XCTAssertNil(MemoryAnswer.recoverTypography("‘21' cm", in: "‘21’ cm"))
+        XCTAssertNil(MemoryAnswer.recoverTypography("AB--CD", in: "AB—CD"))
+        XCTAssertNil(MemoryAnswer.recoverTypography("8 -- 4", in: "8 − 4"))
+        XCTAssertNil(MemoryAnswer.recoverTypography("Plan -- it's a morning walk.", in: "Plan — it’s an evening walk."))
+    }
+
     func testRecoverOnlyUniqueWordApostrophesAndKeepOriginalBytes() async throws {
         let exact = "Today’s venue is O’Brien’s Café."
         let typed = "Today's venue is O'Brien's Café."

@@ -36,7 +36,7 @@ For example, suppose position 2 really contains the following sentence. The CLI 
 INPUT
 ```
 
-The extra `check` object contains the zero-based offset, a state, hard issues, cautions and a literal-match flag. The invented time should produce `blocked`. Run the check on each link of a multi-source answer and read the surrounding text.
+The extra `check` object contains the zero-based offset, a state, hard issues, cautions and a normalized word-match flag. The invented time should produce `blocked`. Run the check on each link of a multi-source answer and read the surrounding text.
 
 | State | Agent action |
 | --- | --- |
@@ -44,7 +44,7 @@ The extra `check` object contains the zero-based offset, a state, hard issues, c
 | `disputed` | Describe the dispute. Compare the other account before resolving it. |
 | `needsReview` | Verify that the passage actually answers the question, including the subject, role, time and unit. Keep inferences tentative. |
 
-A literal match is a local text signal, even when the claim misses the question. There is no automatic approval or model request. These fields work only with a current receipt and position, within the saved tool scope. Stale sources and mismatched projects fail. This call does not save the proposed answer. Keep real personal text out of command-line arguments and shell history. The [handoff helper](AgentSkills.md) also accepts the proposed check over standard input.
+The direct flag means the normalized words of the claim appear in sequence in the quoted text and the checks found no issues or cautions. A matching phrase can still miss the question. There is no automatic approval or model request. These fields work only with a current receipt and position, within the saved tool scope. Stale sources and mismatched projects fail. This call does not save the proposed answer. Keep real personal text out of command-line arguments and shell history. The [handoff helper](AgentSkills.md) also accepts the proposed check over standard input.
 
 ## Place a hard limit on the context
 
