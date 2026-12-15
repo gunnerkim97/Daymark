@@ -1,16 +1,78 @@
 # Daymark
 
-Daymark is a native workspace for Mac, iPhone and iPad. Plan a day on the Mac, check off a task on your phone and open its linked notes on an iPad. Each device has its own local database. You can use the app without an account, network connection or model.
+**A local-first planner for Mac, iPhone and iPad.** Find a task from a half-remembered detail. Follow the notes that explain a decision. Give two agents the same assignment and see exactly where they disagree.
 
-[한국어로 시작하기](docs/StartHere.ko.md) · [Start here for system requirements, a first project and the technical overview](DAYMARK.md) · [Explore 46 annotated Mac screens](docs/VisualTour.md) · [Tour iPhone and iPad](Mobile/README.md)
+[Search and the knowledge graph](#search-and-the-knowledge-graph) · [What agents can do](#what-agents-can-do) · [Build your own module](#build-your-own-module) · [한국어로 시작하기](docs/StartHere.ko.md)
 
 ![A sample Daymark dashboard with today’s tasks, scheduled time, a focus clock, notes and a weekly review](docs/images/dashboard.png)
 
-*All screenshots use a disposable example project. Model responses and usage in the screenshots are fixtures.*
+The planner works offline without an account. The Mac app adds a knowledge graph, agent tools and **44 optional modules**. Choose what to use and which records to sync. Screenshots use disposable examples. Agent replies and usage figures are samples.
 
-The [local transfer](docs/AccountHandoff.md) includes **Daymark-Tour.html**, a [bilingual guide](docs/OfflineGuide.md) with 92 native previews. Use the [keyboard guide](docs/Keyboard.md) for menu paths and shortcuts. [Daymark Delivery](docs/Delivery.md) can check the files after a move to another Mac.
+[Requirements and first project](DAYMARK.md) · [46 annotated Mac screens](docs/VisualTour.md) · [iPhone and iPad tour](Mobile/README.md) · [Build instructions](#build-from-source)
 
-Try [Memory replay](docs/MemoryReplay.md) before adding your own records. Compare two languages and inspect the actual rankings behind 20 examples in **Daymark-Memory-Replay.html**. The recorded lessons run offline.
+## Search and the knowledge graph
+
+**You remember a passport renewal. The task is called “Visit the district office.”** Its notes mention renewing a passport and getting a photo. With the local bilingual model, typing `여권이 만료되기 전에 갱신하고 증명사진 찍기` can find that English task even if you forgot its title.
+
+Press **⌘K** on Mac. You can also [set a shortcut that works from any app](docs/Mac.md#search-from-any-app).
+
+| What you remember | What to try | Why it works |
+| --- | --- | --- |
+| A word or tag | Type in the search box | Daymark checks the text. This works with Memory off. |
+| Another task | Press **⌘G** for Connections | Searching for *Orchard* can find *Reserve the macro lens* because the field guide depends on it. |
+| The idea, in your own words | Press **⌘Y** for Meaning | A local model compares wording as you type. Open a result to check the original. |
+
+![A Korean description of passport renewal finds Visit the district office through the task notes](docs/images/meaning-task.svg)
+
+### What is a knowledge graph?
+
+Imagine three cards on a table. One says **Riverside exhibition**, one says **cyanotype**, and one says **UV glass**. Put an arrow between two cards whenever a note tells you how they fit together. The cards and arrows are a knowledge graph.
+
+The installation note says the exhibition features a cyanotype, a blue photographic print. The care note says that print needs UV glass. Follow both arrows and you know which glass to order. Take away the care note and the glass becomes **Unknown**. Neither note tells you the price.
+
+![Two notes support two different arrows. Removing the care note removes the glass requirement.](docs/images/graph-first-steps.svg)
+
+**Try it without an account or a model.** Open [Memory → Try Memory](docs/MemoryFirstSteps.md), choose English or 한국어 and uncheck **Include the care note**. This exercise leaves your workspace untouched.
+
+For your own tasks, open **Memory → Choose sources**. Select **Tasks** and include **Projects** for assigned tasks. Enable Memory and wait for indexing. Connections follows saved links without a model. For Meaning, [choose a local embedding model](docs/Mac.md#search-by-meaning). Cross-language search uses the optional Qwen3 download on Apple silicon. A similar passage may be [irrelevant when an answer is missing](docs/audits/mac-meaning.md).
+
+## What agents can do
+
+On Mac you can give an agent a job, decide what it sees, watch its progress and turn the useful parts of its answer into work. You can also give an outside coding assistant specific Daymark tools.
+
+| Job | What the agent can do | Where you stay involved |
+| --- | --- | --- |
+| **Plan a project** | Break a task into steps, suggest dependencies and draft a project plan. | Review a [Planner run](docs/Agents.md) and pick the checklist steps to keep. |
+| **Research a decision** | Compare selected notes, surface contradictions and draft a cited answer. | Choose the excerpts, check [original passages](docs/MemoryAnswers.md) and approve a separate review if needed. |
+| **Write and revise** | Draft copy, rewrite a masked passage or suggest diary lines from moments you picked. | Compare changes in [Private drafts](docs/PrivateDrafts.md) or insert selected lines in [Diary](docs/Diary.md). |
+| **Work as a team** | A planner and reviewer can tackle one task independently, each with different notes and instructions. | Preview each request, follow [worker status](docs/WorkerStatus.md), then compare answers side by side. |
+| **Coordinate workers** | Participating local workers report progress and ask for decisions. | In [Questions](docs/Questions.md), answer a shared question once and see which workers collected the reply. |
+| **Pick up tomorrow** | Use an approved [project briefing](docs/AgentMemory.md) or repeat a saved prompt on a [schedule](docs/Routines.md). | Choose the project, sources and destination. The agent routine template starts paused. Each run can cost money. |
+| **Propose changes** | A connected client can draft a new project, move tasks and revise a note in one [proposal](docs/Proposals.md). | Inspect the changes together, keep the ones you want and apply them from the review screen. |
+
+**Which photo should open the story?** The picture editor wants an empty terminal. The writer wants the ferry crossing first. Search both replies for *ferry*, select the lines worth keeping and optionally request a synthesis. Each original stays available.
+
+![A Gemini CLI reviewer and writer disagree about the opening photograph. The comparison highlights ferry in both replies.](docs/images/agent-comparison.svg)
+
+**Try a review offline.** Open **Proposals → Paste proposal → Try example → Check draft**. See how dropping a task changes what you can apply. The preview saves nothing.
+
+**Daymark can call a model.** [Connect a local server, an API or a signed-in tool](#work-with-agents) such as Codex CLI, Claude Code or Gemini CLI. Preview what each agent will receive. Model calls can incur charges.
+
+**Your coding assistant can also call Daymark.** With [MCP](docs/MCP.md), give it just the tools it needs. For instance, let it read your task list and schedule to suggest a gap for a review. **Read only** is the default. **Propose** lets it submit drafts. **Write** permits direct edits, such as booking the time or checking off a task, and can bypass review. A client may forward anything it can read to its provider.
+
+[Explore team assignments, reusable instructions, and project briefings](DAYMARK.md#what-agents-can-do-in-daymark)
+
+## Build your own module
+
+**Start with the workspace you want.** Press **⇧⌘U** to browse modules, star favorites and open a page. Hide its widget or disable the module while keeping its records. Hold a widget title to rearrange and resize the dashboard.
+
+**Anyone with the source can build a module.** A Mac module is Swift code compiled into Daymark. The shell supplies navigation, settings and dashboard placement. Your module brings a page, a widget and the rules they share.
+
+| One widget | How it works |
+| --- | --- |
+| ![The People widget shows three people due](docs/images/people-due-widget.png) | **Who needs a reply today?** The [shared rule](Sources/DaymarkCore/PeopleReport.swift) counts people. Mina has two follow-ups and counts once. The [widget](Sources/Daymark/Modules/PeopleWidget.swift) shows **3 due**. Clicking it opens the [page](Sources/Daymark/Modules/PeoplePage.swift) filtered to those three people. The [CLI](Sources/DaymarkCLI/PeopleAPI.swift) uses the same rule. |
+
+[Run this example and change its test](docs/Platform.md#trace-one-feature-before-building-your-own), then [register your own module](docs/Platform.md#register-the-feature). For a separate tool, use the [CLI or MCP server](#connect-another-client) without rebuilding the app.
 
 ## Try the new tools
 
@@ -21,8 +83,6 @@ Try [Memory replay](docs/MemoryReplay.md) before adding your own records. Compar
 | Capture a plan on the go | Tap the lightning bolt for [Quick add](Mobile/README.md#quick-add). Preview dates, estimates, tags and projects in English or Korean. Fix a keyboard layout mix-up before saving. |
 | Fit new work around existing plans | Open [Find time](Mobile/README.md#find-time) in Planner on your phone or tablet. Review a proposed time before booking it. |
 | Get reminders on the devices you choose | Set the task’s reminder time, then enable [task alerts](Mobile/Alerts.md) separately on each phone or tablet. |
-
-To find tasks by meaning, open **Memory → Choose sources** and select **Tasks**. Include **Projects** for assigned tasks. Choose a [local model](docs/Embeddings.md), enable Memory and wait for indexing. In search, **⌘G** follows saved links. **⌘Y** finds similar wording as you type. Open the source to check a suggestion, especially when [the record you wanted might be missing](docs/audits/mac-meaning.md).
 
 ![An English query about leaving luggage at a train station brings up a Korean note in the Mac search panel](docs/images/meaning-search.svg)
 
@@ -188,6 +248,10 @@ DM="/Applications/Daymark.app/Contents/MacOS/daymarkctl"
 The [MCP server](docs/CLI.md) uses standard input and output. Default access is read-only. Add `--propose` to permit draft submissions. Add `--write` to permit record changes, then `--allow-models` to explicitly allow model calls. A read-only client can still read private content. Connect clients you trust. Daymark opens no listening port for MCP.
 
 ## Keep a copy
+
+The [local transfer](docs/AccountHandoff.md) includes **Daymark-Tour.html**, a [bilingual guide](docs/OfflineGuide.md) with 92 native previews. Use the [keyboard guide](docs/Keyboard.md) for menu paths and shortcuts. [Daymark Delivery](docs/Delivery.md) can check the files after a move to another Mac.
+
+Try [Memory replay](docs/MemoryReplay.md) before adding your own records. Compare two languages and inspect the actual rankings behind 20 examples in **Daymark-Memory-Replay.html**. The recorded lessons run offline.
 
 [Changing accounts or moving to a new Mac](docs/AccountHandoff.md) covers installation, account access and continuing from the local Git bundle. If your workspace is empty, you can skip the personal data transfer.
 

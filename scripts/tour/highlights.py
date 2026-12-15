@@ -31,6 +31,16 @@ FEATURES = {
         ("Search by meaning", "Choose Task and press ⌘Y.", "The model runs on this Mac.", (165, 58, 117, 31), "right"),
         ("Open the task", "The title names the office.", "The notes mention renewal.", (16, 109, 648, 55), "left"),
     ]),
+    "graph-first-steps": ("docs/images/memory-practice.png", "Follow the evidence for a framing decision", [
+        ("Follow the arrows", "Riverside shows a print.", "That print needs UV glass.", (29, 146, 474, 69), "right"),
+        ("Read both notes", "Each arrow comes from a", "different sentence below.", (21, 222, 390, 60), "right"),
+        ("Try removing a link", "Uncheck the care note.", "The glass becomes unknown.", (16, 295, 161, 27), "right"),
+    ]),
+    "agent-comparison": ("docs/images/comparison.png", "Compare two agents on one assignment", [
+        ("Check the roles", "Two agents answer the same", "question in different roles.", (32, 197, 411, 79), "left"),
+        ("Find a disagreement", "Search both answers for ferry.", "Which image should come first?", (20, 137, 900, 37), "right"),
+        ("Keep a passage", "Choose the lines to include in", "a separate synthesis request.", (790, 290, 116, 28), "left"),
+    ]),
     "arrange-guide": ("docs/images/widget-placement.png", "Arrange dashboard widgets", [
         ("Choose a size", "Hold a title to start editing.", "Choose a size that fits the view.", (134, 69, 96, 31), "right"),
         ("Leave an opening", "Drag onto a dashed cell.", "Auto-fit closes empty spaces.", (594, 342, 280, 128), "left"),

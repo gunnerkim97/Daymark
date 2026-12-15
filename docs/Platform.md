@@ -4,6 +4,23 @@ Use this with the [contributor checklist](../AGENTS.md). The Mac app and `daymar
 
 The iPhone and iPad app builds separately from [Mobile/Daymark.xcodeproj](../Mobile/Daymark.xcodeproj) for iOS and iPadOS 17 or later. Its SwiftUI views use `PocketStore` to read each device’s own workspace. Mobile search and Connections follow local records and saved links. The Rust memory index, model integrations and MCP server run on the Mac.
 
+## Trace one feature before building your own
+
+Daymark compiles its Mac modules into the app. Start with one small part of [People](People.md), the **Due** count. From the repository root in a logged-in Mac session, render the widget and its destination together.
+
+```sh
+DAYMARK_PAGES=peopleCard,peopleDue scripts/preview.sh people-example 1220 832
+```
+
+Compare the two images in `.audit/people-example/`. The [preview fixture](../Sources/Daymark/Platform/PeopleFixture.swift) gives Mina an overdue promise and a reply due today. She counts once. The [README illustration](images/people-due-widget.png) is the `peopleCard.png` from this command.
+
+1. Follow the count in [PeopleWidget](../Sources/Daymark/Modules/PeopleWidget.swift). It opens [PeoplePage](../Sources/Daymark/Modules/PeoplePage.swift) with the `.peopleDue` filter. A name opens one profile by ID.
+2. Trace [PersonRecord](../Sources/DaymarkCore/PersonRecord.swift) into [PeopleReport](../Sources/DaymarkCore/PeopleReport.swift). The page and [CLI](../Sources/DaymarkCLI/PeopleAPI.swift) use the same `matching` query. Today includes overdue items. A future column covers just that date.
+3. Find `.people` in the [module registry](../Sources/Daymark/Platform/Modules.swift) for its metadata, page and widget, then check the [sidebar group](../Sources/Daymark/Platform/SidebarGroups.swift) and [Settings preview](../Sources/Daymark/Modules/Settings.swift).
+4. In the first [People test](../Tests/DaymarkCoreTests/PeopleTests.swift), give Ada another promise due today. Expect four reasons instead of three and keep the count at one person. Run `make check` to exercise the core and the [isolated CLI and MCP tests](../Tests/CLI/people.py).
+
+For your first module, reuse the shell's margins and keep the saved module ID stable. Test hiding the widget and disabling the module separately. Only the second should remove the page.
+
 ## Start with a question
 
 A widget should answer one question at a glance. Write it down before drawing a card. Decide how the person looking at it can inspect the answer or act on it. Compare three examples.

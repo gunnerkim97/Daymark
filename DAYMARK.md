@@ -1,6 +1,6 @@
 # Daymark
 
-Daymark brings your schedule, project notes and the work you delegate to agents into a native Mac workspace. On iPhone and iPad you can plan the day, work on a project and record what happened. All three apps work offline. Connecting a model and pairing devices are optional.
+Daymark is a modular planner for Mac, iPhone and iPad. On Mac you can [search by meaning](#find-related-work), [trace a decision through a knowledge graph](#how-memory-works) and [work with a team of agents](#what-agents-can-do-in-daymark). Choose the tools you want or [build a new module](#contribute-a-module) from the same source. Everyday planning works offline on all three devices.
 
 Imagine the print order says **초판 2만 5천 부** and the English proof says **2,500 copies**. Daymark can help you catch the missing zero, put the correction on tomorrow’s calendar and save the exact line that explains why you changed it. When you return to the project, the order and the task are still linked.
 
@@ -9,6 +9,145 @@ Imagine the print order says **초판 2만 5천 부** and the English proof says
 ![Dark dashboard with a task board, calendar, model usage, decisions, reading list and time estimates](docs/images/widget-styles-dark.png)
 
 *Example workspace in dark mode with horizontal navigation. The activity and usage figures are sample data.*
+
+## Find related work
+
+On Mac, press **⌘K** and search a task’s title, notes, checklist steps or **#tags**. Text search works with Memory off. You can also use the magnifying glass in the **Today** menu or set a shortcut in **Settings → This Mac → Search Daymark from any app**.
+
+In this example, the camera task appears because the field guide depends on it. Connections use records you’ve authorized in a current local Memory index.
+
+![An Orchard search finds direct matches and a prerequisite whose title contains no mention of the orchard](docs/images/quick-find.svg)
+
+| In Mac search | How it works |
+| --- | --- |
+| Type a title, passage or tag | Direct matches come first. Linked rows show how another record led to them. |
+| **⌘G** Connections | Follow saved relationships, such as a prerequisite. |
+| **⌘Y** Meaning | Describe what you remember. Search compares the phrase with local indexed passages as you type. |
+| **Return** or **⌘J** | Open the highlighted record or see actions for it. |
+
+To [find tasks by meaning](docs/Mac.md#search-by-meaning), open **Memory → Choose sources**. Select **Tasks** and include **Projects** for tasks assigned to a project. Choose a [local model](docs/Embeddings.md) under **Embeddings**, click **Enable memory** and let indexing finish. Press **⌘K**, then **⌘Y**, and describe what you remember. Your query stays on this Mac and leaves no search receipt.
+
+Apple English and Apple Korean each cover one language. The example below uses **Qwen3 on this Mac** to find a Korean note with an English query. This requires Apple silicon, a build with the Qwen helper and a separate model installation.
+
+![An English question about leaving luggage at a station finds a Korean note about storing a suitcase](docs/images/meaning-search.svg)
+
+What if the title says only **Visit the district office**? In the [native search test](docs/PackagedQwen.md#check-the-native-search-window), typing a Korean phrase about renewing a passport found this English task from its notes. Pressing Return opened that task for review.
+
+![A Korean search for a passport renewal matches a detail in the notes of an English task](docs/images/meaning-task.svg)
+
+In the [Mac search study](docs/audits/mac-meaning.md), local Qwen3 placed the intended note first for **82 of 96 queries** and among the first four for **94 of 96**. After the target notes were removed, all 16 follow-up searches suggested other notes. **Similar** tells you what to read next. It cannot establish that a fact is present.
+
+On [iPhone and iPad](Mobile/README.md#search-by-meaning), tap **Search tasks, notes and links** in Today, select **Tasks** and turn on **Meaning**. Describe the task in the same language as its text. An installed Apple model compares excerpts from up to 40 recent tasks. The [English and Korean retrieval test](docs/audits/mobile-meaning.md) shows where this approach worked on a Mac and where it missed.
+
+## How Memory works
+
+Imagine two notes pinned side by side. One says the Riverside exhibition features a cyanotype, a kind of photographic print. The other says a cyanotype needs UV glass. A line from the exhibition to the print and another from the print to the glass let you answer a question neither note answers alone. **Which glass should I order for Riverside?**
+
+A **knowledge graph** is that collection of things and labeled connections. Each arrow in this example has a sentence behind it. Open **Memory → Try Memory** and uncheck **Include the care note**. You still know which print is on show. The glass becomes **Unknown**. Try the [offline lesson](docs/MemoryFirstSteps.md) in English or Korean without saving anything.
+
+A link records a relationship. A semantic match only suggests that two passages have a similar meaning. [Atlas](docs/MemoryAtlas.md) lets you inspect the difference and open the source.
+
+![Two source notes link the Riverside exhibition to a cyanotype and then to UV glass](docs/images/graph-first-steps.svg)
+
+For your own project, enable Memory and choose which sources it may index. Diary entries and agent runs require individual approval. Inspect a result’s original passage, date and review state. When sources disagree, you can compare both accounts.
+
+**A relevant passage can leave a question unanswered.** A note about whether a radio show needs an audience tells you nothing about who hosts it. The [bilingual replay](docs/MemoryReplay.md) shows how two searches can find that same passage.
+
+In [Ask Memory](docs/MemoryAnswers.md), select excerpts and approve a draft request. Daymark checks the quotes locally. If any claims remain, choose a reviewer and preview a second request containing the draft, question and passages. Each request needs separate approval and may incur a charge. Open the original sources to check a conclusion yourself.
+
+![Ask Memory flags conflicting room assignments and offers both original passages](docs/images/review-dispute.svg)
+
+On [40 fresh questions](docs/audits/answer-field-trial.md), Ask Memory fully answered 5 of 10 answerable English questions and 4 of 10 answerable Korean questions. It withheld two answers in English and three in Korean, including two correct drafts overall. Where the sources lacked the answer, three of 12 responses safely withheld a claim. The [new validation checks](docs/audits/evidence-next.md) improved results on familiar questions and left all 40 fresh decisions unchanged. Inspect the sources even after approval.
+
+### Architecture
+
+SQLite keeps the original pages. Rust builds a searchable index, like the one at the back of a book. A local embedding model can also turn a phrase into numbers so the index can find similar wording. Daymark goes back to the current page and checks your permissions before showing the result.
+
+```mermaid
+flowchart TD
+    Mac["SwiftUI and AppKit"] --> Core["DaymarkCore"]
+    Tools["daymarkctl and MCP"] --> Core
+    Core <--> Workspace["Mac SQLite workspace"]
+    Workspace <--> Sync["Paired devices · enabled categories"]
+    Phone["iPhone SQLite workspace"] <--> Sync
+    Tablet["iPad SQLite workspace"] <--> Sync
+    Core -->|Approved material| Catalog["Memory evidence catalog"]
+    Catalog -->|Searchable relationships| Rust["Rust index"]
+    Core -->|Search via C interface| Rust
+    Rust -->|Candidate IDs| Core
+    Core -->|Check source, revision and access| Result["Results and cited briefings"]
+```
+
+[DaymarkCore](Sources/DaymarkCore/) gives the desktop app and command-line tools the same data model. SQLite holds the original records and access decisions. A separate catalog tracks derived evidence, vectors and briefing receipts. The [Rust engine](docs/MemoryEngine.md) searches a rebuildable, memory-mapped index using word matches, graph traversal and optional vector similarity. Swift checks returned candidates against current permissions and source revisions.
+
+The [evaluation notes](docs/MemoryAcceptance.md) cover search quality. The [English and Korean answer study](docs/MemoryAnswerEvaluation.md) measures correct answers, unsupported claims, missing answers and false refusals. The million-record and million-vector tests ran separately. Neither establishes performance for a fully embedded million-record archive.
+
+## What agents can do in Daymark
+
+A connection lets Daymark send work to a model. A team lets you assign different roles to separate agents. A tool connection lets an outside assistant work with parts of your workspace. You can use each independently.
+
+### Make a plan, critique it and keep the good parts
+
+1. **Assign work.** In [Agents → Team](docs/Teams.md), set up a planner and a reviewer. Open a task, choose **Delegate to team** and ask for a plan to get the first proof to the printer by Thursday. Give the planner the budget note and the reviewer the printer’s requirements.
+2. **Check each request.** Choose **Review requests** and expand **Full message**. Each member gets a separate model request. Check the destination, attachments and potential cost before sending.
+3. **Follow progress.** [Status](docs/WorkerStatus.md) shows what each worker reported, who needs your input and which runs finished. Inspect the full prompt, answer and available usage. [File claims](docs/FileClaims.md) flag overlapping edits between participating workers.
+4. **Compare.** Search [two to four completed replies](docs/Comparison.md) for a phrase, check the originals and choose passages. Comparing is local. A synthesis is another model request. Use **Save as** on a completed run to keep a note, draft a task or review checklist steps.
+
+![Two editors give different advice on which photo to put first. Their separate answers remain available during synthesis.](docs/images/agent-comparison.svg)
+
+### More ways to use agents
+
+| Purpose | How it works |
+| --- | --- |
+| Start with yesterday’s decisions | [Project memory](docs/AgentMemory.md) can prepare a briefing from permitted sources. Review the passages and leave any out before sending. |
+| Repeat a review | Save reusable instructions in a [playbook](docs/Playbooks.md). For a scheduled prompt, configure a [routine](docs/Routines.md) with a connection and optional task. Keep the Mac app open. Each invocation can incur charges. |
+| Write or research | Compare supplied sources, [mask details before rewriting](docs/PrivateDrafts.md), or review [diary suggestions](docs/Diary.md) based on selected moments. |
+| Check whether a change helped | In [Blind trials](docs/Trials.md), grade replies against the same cases before revealing which model produced each one. |
+
+### Coordinate workers and review changes
+
+**Try it without a model.** Open [Questions → Try an example](docs/Questions.md), review **Finished page size**, select **Layout** and **Cover**, then choose **A5 → Review reply → Save reply for 2 → Simulate collection**. Two workers collect the answer. The others keep waiting. Real workers must opt in and collect replies themselves.
+
+![A separate example queue groups questions by the decision each worker needs](docs/images/visual-tour/questions.svg)
+
+An outside client can also submit [proposals](docs/Proposals.md) for projects, tasks and notes. In **Proposals → Paste proposal → Try example**, check the draft and inspect its dependencies. With proposal access, the client submits a draft and you decide which changes to apply. Direct write access lets a client edit records without this review.
+
+## Connect a model or coding tool
+
+| Goal | Options |
+| --- | --- |
+| Search by meaning | [Quick Search](docs/Mac.md#search-by-meaning) supports Apple English, Apple Korean and local Qwen3. **Memory → Search** also supports a [compatible server](docs/Embeddings.md). Word and graph search work with embeddings off. |
+| Generate an answer or review a draft | In [Agents → Connections](docs/Agents.md), choose a local server such as llama.cpp, oMLX, LM Studio or Ollama, or configure OpenAI, Anthropic, Gemini API or a compatible endpoint. |
+| Use a signed-in coding tool | Configure Codex CLI, Claude Code, Gemini CLI or Antigravity CLI separately. Available models and costs depend on the client and account. |
+| Give a client selected Daymark tools | In **Settings → Data & tools → Agent access**, choose an [MCP preset](docs/MCP.md) and narrow the tool list. [Memory access](docs/MemoryTools.md) also requires an explicit source scope. |
+
+For example, a planning assistant with access to the task list and the day’s plan can use that information to recommend an opening. A research assistant can look up Library passages and citations. A monitoring client can report which workers need attention. The [tool presets](docs/MCP.md#what-each-preset-can-reach) show what each can read and what additional write permissions allow.
+
+The embedding helper finds passages. Generating prose requires a separate model connection. The [Model Context Protocol server](docs/CLI.md) uses standard input and output and defaults to read-only access. A client can forward anything it reads to its own provider. Choose the smallest useful tool list and check the destination. Module visibility and tool permissions are separate controls.
+
+With Daymark in Applications, preview just the briefing and evidence tools. This lists tool names, descriptions and access levels without opening your workspace or launching a client.
+
+```sh
+DM="/Applications/Daymark.app/Contents/MacOS/daymarkctl"
+"$DM" mcp --preset memory \
+  --tools daymark_memory_session_start,daymark_memory_evidence --list-tools
+```
+
+## Make the workspace yours
+
+The Dashboard starts with eight widgets. **Settings → Modules** lets you choose among 44 optional modules. Hiding a widget leaves its page available. Switching off a module preserves its records. Press and hold a widget title to enter jiggle mode, then drag a card to the grid. [Resize cards](docs/WidgetSizes.md), put [two views of one module](docs/WidgetStyles.md) side by side, or save a layout for a particular project.
+
+**Build on the same parts.** The [People walkthrough](docs/Platform.md#trace-one-feature-before-building-your-own) follows one number from a dashboard widget into its filtered page. It shows how a developer can reuse the same rule in a SwiftUI screen, the command-line tool and tests. New Mac modules are compiled into the app. External tools can use the [CLI or MCP](docs/CLI.md) independently.
+
+| When you need to… | Start here |
+| --- | --- |
+| Decide what to do before an uncertain call | [Plan B](docs/PlanB.md) compares possible start times. [Return windows](docs/ReturnWindows.md) reserves setup and follow-up visits around an unattended job. |
+| Find out why a decision changed | [Library](docs/Library.md) links notes and tasks. [Watchlist](docs/Watchlist.md) flags references affected by a revision. |
+| Check a draft before delivery | [Check the brief](docs/BriefReview.md) connects each requirement to a passage. [Proofs](docs/Proofs.md) tracks corrections to a selected screenshot area. |
+| Keep a promise or build a habit | [People](docs/People.md) keeps dated conversations and commitments together. [Habits](docs/Habits.md) can count completed tasks and Focus minutes. |
+| Coordinate several agents | [Status](docs/WorkerStatus.md) separates worker updates. [File claims](docs/FileClaims.md) flags overlapping edits. [Proposals](docs/Proposals.md) lets you review a group of changes before applying it. |
+
+![The dashboard in edit mode, with a target position, movable cards and an empty cell](docs/images/arrange-guide.svg)
 
 ## Carry a project between devices
 
@@ -49,35 +188,6 @@ Open **Tasks → Shortlist** on any device. Pick up to 16 ready tasks and say ho
 
 On Mac, **Select tasks** highlights the result for a bulk edit. On iPad or iPhone, open a confirmed task for review. [Your comparisons](docs/TaskShortlist.md) stay in the sheet. Only later edits to tasks can sync.
 
-## Find related work
-
-On Mac, press **⌘K** and search a task’s title, notes, checklist steps or **#tags**. Text search works with Memory off. You can also use the magnifying glass in the **Today** menu or set a shortcut in **Settings → This Mac → Search Daymark from any app**.
-
-In this example, the camera task appears because the field guide depends on it. Connections use records you’ve authorized in a current local Memory index.
-
-![An Orchard search finds direct matches and a prerequisite whose title contains no mention of the orchard](docs/images/quick-find.svg)
-
-| In Mac search | How it works |
-| --- | --- |
-| Type a title, passage or tag | Direct matches come first. Linked rows show how another record led to them. |
-| **⌘G** Connections | Follow saved relationships, such as a prerequisite. |
-| **⌘Y** Meaning | Describe what you remember. Search compares the phrase with local indexed passages as you type. |
-| **Return** or **⌘J** | Open the highlighted record or see actions for it. |
-
-To [find tasks by meaning](docs/Mac.md#search-by-meaning), open **Memory → Choose sources**. Select **Tasks** and include **Projects** for tasks assigned to a project. Choose a [local model](docs/Embeddings.md) under **Embeddings**, click **Enable memory** and let indexing finish. Press **⌘K**, then **⌘Y**, and describe what you remember. Your query stays on this Mac and leaves no search receipt.
-
-Apple English and Apple Korean each cover one language. The example below uses **Qwen3 on this Mac** to find a Korean note with an English query. This requires Apple silicon, a build with the Qwen helper and a separate model installation.
-
-![An English question about leaving luggage at a station finds a Korean note about storing a suitcase](docs/images/meaning-search.svg)
-
-What if the title says only **Visit the district office**? In the [native search test](docs/PackagedQwen.md#check-the-native-search-window), typing a Korean phrase about renewing a passport found this English task from its notes. Pressing Return opened that task for review.
-
-![A Korean search for a passport renewal matches a detail in the notes of an English task](docs/images/meaning-task.svg)
-
-In the [Mac search study](docs/audits/mac-meaning.md), local Qwen3 placed the intended note first for **82 of 96 queries** and among the first four for **94 of 96**. After the target notes were removed, all 16 follow-up searches suggested other notes. **Similar** tells you what to read next. It cannot establish that a fact is present.
-
-On [iPhone and iPad](Mobile/README.md#search-by-meaning), tap **Search tasks, notes and links** in Today, select **Tasks** and turn on **Meaning**. Describe the task in the same language as its text. An installed Apple model compares excerpts from up to 40 recent tasks. The [English and Korean retrieval test](docs/audits/mobile-meaning.md) shows where this approach worked on a Mac and where it missed.
-
 ## Requirements and recommended setup
 
 **iPhone and iPad** require iOS 17 or iPadOS 17 and a signed build of the [Xcode project](Mobile/Daymark.xcodeproj). Use full Xcode 16 or newer with the iOS SDK to build from the checkout. Personal device installation requires a signing team and an available bundle identifier. The project includes no signing credentials.
@@ -110,76 +220,6 @@ This exercise saves work on your Mac. For a disposable version, try the [command
 4. Open tomorrow in **Planner**. Schedule the second task at 10:00. In **Diary**, save a note about today’s correction. Move forward one day to see the proof under **Planned** and today’s note under **Looking back**.
 
 Follow the [full walkthrough in English and Korean](docs/FirstProject.md) to link the correction to the original order. The interface uses English labels. Korean input, bilingual comparisons and selected Korean guides are available.
-
-## Make the workspace yours
-
-The Dashboard starts with eight widgets. **Settings → Modules** lets you choose among 44 optional modules. Hiding a widget leaves its page available. Switching off a module preserves its records. Press and hold a widget title to enter jiggle mode, then drag a card to the grid. [Resize cards](docs/WidgetSizes.md), put [two views of one module](docs/WidgetStyles.md) side by side, or save a layout for a particular project.
-
-| When you need to… | Start here |
-| --- | --- |
-| Decide what to do before an uncertain call | [Plan B](docs/PlanB.md) compares possible start times. [Return windows](docs/ReturnWindows.md) reserves setup and follow-up visits around an unattended job. |
-| Find out why a decision changed | [Library](docs/Library.md) links notes and tasks. [Watchlist](docs/Watchlist.md) flags references affected by a revision. |
-| Check a draft before delivery | [Check the brief](docs/BriefReview.md) connects each requirement to a passage. [Proofs](docs/Proofs.md) tracks corrections to a selected screenshot area. |
-| Keep a promise or build a habit | [People](docs/People.md) keeps dated conversations and commitments together. [Habits](docs/Habits.md) can count completed tasks and Focus minutes. |
-| Coordinate several agents | [Status](docs/WorkerStatus.md) separates worker updates. [File claims](docs/FileClaims.md) flags overlapping edits. [Proposals](docs/Proposals.md) lets you review a group of changes before applying it. |
-
-![The dashboard in edit mode, with a target position, movable cards and an empty cell](docs/images/arrange-guide.svg)
-
-## How Memory works
-
-Open **Memory → Try Memory** before indexing personal records. In the exhibition example, a note connects the artwork to a particular kind of glass. Turn off **Include the care note** and watch the link disappear. The exercise uses a temporary database and a scripted worker.
-
-![Two source notes link the Riverside exhibition to a cyanotype and then to UV glass](docs/images/memory-practice.png)
-
-For your own project, enable Memory and choose which sources it may index. Diary entries and agent runs require individual approval. Inspect a result’s original passage, date and review state. When sources disagree, you can compare both accounts.
-
-**A relevant passage can leave a question unanswered.** A note about whether a radio show needs an audience tells you nothing about who hosts it. The [bilingual replay](docs/MemoryReplay.md) shows how two searches can find that same passage.
-
-In [Ask Memory](docs/MemoryAnswers.md), select excerpts and approve a draft request. Daymark checks the quotes locally. If any claims remain, choose a reviewer and preview a second request containing the draft, question and passages. Each request needs separate approval and may incur a charge. Open the original sources to check a conclusion yourself.
-
-![Ask Memory flags conflicting room assignments and offers both original passages](docs/images/review-dispute.svg)
-
-On [40 fresh questions](docs/audits/answer-field-trial.md), Ask Memory fully answered 5 of 10 answerable English questions and 4 of 10 answerable Korean questions. It withheld two answers in English and three in Korean, including two correct drafts overall. Where the sources lacked the answer, three of 12 responses safely withheld a claim. The [new validation checks](docs/audits/evidence-next.md) improved results on familiar questions and left all 40 fresh decisions unchanged. Inspect the sources even after approval.
-
-### Architecture
-
-```mermaid
-flowchart TD
-    Mac["SwiftUI and AppKit"] --> Core["DaymarkCore"]
-    Tools["daymarkctl and MCP"] --> Core
-    Core <--> Workspace["Mac SQLite workspace"]
-    Workspace <--> Sync["Paired devices · enabled categories"]
-    Phone["iPhone SQLite workspace"] <--> Sync
-    Tablet["iPad SQLite workspace"] <--> Sync
-    Core -->|Approved material| Catalog["Memory evidence catalog"]
-    Catalog -->|Searchable relationships| Rust["Rust index"]
-    Core -->|Search via C interface| Rust
-    Rust -->|Candidate IDs| Core
-    Core -->|Check source, revision and access| Result["Results and cited briefings"]
-```
-
-[DaymarkCore](Sources/DaymarkCore/) gives the desktop app and command-line tools the same data model. SQLite holds the original records and access decisions. A separate catalog tracks derived evidence, vectors and briefing receipts. The [Rust engine](docs/MemoryEngine.md) searches a rebuildable, memory-mapped index using word matches, graph traversal and optional vector similarity. Swift checks returned candidates against current permissions and source revisions.
-
-The [evaluation notes](docs/MemoryAcceptance.md) cover search quality. The [English and Korean answer study](docs/MemoryAnswerEvaluation.md) measures correct answers, unsupported claims, missing answers and false refusals. The million-record and million-vector tests ran separately. Neither establishes performance for a fully embedded million-record archive.
-
-## Connect a model or coding tool
-
-| Goal | Options |
-| --- | --- |
-| Search by meaning | [Embedding settings](docs/Embeddings.md) offer separate Apple English and Korean assets, local Qwen3 for cross-language retrieval or a compatible server. Word and graph search work with embeddings off. |
-| Generate an answer or review a draft | In [Agents → Connections](docs/Agents.md), choose a local server such as llama.cpp, oMLX, LM Studio or Ollama, or configure OpenAI, Anthropic, Gemini API or a compatible endpoint. |
-| Use a signed-in coding tool | Configure Codex CLI, Claude Code, Gemini CLI or Antigravity CLI separately. Available models and costs depend on the client and account. |
-| Give a client selected Daymark tools | In **Settings → Data & tools → Agent access**, choose an [MCP preset](docs/MCP.md) and narrow the tool list. [Memory access](docs/MemoryTools.md) also requires an explicit source scope. |
-
-The embedding helper finds passages. Generating prose requires a separate model connection. The [Model Context Protocol server](docs/CLI.md) uses standard input and output and defaults to read-only access. A client can forward anything it reads to its own provider. Choose the smallest useful tool list and check the destination. Module visibility and tool permissions are separate controls.
-
-With Daymark in Applications, preview just the briefing and evidence tools. This lists tool names, descriptions and access levels without opening your workspace or launching a client.
-
-```sh
-DM="/Applications/Daymark.app/Contents/MacOS/daymarkctl"
-"$DM" mcp --preset memory \
-  --tools daymark_memory_session_start,daymark_memory_evidence --list-tools
-```
 
 ## Protect and move your work
 
